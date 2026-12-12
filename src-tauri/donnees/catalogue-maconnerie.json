@@ -1,0 +1,431 @@
+{
+  "_commentaire": "Catalogue de départ Maçonnerie, gros œuvre : prix indicatifs, à adapter. Montants en euros, quantités et coefficients écrits à la française (virgule). Main-d'œuvre et ouvrages à 10 % (rénovation d'un logement de plus de 2 ans), à adapter au chantier.",
+  "proprietes": [],
+  "ecoContributions": [
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MAC-SAC",
+      "libelle": "Liant, mortier ou enduit en sac de 25 à 35 kg (indicatif)",
+      "montant": "0,05"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MAC-BLOC",
+      "libelle": "Bloc béton ou brique, à l'unité (indicatif)",
+      "montant": "0,01"
+    }
+  ],
+  "familles": [
+    {
+      "code": "MAC",
+      "chemin": "Maçonnerie",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_LIANT",
+      "chemin": "Maçonnerie/Liants, mortiers et enduits",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_BLOC",
+      "chemin": "Maçonnerie/Blocs et briques",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_BETON",
+      "chemin": "Maçonnerie/Béton et armatures",
+      "coefficient": "1,25",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_GRAV",
+      "chemin": "Maçonnerie/Gravats et location",
+      "tva": "10"
+    },
+    {
+      "code": "MAC_MO",
+      "chemin": "Maçonnerie/Main d'œuvre",
+      "tva": "10"
+    },
+    {
+      "code": "MAC_OUV",
+      "chemin": "Maçonnerie/Ouvrages",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "MAC-CIM-35",
+      "designation": "Ciment gris CEM II/B 32,5 R, sac de 35 kg",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Liants, mortiers et enduits",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-CHAUX-25",
+      "designation": "Chaux hydraulique naturelle NHL 3,5, sac de 25 kg",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Liants, mortiers et enduits",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,9",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-MORT-35",
+      "designation": "Mortier de montage prêt à gâcher, sac de 35 kg",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Liants, mortiers et enduits",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-ENDUIT-MONO",
+      "designation": "Enduit monocouche de façade teinté, sac de 25 kg",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Liants, mortiers et enduits",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "13,8",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-SABLE-BB",
+      "designation": "Sable 0/4 lavé, big bag d'environ 1 t",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Liants, mortiers et enduits",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "62",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-GRAV-BB",
+      "designation": "Gravillon 4/20 pour béton, big bag d'environ 1 t",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Liants, mortiers et enduits",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "64",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-BLOC-20",
+      "designation": "Bloc béton creux 20 × 20 × 50 cm, B40",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Blocs et briques",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1,75",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BLOC-15",
+      "designation": "Bloc béton creux 15 × 20 × 50 cm, B40",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Blocs et briques",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1,45",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BLOC-U20",
+      "designation": "Bloc U de chaînage 20 × 20 × 50 cm",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Blocs et briques",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BRIQ-20",
+      "designation": "Brique creuse terre cuite 20 × 30 × 50 cm",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Blocs et briques",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,8",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-LINTEAU-140",
+      "designation": "Linteau béton précontraint 20 × 9 cm, longueur 1,40 m",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Blocs et briques",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-BPE-C25",
+      "designation": "Béton prêt à l'emploi C25/30 livré en toupie (au m³)",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Béton et armatures",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "148",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-TS-ST25",
+      "designation": "Treillis soudé ST 25 C, panneau de 2,40 × 6,00 m",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Béton et armatures",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "49",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-HA-10",
+      "designation": "Barre d'acier HA Ø 10, longueur 6 m",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Béton et armatures",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "5,8",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-HA-12",
+      "designation": "Barre d'acier HA Ø 12, longueur 6 m",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Béton et armatures",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-CHAIN-8",
+      "designation": "Armature de chaînage 4 HA 8, cadres 15 × 15 cm, longueur 6 m",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Béton et armatures",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "15,5",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-POLYANE",
+      "designation": "Film polyéthylène 150 µm sous dallage (au m²)",
+      "nature": "fourniture",
+      "famille": "Maçonnerie/Béton et armatures",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "0,45",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-BENNE-8",
+      "designation": "Location de benne à gravats 8 m³ (pose, enlèvement et traitement)",
+      "nature": "prestation",
+      "famille": "Maçonnerie/Gravats et location",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "380",
+      "prixVente": "470"
+    },
+    {
+      "code": "MAC-EVAC-GRAV",
+      "designation": "Évacuation de gravats en centre de tri, chargement compris (au m³)",
+      "nature": "prestation",
+      "famille": "Maçonnerie/Gravats et location",
+      "unite": "m³",
+      "tva": "10",
+      "prixAchat": "42",
+      "prixVente": "78"
+    },
+    {
+      "code": "MAC-LOC-BET",
+      "designation": "Location de bétonnière électrique 160 L (à la journée)",
+      "nature": "prestation",
+      "famille": "Maçonnerie/Gravats et location",
+      "unite": "j",
+      "tva": "10",
+      "prixAchat": "18",
+      "prixVente": "32"
+    },
+    {
+      "code": "MAC-MO",
+      "designation": "Main-d'œuvre maçon",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Maçonnerie/Main d'œuvre",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "36",
+      "prixVente": "52"
+    },
+    {
+      "code": "MAC-MO-AIDE",
+      "designation": "Main-d'œuvre aide-maçon",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Maçonnerie/Main d'œuvre",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "28",
+      "prixVente": "42"
+    },
+    {
+      "code": "MAC-DEP",
+      "designation": "Déplacement et installation de chantier",
+      "nature": "prestation",
+      "famille": "Maçonnerie/Main d'œuvre",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "30",
+      "prixVente": "65"
+    },
+    {
+      "code": "MAC-OUV-MUR20",
+      "designation": "Mur en blocs béton 20 cm",
+      "nature": "ouvrage",
+      "famille": "Maçonnerie/Ouvrages",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Fourniture et montage de blocs béton creux 20 × 20 × 50 cm au mortier, joints de 1 cm, sur fondation existante. Chaînages, linteaux et enduit non compris.",
+      "composants": [
+        {
+          "code": "MAC-BLOC-20",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-MORT-35",
+          "quantite": "0,5"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,8"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "MAC-OUV-DALLE12",
+      "designation": "Dalle béton armé 12 cm sur terre-plein",
+      "nature": "ouvrage",
+      "famille": "Maçonnerie/Ouvrages",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Dalle en béton C25/30 de 12 cm sur hérisson compacté existant : film polyéthylène, treillis soudé ST 25 C, coulage et talochage, béton livré en toupie. Terrassement et hérisson non compris.",
+      "composants": [
+        {
+          "code": "MAC-BPE-C25",
+          "quantite": "0,12",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-TS-ST25",
+          "quantite": "0,08",
+          "perte": "10"
+        },
+        {
+          "code": "MAC-POLYANE",
+          "quantite": "1",
+          "perte": "15"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,6"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,5"
+        }
+      ]
+    },
+    {
+      "code": "MAC-OUV-ENDUIT",
+      "designation": "Enduit monocouche de façade",
+      "nature": "ouvrage",
+      "famille": "Maçonnerie/Ouvrages",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Enduit monocouche teinté appliqué en une passe d'environ 15 mm sur maçonnerie de blocs, finition grattée. Échafaudage et protections non compris.",
+      "composants": [
+        {
+          "code": "MAC-ENDUIT-MONO",
+          "quantite": "0,9",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,45"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,35"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

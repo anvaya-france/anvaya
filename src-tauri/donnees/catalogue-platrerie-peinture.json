@@ -1,0 +1,522 @@
+{
+  "_commentaire": "Catalogue de départ Plâtrerie, isolation, peinture : prix indicatifs, à adapter. Montants en euros, quantités et coefficients écrits à la française (virgule). Main-d'œuvre et ouvrages à 10 % (rénovation d'un logement de plus de 2 ans), à adapter au chantier.",
+  "proprietes": [
+    {
+      "code": "resistance_r",
+      "nom": "Résistance thermique R (m².K/W)",
+      "groupe": "Isolation",
+      "type": "nombre",
+      "min": "0",
+      "max": "15",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PP-PLAQ",
+      "libelle": "Plaque de plâtre, au m² (indicatif)",
+      "montant": "0,03"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PP-ISOL",
+      "libelle": "Isolant en laine minérale, au m² (indicatif)",
+      "montant": "0,02"
+    }
+  ],
+  "familles": [
+    {
+      "code": "PP",
+      "chemin": "Plâtrerie, isolation, peinture",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PP_PLAQ",
+      "chemin": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PP_ISOL",
+      "chemin": "Plâtrerie, isolation, peinture/Isolation",
+      "coefficient": "1,3",
+      "tva": "20",
+      "proprietes": [
+        "resistance_r"
+      ]
+    },
+    {
+      "code": "PP_PREP",
+      "chemin": "Plâtrerie, isolation, peinture/Préparation et protection",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "PP_PEINT",
+      "chemin": "Plâtrerie, isolation, peinture/Peintures",
+      "coefficient": "1,4",
+      "tva": "20"
+    },
+    {
+      "code": "PP_MO",
+      "chemin": "Plâtrerie, isolation, peinture/Main d'œuvre",
+      "tva": "10"
+    },
+    {
+      "code": "PP_OUV",
+      "chemin": "Plâtrerie, isolation, peinture/Ouvrages",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "PP-BA13",
+      "designation": "Plaque de plâtre BA13 standard 2,50 × 1,20 m (au m²)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,35",
+      "perte": "10",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-PLAQ"
+        }
+      ]
+    },
+    {
+      "code": "PP-BA13-H",
+      "designation": "Plaque de plâtre BA13 hydrofuge H1 2,50 × 1,20 m (au m²)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "4,7",
+      "coefficient": "1,35",
+      "perte": "10",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-PLAQ"
+        }
+      ]
+    },
+    {
+      "code": "PP-RAIL-48",
+      "designation": "Rail R48 acier galvanisé, longueur 3 m",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,4",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-MONT-48",
+      "designation": "Montant M48 acier galvanisé, longueur 2,50 m",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,7",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-FOUR-530",
+      "designation": "Fourrure F530 acier galvanisé, longueur 3 m",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-APPUI",
+      "designation": "Appui intermédiaire réglable pour fourrure F530",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,55",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-VIS-25",
+      "designation": "Vis TTPC 25 mm pour plaque de plâtre (boîte de 1000)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "boîte",
+      "tva": "20",
+      "prixAchat": "14",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-BANDE",
+      "designation": "Bande à joint papier microperforée, rouleau de 150 m",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,8",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-ENDUIT-JT",
+      "designation": "Enduit à joint en poudre, prise 3 h (au kg)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Plaques, ossatures et joints",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "1,05",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-LV-45",
+      "designation": "Laine de verre 45 mm pour cloison, R 1,1 (au m²)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Isolation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "1,1"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LV-100",
+      "designation": "Laine de verre GR 32 100 mm revêtue kraft, R 3,15 (au m²)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Isolation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "5,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "3,15"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LV-120",
+      "designation": "Laine de verre GR 32 120 mm revêtue kraft, R 3,75 (au m²)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Isolation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "6,9",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "3,75"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LR-100",
+      "designation": "Panneau de laine de roche 100 mm, R 2,9 (au m²)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Isolation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "9,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "2,9"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-ENDUIT-LIS",
+      "designation": "Enduit de lissage en pâte, seau de 25 kg (au kg)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Préparation et protection",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "1,3",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-RUBAN",
+      "designation": "Ruban de masquage 48 mm × 50 m",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Préparation et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,6",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-BACHE",
+      "designation": "Bâche de protection en polyéthylène 4 × 5 m",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Préparation et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,3",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-IMP",
+      "designation": "Peinture d'impression acrylique, blanche (au litre)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Peintures",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-ACR-MAT",
+      "designation": "Peinture acrylique mate, blanche, murs et plafonds (au litre)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Peintures",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "6,1",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-ACR-VEL",
+      "designation": "Peinture acrylique velours, blanche, murs (au litre)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Peintures",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-FACADE",
+      "designation": "Peinture de façade acrylique siloxane (au litre)",
+      "nature": "fourniture",
+      "famille": "Plâtrerie, isolation, peinture/Peintures",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "9,6",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-MO-PLAQ",
+      "designation": "Main-d'œuvre plaquiste",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Plâtrerie, isolation, peinture/Main d'œuvre",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "34",
+      "prixVente": "50"
+    },
+    {
+      "code": "PP-MO-PEINT",
+      "designation": "Main-d'œuvre peintre",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Plâtrerie, isolation, peinture/Main d'œuvre",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "32",
+      "prixVente": "47"
+    },
+    {
+      "code": "PP-DEP",
+      "designation": "Déplacement (zone 1)",
+      "nature": "prestation",
+      "famille": "Plâtrerie, isolation, peinture/Main d'œuvre",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "PP-OUV-CL72",
+      "designation": "Cloison 72/48 avec isolation",
+      "nature": "ouvrage",
+      "famille": "Plâtrerie, isolation, peinture/Ouvrages",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Cloison de distribution 72/48 : rails et montants M48 à 60 cm, une plaque BA13 de chaque côté, laine de verre 45 mm, vis, bandes et joints. Prête à peindre ; hauteur jusqu'à 2,60 m.",
+      "composants": [
+        {
+          "code": "PP-BA13",
+          "quantite": "2",
+          "perte": "10"
+        },
+        {
+          "code": "PP-RAIL-48",
+          "quantite": "0,27"
+        },
+        {
+          "code": "PP-MONT-48",
+          "quantite": "0,7"
+        },
+        {
+          "code": "PP-LV-45",
+          "quantite": "1",
+          "perte": "5"
+        },
+        {
+          "code": "PP-VIS-25",
+          "quantite": "0,03"
+        },
+        {
+          "code": "PP-BANDE",
+          "quantite": "0,01"
+        },
+        {
+          "code": "PP-ENDUIT-JT",
+          "quantite": "0,6"
+        },
+        {
+          "code": "PP-MO-PLAQ",
+          "quantite": "0,7"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-DOUB",
+      "designation": "Doublage isolant laine de verre 120 mm sur fourrures",
+      "nature": "ouvrage",
+      "famille": "Plâtrerie, isolation, peinture/Ouvrages",
+      "unite": "m²",
+      "tva": "5,5",
+      "description": "Doublage des murs donnant sur l'extérieur : fourrures F530 sur appuis intermédiaires, laine de verre GR 32 de 120 mm (R 3,75), plaque BA13, vis, bandes et joints. Prêt à peindre. TVA 5,5 % : isolation thermique d'un logement achevé depuis plus de 2 ans (art. 278-0 bis A du CGI, R ≥ 3,7 m².K/W pour les murs) ; à défaut, TVA 10 %.",
+      "composants": [
+        {
+          "code": "PP-BA13",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "PP-FOUR-530",
+          "quantite": "0,6"
+        },
+        {
+          "code": "PP-APPUI",
+          "quantite": "1,5"
+        },
+        {
+          "code": "PP-LV-120",
+          "quantite": "1",
+          "perte": "5"
+        },
+        {
+          "code": "PP-VIS-25",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-BANDE",
+          "quantite": "0,005"
+        },
+        {
+          "code": "PP-ENDUIT-JT",
+          "quantite": "0,35"
+        },
+        {
+          "code": "PP-MO-PLAQ",
+          "quantite": "0,6"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-PEINT",
+      "designation": "Peinture murs 2 couches, acrylique velours",
+      "nature": "ouvrage",
+      "famille": "Plâtrerie, isolation, peinture/Ouvrages",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Protection des sols, rebouchage et ponçage léger, une couche d'impression et deux couches de peinture acrylique velours blanche sur murs en bon état.",
+      "composants": [
+        {
+          "code": "PP-BACHE",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-RUBAN",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-ENDUIT-LIS",
+          "quantite": "0,3"
+        },
+        {
+          "code": "PP-IMP",
+          "quantite": "0,1"
+        },
+        {
+          "code": "PP-ACR-VEL",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-MO-PEINT",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-PLAF",
+      "designation": "Peinture plafond 2 couches, acrylique mate",
+      "nature": "ouvrage",
+      "famille": "Plâtrerie, isolation, peinture/Ouvrages",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Protection des sols et des murs, rebouchage et ponçage léger, une couche d'impression et deux couches de peinture acrylique mate blanche sur plafond en bon état.",
+      "composants": [
+        {
+          "code": "PP-BACHE",
+          "quantite": "0,03"
+        },
+        {
+          "code": "PP-RUBAN",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-ENDUIT-LIS",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-IMP",
+          "quantite": "0,1"
+        },
+        {
+          "code": "PP-ACR-MAT",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-MO-PEINT",
+          "quantite": "0,45"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

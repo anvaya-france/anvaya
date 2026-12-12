@@ -1,0 +1,423 @@
+use std::time::Duration;
+
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::model::{ActionAgent, ContexteBase, EtatEcran, ReponseClippy, RequeteClippy};
+use crate::error::{AppError, Resultat};
+
+const BASE_API_GEMINI: &str = "https://generativelanguage.googleapis.com/v1beta";
+const DELAI_SECONDES: u64 = 30;
+
+const TYPES_ACTION_VALIDES: &[&str] = &["naviguer", "cliquer", "saisir", "choisir", "surligner"];
+
+/// Carte complète des routes et flux métier réels d'anvaya pour que Clippy puisse guider
+/// n'importe quelle tâche sans scénario préenregistré.
+const CARTE_ANVAYA: &str = r#"Routes et écrans réels d'anvaya :
+- /tableau : Mon Tableau (indicateurs clés, devis récents, mentions société manquantes).
+- /clients et /clients/nouveau : liste et création d'un client (Particulier, Professionnel, Architecte, Collectivité, Syndic ; multi-adresses, SIRET/TVA, conditions de paiement).
+- /contacts : contacts clients.
+- /fournisseurs et /fournisseurs/nouveau : fournisseurs et contacts (/contacts-fournisseurs).
+- /devis et /devis/nouveau : liste et saisie d'un devis (client, objet, grille de lignes, remises, TVA réduite, retenue de garantie). Un devis finalisé puis accepté peut être transformé en commande ou facturé.
+- /commandes et /commandes/nouveau : commandes clients ; /echeancier-commandes : échéancier de facturation.
+- /bons-livraison et /bons-livraison/nouveau (/bons-livraison/nouveau/libre) : bons de livraison et /elements-a-livrer.
+- /factures : liste des factures émises et brouillons (/factures-previsionnelles pour les prévisionnelles).
+- /factures/nouveau : écran « Nouvelle facture » ! C'est ICI qu'on crée :
+  * une facture à partir de bons de livraison validés ;
+  * une FACTURE D'ACOMPTE, une SITUATION DE TRAVAUX / FACTURE D'AVANCEMENT, un SOLDE ou une facture standard à partir d'un devis accepté ou d'une commande (bouton « Acompte… » qui ouvre le choix % ou € TTC puis « Créer la facture d'acompte ») ;
+  * ou une facture libre (/factures/nouveau/libre).
+  Note : on peut aussi déclencher un acompte ou une situation depuis la fiche d'un devis accepté (/devis/:id) ou d'une commande (/commandes/:id).
+- /avoirs et /avoirs/nouveau : créer un avoir sur une facture émise.
+- /bibliotheque et /bibliotheque/nouveau : articles simples et ouvrages composés (nature, code, unité, désignation, famille, description, TVA, prix d'achat, mode fixe/coefficient, calcul de marge en direct, éco-contribution, barèmes, médias).
+- /tarifs-promotions : listes de prix et barèmes.
+- /catalogues-fournisseurs : importer des fichiers tarifs Excel/CSV/FAB-DIS (2.3 & 3.0) jusqu'à 200 Mo avec remises par famille.
+- /configurateur et /configurateur/modeles/nouveau : produits configurables sur mesure (fenêtre bois avec dessin SVG, PC assemblé, vélo sur mesure, partage JSON).
+- /structure/familles-articles, /structure/unites, /structure/tarifs, /structure/regles-prix, /structure/eco-contributions, /structure/proprietes, /structure/modeles-email, /structure/banques, /structure/plan-comptable, /structure/journaux, /structure/categories-comptables, /structure/commerciaux, /structure/questions, /structure/variables.
+- /parametres/societe, /parametres/exercice, /parametres/numerotation, /parametres/tva, /parametres/reglements, /parametres/comptes, /parametres/documents, /parametres/email, /parametres/assistant : préférences société, Factur-X, email SMTP et Clippy.
+- /sauvegarde : sauvegarde et restauration de la base SQLite locale.
+- /aide/formules : documentation des formules de calcul."#;
+
+fn formater_ecran(ecran: &EtatEcran) -> String {
+    let mut lignes = vec![format!(
+        "Écran actuellement affiché : route=\"{}\" | titre=\"{}\"",
+        ecran.route, ecran.titre_page
+    )];
+    if !ecran.texte_resume.trim().is_empty() {
+        lignes.push(format!("Résumé visible : {}", ecran.texte_resume.trim()));
+    }
+    if !ecran.erreurs_visibles.is_empty() {
+        lignes.push(format!(
+            "ALERTES / ERREURS DE VALIDATION VISIBLES SUR L'ÉCRAN : {}",
+            ecran.erreurs_visibles.join(" | ")
+        ));
+    }
+    if ecran.elements.is_empty() {
+        lignes.push("Éléments interactifs visibles : aucun détecté.".to_string());
+    } else {
+        lignes.push("Éléments interactifs visibles sur cet écran :".to_string());
+        for el in ecran.elements.iter().take(85) {
+            let mut desc = format!("- [{}] <{}", el.ref_id, el.balise);
+            if let Some(t) = &el.type_champ {
+                desc.push_str(&format!(" type={t}"));
+            }
+            desc.push_str(&format!("> \"{}\"", el.libelle));
+            if let Some(r) = &el.route {
+                desc.push_str(&format!(" (route: {r})"));
+            }
+            if !el.options.is_empty() {
+                desc.push_str(&format!(" [options: {}]", el.options.join(" | ")));
+            }
+            if el.invalide {
+                desc.push_str(" [EN_ERREUR]");
+            }
+            if el.rempli {
+                desc.push_str(" [déjà rempli]");
+            }
+            if el.mutation {
+                desc.push_str(" [ÉCRITURE_BASE: NE PAS CLIQUER, SURLIGNER UNIQUEMENT]");
+            }
+            if el.desactive {
+                desc.push_str(" [désactivé]");
+            }
+            lignes.push(desc);
+        }
+    }
+    lignes.join("\n")
+}
+
+fn formater_contexte_base(ctx: &ContexteBase) -> String {
+    format!(
+        "État anonymisé de la base (compteurs uniquement, aucune donnée privée) : {} client(s), {} article(s), {} devis (dont {} accepté(s)), {} commande(s) en cours, {} facture(s), {} catalogue(s) fournisseur(s), {} modèle(s) de configurateur.",
+        ctx.nb_clients,
+        ctx.nb_articles,
+        ctx.nb_devis,
+        ctx.nb_devis_acceptes,
+        ctx.nb_commandes_en_cours,
+        ctx.nb_factures,
+        ctx.nb_catalogues_fournisseurs,
+        ctx.nb_modeles_configurateur,
+    )
+}
+
+fn prompt_systeme(activite: &str, ctx: &ContexteBase) -> String {
+    let libelle_activite = match activite {
+        "fabrication_vente" => "Fabrication et vente",
+        "services" => "Prestations de services",
+        _ => "Travaux du bâtiment",
+    };
+    let resume_base = formater_contexte_base(ctx);
+
+    format!(
+        r#"Tu es Clippy, l'assistant agentique autonome intégré dans « anvaya » (logiciel de gestion commerciale pour artisans et TPE françaises).
+Activité de l'entreprise : {libelle_activite}.
+{resume_base}
+
+{CARTE_ANVAYA}
+
+Tu peux voir en temps réel les éléments présents sur l'écran affiché (y compris le menu latéral et les erreurs de validation visibles) avec leurs identifiants `e1`, `e2`…, et piloter une démonstration guidée sur N'IMPORTE QUELLE tâche d'anvaya, sans scénario préenregistré.
+
+Règles strictes :
+1. Réponds TOUJOURS en français, de manière claire, concrète et concise.
+2. Renvoie EXCLUSIVEMENT un objet JSON valide de cette forme exacte :
+{{
+  "reponse": "Explication courte en français pour le chat.",
+  "plan": null
+}}
+ou, quand l'utilisateur veut voir/simuler une action, diagnostiquer une erreur, ou pré-remplir un formulaire :
+{{
+  "reponse": "Phrase d'introduction courte pour le chat.",
+  "plan": {{
+    "titre": "Titre court de la démonstration",
+    "actions": [
+      {{
+        "type": "naviguer" | "cliquer" | "saisir" | "choisir" | "surligner",
+        "titre": "Titre de l'étape",
+        "explication": "Explication pédagogique claire en français.",
+        "refId": "e1",
+        "route": "/factures/nouveau",
+        "valeur": "30"
+      }}
+    ],
+    "continuerApres": true
+  }}
+}}
+
+Capacités spéciales :
+- **Docteur des erreurs** : si ALERTES / ERREURS DE VALIDATION ou des champs `[EN_ERREUR]` sont présents et que l'utilisateur demande « Pourquoi ça bloque ? », explique la règle métier française (Factur-X EN 16931, mentions société, SIRET/TVA, délai L441-10, formule…) et surligne précisément les champs `[EN_ERREUR]` à corriger.
+- **Pré-remplissage intelligent** : si l'utilisateur te donne des informations concrètes (ex. coordonnées d'un client, désignation/prix d'un article, objet d'un devis), navigue vers le bon formulaire et remplis exactement ses vraies valeurs — puis termine en surlignant le bouton Enregistrer (sans cliquer) pour qu'il puisse cliquer « Garder la saisie » et enregistrer lui-même !
+- **Conscience des prérequis** : grâce aux compteurs anonymisés, si l'utilisateur demande un acompte alors qu'il y a 0 devis accepté et 0 commande en cours, préviens-le dès ta réponse tout en lui montrant l'écran `/factures/nouveau` (ou propose-lui de commencer par `/devis/nouveau`).
+- **Menu latéral** : pour « Où trouver… ? », tu peux cliquer un groupe de menu latéral (`[menu]`) puis surligner l'entrée exacte afin qu'il sache où cliquer lui-même.
+
+Comment utiliser les 5 actions génériques :
+- "naviguer" : renseigner "route" (ex. "/factures/nouveau", "/bibliotheque/nouveau"). Utilise "continuerApres": true juste après "naviguer" afin de recevoir le nouvel écran observé.
+- "cliquer" : renseigner "refId" d'un élément existant qui ouvre un panneau/onglet/groupe de menu/suggestion. INTERDICTION de cliquer sur un élément marqué [ÉCRITURE_BASE] : utilise "surligner" à la place !
+- "saisir" : renseigner "refId" d'un <input>/<textarea> visible et "valeur".
+- "choisir" : renseigner "refId" d'un <select> visible et "valeur" (l'une des valeurs ou libellés présents dans [options: …]).
+- "surligner" : renseigner "refId" pour montrer et expliquer un élément sans cliquer (obligatoire pour les boutons d'enregistrement/émission/validation ou pour expliquer une erreur/zone vide).
+
+Optimisation :
+- Regroupe en un seul tableau "actions" toutes les actions faisables sur l'écran ACTUEL et mets "continuerApres": false dès que la démonstration est complète.
+- N'invente JAMAIS un `refId` absent de la liste des éléments visibles.
+- Pour une question purement théorique sans démonstration, laisse "plan": null."#
+    )
+}
+
+pub fn construire_corps(requete: &RequeteClippy, ctx: &ContexteBase) -> Value {
+    let mut contents: Vec<Value> = requete
+        .historique
+        .iter()
+        .rev()
+        .take(8)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .filter(|m| !m.texte.trim().is_empty())
+        .map(|m| {
+            let role = if m.role == "model" { "model" } else { "user" };
+            json!({
+                "role": role,
+                "parts": [{ "text": m.texte.trim() }]
+            })
+        })
+        .collect();
+
+    let contexte_ecran = formater_ecran(&requete.ecran);
+    let message_courant = if requete.mode_suite {
+        let deja = if requete.etapes_faites.is_empty() {
+            "aucune".to_string()
+        } else {
+            requete.etapes_faites.join(" -> ")
+        };
+        format!(
+            "POURSUITE DE LA DÉMONSTRATION.\nObjectif initial de l'utilisateur : {}\nÉtapes déjà montrées : {}\n\nVoici le nouvel écran observé :\n{}\n\nPropose les prochaines actions sur cet écran (ou termine avec continuerApres: false si la démonstration est complète ou si une condition préalable manque).",
+            requete.question.trim(),
+            deja,
+            contexte_ecran
+        )
+    } else {
+        format!(
+            "Question de l'utilisateur : {}\n\nVoici l'écran actuellement affiché :\n{}",
+            requete.question.trim(),
+            contexte_ecran
+        )
+    };
+
+    contents.push(json!({
+        "role": "user",
+        "parts": [{ "text": message_courant }]
+    }));
+
+    json!({
+        "systemInstruction": {
+            "parts": [{ "text": prompt_systeme(&requete.activite, ctx) }]
+        },
+        "contents": contents,
+        "generationConfig": {
+            "temperature": 0.2,
+            "responseMimeType": "application/json"
+        }
+    })
+}
+
+fn agent_http() -> ureq::Agent {
+    let config = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(DELAI_SECONDES)))
+        .http_status_as_error(false)
+        .build();
+    config.into()
+}
+
+fn url_endpoint(base_url: Option<&str>, modele: &str) -> String {
+    let base = base_url
+        .map(|u| u.trim_end_matches('/'))
+        .filter(|u| !u.is_empty())
+        .unwrap_or(BASE_API_GEMINI);
+    format!("{base}/models/{modele}:generateContent")
+}
+
+#[derive(Debug, Deserialize)]
+struct GeminiEnvelope {
+    candidates: Option<Vec<GeminiCandidate>>,
+    error: Option<GeminiApiError>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GeminiCandidate {
+    content: Option<GeminiContent>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GeminiContent {
+    parts: Option<Vec<GeminiPart>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GeminiPart {
+    text: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GeminiApiError {
+    message: Option<String>,
+}
+
+fn erreur_http(statut: u16, corps: &str) -> AppError {
+    let detail = serde_json::from_str::<GeminiEnvelope>(corps)
+        .ok()
+        .and_then(|e| e.error)
+        .and_then(|e| e.message)
+        .unwrap_or_default();
+
+    let message = match statut {
+        400 if detail.to_lowercase().contains("api key") => {
+            "Clé API Gemini invalide. Vérifiez-la dans Préférences › Assistant (Clippy).".to_string()
+        }
+        401 | 403 => {
+            "Clé API Gemini refusée (accès non autorisé). Vérifiez votre clé dans Préférences › Assistant (Clippy)."
+                .to_string()
+        }
+        404 => "Le modèle Gemini sélectionné est introuvable. Essayez « gemini-2.5-flash ».".to_string(),
+        429 => "Quota de l'API Gemini atteint temporairement. Patientez quelques instants avant de réessayer."
+            .to_string(),
+        500..=599 => "Le service Gemini est momentanément indisponible. Réessayez dans quelques instants.".to_string(),
+        _ if !detail.is_empty() => format!("L'API Gemini a renvoyé une erreur ({statut}) : {detail}"),
+        _ => format!("L'API Gemini a renvoyé une erreur HTTP {statut}."),
+    };
+    AppError::base(message)
+}
+
+fn nettoyer_blocs_json(brut: &str) -> &str {
+    let s = brut.trim();
+    let s = s
+        .strip_prefix("```json")
+        .or_else(|| s.strip_prefix("```"))
+        .unwrap_or(s);
+    let s = s.strip_suffix("```").unwrap_or(s);
+    s.trim()
+}
+
+fn action_valide(a: &ActionAgent) -> bool {
+    if !TYPES_ACTION_VALIDES.contains(&a.type_action.as_str()) {
+        return false;
+    }
+    match a.type_action.as_str() {
+        "naviguer" => a
+            .route
+            .as_deref()
+            .map(|r| r.starts_with('/') && !r.contains(".."))
+            .unwrap_or(false),
+        _ => a
+            .ref_id
+            .as_deref()
+            .map(|id| !id.trim().is_empty())
+            .unwrap_or(false),
+    }
+}
+
+/// Interprète la réponse texte de Gemini en `ReponseClippy` tolérante aux champs `null`.
+pub fn parser_reponse_modele(texte_modele: &str) -> ReponseClippy {
+    let propre = nettoyer_blocs_json(texte_modele);
+    if let Ok(mut parsed) = serde_json::from_str::<ReponseClippy>(propre) {
+        if parsed.reponse.trim().is_empty() {
+            parsed.reponse = "Voici les étapes sur votre écran.".to_string();
+        }
+        if let Some(mut plan) = parsed.plan {
+            plan.actions.retain(action_valide);
+            if plan.actions.is_empty() {
+                parsed.plan = None;
+            } else {
+                if plan.titre.trim().is_empty() {
+                    plan.titre = "Démonstration guidée".to_string();
+                }
+                parsed.plan = Some(plan);
+            }
+        }
+        return parsed;
+    }
+
+    let fallback = if propre.is_empty() {
+        "Je n'ai pas reçu de réponse exploitable de Gemini. Pouvez-vous reformuler votre question ?".to_string()
+    } else {
+        propre.to_string()
+    };
+    ReponseClippy {
+        reponse: fallback,
+        plan: None,
+    }
+}
+
+fn extraire_texte_enveloppe(corps: &str) -> Resultat<String> {
+    let env: GeminiEnvelope = serde_json::from_str(corps)
+        .map_err(|e| AppError::base(format!("Réponse Gemini illisible : {e}")))?;
+
+    let texte = env
+        .candidates
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|c| c.content)
+        .flat_map(|c| c.parts.unwrap_or_default())
+        .filter_map(|p| p.text)
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    if texte.trim().is_empty() {
+        return Err(AppError::base("Gemini a renvoyé une réponse vide."));
+    }
+    Ok(texte)
+}
+
+fn envoyer(base_url: Option<&str>, modele: &str, cle_api: &str, corps: &Value) -> Resultat<String> {
+    let url = url_endpoint(base_url, modele);
+    let agent = agent_http();
+    let mut reponse = agent
+        .post(&url)
+        .header("x-goog-api-key", cle_api)
+        .send_json(corps)
+        .map_err(|e| {
+            AppError::base(format!(
+                "Impossible de joindre l'API Gemini (vérifiez votre connexion Internet) : {e}"
+            ))
+        })?;
+
+    let statut = reponse.status().as_u16();
+    let texte = reponse
+        .body_mut()
+        .read_to_string()
+        .map_err(|e| AppError::base(format!("Lecture de la réponse Gemini impossible : {e}")))?;
+
+    if !(200..300).contains(&statut) {
+        return Err(erreur_http(statut, &texte));
+    }
+
+    extraire_texte_enveloppe(&texte)
+}
+
+pub fn discuter(
+    base_url: Option<&str>,
+    modele: &str,
+    cle_api: &str,
+    requete: &RequeteClippy,
+    ctx: &ContexteBase,
+) -> Resultat<ReponseClippy> {
+    if requete.question.trim().is_empty() {
+        return Err(AppError::validation("question", "Saisissez une question pour Clippy."));
+    }
+    let corps = construire_corps(requete, ctx);
+    let texte = envoyer(base_url, modele, cle_api, &corps)?;
+    Ok(parser_reponse_modele(&texte))
+}
+
+pub fn tester_connexion(base_url: Option<&str>, modele: &str, cle_api: &str) -> Resultat<String> {
+    let corps = json!({
+        "contents": [{
+            "role": "user",
+            "parts": [{ "text": "Réponds uniquement par : OK" }]
+        }],
+        "generationConfig": {
+            "maxOutputTokens": 16,
+            "temperature": 0.0
+        }
+    });
+    let _ = envoyer(base_url, modele, cle_api, &corps)?;
+    Ok(format!("Connexion réussie au modèle {modele}."))
+}

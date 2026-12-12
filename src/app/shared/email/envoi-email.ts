@@ -1,0 +1,164 @@
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, effect, inject, input, output, signal, viewChild } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { RouterLink } from "@angular/router";
+
+import { versErreurApp } from "../../core/commande";
+import { PreparationEnvoi } from "../../core/email/email.model";
+import { EmailService } from "../../core/email/email.service";
+import { DocumentDetail } from "../../core/ventes/ventes.model";
+import { IconComponent } from "../icon.component";
+import { NotificationService } from "../ui/notifications";
+
+/**
+ * Envoi d'un document par email : destinataire proposé (contact du document, contact principal
+ * ou email du client), modèle rempli, PDF joint (l'original figé d'une facture ou d'un avoir émis).
+ */
+@Component({
+  selector: "app-envoi-email",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, RouterLink, IconComponent],
+  template: `
+    <dialog
+      #dialogue
+      class="m-auto w-[min(760px,95vw)] max-w-none rounded-xl border border-zinc-200 p-0 shadow-2xl outline-none backdrop:bg-zinc-950/50"
+      aria-labelledby="envoi-titre"
+      data-envoi
+      (cancel)="$event.preventDefault(); fermer.emit()"
+    >
+      <form class="flex max-h-[90vh] flex-col" (ngSubmit)="envoyer()">
+        <header class="flex items-center gap-3 border-b border-zinc-200 px-5 py-4">
+          <app-icon name="mail" class="size-5 text-zinc-500" />
+          <h2 id="envoi-titre" class="font-medium text-zinc-900">Envoyer par email</h2>
+          <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" data-envoi="fermer" (click)="fermer.emit()">
+            <app-icon name="x" class="size-5" />
+          </button>
+        </header>
+
+        @if (preparation(); as p) {
+          @if (!p.configure) {
+            <div class="space-y-3 p-5 text-sm text-zinc-700" data-envoi="non-configure">
+              <p>L'envoi d'emails n'est pas encore réglé : indiquez le serveur d'envoi de votre messagerie.</p>
+              <a routerLink="/parametres/email" class="btn btn-primary inline-flex" (click)="fermer.emit()">Régler l'envoi (Préférences › Email)</a>
+            </div>
+          } @else {
+            <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+              <label class="block">
+                <span class="label">À</span>
+                <input class="input" name="a" [(ngModel)]="a" data-envoi="a" placeholder="adresse@exemple.fr, autre@exemple.fr" autocomplete="off" />
+              </label>
+              @if (p.suggestions.length) {
+                <div class="-mt-2 flex flex-wrap gap-1.5" data-envoi="suggestions">
+                  @for (s of p.suggestions; track s.email) {
+                    <button type="button" class="rounded-full border border-zinc-200 px-2.5 py-0.5 text-xs text-zinc-700 hover:bg-brand-50" (click)="ajouter(s.email)">
+                      + {{ s.nom }} &lt;{{ s.email }}&gt;
+                    </button>
+                  }
+                </div>
+              }
+              <label class="block">
+                <span class="label">Copie</span>
+                <input class="input" name="cc" [(ngModel)]="cc" data-envoi="cc" autocomplete="off" />
+              </label>
+              @if (p.modeles.length > 1) {
+                <label class="block">
+                  <span class="label">Modèle</span>
+                  <select class="input" name="modele" data-envoi="modele" [ngModel]="p.modeleId" (ngModelChange)="changerModele($event)">
+                    @for (m of p.modeles; track m.id) {
+                      <option [ngValue]="m.id">{{ m.nom }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              <label class="block">
+                <span class="label">Objet</span>
+                <input class="input" name="objet" [(ngModel)]="objet" data-envoi="objet" />
+              </label>
+              <label class="block">
+                <span class="label">Message</span>
+                <textarea class="input resize-y" rows="10" name="corps" [(ngModel)]="corps" data-envoi="corps"></textarea>
+              </label>
+              <p class="flex flex-wrap items-center gap-2 text-sm text-zinc-600" data-envoi="piece-jointe">
+                <app-icon name="file-text" class="size-4 text-zinc-400" />
+                {{ p.pieceJointe }}
+                <span class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="p.fige ? 'bg-emerald-50 text-emerald-800' : 'bg-zinc-100 text-zinc-600'">
+                  {{ p.fige ? "Original figé" : "Version actuelle" }}
+                </span>
+                @if (p.copieAMoi && p.expediteur) {
+                  <span class="text-xs text-zinc-500">· copie à {{ p.expediteur }}</span>
+                }
+              </p>
+            </div>
+            <footer class="flex justify-end gap-2 border-t border-zinc-200 px-5 py-4">
+              <button type="button" class="btn btn-secondary" (click)="fermer.emit()">Annuler</button>
+              <button type="submit" class="btn btn-primary" data-envoi="envoyer" [disabled]="envoi()">
+                <app-icon name="send" class="size-4" />
+                {{ envoi() ? "Envoi…" : "Envoyer" }}
+              </button>
+            </footer>
+          }
+        } @else {
+          <p class="p-8 text-center text-sm text-zinc-500">Préparation du message…</p>
+        }
+      </form>
+    </dialog>
+  `,
+})
+export class EnvoiEmailComponent {
+  private readonly service = inject(EmailService);
+  private readonly notifications = inject(NotificationService);
+  private readonly dialogue = viewChild.required<ElementRef<HTMLDialogElement>>("dialogue");
+
+  readonly documentId = input.required<number>();
+  readonly fermer = output<void>();
+  readonly envoye = output<DocumentDetail>();
+
+  protected readonly preparation = signal<PreparationEnvoi | null>(null);
+  protected readonly envoi = signal(false);
+  protected a = "";
+  protected cc = "";
+  protected objet = "";
+  protected corps = "";
+
+  constructor() {
+    afterNextRender(() => this.dialogue().nativeElement.showModal());
+    effect(() => void this.charger(this.documentId(), null));
+  }
+
+  private async charger(id: number, modele: number | null): Promise<void> {
+    try {
+      const p = await this.service.preparer(id, modele);
+      if (modele === null) {
+        this.a = p.a;
+        this.cc = p.cc;
+      }
+      this.objet = p.objet;
+      this.corps = p.corps;
+      this.preparation.set(p);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+      this.fermer.emit();
+    }
+  }
+
+  protected changerModele(id: number): void {
+    void this.charger(this.documentId(), id);
+  }
+
+  protected ajouter(email: string): void {
+    const actuels = this.a.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+    if (!actuels.includes(email)) this.a = [...actuels, email].join(", ");
+  }
+
+  protected async envoyer(): Promise<void> {
+    this.envoi.set(true);
+    try {
+      const d = await this.service.envoyer(this.documentId(), { a: this.a, cc: this.cc, objet: this.objet, corps: this.corps });
+      this.notifications.succes(`Email envoyé à ${this.a}.`);
+      this.envoye.emit(d);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+}

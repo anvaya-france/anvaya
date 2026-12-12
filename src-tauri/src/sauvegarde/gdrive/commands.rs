@@ -1,0 +1,367 @@
+use std::fs;
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+
+use tauri::{AppHandle, State};
+use tauri_plugin_opener::OpenerExt;
+
+use super::api;
+use super::coffre::{self, PrefGdrive, SecretsGdrive};
+use super::model::{ConfigGoogleDriveSaisie, EtatGoogleDrive, PointsAcces, SauvegardeDrive};
+use super::oauth;
+use crate::db::Db;
+use crate::error::{AppError, Resultat};
+use crate::sauvegarde::{EtatSauvegarde, dossier_sauvegardes, horodatage, restaurer_depuis, sauvegarder_vers};
+
+fn fichier_temp(dossier_donnees: &Path, etiquette: &str) -> PathBuf {
+    let ts = oauth::maintenant_unix();
+    dossier_donnees.join(format!(".gdrive-tmp-{etiquette}-{}-{ts}.sqlite", std::process::id()))
+}
+
+fn horodatage_iso_now() -> String {
+    chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
+}
+
+/// Envoie un fichier SQLite déjà généré sur Google Drive (utilisé par la commande manuelle et l'auto-sync).
+pub fn envoyer_copie_vers_drive(
+    points: &PointsAcces,
+    pref: &PrefGdrive,
+    secrets: &SecretsGdrive,
+    chemin_local: &Path,
+    nom_distant: &str,
+    delai_sec: u64,
+) -> Resultat<(SauvegardeDrive, String, Option<SecretsGdrive>)> {
+    let (client_id, _, _) = coffre::client_effectif(pref, secrets).ok_or_else(|| {
+        AppError::validation(
+            "googleDrive",
+            "Configurez d'abord vos identifiants Google Cloud OAuth dans la section Google Drive.",
+        )
+    })?;
+    let agent = oauth::agent_http(delai_sec);
+    let (token, secrets_maj) = oauth::obtenir_access_token_valide(&agent, points, &client_id, secrets)?;
+    let folder_id = api::assurer_dossier(&agent, points, &token, pref.folder_id.as_deref())?;
+    let creee = api::televerser_sauvegarde(&agent, points, &token, &folder_id, chemin_local, nom_distant)?;
+    let _ = api::appliquer_rotation(&agent, points, &token, &folder_id, pref.conserver);
+    Ok((creee, folder_id, secrets_maj))
+}
+
+/// Synchronisation best-effort après une sauvegarde automatique (ex. fermeture avec délai court).
+pub fn synchroniser_auto_si_active(
+    conn: &rusqlite::Connection,
+    chemin_base: &Path,
+    fichier_local: &Path,
+    delai_sec: u64,
+) {
+    let Ok(mut pref) = coffre::lire_pref(conn) else { return };
+    if !pref.auto_sync {
+        return;
+    }
+    let Ok(secrets) = coffre::lire_secrets(chemin_base) else { return };
+    if secrets.refresh_token.is_none() {
+        return;
+    }
+    let nom_distant = fichier_local
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| format!("anvaya-{}.sqlite", oauth::maintenant_unix()));
+
+    let points = PointsAcces::default();
+    match envoyer_copie_vers_drive(&points, &pref, &secrets, fichier_local, &nom_distant, delai_sec) {
+        Ok((_, folder_id, secrets_maj)) => {
+            if let Some(maj) = secrets_maj {
+                let _ = coffre::ecrire_secrets(chemin_base, &maj);
+            }
+            pref.folder_id = Some(folder_id);
+            pref.derniere_synchro = Some(horodatage_iso_now());
+            let _ = coffre::ecrire_pref(conn, &pref);
+        }
+        Err(e) => {
+            eprintln!("Synchronisation Google Drive ignorée : {e}");
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn gdrive_etat(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>) -> Resultat<EtatGoogleDrive> {
+    let conn = db.connexion()?;
+    let pref = coffre::lire_pref(&conn)?;
+    let secrets = coffre::lire_secrets(&etat.chemin_base)?;
+    Ok(coffre::construire_etat(&pref, &secrets))
+}
+
+#[tauri::command]
+pub async fn gdrive_enregistrer_config(
+    db: State<'_, Db>,
+    etat: State<'_, EtatSauvegarde>,
+    config: ConfigGoogleDriveSaisie,
+) -> Resultat<EtatGoogleDrive> {
+    let conn = db.connexion()?;
+    coffre::enregistrer_config(&conn, &etat.chemin_base, &config)
+}
+
+#[tauri::command]
+pub async fn gdrive_connecter(
+    app: AppHandle,
+    db: State<'_, Db>,
+    etat: State<'_, EtatSauvegarde>,
+) -> Resultat<EtatGoogleDrive> {
+    let (mut pref, mut secrets) = {
+        let conn = db.connexion()?;
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+    };
+    let (client_id, client_secret, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
+        AppError::validation(
+            "googleDrive",
+            "Saisissez d'abord votre Client ID Google Cloud (type Application de bureau) pour connecter Google Drive.",
+        )
+    })?;
+
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .map_err(|e| AppError::base(format!("Impossible d'ouvrir le port local OAuth : {e}")))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| AppError::base(format!("Adresse locale OAuth illisible : {e}")))?
+        .port();
+    let redirect_uri = format!("http://127.0.0.1:{port}/callback");
+    let (verifier, challenge) = oauth::generer_pkce()?;
+    let state = oauth::generer_state()?;
+    let points = PointsAcces::default();
+    let auth_url = oauth::construire_url_auth(&points, &client_id, &redirect_uri, &state, &challenge);
+
+    app.opener()
+        .open_url(&auth_url, None::<&str>)
+        .map_err(|e| AppError::base(format!("Impossible d'ouvrir le navigateur système : {e}")))?;
+
+    let client_id_bg = client_id.clone();
+    let client_secret_bg = client_secret.clone();
+    let (jeton, profil, folder_id) = tauri::async_runtime::spawn_blocking(move || {
+        let code = oauth::attendre_callback(listener, &state, oauth::TIMEOUT_OAUTH)?;
+        let agent = oauth::agent_http(30);
+        let jeton = oauth::echanger_code(
+            &agent,
+            &points,
+            &client_id_bg,
+            client_secret_bg.as_deref(),
+            &code,
+            &redirect_uri,
+            &verifier,
+        )?;
+        let profil = api::lire_utilisateur(&agent, &points, &jeton.access_token).unwrap_or((None, None));
+        let folder_id = api::assurer_dossier(&agent, &points, &jeton.access_token, None)?;
+        Ok::<_, AppError>((jeton, profil, folder_id))
+    })
+    .await
+    .map_err(|e| AppError::base(format!("Connexion Google Drive interrompue : {e}")))??;
+
+    let refresh = jeton.refresh_token.or_else(|| secrets.refresh_token.clone()).ok_or_else(|| {
+        AppError::validation(
+            "googleDrive",
+            "Google n'a pas renvoyé de jeton permanent (refresh_token). Révoquez l'accès dans votre compte Google puis réessayez.",
+        )
+    })?;
+    secrets.refresh_token = Some(refresh);
+    secrets.access_token = Some(jeton.access_token);
+    secrets.expire_le = Some(oauth::maintenant_unix() + jeton.expires_in.unwrap_or(3600));
+
+    pref.folder_id = Some(folder_id);
+    pref.compte_nom = profil.0;
+    pref.compte_email = profil.1;
+
+    coffre::ecrire_secrets(&etat.chemin_base, &secrets)?;
+    let conn = db.connexion()?;
+    coffre::ecrire_pref(&conn, &pref)?;
+    Ok(coffre::construire_etat(&pref, &secrets))
+}
+
+#[tauri::command]
+pub async fn gdrive_deconnecter(
+    db: State<'_, Db>,
+    etat: State<'_, EtatSauvegarde>,
+) -> Resultat<EtatGoogleDrive> {
+    let (mut pref, mut secrets) = {
+        let conn = db.connexion()?;
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+    };
+    let token_a_revoquer = secrets.refresh_token.clone().or_else(|| secrets.access_token.clone());
+
+    secrets.refresh_token = None;
+    secrets.access_token = None;
+    secrets.expire_le = None;
+    pref.folder_id = None;
+    pref.compte_nom = None;
+    pref.compte_email = None;
+
+    coffre::ecrire_secrets(&etat.chemin_base, &secrets)?;
+    {
+        let conn = db.connexion()?;
+        coffre::ecrire_pref(&conn, &pref)?;
+    }
+
+    if let Some(tok) = token_a_revoquer {
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            let agent = oauth::agent_http(5);
+            oauth::revoquer_jeton(&agent, &PointsAcces::default(), &tok);
+        })
+        .await;
+    }
+
+    Ok(coffre::construire_etat(&pref, &secrets))
+}
+
+#[tauri::command]
+pub async fn gdrive_sauvegarder(
+    db: State<'_, Db>,
+    etat: State<'_, EtatSauvegarde>,
+) -> Resultat<SauvegardeDrive> {
+    let tmp = fichier_temp(&etat.dossier_donnees, "upload");
+    let (mut pref, secrets, nom_distant) = {
+        let conn = db.connexion()?;
+        let pref = coffre::lire_pref(&conn)?;
+        let secrets = coffre::lire_secrets(&etat.chemin_base)?;
+        let nom = format!("anvaya-{}.sqlite", horodatage(&conn)?);
+        sauvegarder_vers(&conn, &tmp)?;
+        (pref, secrets, nom)
+    };
+
+    let tmp_bg = tmp.clone();
+    let pref_bg = pref.clone();
+    let res = tauri::async_runtime::spawn_blocking(move || {
+        let out = envoyer_copie_vers_drive(
+            &PointsAcces::default(),
+            &pref_bg,
+            &secrets,
+            &tmp_bg,
+            &nom_distant,
+            90,
+        );
+        let _ = fs::remove_file(&tmp_bg);
+        out
+    })
+    .await
+    .map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        AppError::base(format!("Sauvegarde Google Drive interrompue : {e}"))
+    })??;
+
+    let (creee, folder_id, secrets_maj) = res;
+    if let Some(maj) = secrets_maj {
+        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+    }
+    pref.folder_id = Some(folder_id);
+    pref.derniere_synchro = Some(horodatage_iso_now());
+    let conn = db.connexion()?;
+    coffre::ecrire_pref(&conn, &pref)?;
+    Ok(creee)
+}
+
+#[tauri::command]
+pub async fn gdrive_lister(
+    db: State<'_, Db>,
+    etat: State<'_, EtatSauvegarde>,
+) -> Resultat<Vec<SauvegardeDrive>> {
+    let (mut pref, secrets) = {
+        let conn = db.connexion()?;
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+    };
+    let (client_id, _, _) = match coffre::client_effectif(&pref, &secrets) {
+        Some(c) if secrets.refresh_token.is_some() => c,
+        _ => return Ok(Vec::new()),
+    };
+
+    let folder_existant = pref.folder_id.clone();
+    let (liste, folder_id, secrets_maj) = tauri::async_runtime::spawn_blocking(move || {
+        let points = PointsAcces::default();
+        let agent = oauth::agent_http(30);
+        let (token, secrets_maj) =
+            oauth::obtenir_access_token_valide(&agent, &points, &client_id, &secrets)?;
+        let folder_id = api::assurer_dossier(&agent, &points, &token, folder_existant.as_deref())?;
+        let liste = api::lister_sauvegardes(&agent, &points, &token, &folder_id)?;
+        Ok::<_, AppError>((liste, folder_id, secrets_maj))
+    })
+    .await
+    .map_err(|e| AppError::base(format!("Lecture de Google Drive interrompue : {e}")))??;
+
+    if let Some(maj) = secrets_maj {
+        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+    }
+    if pref.folder_id.as_deref() != Some(&folder_id) {
+        pref.folder_id = Some(folder_id);
+        let conn = db.connexion()?;
+        coffre::ecrire_pref(&conn, &pref)?;
+    }
+    Ok(liste)
+}
+
+#[tauri::command]
+pub async fn gdrive_restaurer(
+    db: State<'_, Db>,
+    etat: State<'_, EtatSauvegarde>,
+    file_id: String,
+) -> Resultat<String> {
+    let (pref, secrets) = {
+        let conn = db.connexion()?;
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+    };
+    let (client_id, _, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
+        AppError::validation("googleDrive", "Compte Google Drive non configuré.")
+    })?;
+
+    let tmp = fichier_temp(&etat.dossier_donnees, "restore");
+    let tmp_bg = tmp.clone();
+    let secrets_maj = tauri::async_runtime::spawn_blocking(move || {
+        let points = PointsAcces::default();
+        let agent = oauth::agent_http(90);
+        let (token, secrets_maj) =
+            oauth::obtenir_access_token_valide(&agent, &points, &client_id, &secrets)?;
+        api::telecharger_sauvegarde(&agent, &points, &token, &file_id, &tmp_bg)?;
+        Ok::<_, AppError>(secrets_maj)
+    })
+    .await
+    .map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        AppError::base(format!("Téléchargement Google Drive interrompu : {e}"))
+    })??;
+
+    if let Some(maj) = secrets_maj {
+        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+    }
+
+    let resultat = {
+        let mut conn = db.connexion()?;
+        let dossier = dossier_sauvegardes(&conn, &etat.dossier_donnees);
+        restaurer_depuis(&mut conn, &tmp, &dossier)
+    };
+    let _ = fs::remove_file(&tmp);
+    Ok(resultat?.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub async fn gdrive_supprimer(
+    db: State<'_, Db>,
+    etat: State<'_, EtatSauvegarde>,
+    file_id: String,
+) -> Resultat<()> {
+    let (pref, secrets) = {
+        let conn = db.connexion()?;
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+    };
+    let (client_id, _, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
+        AppError::validation("googleDrive", "Compte Google Drive non configuré.")
+    })?;
+
+    let secrets_maj = tauri::async_runtime::spawn_blocking(move || {
+        let points = PointsAcces::default();
+        let agent = oauth::agent_http(30);
+        let (token, secrets_maj) =
+            oauth::obtenir_access_token_valide(&agent, &points, &client_id, &secrets)?;
+        api::supprimer_sauvegarde(&agent, &points, &token, &file_id)?;
+        Ok::<_, AppError>(secrets_maj)
+    })
+    .await
+    .map_err(|e| AppError::base(format!("Suppression Google Drive interrompue : {e}")))??;
+
+    if let Some(maj) = secrets_maj {
+        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+    }
+    Ok(())
+}

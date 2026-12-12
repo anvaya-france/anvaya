@@ -1,0 +1,586 @@
+<a [routerLink]="info.route" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+  <app-icon name="arrow-left" class="size-4" />
+  {{ info.pluriel }}
+</a>
+
+@if (erreur(); as message) {
+  <div class="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+    <app-icon name="alert-circle" class="size-5 text-amber-600" />
+    <p>{{ message }}</p>
+  </div>
+}
+
+@if (doc(); as d) {
+  <!-- En-tête -->
+  <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-semibold tracking-tight text-zinc-900">
+          {{ info.libelle }} <span class="font-mono" data-document="numero">{{ d.numero ?? "Brouillon" }}</span>
+        </h1>
+        <app-badge-etat [etat]="d.etatAffiche" [type]="d.type" />
+        @if (libelleNature(d.nature, d.situationNumero); as nature) {
+          <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800" data-document="nature">{{ nature }}</span>
+        }
+        @if (d.livraison; as l) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset"
+            [class]="infoLivraison[l].badge"
+            [attr.data-livraison]="l"
+          >
+            <app-icon name="truck" class="size-3" />
+            {{ infoLivraison[l].libelle }}
+          </span>
+        }
+      </div>
+      <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-zinc-500">
+        <a [routerLink]="['/clients', d.clientId]" class="font-medium text-zinc-700 hover:text-brand-700 hover:underline" data-document="client">{{ d.clientNom }}</a>
+        <span aria-hidden="true">·</span>
+        <span>{{ d.date | date: "d MMMM y" }}</span>
+        @if (d.objet) {
+          <span aria-hidden="true">·</span>
+          <span>{{ d.objet }}</span>
+        }
+        <span aria-hidden="true">·</span>
+        <span class="font-medium text-zinc-900 tabular-nums" data-document="ttc">{{ euros(d.totaux.totalTtc) | currency }} TTC</span>
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2" data-document="actions">
+      <button type="button" class="btn btn-secondary" data-action="apercu" (click)="apercu.set(true)">
+        <app-icon name="printer" class="size-4" />
+        Aperçu PDF
+      </button>
+      @if (a("envoyer_email")) {
+        <button type="button" class="btn btn-secondary" data-action="envoyer_email" (click)="envoiEmail.set(true)">
+          <app-icon name="mail" class="size-4" />
+          Envoyer par email
+        </button>
+      }
+      @if (a("supprimer")) {
+        <button type="button" class="btn btn-secondary text-rose-700" data-action="supprimer" (click)="supprimer()">
+          <app-icon name="trash" class="size-4" />
+          Supprimer
+        </button>
+      }
+      @if (a("dupliquer")) {
+        <button type="button" class="btn btn-secondary" data-action="dupliquer" (click)="dupliquer()">
+          <app-icon name="copy" class="size-4" />
+          Dupliquer
+        </button>
+      }
+      @if (a("reouvrir")) {
+        <button type="button" class="btn btn-secondary" data-action="reouvrir" [disabled]="envoi()" (click)="reouvrir()">
+          <app-icon name="rotate-ccw" class="size-4" />
+          Rouvrir
+        </button>
+      }
+      @if (a("annuler")) {
+        <button type="button" class="btn btn-secondary text-rose-700" data-action="annuler" [disabled]="envoi()" (click)="changer('annuler')">
+          <app-icon name="x" class="size-4" />
+          Annuler la commande
+        </button>
+      }
+      @if (a("cloturer")) {
+        <button type="button" class="btn btn-secondary" data-action="cloturer" [disabled]="envoi()" (click)="changer('cloturer')">
+          <app-icon name="archive" class="size-4" />
+          Clôturer
+        </button>
+      }
+      @if (a("devalider")) {
+        <button type="button" class="btn btn-secondary" data-action="devalider" [disabled]="envoi()" (click)="changer('devalider')">
+          <app-icon name="rotate-ccw" class="size-4" />
+          Dévalider
+        </button>
+      }
+      @if (a("modifier")) {
+        <a [routerLink]="[info.route, d.id, 'modifier']" class="btn btn-secondary" data-action="modifier">
+          <app-icon name="pencil" class="size-4" />
+          Modifier
+        </a>
+      }
+      @if (a("creer_commande")) {
+        <button type="button" class="btn btn-primary" data-action="creer_commande" [disabled]="envoi()" (click)="transformer('commande_client')">
+          <app-icon name="file-check" class="size-4" />
+          Créer la commande
+        </button>
+      }
+      @if (a("creer_livraison")) {
+        <button type="button" class="btn btn-primary" data-action="creer_livraison" [disabled]="envoi()" (click)="transformer('bon_livraison')">
+          <app-icon name="truck" class="size-4" />
+          Créer le bon de livraison
+        </button>
+      }
+      @if (a("facturer")) {
+        <button type="button" class="btn btn-secondary" data-action="facturer" [disabled]="envoi()" (click)="facturer()">
+          <app-icon name="file-text" class="size-4" />
+          Facturer
+        </button>
+      }
+      @if (a("facturer_acompte")) {
+        <button type="button" class="btn btn-secondary" data-action="facturer_acompte" (click)="transition.set('acompte')">Acompte…</button>
+      }
+      @if (a("facturer_situation")) {
+        <button type="button" class="btn btn-secondary" data-action="facturer_situation" (click)="transition.set('situation')">Situation…</button>
+      }
+      @if (a("facturer_solde")) {
+        <button type="button" class="btn btn-secondary" data-action="facturer_solde" [disabled]="envoi()" (click)="facturerSolde()">Solde</button>
+      }
+      @if (a("creer_avoir")) {
+        <button type="button" class="btn btn-secondary" data-action="creer_avoir" (click)="transition.set('avoir')">
+          <app-icon name="rotate-ccw" class="size-4" />
+          Créer un avoir
+        </button>
+      }
+      @if (a("emettre")) {
+        <button type="button" class="btn btn-primary" data-action="emettre" (click)="transition.set('emettre')">
+          <app-icon name="send" class="size-4" />
+          Émettre
+        </button>
+      }
+      @if (a("valider")) {
+        <button type="button" class="btn btn-primary" data-action="valider" [disabled]="envoi()" (click)="changer('valider')">
+          <app-icon name="check" class="size-4" />
+          Valider la livraison
+        </button>
+      }
+      @if (a("refuser")) {
+        <button type="button" class="btn btn-secondary" data-action="refuser" (click)="transition.set('refuser')">
+          <app-icon name="x" class="size-4" />
+          Refuser
+        </button>
+      }
+      @if (a("accepter")) {
+        <button type="button" class="btn btn-primary" data-action="accepter" (click)="transition.set('accepter')">
+          <app-icon name="check" class="size-4" />
+          Accepter
+        </button>
+      }
+      @if (a("finaliser")) {
+        <button type="button" class="btn btn-primary" data-action="finaliser" [disabled]="envoi()" (click)="finaliser()">
+          <app-icon name="send" class="size-4" />
+          Finaliser
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Acceptation / refus -->
+  @switch (transition()) {
+    @case ("accepter") {
+      <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="accepter" (ngSubmit)="accepter()">
+        <label class="block">
+          <span class="label">Date d'acceptation (signature du client)</span>
+          <input type="date" class="input" name="dateAcceptation" [(ngModel)]="dateAcceptation" [min]="d.date" [max]="aujourdHui" />
+        </label>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Confirmer l'acceptation</button>
+        </div>
+      </form>
+    }
+    @case ("acompte") {
+      <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="acompte" (ngSubmit)="facturerAcompte()">
+        <label class="block">
+          <span class="label">Acompte</span>
+          <select class="input" name="acompteMode" [(ngModel)]="acompteMode">
+            <option value="pourcentage">En pourcentage</option>
+            <option value="montant">Montant TTC (€)</option>
+          </select>
+        </label>
+        <label class="block">
+          <span class="label">{{ acompteMode === "montant" ? "Montant TTC (€)" : "Pourcentage (%)" }}</span>
+          <input class="input w-32 text-right" inputmode="decimal" name="acompteValeur" [(ngModel)]="acompteValeur" />
+        </label>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer la facture d'acompte</button>
+        </div>
+      </form>
+    }
+    @case ("situation") {
+      <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="situation" (ngSubmit)="facturerSituation()">
+        <label class="block">
+          <span class="label">Avancement cumulé proposé pour toutes les lignes (%)</span>
+          <input class="input w-32 text-right" inputmode="decimal" name="avancementGlobal" [(ngModel)]="avancementGlobal" placeholder="ex. 50" />
+        </label>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer la situation</button>
+        </div>
+      </form>
+    }
+    @case ("emettre") {
+      <form class="card mb-6 space-y-3 p-4" data-transition="emettre" (ngSubmit)="emettre()">
+        <p class="text-sm text-zinc-700">
+          L'émission attribue le numéro définitif et fige le document : il ne pourra plus être modifié ni supprimé.
+          Une erreur se corrigera par un avoir.
+        </p>
+        <div class="flex flex-wrap items-end gap-4">
+          <label class="block">
+            <span class="label">Date d'émission</span>
+            <input type="date" class="input" name="dateEmission" [(ngModel)]="dateEmission" [max]="aujourdHui" />
+          </label>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
+            <button type="submit" class="btn btn-primary" [disabled]="envoi()">Émettre définitivement</button>
+          </div>
+        </div>
+      </form>
+    }
+    @case ("avoir") {
+      <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="avoir" (ngSubmit)="crediter()">
+        <fieldset class="flex flex-wrap gap-4 text-sm">
+          <label class="flex items-center gap-2">
+            <input type="radio" name="natureAvoir" value="annulation" [(ngModel)]="natureAvoir" />
+            Annuler toute la facture
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="radio" name="natureAvoir" value="partiel" [(ngModel)]="natureAvoir" />
+            Avoir partiel (quantités, prix)
+          </label>
+        </fieldset>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer l'avoir</button>
+        </div>
+      </form>
+    }
+    @case ("refuser") {
+      <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="refuser" (ngSubmit)="refuser()">
+        <label class="block min-w-72 flex-1">
+          <span class="label">Motif du refus (facultatif)</span>
+          <input class="input" name="motifRefus" [(ngModel)]="motifRefus" placeholder="Ex. trop cher, délai trop long…" />
+        </label>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Confirmer le refus</button>
+        </div>
+      </form>
+    }
+  }
+
+  <!-- Bandeaux -->
+  @if (d.etatAffiche === "expire") {
+    <div class="mb-4 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-document="expire">
+      <app-icon name="clock" class="size-5 text-amber-600" />
+      <p>La validité de ce devis est dépassée depuis le {{ d.dateValidite | date: "d MMMM y" }}. Relancez le client ou établissez un nouveau devis.</p>
+    </div>
+  }
+  @if (d.etat === "accepte" && d.dateAcceptation) {
+    <div class="mb-4 flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="note" data-document="accepte">
+      <app-icon name="check-circle" class="size-5 text-emerald-600" />
+      <p>Accepté par le client le {{ d.dateAcceptation | date: "d MMMM y" }}. Le devis n'est plus modifiable.</p>
+    </div>
+  }
+  @if (d.etat === "cloturee") {
+    <div class="mb-4 flex gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700" role="note" data-document="cloturee">
+      <app-icon name="archive" class="size-5 text-zinc-500" />
+      <p>Commande clôturée : les quantités restant à livrer sont abandonnées.</p>
+    </div>
+  }
+  @if (d.etat === "annulee") {
+    <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-document="annulee">
+      <app-icon name="x" class="size-5 text-rose-600" />
+      <p>Commande annulée.</p>
+    </div>
+  }
+  @if (d.annulee) {
+    <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-document="facture-annulee">
+      <app-icon name="x" class="size-5 text-rose-600" />
+      <p>Facture annulée par un avoir : elle reste dans la numérotation mais n'est plus due.</p>
+    </div>
+  }
+  @if (d.etat === "refuse") {
+    <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-document="refuse">
+      <app-icon name="x" class="size-5 text-rose-600" />
+      <p>Refusé par le client.@if (d.motifRefus) { Motif : {{ d.motifRefus }} }</p>
+    </div>
+  }
+  @if (d.blocages?.length) {
+    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert" data-document="blocages">
+      <p class="flex items-center gap-2 font-medium">
+        <app-icon name="alert-circle" class="size-4 text-red-600" />
+        Bloquant : le devis ne peut pas être finalisé
+      </p>
+      <ul class="mt-2 list-disc space-y-1 pl-9">
+        @for (b of d.blocages; track b) {
+          <li>{{ b }}</li>
+        }
+      </ul>
+    </div>
+  }
+  @if (d.avertissements.length) {
+    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-document="avertissements">
+      <p class="flex items-center gap-2 font-medium">
+        <app-icon name="alert-circle" class="size-4 text-amber-600" />
+        Points d'attention
+      </p>
+      <ul class="mt-2 list-disc space-y-1 pl-9">
+        @for (a of d.avertissements; track a) {
+          <li>{{ a }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <app-onglets class="mb-6" [onglets]="onglets()" [(actif)]="onglet" />
+
+  @switch (onglet()) {
+    @case ("document") {
+      <!-- Client, chantier, conditions -->
+      <div class="mb-6 grid gap-4 lg:grid-cols-3">
+        <div class="card p-5 text-sm">
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Client</h2>
+          <p class="mt-2 font-medium text-zinc-900">{{ d.clientNom }} <span class="font-mono text-xs text-zinc-500">{{ d.clientCode }}</span></p>
+          @if (d.adresseFacturation) {
+            <p class="mt-1 whitespace-pre-line text-zinc-600" data-document="adresse-facturation">{{ d.adresseFacturation }}</p>
+          }
+          @if (d.contact) {
+            <p class="mt-2 text-zinc-600">Contact : {{ d.contact }}</p>
+          }
+          @if (d.clientSiret) {
+            <p class="mt-1 text-xs text-zinc-500">SIRET {{ d.clientSiret }}@if (d.clientTva) { · TVA {{ d.clientTva }} }</p>
+          }
+          @if (d.referenceClient) {
+            <p class="mt-1 text-xs text-zinc-500">Référence client : {{ d.referenceClient }}</p>
+          }
+        </div>
+        <div class="card p-5 text-sm">
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ type === "bon_livraison" ? "Livraison" : vocabulaire().travaux ? "Travaux" : vocabulaire().adresse }}</h2>
+          @if (d.adresseChantier) {
+            <p class="mt-2 whitespace-pre-line text-zinc-700" data-document="adresse-chantier">{{ d.adresseChantier }}</p>
+          } @else {
+            <p class="mt-2 text-zinc-400">{{ type === "bon_livraison" ? "Adresse de livraison" : vocabulaire().lieu }} non précisée</p>
+          }
+          <dl class="mt-3 space-y-1 text-zinc-600">
+            @if (d.dateDebutTravaux) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Début :</dt><dd>{{ d.dateDebutTravaux | date: "d MMMM y" }}</dd></div>
+            }
+            @if (d.dateLivraison) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Livraison prévue :</dt><dd data-document="livraison-prevue">{{ d.dateLivraison | date: "d MMMM y" }}</dd></div>
+            }
+            @if (d.dureeTravaux) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Durée :</dt><dd>{{ d.dureeTravaux }}</dd></div>
+            }
+            @if (d.horsEtablissement) {
+              <div class="text-zinc-700">Signé hors établissement</div>
+            }
+          </dl>
+        </div>
+        <div class="card p-5 text-sm">
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Conditions</h2>
+          <dl class="mt-2 space-y-1 text-zinc-600">
+            @if (d.dateValidite) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Valable jusqu'au :</dt><dd data-document="validite">{{ d.dateValidite | date: "d MMMM y" }}</dd></div>
+            }
+            @if (d.conditionPaiement) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Paiement :</dt><dd>{{ d.conditionPaiement }}</dd></div>
+            }
+            @if (d.acomptePourcent) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Acompte :</dt><dd>{{ d.acomptePourcent / 100 }} %</dd></div>
+            }
+            @if (d.libelles.commercial) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Commercial :</dt><dd>{{ d.libelles.commercial }}</dd></div>
+            }
+            @if (d.libelles.tarif) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Liste de prix :</dt><dd>{{ d.libelles.tarif }}</dd></div>
+            }
+            @if (d.libelles.categorieComptable) {
+              <div class="flex gap-2"><dt class="text-zinc-500">Catégorie :</dt><dd>{{ d.libelles.categorieComptable }}</dd></div>
+            }
+          </dl>
+        </div>
+      </div>
+
+      @if (d.introduction) {
+        <p class="mb-4 whitespace-pre-line text-sm text-zinc-700">{{ d.introduction }}</p>
+      }
+
+      <!-- Lignes -->
+      <div class="card overflow-hidden">
+        <div class="relative overflow-x-auto">
+          <table class="w-full min-w-[48rem] text-sm" data-document="lignes">
+            <thead>
+              <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
+                <th class="w-28 px-3 py-2.5">Code</th>
+                <th class="px-3 py-2.5">Désignation</th>
+                <th class="w-20 px-3 py-2.5 text-right">Qté</th>
+                <th class="w-16 px-3 py-2.5">Unité</th>
+                <th class="w-28 px-3 py-2.5 text-right">PU HT</th>
+                <th class="w-20 px-3 py-2.5 text-right">Rem.</th>
+                <th class="w-20 px-3 py-2.5 text-right">TVA</th>
+                <th class="w-32 px-3 py-2.5 text-right">Total HT</th>
+                @if (avecSuivi()) {
+                  <th class="w-20 px-3 py-2.5 text-right">{{ type === "bon_livraison" ? "Cdé" : "Livré" }}</th>
+                  <th class="w-20 px-3 py-2.5 text-right">Reste</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of d.lignes; track l.id) {
+                @switch (l.type) {
+                  @case ("titre") {
+                    <tr class="border-b border-zinc-100" data-type="titre">
+                      <td [attr.colspan]="avecSuivi() ? 10 : 8" class="px-3 pt-4 pb-2 text-base font-semibold text-zinc-900">{{ l.designation }}</td>
+                    </tr>
+                  }
+                  @case ("texte") {
+                    <tr class="border-b border-zinc-100" data-type="texte">
+                      <td></td>
+                      <td [attr.colspan]="avecSuivi() ? 9 : 7" class="px-3 py-2 whitespace-pre-line text-zinc-600 italic">{{ l.designation }}</td>
+                    </tr>
+                  }
+                  @case ("sous_total") {
+                    <tr class="border-b border-zinc-100 bg-zinc-50/60" data-type="sous_total">
+                      <td colspan="7" class="px-3 py-2 text-right font-medium text-zinc-600">Sous-total</td>
+                      <td class="px-3 py-2 text-right font-semibold text-zinc-900 tabular-nums">{{ euros(l.totalHt ?? 0) | currency }}</td>
+                      @if (avecSuivi()) {
+                        <td colspan="2"></td>
+                      }
+                    </tr>
+                  }
+                  @default {
+                    <tr
+                      class="border-b border-zinc-100 align-top"
+                      [class.bg-zinc-50/60]="!!l.rattachement"
+                      [attr.data-type]="l.type"
+                      [attr.data-rattachement]="l.rattachement ?? null"
+                    >
+                      <td class="px-3 py-2 font-mono text-xs text-zinc-500">{{ l.code }}</td>
+                      <td class="px-3 py-2" [class.pl-8]="!!l.rattachement">
+                        <p class="whitespace-pre-line" [class]="l.rattachement ? 'text-zinc-600' : 'text-zinc-900'">
+                          @if (l.rattachement) {
+                            <span class="text-zinc-400" aria-hidden="true">↳ </span>
+                          }
+                          {{ l.designation }}
+                        </p>
+                        @if (l.avancement !== null && l.rattachement !== "eco_contribution") {
+                          <p class="mt-0.5 text-xs text-sky-700" data-ligne="avancement">Avancement cumulé {{ qte(l.avancement * 10) }} %</p>
+                        }
+                        @if (l.description) {
+                          <p class="mt-0.5 whitespace-pre-line text-xs text-zinc-500">{{ l.description }}</p>
+                        }
+                        @if (l.configuration && !l.rattachement) {
+                          <button type="button" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline" [attr.data-voir-configuration]="l.id" (click)="configurationVue.set(l)">
+                            <app-icon name="settings" class="size-3.5" />
+                            Voir la configuration
+                          </button>
+                        }
+                      </td>
+                      <td class="px-3 py-2 text-right tabular-nums">{{ quantite(l) }}</td>
+                      <td class="px-3 py-2 text-zinc-600">{{ l.unite }}</td>
+                      <td class="px-3 py-2 text-right tabular-nums">{{ l.type === "deduction" ? "" : (prix(l) | currency: "EUR" : "symbol" : "1.2-4") }}</td>
+                      <td class="px-3 py-2 text-right text-zinc-600 tabular-nums">{{ remise(l) }}</td>
+                      <td class="px-3 py-2 text-right text-zinc-600 tabular-nums" data-colonne="tva">{{ taux(l) }}</td>
+                      <td class="px-3 py-2 text-right font-medium text-zinc-900 tabular-nums">{{ euros(l.totalHt ?? 0) | currency }}</td>
+                      @if (avecSuivi()) {
+                        @if (l.rattachement !== "eco_contribution" && suiviDe(l); as s) {
+                          <td class="px-3 py-2 text-right text-zinc-600 tabular-nums" data-colonne="livre">
+                            {{ s.livrable || s.livre ? qte(type === "bon_livraison" ? s.commande : s.livre) : "—" }}
+                          </td>
+                          <td class="px-3 py-2 text-right tabular-nums" data-colonne="reste" [class]="s.reste ? 'font-medium text-amber-700' : 'text-zinc-400'">
+                            {{ s.livrable ? qte(s.reste) : "—" }}
+                          </td>
+                        } @else {
+                          <td class="px-3 py-2 text-right text-zinc-400">—</td>
+                          <td class="px-3 py-2 text-right text-zinc-400">—</td>
+                        }
+                      }
+                    </tr>
+                  }
+                }
+              } @empty {
+                <tr>
+                  <td colspan="8" class="px-4 py-10 text-center text-sm text-zinc-500">Aucune ligne.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="flex justify-end border-t border-zinc-200 p-4">
+          @if (totaux(); as t) {
+            <app-totaux-document [totaux]="t" />
+          }
+        </div>
+      </div>
+
+      @if (d.pied) {
+        <p class="mt-4 whitespace-pre-line text-sm text-zinc-700">{{ d.pied }}</p>
+      }
+      @if (d.notesInternes) {
+        <div class="mt-4 rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-600">
+          <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Notes internes</p>
+          <p class="mt-1 whitespace-pre-line">{{ d.notesInternes }}</p>
+        </div>
+      }
+
+      @if (sources().length || suites().length) {
+        <div class="mt-6 card p-5 text-sm" data-document="liens">
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Documents liés</h2>
+          <ul class="mt-2 space-y-1">
+            @for (l of [...sources(), ...suites()]; track l.type + l.id) {
+              <li>
+                <span class="text-zinc-500">{{ l.sens === "source" ? "Issu de" : "Repris dans" }}</span>
+                <a [routerLink]="lienDocument(l.type, l.id)" class="ml-1 font-medium text-zinc-900 hover:text-brand-700 hover:underline">
+                  {{ libelleType(l.type) }} {{ l.numero ?? "brouillon" }}
+                </a>
+                <span class="ml-1 text-zinc-500">du {{ l.date | date: "d MMM y" }} · {{ euros(l.totalTtc) | currency }} TTC</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+    @case ("mentions") {
+      <div class="space-y-4" data-document="mentions">
+        <p class="text-sm text-zinc-500">
+          @if (d.mentionsFigees) {
+            Mentions figées le {{ d.emisLe | date: "d MMMM y 'à' HH:mm" }} : elles ne changent plus si vos paramètres évoluent.
+          } @else {
+            Mentions calculées à partir de vos paramètres actuels ; elles seront figées à la finalisation.
+          }
+        </p>
+        @for (z of mentionsParZone(); track z.zone) {
+          <section class="card p-5">
+            <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ libellesZone[z.zone] }}</h2>
+            <ul class="mt-2 space-y-2 text-sm text-zinc-700">
+              @for (m of z.mentions; track m.code + $index) {
+                <li [attr.data-mention]="m.code">{{ m.texte }}</li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <p class="text-sm text-zinc-500">Aucune mention.</p>
+        }
+      </div>
+    }
+    @case ("echeancier") {
+      <app-echeancier-document [documentId]="d.id" [modifiable]="d.etat === 'en_cours' || d.etat === 'en_attente' || d.etat === 'accepte'" />
+    }
+    @case ("fichiers") {
+      <div class="space-y-6">
+        <app-fichiers-document [documentId]="d.id" [version]="versionFichiers() + version()" />
+        <app-envois-document [documentId]="d.id" [version]="versionFichiers() + version()" />
+      </div>
+    }
+    @case ("historique") {
+      <div class="card p-6">
+        <app-historique-audit [entite]="type" [id]="d.id" [version]="version()" [libelles]="libellesChamps" />
+      </div>
+    }
+  }
+}
+
+@if (apercu() && doc(); as d) {
+  <app-apercu-pdf [documentId]="d.id" (fermer)="apercu.set(false)" (enregistre)="versionFichiers.update((v) => v + 1); version.update((v) => v + 1)" />
+}
+
+@if (configurationVue(); as l) {
+  @if (l.configuration; as c) {
+    <app-configuration-ligne [articleId]="c.article.id" [designation]="c.article.designation" [copie]="c" [lectureSeule]="true" (fermer)="configurationVue.set(null)" />
+  }
+}
+
+@if (envoiEmail() && doc(); as d) {
+  <app-envoi-email [documentId]="d.id" (fermer)="envoiEmail.set(false)" (envoye)="apresEnvoi($event)" />
+}

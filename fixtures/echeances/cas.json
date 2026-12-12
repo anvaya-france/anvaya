@@ -1,0 +1,13 @@
+[
+  { "description": "À réception", "date": "2026-01-15", "jours": 0, "finDeMois": false, "jourDuMois": null, "attendu": "2026-01-15" },
+  { "description": "30 jours", "date": "2026-01-15", "jours": 30, "finDeMois": false, "jourDuMois": null, "attendu": "2026-02-14" },
+  { "description": "30 jours fin de mois", "date": "2026-01-15", "jours": 30, "finDeMois": true, "jourDuMois": null, "attendu": "2026-02-28" },
+  { "description": "45 jours fin de mois", "date": "2026-01-20", "jours": 45, "finDeMois": true, "jourDuMois": null, "attendu": "2026-03-31" },
+  { "description": "Fin de mois en année bissextile", "date": "2028-01-30", "jours": 30, "finDeMois": true, "jourDuMois": null, "attendu": "2028-02-29" },
+  { "description": "60 jours avec changement d'année", "date": "2026-11-15", "jours": 60, "finDeMois": false, "jourDuMois": null, "attendu": "2027-01-14" },
+  { "description": "30 jours, le 10 du mois suivant", "date": "2026-01-15", "jours": 30, "finDeMois": false, "jourDuMois": 10, "attendu": "2026-03-10" },
+  { "description": "Le 10, atteint le jour même", "date": "2026-01-05", "jours": 5, "finDeMois": false, "jourDuMois": 10, "attendu": "2026-01-10" },
+  { "description": "Le 31 en février : dernier jour du mois", "date": "2026-02-03", "jours": 0, "finDeMois": false, "jourDuMois": 31, "attendu": "2026-02-28" },
+  { "description": "Le 30, après le 1er mai", "date": "2026-04-30", "jours": 1, "finDeMois": false, "jourDuMois": 30, "attendu": "2026-05-30" },
+  { "description": "Le 5, décembre vers janvier", "date": "2026-12-20", "jours": 0, "finDeMois": false, "jourDuMois": 5, "attendu": "2027-01-05" }
+]

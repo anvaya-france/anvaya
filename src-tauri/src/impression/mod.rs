@@ -1,0 +1,143 @@
+//! Impression : rendu PDF/A-3b des documents de vente avec Typst, archivage des fichiers produits.
+
+pub mod commands;
+pub mod donnees;
+pub mod emetteur;
+pub mod facturx;
+pub mod fichiers;
+pub mod monde;
+pub mod rendu;
+
+#[cfg(test)]
+mod tests;
+
+use rusqlite::{Connection, OptionalExtension};
+
+use crate::error::{AppError, Resultat};
+use crate::parametres::documents;
+use crate::ventes::model::DocumentDetail;
+use crate::ventes::{repo, Etat, TypeDocument};
+use emetteur::EmetteurFige;
+use fichiers::Origine;
+use rendu::Rendu;
+
+/// Version des modèles d'impression, conservée avec chaque fichier archivé.
+pub const VERSION_MODELES: &str = "2026.12-2";
+
+/// Plus grand côté du dessin d'un produit configuré sur le PDF (mm).
+const DESSIN_COTE_MAX: f64 = 45.0;
+
+const PRINCIPAL: &str = "#import \"/modeles/document.typ\": document\n#document(json(\"/donnees.json\"))\n";
+
+/// Logo de l'entreprise : (chemin virtuel, octets).
+fn logo(conn: &Connection) -> Resultat<Option<(&'static str, Vec<u8>)>> {
+    let ligne: Option<(Option<Vec<u8>>, Option<String>)> = conn
+        .query_row("SELECT logo, logo_type FROM societe WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()?;
+    Ok(match ligne {
+        Some((Some(octets), Some(mime))) => {
+            let chemin = match mime.as_str() {
+                "image/png" => "/logo.png",
+                "image/jpeg" => "/logo.jpg",
+                "image/webp" => "/logo.webp",
+                _ => return Ok(None),
+            };
+            Some((chemin, octets))
+        }
+        _ => None,
+    })
+}
+
+/// Dessin d'un produit configuré sous sa ligne (étape C7b) : (identifiant de ligne, chemin
+/// virtuel, SVG, largeur imprimée en mm).
+type DessinLigne = (i64, String, Vec<u8>, f64);
+
+/// Dessins des produits configurés à imprimer : devis et commandes, si le réglage le veut ;
+/// lignes de premier niveau dont la copie de configuration a un dessin dessinable.
+fn dessins(d: &DocumentDetail, parametres: &documents::ParametresDocuments) -> Vec<DessinLigne> {
+    if !parametres.dessin_configures || !matches!(d.type_document, TypeDocument::Devis | TypeDocument::CommandeClient) {
+        return Vec::new();
+    }
+    d.lignes
+        .iter()
+        .filter(|l| l.rattachement.is_none())
+        .filter_map(|l| {
+            let dessin: crate::configurateur::dessin::Dessin = serde_json::from_value(l.configuration.as_ref()?.get("dessin")?.clone()).ok()?;
+            let svg = crate::configurateur::dessin_svg::svg(&dessin)?;
+            let largeur = crate::configurateur::dessin_svg::largeur_imprimee(&dessin, DESSIN_COTE_MAX);
+            Some((l.id, format!("/dessins/{}.svg", l.id), svg.into_bytes(), largeur))
+        })
+        .collect()
+}
+
+/// Rend le PDF d'un document avec l'émetteur donné (figé ou actuel).
+pub fn rendre_document(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Resultat<Rendu> {
+    let parametres = documents::lire(conn)?;
+    let logo = logo(conn)?;
+    let dessins = dessins(d, &parametres);
+    let ident = format!("anvaya/{}/{}", d.type_document.as_str(), d.id);
+    let date = d.emis_le.clone().unwrap_or_else(|| d.modifie_le.clone());
+    let rendre = |logo: Option<&(&'static str, Vec<u8>)>, dessins: &[DessinLigne]| -> Resultat<Rendu> {
+        let carte: donnees::Dessins = dessins.iter().map(|(id, chemin, _, largeur)| (*id, (chemin.clone(), *largeur))).collect();
+        let donnees = donnees::construire(d, e, &parametres, logo.map(|(chemin, _)| chemin.to_string()), &carte);
+        let json = serde_json::to_vec(&donnees).map_err(|err| AppError::base(err.to_string()))?;
+        let mut fichiers = vec![("/donnees.json", json)];
+        if let Some((chemin, octets)) = logo {
+            fichiers.push((chemin, octets.clone()));
+        }
+        fichiers.extend(dessins.iter().map(|(_, chemin, svg, _)| (chemin.as_str(), svg.clone())));
+        rendu::rendre(PRINCIPAL, fichiers, &ident, &date)
+    };
+    // Un dessin ou un logo illisible ne doit jamais empêcher d'imprimer (ni de finaliser ou
+    // d'émettre) : rendu sans les dessins, puis sans le logo.
+    let erreur = match rendre(logo.as_ref(), &dessins) {
+        Ok(r) => return Ok(r),
+        Err(e) => e,
+    };
+    let mut avertissements = Vec::new();
+    if !dessins.is_empty() {
+        match rendre(logo.as_ref(), &[]) {
+            Ok(mut r) => {
+                r.avertissements.push("Les dessins des produits configurés n'ont pas pu être imprimés.".into());
+                return Ok(r);
+            }
+            Err(_) => avertissements.push("Les dessins des produits configurés n'ont pas pu être imprimés.".to_string()),
+        }
+    }
+    if logo.is_some() {
+        let mut r = rendre(None, &[])?;
+        r.avertissements.extend(avertissements);
+        r.avertissements.push("Le logo de l'entreprise n'a pas pu être imprimé : vérifiez l'image dans Préférences › Société.".into());
+        return Ok(r);
+    }
+    Err(erreur)
+}
+
+/// Le PDF d'un document, prêt à afficher ou à enregistrer.
+pub struct PdfDocument {
+    pub octets: Vec<u8>,
+    pub nom: String,
+    /// Original figé d'une facture ou d'un avoir émis.
+    pub fige: bool,
+    pub avertissements: Vec<String>,
+}
+
+/// PDF d'un document : l'original archivé pour une facture ou un avoir émis, un rendu à jour
+/// sinon. Un document émis avant l'impression est rendu une fois depuis ses données figées,
+/// puis archivé (« reconstitution ») et toujours servi tel quel ensuite.
+pub fn pdf_du_document(conn: &Connection, id: i64) -> Resultat<PdfDocument> {
+    let d = repo::lire(conn, id)?;
+    let nom = fichiers::nom_fichier(&d);
+    let emis = matches!(d.type_document, TypeDocument::Facture | TypeDocument::Avoir) && d.etat == Etat::Emis;
+    if emis {
+        if let Some((_, octets)) = fichiers::fige(conn, id)? {
+            return Ok(PdfDocument { octets, nom, fige: true, avertissements: Vec::new() });
+        }
+    }
+    let e = emetteur::du_document(conn, id)?;
+    let r = rendre_document(conn, &d, &e)?;
+    if emis {
+        fichiers::stocker(conn, id, Origine::Reconstitution, &nom, &r.pdf, false)?;
+    }
+    Ok(PdfDocument { octets: r.pdf, nom, fige: emis, avertissements: r.avertissements })
+}

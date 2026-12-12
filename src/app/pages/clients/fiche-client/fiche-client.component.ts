@@ -1,0 +1,120 @@
+import { DatePipe } from "@angular/common";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { ActivatedRoute, RouterLink } from "@angular/router";
+import { map } from "rxjs";
+
+import { ClientDetail, INFO_TYPE } from "../../../core/clients/client.model";
+import { ClientsService } from "../../../core/clients/clients.service";
+import { versErreurApp } from "../../../core/commande";
+import { euros } from "../../../core/tiers/tiers.model";
+import { initiales } from "../../../core/utils";
+import { IconComponent } from "../../../shared/icon.component";
+import { CarteAdresseComponent, CartesContactsComponent, LienContactComponent } from "../../../shared/tiers/affichage-tiers";
+import { EnteteFicheComponent } from "../../../shared/tiers/entete-fiche";
+import { HistoriqueAuditComponent } from "../../../shared/tiers/historique-audit";
+import { ConfirmationService } from "../../../shared/ui/confirmation";
+import { NotificationService } from "../../../shared/ui/notifications";
+import { Onglet, OngletsComponent } from "../../../shared/ui/onglets";
+import { ibanLisible } from "../../structure/banques.component";
+
+/** Fiche d'un client (`/clients/:id`) : en-tête, onglets Informations, Adresses, Contacts, Historique. */
+@Component({
+  selector: "app-fiche-client",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    DatePipe,
+    RouterLink,
+    IconComponent,
+    EnteteFicheComponent,
+    OngletsComponent,
+    CarteAdresseComponent,
+    CartesContactsComponent,
+    LienContactComponent,
+    HistoriqueAuditComponent,
+  ],
+  templateUrl: "./fiche-client.component.html",
+})
+export class FicheClientComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly service = inject(ClientsService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly notifications = inject(NotificationService);
+
+  /** Lu dans l'adresse : la page peut passer d'un client à un autre sans être recréée. */
+  protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => Number(p.get("id")))), { requireSync: true });
+  protected readonly fiche = signal<ClientDetail | null>(null);
+  protected readonly erreur = signal<string | null>(null);
+  protected readonly onglet = signal("informations");
+  /** Incrémenté après un archivage : l'historique se recharge. */
+  protected readonly version = signal(0);
+
+  protected readonly info = computed(() => {
+    const f = this.fiche();
+    return f ? INFO_TYPE[f.type] : null;
+  });
+  protected readonly initiales = computed(() => initiales((this.fiche()?.nomAffiche ?? "").replace(/^M\. et Mme /, "")));
+  protected readonly onglets = computed<Onglet[]>(() => {
+    const f = this.fiche();
+    if (!f) return [];
+    return [
+      { id: "informations", libelle: "Informations" },
+      { id: "adresses", libelle: "Adresses", nombre: (f.adresse ? 1 : 0) + f.autresAdresses.length },
+      ...(f.type === "particulier" ? [] : [{ id: "contacts", libelle: "Contacts", nombre: f.contacts.length }]),
+      { id: "tarifs", libelle: "Tarifs et remises", nombre: f.remises.length },
+      { id: "historique", libelle: "Historique" },
+    ];
+  });
+  protected readonly facturation = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "facturation") ?? []);
+  protected readonly livraison = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "livraison") ?? []);
+  protected readonly autres = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "autre") ?? []);
+
+  protected readonly euros = euros;
+  protected readonly pct = (r: number) => (r / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  protected readonly ibanLisible = ibanLisible;
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      void this.charger(id);
+    });
+  }
+
+  private async charger(id: number): Promise<void> {
+    try {
+      this.fiche.set(await this.service.lire(id));
+      this.erreur.set(null);
+    } catch (e) {
+      this.fiche.set(null);
+      this.erreur.set(versErreurApp(e).message);
+    }
+  }
+
+  protected async archiver(): Promise<void> {
+    const f = this.fiche();
+    if (!f) return;
+    const ok = await this.confirmation.confirmer({
+      titre: "Archiver ce client ?",
+      message: `« ${f.nomAffiche} » n'apparaîtra plus dans la liste. Ses informations sont conservées et vous pourrez le restaurer à tout moment.`,
+      libelleConfirmer: "Archiver",
+    });
+    if (!ok) return;
+    await this.changerArchive(() => this.service.archiver(f.id), `« ${f.nomAffiche} » a été archivé.`);
+  }
+
+  protected async restaurer(): Promise<void> {
+    const f = this.fiche();
+    if (f) await this.changerArchive(() => this.service.restaurer(f.id), `« ${f.nomAffiche} » est de nouveau actif.`);
+  }
+
+  private async changerArchive(action: () => Promise<void>, message: string): Promise<void> {
+    try {
+      await action();
+      await this.charger(this.id());
+      this.version.update((v) => v + 1);
+      this.notifications.succes(message);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+}

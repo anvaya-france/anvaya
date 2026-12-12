@@ -1,0 +1,673 @@
+{
+  "_commentaire": "Catalogue d'exemple installé dans une base neuve : prix indicatifs, à adapter. Montants en euros, quantités et coefficients écrits à la française (virgule).",
+  "proprietes": [
+    {
+      "code": "essence",
+      "nom": "Essence",
+      "groupe": "Bois",
+      "type": "liste",
+      "filtrable": true,
+      "valeurs": [
+        "Chêne",
+        "Hêtre",
+        "Sapin",
+        "Mélèze",
+        "Bouleau",
+        "Pin"
+      ]
+    },
+    {
+      "code": "classe_emploi",
+      "nom": "Classe d'emploi",
+      "groupe": "Bois",
+      "type": "nombre",
+      "min": "1",
+      "max": "5",
+      "filtrable": true
+    },
+    {
+      "code": "poids",
+      "nom": "Poids",
+      "groupe": "Logistique",
+      "type": "nombre",
+      "unite": "kg"
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "ameublement",
+      "code": "EA-RANG",
+      "libelle": "Rangement, étagère bois (indicatif)",
+      "montant": "0,50"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MI",
+      "libelle": "Menuiserie intérieure, bloc-porte (indicatif)",
+      "montant": "1,20"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-OUT",
+      "libelle": "Petit outillage électrique (indicatif)",
+      "montant": "0,25"
+    }
+  ],
+  "familles": [
+    {
+      "code": "BOIS",
+      "chemin": "Bois massif",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence",
+        "classe_emploi"
+      ]
+    },
+    {
+      "code": "CHENE",
+      "chemin": "Bois massif/Chêne"
+    },
+    {
+      "code": "HETRE",
+      "chemin": "Bois massif/Hêtre"
+    },
+    {
+      "code": "RESINEUX",
+      "chemin": "Bois massif/Résineux"
+    },
+    {
+      "code": "MELEZE",
+      "chemin": "Bois massif/Mélèze"
+    },
+    {
+      "code": "PANNEAUX",
+      "chemin": "Panneaux",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence"
+      ]
+    },
+    {
+      "code": "PARQUETS",
+      "chemin": "Parquets",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence"
+      ]
+    },
+    {
+      "code": "MENUISERIES",
+      "chemin": "Menuiseries",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "QUINCAILLERIE",
+      "chemin": "Quincaillerie",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "FINITIONS",
+      "chemin": "Finitions",
+      "coefficient": "1,5",
+      "tva": "20"
+    },
+    {
+      "code": "VITRAGE",
+      "chemin": "Vitrage",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAIN_OEUVRE",
+      "chemin": "Main d'œuvre",
+      "tva": "20"
+    },
+    {
+      "code": "OUVRAGES",
+      "chemin": "Ouvrages",
+      "tva": "20"
+    }
+  ],
+  "articles": [
+    {
+      "code": "CHE-PLA-27",
+      "designation": "Chêne massif, plateau 27 mm (qualité menuiserie)",
+      "nature": "fourniture",
+      "famille": "Bois massif/Chêne",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "1850",
+      "coefficient": "1,35",
+      "perte": "15",
+      "proprietes": {
+        "essence": "chene",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "CHE-AVI-40",
+      "designation": "Chêne avivé 40 × 140 mm",
+      "nature": "fourniture",
+      "famille": "Bois massif/Chêne",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "14,8",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "chene",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "PLI-CHE-70",
+      "designation": "Plinthe chêne massif 70 × 10 mm",
+      "nature": "fourniture",
+      "famille": "Bois massif/Chêne",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,5",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "chene"
+      }
+    },
+    {
+      "code": "HET-PLA-27",
+      "designation": "Hêtre étuvé, plateau 27 mm",
+      "nature": "fourniture",
+      "famille": "Bois massif/Hêtre",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "1150",
+      "coefficient": "1,35",
+      "perte": "15",
+      "proprietes": {
+        "essence": "hetre",
+        "classe_emploi": "1"
+      }
+    },
+    {
+      "code": "SAP-RAB-27",
+      "designation": "Sapin raboté 27 × 200 mm",
+      "nature": "fourniture",
+      "famille": "Bois massif/Résineux",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "sapin",
+        "classe_emploi": "2"
+      }
+    },
+    {
+      "code": "MEL-TER-27",
+      "designation": "Lame de terrasse mélèze 27 × 145 mm",
+      "nature": "fourniture",
+      "famille": "Bois massif/Mélèze",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,35",
+      "perte": "5",
+      "proprietes": {
+        "essence": "meleze",
+        "classe_emploi": "3"
+      },
+      "associations": [
+        {
+          "code": "LAM-MEL-45",
+          "type": "obligatoire",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "LAM-MEL-45",
+      "designation": "Lambourde mélèze 45 × 70 mm",
+      "nature": "fourniture",
+      "famille": "Bois massif/Mélèze",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,35",
+      "proprietes": {
+        "essence": "meleze",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "CTP-BOU-18",
+      "designation": "Contreplaqué bouleau 18 mm",
+      "nature": "fourniture",
+      "famille": "Panneaux",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "34",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "bouleau"
+      }
+    },
+    {
+      "code": "MDF-19",
+      "designation": "MDF standard 19 mm",
+      "nature": "fourniture",
+      "famille": "Panneaux",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "11,5",
+      "coefficient": "1,35",
+      "perte": "10",
+      "baremes": [
+        {
+          "nom": "Tarif fournisseur négocié",
+          "sorte": "achat",
+          "prix": "10,9"
+        }
+      ]
+    },
+    {
+      "code": "MEL-BLA-19",
+      "designation": "Panneau mélaminé blanc 19 mm",
+      "nature": "fourniture",
+      "famille": "Panneaux",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "13,9",
+      "coefficient": "1,35",
+      "perte": "10"
+    },
+    {
+      "code": "OSB-18",
+      "designation": "OSB 3, 18 mm",
+      "nature": "fourniture",
+      "famille": "Panneaux",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "9,8",
+      "coefficient": "1,35",
+      "perte": "5"
+    },
+    {
+      "code": "PDT-CHE-40",
+      "designation": "Plan de travail chêne massif 40 mm",
+      "nature": "fourniture",
+      "famille": "Panneaux",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "120",
+      "coefficient": "1,35",
+      "proprietes": {
+        "essence": "chene"
+      }
+    },
+    {
+      "code": "PAR-CHE-14",
+      "designation": "Parquet chêne massif 14 mm, choix rustique",
+      "nature": "fourniture",
+      "famille": "Parquets",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "38",
+      "coefficient": "1,35",
+      "perte": "8",
+      "proprietes": {
+        "essence": "chene"
+      },
+      "associations": [
+        {
+          "code": "COL-PAR",
+          "type": "accessoire",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "COL-PAR",
+      "designation": "Colle parquet polyuréthane",
+      "nature": "fourniture",
+      "famille": "Parquets",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "6",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "POR-ALV-83",
+      "designation": "Porte intérieure alvéolaire 204 × 83, prépeinte",
+      "nature": "fourniture",
+      "famille": "Menuiseries",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "95",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "HUI-BOI-83",
+      "designation": "Huisserie bois 204 × 83",
+      "nature": "fourniture",
+      "famille": "Menuiseries",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "45",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CHA-INV-35",
+      "designation": "Charnière invisible Ø 35 mm à frein",
+      "nature": "fourniture",
+      "famille": "Quincaillerie",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,2",
+      "coefficient": "1,6",
+      "references": [
+        {
+          "type": "fabricant",
+          "reference": "CH35-110-F"
+        }
+      ]
+    },
+    {
+      "code": "COU-TIR-450",
+      "designation": "Coulisses de tiroir 450 mm, sortie totale",
+      "nature": "fourniture",
+      "famille": "Quincaillerie",
+      "unite": "paire",
+      "tva": "20",
+      "prixAchat": "14,5",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "PAU-140",
+      "designation": "Paumelle 140 mm, finition laiton",
+      "nature": "fourniture",
+      "famille": "Quincaillerie",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "SER-ENC",
+      "designation": "Serrure encastrable à clé",
+      "nature": "fourniture",
+      "famille": "Quincaillerie",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "18,9",
+      "coefficient": "1,6",
+      "references": [
+        {
+          "type": "fabricant",
+          "reference": "SE-4050-CL"
+        }
+      ],
+      "associations": [
+        {
+          "code": "BEQ-INOX",
+          "type": "associe",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "BEQ-INOX",
+      "designation": "Ensemble de béquilles inox sur rosace",
+      "nature": "fourniture",
+      "famille": "Quincaillerie",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "VIS-INOX-550",
+      "designation": "Vis inox A2 5 × 50 (boîte de 200)",
+      "nature": "fourniture",
+      "famille": "Quincaillerie",
+      "unite": "boîte",
+      "tva": "20",
+      "prixAchat": "22",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "VER-PU",
+      "designation": "Vernis polyuréthane incolore",
+      "nature": "fourniture",
+      "famille": "Finitions",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "HUI-DUR",
+      "designation": "Huile dure pour bois",
+      "nature": "fourniture",
+      "famille": "Finitions",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "32",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "LAS-EXT",
+      "designation": "Lasure extérieure",
+      "nature": "fourniture",
+      "famille": "Finitions",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "19",
+      "coefficient": "1,5",
+      "baremes": [
+        {
+          "nom": "Promotion de lancement",
+          "type": "promotion",
+          "remise": "10",
+          "debut": "+0",
+          "fin": "+60"
+        }
+      ]
+    },
+    {
+      "code": "VIT-4164",
+      "designation": "Double vitrage 4/16/4 argon",
+      "nature": "fourniture",
+      "famille": "Vitrage",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "62",
+      "coefficient": "1,3",
+      "perte": "5"
+    },
+    {
+      "code": "TAB-CHE-SM",
+      "designation": "Tablette chêne massif sur mesure",
+      "description": "Tablette ou étagère en chêne massif, débitée et finie à l'atelier, vendue au m².",
+      "nature": "produit",
+      "famille": "Menuiseries",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "95",
+      "prixVente": "180",
+      "baremes": [
+        {
+          "nom": "Prix par quantité",
+          "prixMin": "155",
+          "paliers": [
+            {
+              "aPartirDe": "2",
+              "prix": "165"
+            },
+            {
+              "aPartirDe": "5",
+              "remise": "15"
+            }
+          ]
+        }
+      ],
+      "proprietes": {
+        "essence": "chene"
+      },
+      "eco": [
+        {
+          "filiere": "ameublement",
+          "code": "EA-RANG"
+        }
+      ]
+    },
+    {
+      "code": "MO-ATE",
+      "designation": "Main-d'œuvre atelier (fabrication)",
+      "nature": "main_oeuvre",
+      "famille": "Main d'œuvre",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "32",
+      "prixVente": "52"
+    },
+    {
+      "code": "MO-POSE",
+      "designation": "Main-d'œuvre de pose",
+      "nature": "main_oeuvre",
+      "famille": "Main d'œuvre",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "34",
+      "prixVente": "55"
+    },
+    {
+      "code": "MO-FIN",
+      "designation": "Main-d'œuvre de finition (ponçage, vernis)",
+      "nature": "main_oeuvre",
+      "famille": "Main d'œuvre",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "30",
+      "prixVente": "48"
+    },
+    {
+      "code": "DEP-FOR",
+      "designation": "Déplacement et frais de chantier",
+      "nature": "prestation",
+      "famille": "Main d'œuvre",
+      "unite": "forfait",
+      "tva": "20",
+      "prixAchat": "18",
+      "prixVente": "45"
+    },
+    {
+      "code": "OUV-PARQ",
+      "designation": "Pose de parquet chêne massif collé",
+      "nature": "ouvrage",
+      "famille": "Ouvrages",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Fourniture et pose collée de parquet chêne massif 14 mm, choix rustique, sur support plan et sec. Coupes et chutes comprises.",
+      "composants": [
+        {
+          "code": "PAR-CHE-14",
+          "quantite": "1",
+          "perte": "8"
+        },
+        {
+          "code": "COL-PAR",
+          "quantite": "1,2"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "0,45"
+        }
+      ]
+    },
+    {
+      "code": "OUV-PLIN",
+      "designation": "Plinthes chêne posées",
+      "nature": "ouvrage",
+      "famille": "Ouvrages",
+      "unite": "ml",
+      "tva": "10",
+      "coefficient": "1,45",
+      "description": "Fourniture et pose de plinthes chêne massif 70 × 10 mm, collées et clouées.",
+      "composants": [
+        {
+          "code": "PLI-CHE-70",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "0,15"
+        }
+      ]
+    },
+    {
+      "code": "KIT-PORTE",
+      "designation": "Kit quincaillerie de porte intérieure",
+      "nature": "ouvrage",
+      "famille": "Ouvrages",
+      "unite": "u",
+      "tva": "20",
+      "composants": [
+        {
+          "code": "PAU-140",
+          "quantite": "3"
+        },
+        {
+          "code": "SER-ENC",
+          "quantite": "1"
+        },
+        {
+          "code": "BEQ-INOX",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "OUV-BLOC",
+      "designation": "Bloc-porte intérieur posé",
+      "nature": "ouvrage",
+      "famille": "Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'un bloc-porte intérieur 204 × 83 : huisserie bois, porte alvéolaire prépeinte, paumelles, serrure et béquilles.",
+      "composants": [
+        {
+          "code": "POR-ALV-83",
+          "quantite": "1"
+        },
+        {
+          "code": "HUI-BOI-83",
+          "quantite": "1"
+        },
+        {
+          "code": "KIT-PORTE",
+          "quantite": "1"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "2,5"
+        }
+      ]
+    }
+  ],
+  "regles": [
+    {
+      "nom": "Vis inox : −10 % dès 10 boîtes",
+      "action": "remise_pourcent",
+      "condition": "article.code = 'VIS-INOX-550' AND quantite >= 10",
+      "expression": "10"
+    }
+  ]
+}

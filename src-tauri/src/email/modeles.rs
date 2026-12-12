@@ -1,0 +1,199 @@
+//! Modèles d'email (Structure › Modèles d'email) et variables remplacées à l'envoi :
+//! « Facture {numero} – {entreprise} » → « Facture FA2026-0001 – Atelier du Chêne ».
+
+use std::collections::HashMap;
+
+use rusqlite::{named_params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+
+use crate::commun::saisie::texte;
+use crate::error::{AppError, Resultat};
+
+/// Variables des modèles et leur description.
+pub const VARIABLES: &[(&str, &str)] = &[
+    ("type_document", "Type du document (devis, facture…)"),
+    ("numero", "Numéro du document"),
+    ("date", "Date du document"),
+    ("objet", "Objet du document"),
+    ("reference_client", "Référence donnée par le client"),
+    ("total_ht", "Total HT"),
+    ("total_ttc", "Total TTC"),
+    ("net_a_payer", "Net à payer (après retenue de garantie)"),
+    ("echeance", "Date d'échéance (facture)"),
+    ("validite", "Fin de validité (devis)"),
+    ("client", "Nom du client"),
+    ("code_client", "Code du client"),
+    ("contact", "Nom du contact"),
+    ("formule", "Formule d'appel : « Bonjour Madame Roux, » ou « Madame, Monsieur, »"),
+    ("entreprise", "Nom de votre entreprise"),
+    ("telephone", "Téléphone de l'entreprise"),
+    ("email", "Email de l'entreprise"),
+    ("site_web", "Site web de l'entreprise"),
+    ("commercial", "Nom du commercial"),
+    ("signature", "Signature des réglages email"),
+];
+
+/// Types de documents d'un modèle.
+pub const TYPES: &[&str] = &["devis", "commande_client", "bon_livraison", "facture", "avoir"];
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModeleEmail {
+    #[serde(default)]
+    pub id: Option<i64>,
+    pub nom: String,
+    /// Vide : pour tous les documents.
+    pub type_document: Option<String>,
+    pub objet: String,
+    pub corps: String,
+    #[serde(default)]
+    pub par_defaut: bool,
+    #[serde(default = "vrai")]
+    pub actif: bool,
+    #[serde(default)]
+    pub ordre: i64,
+}
+
+fn vrai() -> bool {
+    true
+}
+
+fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
+    Err(AppError::validation(champ, message))
+}
+
+/// Découpe un texte en morceaux littéraux et variables ; refuse une variable inconnue ou une
+/// accolade non fermée.
+fn morceaux(texte: &str) -> Result<Vec<(bool, &str)>, String> {
+    let mut sortie = Vec::new();
+    let mut reste = texte;
+    while let Some(debut) = reste.find('{') {
+        sortie.push((false, &reste[..debut]));
+        let apres = &reste[debut + 1..];
+        let Some(fin) = apres.find('}') else {
+            return Err("Accolade « { » non fermée.".into());
+        };
+        let nom = &apres[..fin];
+        if !VARIABLES.iter().any(|(v, _)| *v == nom) {
+            return Err(format!("Variable inconnue : {{{nom}}}."));
+        }
+        sortie.push((true, nom));
+        reste = &apres[fin + 1..];
+    }
+    sortie.push((false, reste));
+    Ok(sortie)
+}
+
+/// Vérifie qu'un texte n'utilise que des variables connues.
+pub fn verifier(texte: &str, champ: &str) -> Resultat<()> {
+    morceaux(texte).map(|_| ()).map_err(|m| AppError::validation(champ, m))
+}
+
+/// Remplace les variables ; une variable sans valeur disparaît.
+pub fn resoudre(texte: &str, valeurs: &HashMap<&str, String>) -> String {
+    match morceaux(texte) {
+        Ok(m) => m.into_iter().map(|(variable, t)| if variable { valeurs.get(t).cloned().unwrap_or_default() } else { t.to_string() }).collect(),
+        Err(_) => texte.to_string(),
+    }
+}
+
+const COLONNES: &str = "id, nom, type_document, objet, corps, par_defaut, actif, ordre";
+
+fn modele(r: &rusqlite::Row<'_>) -> rusqlite::Result<ModeleEmail> {
+    Ok(ModeleEmail {
+        id: r.get(0)?,
+        nom: r.get(1)?,
+        type_document: r.get(2)?,
+        objet: r.get(3)?,
+        corps: r.get(4)?,
+        par_defaut: r.get(5)?,
+        actif: r.get(6)?,
+        ordre: r.get(7)?,
+    })
+}
+
+pub fn lister(conn: &Connection) -> Resultat<Vec<ModeleEmail>> {
+    let mut stmt = conn.prepare(&format!("SELECT {COLONNES} FROM modeles_email ORDER BY ordre, nom"))?;
+    let liste = stmt.query_map([], modele)?.collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(liste)
+}
+
+/// Modèles actifs utilisables pour un type de document, le modèle par défaut d'abord.
+pub fn du_type(conn: &Connection, type_document: &str) -> Resultat<Vec<ModeleEmail>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLONNES} FROM modeles_email
+          WHERE actif = 1 AND (type_document = ?1 OR type_document IS NULL)
+          ORDER BY par_defaut DESC, type_document IS NULL, ordre, nom"
+    ))?;
+    let liste = stmt.query_map([type_document], modele)?.collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(liste)
+}
+
+pub fn lire(conn: &Connection, id: i64) -> Resultat<Option<ModeleEmail>> {
+    Ok(conn.query_row(&format!("SELECT {COLONNES} FROM modeles_email WHERE id = ?1"), [id], modele).optional()?)
+}
+
+pub fn enregistrer(conn: &mut Connection, saisie: ModeleEmail) -> Resultat<i64> {
+    let Some(nom) = texte(Some(saisie.nom)) else {
+        return erreur("nom", "Le nom du modèle est obligatoire.");
+    };
+    let type_document = texte(saisie.type_document);
+    if let Some(t) = &type_document {
+        if !TYPES.contains(&t.as_str()) {
+            return erreur("typeDocument", "Type de document inconnu.");
+        }
+    }
+    let objet = saisie.objet.trim().to_string();
+    if objet.is_empty() {
+        return erreur("objet", "L'objet est obligatoire.");
+    }
+    if saisie.corps.trim().is_empty() {
+        return erreur("corps", "Le message est obligatoire.");
+    }
+    verifier(&objet, "objet")?;
+    verifier(&saisie.corps, "corps")?;
+    let par_defaut = saisie.par_defaut && saisie.actif;
+    let tx = conn.transaction()?;
+    if par_defaut {
+        tx.execute(
+            "UPDATE modeles_email SET par_defaut = 0 WHERE coalesce(type_document, '') = coalesce(?1, '') AND id IS NOT ?2",
+            rusqlite::params![type_document, saisie.id],
+        )?;
+    }
+    let valeurs = named_params! {
+        ":nom": nom, ":type": type_document, ":objet": objet, ":corps": saisie.corps.trim_end(),
+        ":defaut": par_defaut, ":actif": saisie.actif,
+    };
+    let id = match saisie.id {
+        Some(id) => {
+            let mut avec_id: Vec<(&str, &dyn rusqlite::ToSql)> = valeurs.to_vec();
+            avec_id.push((":id", &id));
+            let n = tx.execute(
+                "UPDATE modeles_email SET nom = :nom, type_document = :type, objet = :objet, corps = :corps,
+                        par_defaut = :defaut, actif = :actif WHERE id = :id",
+                avec_id.as_slice(),
+            )?;
+            if n == 0 {
+                return erreur("id", "Modèle introuvable.");
+            }
+            id
+        }
+        None => {
+            tx.execute(
+                "INSERT INTO modeles_email (nom, type_document, objet, corps, par_defaut, actif, ordre)
+                 VALUES (:nom, :type, :objet, :corps, :defaut, :actif, (SELECT coalesce(max(ordre), 0) + 1 FROM modeles_email))",
+                valeurs,
+            )?;
+            tx.last_insert_rowid()
+        }
+    };
+    tx.commit()?;
+    Ok(id)
+}
+
+pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
+    if conn.execute("DELETE FROM modeles_email WHERE id = ?1", [id])? == 0 {
+        return erreur("id", "Modèle introuvable.");
+    }
+    Ok(())
+}

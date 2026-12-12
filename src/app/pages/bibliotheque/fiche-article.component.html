@@ -1,0 +1,474 @@
+@if (erreur(); as message) {
+  <a routerLink="/bibliotheque" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+    <app-icon name="arrow-left" class="size-4" /> Bibliothèque
+  </a>
+  <div class="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+    <app-icon name="alert-circle" class="size-5 text-amber-600" />
+    <p>{{ message }}</p>
+  </div>
+}
+
+@if (fiche(); as f) {
+  <app-entete-fiche
+    retour="/bibliotheque"
+    libelleRetour="Bibliothèque"
+    [avatar]="info()!.badge"
+    [titre]="f.designation"
+    [code]="f.code"
+    [initiales]="initiales()"
+    [image]="imagePrincipale()"
+    [sousTitre]="info()!.libelle + (f.libelles.famille ? ' · ' + f.libelles.famille : '')"
+    [archive]="f.statut === 'archive'"
+  >
+    <ng-container actions>
+      @if (f.modeleConfigurationId) {
+        <a [routerLink]="['/bibliotheque', f.id, 'configurer']" class="btn btn-primary" data-fiche="configurer">
+          <app-icon name="layout-dashboard" class="size-4" /> Configurer (essai)
+        </a>
+      }
+      <a routerLink="/bibliotheque/nouveau" [queryParams]="{ depuis: f.id }" class="btn btn-secondary" data-fiche="dupliquer">
+        <app-icon name="file-text" class="size-4" /> Dupliquer
+      </a>
+      @if (f.statut === 'archive') {
+        <button type="button" class="btn btn-secondary" data-fiche="restaurer" (click)="restaurer()">
+          <app-icon name="rotate-ccw" class="size-4" /> Restaurer
+        </button>
+      } @else {
+        <button type="button" class="btn btn-secondary" data-fiche="archiver" (click)="archiver()">
+          <app-icon name="archive" class="size-4" /> Archiver
+        </button>
+      }
+      <a [routerLink]="['/bibliotheque', f.id, 'modifier']" class="btn btn-primary" data-fiche="modifier">
+        <app-icon name="pencil" class="size-4" /> Modifier
+      </a>
+    </ng-container>
+  </app-entete-fiche>
+
+  <dl class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ f.nature === "ouvrage" ? "Déboursé sec" : "Coût" }}</dt>
+      <dd class="mt-1 text-lg font-semibold text-zinc-900 tabular-nums" data-fiche="cout">
+        {{ enEuros(f.evaluation.cout) | currency: "EUR" : "symbol" : "1.2-4" }}
+      </dd>
+      <dd class="text-xs text-zinc-500" data-fiche="source-cout">par {{ f.libelles.unite }} · {{ libellesSourceCout[f.sourceCout] }}</dd>
+    </div>
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Prix de vente HT</dt>
+      <dd class="mt-1 text-lg font-semibold text-zinc-900 tabular-nums" data-fiche="prix">
+        @if (f.modeleConfigurationId) {
+          Sur mesure
+        } @else {
+          {{ f.evaluation.surDemande ? "Sur demande" : (enEuros(f.evaluation.prixVente) | currency: "EUR" : "symbol" : "1.2-4") }}
+        }
+      </dd>
+      <dd class="text-xs text-zinc-500" data-fiche="mode">
+        {{ libellesMode[f.reglages.mode] }}@if (f.reglages.mode === "coefficient") { × {{ coefficientLisible(f.reglages.coefficient) }} }
+        @if (f.reglages.modeHerite || f.reglages.coefficientHerite) { (famille) }
+      </dd>
+      @if (f.evaluation.ecoContribution) {
+        <dd class="text-xs text-zinc-500" data-fiche="eco">
+          + éco-contribution {{ enEuros(f.evaluation.ecoContribution) | currency: "EUR" : "symbol" : "1.2-4" }} HT
+        </dd>
+      }
+    </div>
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Marge</dt>
+      <dd class="mt-1 text-lg font-semibold tabular-nums" [class]="f.evaluation.marge.montant < 0 ? 'text-rose-700' : 'text-zinc-900'" data-fiche="marge">
+        {{ enEuros(f.evaluation.marge.montant) | currency: "EUR" : "symbol" : "1.2-4" }}
+      </dd>
+      <dd class="text-xs text-zinc-500" data-fiche="taux-marge">
+        taux de marge {{ pourcent(f.evaluation.marge.tauxMarge) }} · marque {{ pourcent(f.evaluation.marge.tauxMarque) }}
+      </dd>
+    </div>
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">TVA</dt>
+      <dd class="mt-1 text-lg font-semibold text-zinc-900" data-fiche="tva">{{ f.libelles.tauxTva ?? "—" }}</dd>
+      @if (f.reglages.tauxHerite) {
+        <dd class="text-xs text-zinc-500">de la famille</dd>
+      }
+    </div>
+  </dl>
+
+  <app-onglets class="mb-6" [onglets]="onglets()" [(actif)]="onglet" />
+
+  @switch (onglet()) {
+    @case ("informations") {
+      <div role="tabpanel" id="panneau-informations" aria-labelledby="onglet-informations" class="grid gap-6 lg:grid-cols-2">
+        <section class="card p-6">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Article</h2>
+          <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
+            <dt class="text-zinc-500">Nature</dt>
+            <dd class="text-zinc-900">{{ info()!.libelle }}</dd>
+            <dt class="text-zinc-500">Famille</dt>
+            <dd class="text-zinc-900">{{ f.libelles.famille ?? "—" }}</dd>
+            <dt class="text-zinc-500">Unité</dt>
+            <dd class="text-zinc-900">{{ f.libelles.unite }}</dd>
+            @if (f.nature !== "ouvrage") {
+              <dt class="text-zinc-500">Prix d'achat HT</dt>
+              <dd class="text-zinc-900 tabular-nums">{{ enEuros(f.prixAchat ?? 0) | currency: "EUR" : "symbol" : "1.2-4" }}</dd>
+            }
+            @if (f.longueur || f.largeur || f.epaisseur) {
+              <dt class="text-zinc-500">Dimensions</dt>
+              <dd class="text-zinc-900">{{ dimensions(f) }} mm</dd>
+            }
+            @if (f.perteDefaut) {
+              <dt class="text-zinc-500">Perte par défaut</dt>
+              <dd class="text-zinc-900">{{ pct(f.perteDefaut) }} %</dd>
+            }
+            @if (f.codeBarre) {
+              <dt class="text-zinc-500">Code-barres</dt>
+              <dd class="font-mono text-zinc-900">{{ f.codeBarre }}</dd>
+            }
+            @for (r of f.references; track $index) {
+              <dt class="text-zinc-500">{{ libellesReference[r.type] }}</dt>
+              <dd class="font-mono text-zinc-900" data-fiche="reference">{{ r.reference }}</dd>
+            }
+          </dl>
+          @if (f.description) {
+            <p class="mt-4 border-t border-zinc-100 pt-4 text-sm whitespace-pre-line text-zinc-700">{{ f.description }}</p>
+          }
+        </section>
+        <section class="card p-6">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Comptabilité</h2>
+          <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
+            <dt class="text-zinc-500">Compte de vente</dt>
+            <dd data-fiche="compte-vente">
+              @if (f.compteVenteEffectif; as c) {
+                <span class="font-mono text-zinc-900">{{ c.numero }}</span><span class="ml-1.5 text-zinc-700">{{ c.libelle }}</span>
+                <span class="block text-xs text-zinc-500">{{ origineCompte(c.origine, c.source) }}</span>
+              } @else {
+                —
+              }
+            </dd>
+            <dt class="text-zinc-500">Compte d'achat</dt>
+            <dd>
+              @if (f.compteAchatEffectif; as c) {
+                <span class="font-mono text-zinc-900">{{ c.numero }}</span><span class="ml-1.5 text-zinc-700">{{ c.libelle }}</span>
+                <span class="block text-xs text-zinc-500">{{ origineCompte(c.origine, c.source) }}</span>
+              } @else {
+                <span class="text-zinc-400">—</span>
+              }
+            </dd>
+          </dl>
+          @if (f.notes) {
+            <p class="mt-4 border-t border-zinc-100 pt-4 text-sm whitespace-pre-line text-zinc-700">{{ f.notes }}</p>
+          }
+        </section>
+        @if (groupesProprietes().length) {
+          <section class="card p-6 lg:col-span-2" data-fiche="caracteristiques">
+            <h2 class="mb-4 text-base font-semibold text-zinc-900">Caractéristiques</h2>
+            <div class="grid gap-6 sm:grid-cols-2">
+              @for (g of groupesProprietes(); track g.nom) {
+                <div>
+                  @if (g.nom) {
+                    <p class="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">{{ g.nom }}</p>
+                  }
+                  <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-sm">
+                    @for (p of g.proprietes; track p.proprieteId) {
+                      <dt class="text-zinc-500">{{ p.nom }}</dt>
+                      <dd class="text-zinc-900" [attr.data-propriete-valeur]="p.code">{{ valeurLisible(p) }}</dd>
+                    }
+                  </dl>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+
+    @case ("composition") {
+      <div role="tabpanel" id="panneau-composition" aria-labelledby="onglet-composition" class="card overflow-x-auto">
+        <table class="data-table" data-fiche="composition">
+          <thead>
+            <tr>
+              <th>Article</th>
+              <th class="text-right">Qté</th>
+              <th>Unité</th>
+              <th class="text-right">Perte</th>
+              <th class="text-right">Coût</th>
+              <th class="text-right">Prix</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of f.composants; track c.articleId) {
+              <tr [attr.data-composant-code]="c.code">
+                <td>
+                  @if (c.catalogueId !== undefined) {
+                    <!-- Composant d'un catalogue fournisseur (étape C5b) : sa fiche dans le catalogue. -->
+                    <a
+                      [routerLink]="['/catalogues-fournisseurs', c.catalogueId, 'articles', c.articleId]"
+                      class="font-medium text-zinc-900 hover:text-brand-700 hover:underline"
+                      data-composant-fournisseur
+                    >{{ c.designation }}</a>
+                  } @else {
+                    <a [routerLink]="['/bibliotheque', c.articleId]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ c.designation }}</a>
+                  }
+                  <span class="ml-1 font-mono text-xs text-zinc-400">{{ c.code }}</span>
+                  @if (c.catalogue) {
+                    <span class="ml-1.5 rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700 ring-1 ring-sky-200" data-badge-catalogue>{{ c.catalogue }}</span>
+                  }
+                  @if (c.statut === 'archive') {
+                    <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600">Archivé</span>
+                  }
+                </td>
+                <td class="text-right tabular-nums">{{ qte(c.quantite) }}</td>
+                <td class="text-zinc-500">{{ c.unite }}</td>
+                <td class="text-right tabular-nums">{{ c.perte ? pct(c.perte) + " %" : "—" }}</td>
+                <td class="text-right tabular-nums">{{ enEuros(c.cout) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
+                <td class="text-right tabular-nums">{{ enEuros(c.prix) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="font-medium">
+              <td colspan="4">Total pour 1 {{ f.libelles.unite }}</td>
+              <td class="text-right tabular-nums">{{ enEuros(f.evaluation.cout) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
+              <td class="text-right tabular-nums">{{ enEuros(f.evaluation.prixComposants) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+
+    @case ("prix") {
+      <div role="tabpanel" id="panneau-prix" aria-labelledby="onglet-prix" class="space-y-6">
+        @for (groupe of groupesBaremes(); track groupe.sorte) {
+          @if (groupe.baremes.length) {
+            <div class="card overflow-x-auto">
+              <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900">{{ groupe.titre }}</h2>
+              <table class="data-table" [attr.data-fiche]="'baremes-' + groupe.sorte">
+                <thead>
+                  <tr>
+                    <th>Barème</th>
+                    <th>Quand</th>
+                    <th class="text-right">Prix ou remise</th>
+                    <th>Période</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (b of groupe.baremes; track b.id) {
+                    @for (l of lignesBareme(b, f.libelles.unite); track $index) {
+                      <tr [class.text-zinc-400]="!b.enCours">
+                        <td>
+                          {{ b.nom }}
+                          @if (b.type === "promotion") {
+                            <span class="ml-1 text-xs text-amber-700">promotion</span>
+                          }
+                          @if (!b.enCours) {
+                            <span class="ml-1 text-xs">(hors période)</span>
+                          }
+                        </td>
+                        <td class="tabular-nums" data-bareme="quand">{{ l.quand }}</td>
+                        <td class="text-right tabular-nums">
+                          @if (l.prix !== null) {
+                            {{ enEuros(l.prix) | currency: "EUR" : "symbol" : "1.2-4" }}{{ b.prixPour !== 1000 ? " les " + qte(b.prixPour) : "" }}
+                          } @else if (l.remise !== null) {
+                            − {{ pct(l.remise) }} %
+                          } @else if (l.formule) {
+                            <code class="font-mono text-xs">{{ l.formule }}</code>
+                          }
+                          @if (b.prixMin !== null) {
+                            <span class="block text-xs text-zinc-500">minimum {{ enEuros(b.prixMin) | currency: "EUR" : "symbol" : "1.2-4" }}</span>
+                          }
+                        </td>
+                        <td>
+                          @if (b.debut || b.fin) {
+                            {{ b.debut ? (b.debut | date: "d MMM y") : "…" }} → {{ b.fin ? (b.fin | date: "d MMM y") : "…" }}
+                          } @else {
+                            <span class="text-zinc-400">—</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+        @if (f.prixParticuliers.length) {
+          <div class="card overflow-x-auto">
+            <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900">Listes de prix</h2>
+            <table class="data-table" data-fiche="prix-particuliers">
+              <thead>
+                <tr>
+                  <th>Liste de prix</th>
+                  <th class="text-right">À partir de</th>
+                  <th class="text-right">Prix ou remise</th>
+                  <th>Période</th>
+                  <th>Libellé</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of f.prixParticuliers; track $index) {
+                  <tr>
+                    <td>{{ "Tarif " + p.tarif + (p.tarifActif ? "" : " (inactif)") }}</td>
+                    <td class="text-right tabular-nums">{{ p.quantiteMin ? qte(p.quantiteMin) : "—" }}</td>
+                    <td class="text-right tabular-nums">
+                      {{ p.prix !== null ? (enEuros(p.prix) | currency: "EUR" : "symbol" : "1.2-4") : "− " + pct(p.remise ?? 0) + " %" }}
+                    </td>
+                    <td>
+                      @if (p.debut || p.fin) {
+                        {{ p.debut ? (p.debut | date: "d MMM y") : "…" }} → {{ p.fin ? (p.fin | date: "d MMM y") : "…" }}
+                      } @else {
+                        <span class="text-zinc-400">—</span>
+                      }
+                    </td>
+                    <td>{{ p.libelle ?? "" }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="card p-5 text-sm text-zinc-500">Aucune liste de prix pour cet article.</p>
+        }
+        @if (f.ecoContributions.length) {
+          <div class="card overflow-x-auto">
+            <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900">Éco-contribution</h2>
+            <table class="data-table" data-fiche="eco-contributions">
+              <thead>
+                <tr>
+                  <th>Filière</th>
+                  <th>Origine</th>
+                  <th class="text-right">Montant HT par {{ f.libelles.unite }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of f.ecoContributions; track e.filiere; let i = $index) {
+                  <tr>
+                    <td>{{ libellesFiliere[e.filiere] }}</td>
+                    <td>
+                      @if (e.ecoContributionId) {
+                        Barème {{ e.code }} · {{ e.libelle }}
+                        @if (!e.actif) {
+                          <span class="ml-1 text-xs text-zinc-400">(désactivée)</span>
+                        }
+                      } @else if (e.expressionMontant) {
+                        <code class="font-mono text-xs">{{ e.expressionMontant }}</code>
+                      } @else {
+                        Montant propre à l'article
+                      }
+                    </td>
+                    <td class="text-right tabular-nums">
+                      {{ f.ecoMontants[i] !== null ? (enEuros(f.ecoMontants[i]!) | currency: "EUR" : "symbol" : "1.2-4") : "—" }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-simulateur-prix [articleId]="f.id" [version]="version()" />
+      </div>
+    }
+
+    @case ("fournisseurs") {
+      <div role="tabpanel" id="panneau-fournisseurs" aria-labelledby="onglet-fournisseurs">
+        @if (f.fournisseurs.length) {
+          <div class="card overflow-x-auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fournisseur</th>
+                  <th>Référence</th>
+                  <th class="text-right">Prix catalogue</th>
+                  <th class="text-right">Remise</th>
+                  <th class="text-right">Prix net</th>
+                  <th>Date du prix</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of f.fournisseurs; track s.fournisseurId) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/fournisseurs', s.fournisseurId]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ s.fournisseurNom }}</a>
+                      @if (s.principal) {
+                        <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Principal</span>
+                      }
+                    </td>
+                    <td class="font-mono text-xs">{{ s.reference ?? "—" }}</td>
+                    <td class="text-right tabular-nums">{{ enEuros(s.prixAchat) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
+                    <td class="text-right tabular-nums">{{ s.remise ? pct(s.remise) + " %" : "—" }}</td>
+                    <td class="text-right tabular-nums">{{ enEuros(s.prixNet) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
+                    <td>{{ s.datePrix ? (s.datePrix | date: "d MMM y") : "—" }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="card p-5 text-sm text-zinc-500">Aucun fournisseur. Ajoutez-en depuis « Modifier ».</p>
+        }
+      </div>
+    }
+
+    @case ("utilise") {
+      <div role="tabpanel" id="panneau-utilise" aria-labelledby="onglet-utilise">
+        @if (f.utiliseDans.length) {
+          <ul class="card divide-y divide-zinc-100">
+            @for (o of f.utiliseDans; track o.id) {
+              <li class="flex items-center justify-between px-5 py-3 text-sm">
+                <a [routerLink]="['/bibliotheque', o.id]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ o.designation }}</a>
+                <span class="text-zinc-500">{{ qte(o.quantite) }} {{ f.libelles.unite }} par unité</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="card p-5 text-sm text-zinc-500">Cet article n'entre dans aucun ouvrage.</p>
+        }
+      </div>
+    }
+
+    @case ("medias") {
+      <div role="tabpanel" id="panneau-medias" aria-labelledby="onglet-medias">
+        <app-medias-article [articleId]="f.id" [medias]="f.medias" (change)="mediasChanges($event)" />
+      </div>
+    }
+
+    @case ("lies") {
+      <div role="tabpanel" id="panneau-lies" aria-labelledby="onglet-lies" class="grid gap-6 lg:grid-cols-2">
+        <section class="card p-6" data-fiche="associations">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Articles liés</h2>
+          @if (f.associations.length) {
+            <ul class="divide-y divide-zinc-100 text-sm">
+              @for (a of f.associations; track $index) {
+                <li class="flex items-center justify-between gap-3 py-2">
+                  <span>
+                    <a [routerLink]="['/bibliotheque', a.articleId]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ a.designation }}</a>
+                    <span class="ml-1 font-mono text-xs text-zinc-400">{{ a.code }}</span>
+                  </span>
+                  <span class="text-zinc-500">{{ libellesAssociation[a.type] }} · {{ qte(a.quantite) }} {{ a.unite }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-sm text-zinc-500">Aucun. Ajoutez-en depuis « Modifier ».</p>
+          }
+        </section>
+        <section class="card p-6" data-fiche="liees-depuis">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Lié depuis</h2>
+          @if (f.lieesDepuis.length) {
+            <ul class="divide-y divide-zinc-100 text-sm">
+              @for (a of f.lieesDepuis; track $index) {
+                <li class="flex items-center justify-between gap-3 py-2">
+                  <a [routerLink]="['/bibliotheque', a.articleId]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ a.designation }}</a>
+                  <span class="text-zinc-500">{{ libellesAssociation[a.type] }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-sm text-zinc-500">Aucun article ne désigne celui-ci.</p>
+          }
+        </section>
+      </div>
+    }
+
+    @case ("historique") {
+      <div role="tabpanel" id="panneau-historique" aria-labelledby="onglet-historique" class="card p-6">
+        <app-historique-audit entite="article" [id]="f.id" [version]="version()" [libelles]="libellesChamps" />
+      </div>
+    }
+  }
+}

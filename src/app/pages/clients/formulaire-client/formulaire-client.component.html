@@ -1,0 +1,443 @@
+<a
+  [routerLink]="retour"
+  class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800"
+>
+  <app-icon name="arrow-left" class="size-4" />
+  {{ id ? (fiche()?.nomAffiche ?? "Client") : "Clients" }}
+</a>
+<app-page-header
+  [title]="id ? 'Modifier le client' : 'Nouveau client'"
+  [subtitle]="
+    fiche() ? 'Code ' + fiche()!.code + ' · les champs marqués d\'un * sont obligatoires.' : 'Les champs marqués d\'un * sont obligatoires.'
+  "
+/>
+
+@if (horsTauri) {
+  <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
+    <app-icon name="info" class="size-5 text-amber-600" />
+    <p>Mode navigateur : {{ horsTauri }}</p>
+  </div>
+}
+
+@if (erreurGlobale(); as message) {
+  <div class="mb-6 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+    <app-icon name="alert-circle" class="size-5 text-rose-600" />
+    <p>{{ message }}</p>
+  </div>
+}
+
+@if (chargement()) {
+  <p class="text-sm text-zinc-500">Chargement de la fiche…</p>
+} @else {
+<form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-formulaire="client">
+  <!-- 1. Type de client -->
+  <fieldset>
+    <legend class="mb-3 text-base font-semibold text-zinc-900">Type de client</legend>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      @for (t of types; track t.valeur) {
+        <label
+          class="relative flex cursor-pointer flex-col rounded-xl border bg-white p-4 shadow-xs transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand-500"
+          [class]="
+            type() === t.valeur
+              ? 'border-brand-500 bg-brand-50/60 ring-1 ring-brand-500'
+              : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50'
+          "
+        >
+          <input type="radio" class="sr-only" formControlName="type" [value]="t.valeur" />
+          <span
+            class="flex size-9 items-center justify-center rounded-lg"
+            [class]="type() === t.valeur ? 'bg-brand-500 text-zinc-950' : 'bg-zinc-100 text-zinc-600'"
+          >
+            <app-icon [name]="t.icon" class="size-5" />
+          </span>
+          <span class="mt-3 text-sm font-semibold text-zinc-900">{{ t.label }}</span>
+          <span class="mt-0.5 text-xs leading-relaxed text-zinc-500">{{ t.description }}</span>
+          @if (type() === t.valeur) {
+            <app-icon name="check-circle" class="absolute top-3 right-3 size-5 text-brand-600" />
+          }
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <!-- 2. Identité -->
+  <app-section-formulaire titre="Identité" [description]="info().aideIdentite">
+    <div class="card grid gap-5 p-6 sm:grid-cols-2">
+      @if (type() === "particulier") {
+        <div class="grid gap-5 sm:col-span-2 sm:grid-cols-[9rem_1fr_1fr]">
+          <app-champ libelle="Civilité">
+            <select id="civilite" class="input" formControlName="civilite">
+              <option value="">—</option>
+              <option value="M.">M.</option>
+              <option value="Mme">Mme</option>
+              <option value="M. et Mme">M. et Mme</option>
+            </select>
+          </app-champ>
+          <app-champ libelle="Prénom">
+            <input id="prenom" class="input" formControlName="prenom" autocomplete="off" />
+          </app-champ>
+          <app-champ libelle="Nom" requis>
+            <input id="nom" class="input" formControlName="nom" autocomplete="off" />
+          </app-champ>
+        </div>
+      } @else {
+        <app-champ class="sm:col-span-2" [libelle]="info().libelleNom" requis>
+          <input
+            id="raisonSociale"
+            class="input"
+            formControlName="raisonSociale"
+            autocomplete="off"
+            [placeholder]="
+              type() === 'copropriete'
+                ? 'Ex. Résidence Les Tilleuls'
+                : type() === 'collectivite'
+                  ? 'Ex. Mairie de Saint-Genis-Laval'
+                  : ''
+            "
+          />
+        </app-champ>
+
+        @if (actif("formeJuridique")) {
+          <app-champ [libelle]="type() === 'collectivite' ? 'Type de collectivité' : 'Forme juridique'">
+            <select id="formeJuridique" class="input" formControlName="formeJuridique">
+              <option value="">—</option>
+              @for (f of type() === "collectivite" ? typesCollectivite : formesJuridiques; track f) {
+                <option [value]="f">{{ f }}</option>
+              }
+            </select>
+          </app-champ>
+        }
+
+        @if (actif("rna")) {
+          <app-champ libelle="N° RNA" aide="Répertoire national des associations.">
+            <input
+              id="rna"
+              class="input font-mono uppercase"
+              formControlName="rna"
+              placeholder="W751234567"
+              autocomplete="off"
+            />
+          </app-champ>
+        }
+
+        @if (actif("immatriculationCopro")) {
+          <app-champ libelle="N° d'immatriculation" aide="Registre national des copropriétés.">
+            <input
+              id="immatriculationCopro"
+              class="input font-mono uppercase"
+              formControlName="immatriculationCopro"
+              autocomplete="off"
+            />
+          </app-champ>
+          <app-champ libelle="Syndic">
+            <input
+              id="syndic"
+              class="input"
+              formControlName="syndic"
+              placeholder="Ex. Cabinet Durand Immobilier"
+              autocomplete="off"
+            />
+          </app-champ>
+        }
+
+        <app-champ
+          libelle="SIRET"
+          [aide]="
+            type() === 'collectivite'
+              ? 'Nécessaire pour facturer via Chorus Pro.'
+              : type() !== 'entreprise'
+                ? 'Facultatif.'
+                : null
+          "
+        >
+          <input
+            id="siret"
+            class="input font-mono"
+            formControlName="siret"
+            inputmode="numeric"
+            placeholder="14 chiffres"
+            autocomplete="off"
+          />
+        </app-champ>
+
+        @if (actif("tvaIntracom")) {
+          <app-champ
+            libelle="N° de TVA intracommunautaire"
+            [aide]="
+              !suggestionTva() && type() === 'association' ? 'Seulement si l\'association est assujettie à la TVA.' : null
+            "
+          >
+            <input
+              id="tvaIntracom"
+              class="input font-mono uppercase"
+              formControlName="tvaIntracom"
+              placeholder="FR00123456789"
+              autocomplete="off"
+            />
+            @if (suggestionTva(); as suggestion) {
+              <p aide class="champ-aide">
+                Déduit du SIRET :
+                <button
+                  type="button"
+                  class="font-mono font-medium text-brand-700 underline underline-offset-2 hover:text-brand-600"
+                  (click)="utiliserSuggestionTva(suggestion)"
+                >
+                  utiliser {{ suggestion }}
+                </button>
+              </p>
+            }
+          </app-champ>
+        }
+
+        @if (actif("codeService")) {
+          <app-champ libelle="Code service Chorus Pro" aide="Facultatif, communiqué par la collectivité.">
+            <input id="codeService" class="input" formControlName="codeService" autocomplete="off" />
+          </app-champ>
+        }
+      }
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <!-- 3. Coordonnées et adresse principale -->
+  <app-section-formulaire
+    titre="Coordonnées"
+    description="Adresse principale (siège ou domicile) : elle sert aussi pour la facturation et la livraison, sauf adresse dédiée."
+  >
+    <div class="card grid gap-5 p-6 sm:grid-cols-6">
+      <app-champ class="sm:col-span-3" libelle="Email">
+        <input id="email" type="email" class="input" formControlName="email" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-3" libelle="Site web">
+        <input id="siteWeb" class="input" formControlName="siteWeb" placeholder="www.exemple.fr" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-3" libelle="Téléphone">
+        <input id="telephone" type="tel" class="input" formControlName="telephone" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-3" libelle="Mobile">
+        <input id="mobile" type="tel" class="input" formControlName="mobile" autocomplete="off" />
+      </app-champ>
+      <ng-container formGroupName="adresse">
+        <app-champ class="sm:col-span-6" libelle="Adresse">
+          <input
+            id="adresseLigne1"
+            class="input"
+            formControlName="ligne1"
+            placeholder="N° et rue"
+            autocomplete="off"
+            appAutocompletionAdresse
+            [groupeAdresse]="form.controls.adresse"
+          />
+        </app-champ>
+        <app-champ class="sm:col-span-6" libelle="Complément d'adresse">
+          <input
+            id="adresseLigne2"
+            class="input"
+            formControlName="ligne2"
+            placeholder="Bâtiment, étage, lieu-dit…"
+            autocomplete="off"
+          />
+        </app-champ>
+        <app-champ class="sm:col-span-2" libelle="Code postal">
+          <input
+            id="codePostal"
+            class="input"
+            formControlName="codePostal"
+            autocomplete="off"
+            appAutocompletionAdresse="codePostal"
+            [groupeAdresse]="form.controls.adresse"
+          />
+        </app-champ>
+        <app-champ class="sm:col-span-2" libelle="Ville">
+          <input id="ville" class="input" formControlName="ville" autocomplete="off" />
+        </app-champ>
+        <app-champ class="sm:col-span-2" libelle="Pays">
+          <input id="pays" class="input" formControlName="pays" autocomplete="off" />
+        </app-champ>
+      </ng-container>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <!-- 4. Autres adresses -->
+  <app-section-formulaire
+    titre="Autres adresses"
+    description="Adresse de facturation différente, adresses de livraison, d'intervention ou de chantier. Celle « par défaut » est proposée sur les devis et factures."
+  >
+    <app-editeur-adresses [adresses]="form.controls.autresAdresses" [types]="typesAdresse" />
+  </app-section-formulaire>
+
+  <!-- 5. Contacts (personnes morales) -->
+  @if (actif("contacts")) {
+    <hr class="border-zinc-200" />
+    <app-section-formulaire
+      titre="Contacts"
+      description="Les personnes avec qui vous échangez. Le contact principal reçoit les devis."
+    >
+      <app-editeur-contacts [contacts]="contacts" [principal]="form.controls.contactPrincipal" />
+    </app-section-formulaire>
+  }
+
+  <hr class="border-zinc-200" />
+
+  <!-- 6. Conditions commerciales -->
+  <app-section-formulaire
+    titre="Conditions commerciales"
+    description="Valeurs proposées par défaut sur les devis et factures de ce client."
+  >
+    <div class="card grid gap-5 p-6 sm:grid-cols-2">
+      <app-champ
+        libelle="TVA par défaut"
+        [aide]="
+          categorieImposante()
+            ? 'Imposé par la catégorie « ' + categorieImposante()!.nom + ' ».'
+            : info().tvaDefaut === 10
+              ? '10 % pour la rénovation d\'un logement achevé depuis plus de 2 ans.'
+              : '20 % : taux normal.'
+        "
+      >
+        <select id="tauxTvaId" class="input" formControlName="tauxTvaId">
+          @for (t of tauxTva(); track t.id) {
+            <option [ngValue]="t.id">{{ t.libelle }}{{ t.actif ? "" : " (inactif)" }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ libelle="Conditions de paiement" aide="Préférences › Règlements.">
+        <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
+          <option [ngValue]="null">—</option>
+          @for (c of conditions(); track c.id) {
+            <option [ngValue]="c.id">{{ c.libelle }}{{ c.actif ? "" : " (inactive)" }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ
+        libelle="Catégorie comptable"
+        aide="Régime de TVA particulier : sous-traitance (autoliquidation), Union européenne, export."
+      >
+        <select id="categorieComptableId" class="input" formControlName="categorieComptableId">
+          <option [ngValue]="null">TVA française (aucune)</option>
+          @for (k of categories(); track k.id) {
+            <option [ngValue]="k.id">{{ k.nom }}{{ k.actif ? "" : " (inactive)" }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ libelle="Tarif" aide="Liste de prix appliquée (Structure › Liste des tarifs).">
+        <select id="tarifId" class="input" formControlName="tarifId">
+          <option [ngValue]="null">Tarif de base</option>
+          @for (t of tarifs(); track t.id) {
+            <option [ngValue]="t.id">{{ t.nom }}{{ t.actif ? "" : " (inactif)" }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ libelle="Commercial">
+        <select id="commercialId" class="input" formControlName="commercialId">
+          <option [ngValue]="null">—</option>
+          @for (m of commerciaux(); track m.id) {
+            <option [ngValue]="m.id">{{ nomCommercial(m) }}{{ m.actif ? "" : " (inactif)" }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ
+        libelle="Plafond d'encours (€)"
+        aide="Montant maximal de factures non réglées. Vide : pas de plafond."
+        [messages]="{ min: 'Le plafond ne peut pas être négatif.' }"
+      >
+        <input id="encoursMax" type="number" min="0" step="100" class="input" formControlName="encoursMax" />
+      </app-champ>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <!-- Remises sur le catalogue -->
+  <app-section-formulaire
+    titre="Remises sur le catalogue"
+    description="Remise accordée sur une famille (sous-familles comprises) ou sur un article. Elle est proposée sur les devis si c'est le meilleur prix pour le client."
+  >
+    <app-editeur-remises [remises]="form.controls.remises" />
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <!-- 7. Comptabilité et banque -->
+  <app-section-formulaire
+    titre="Comptabilité et banque"
+    description="Le code client sert de compte auxiliaire, rattaché au compte collectif (411)."
+  >
+    <div class="card grid gap-5 p-6 sm:grid-cols-6">
+      <app-champ class="sm:col-span-2" libelle="Code client">
+        <p class="input flex items-center bg-zinc-50 font-mono text-zinc-600" data-formulaire="code">
+          {{ fiche()?.code ?? "Attribué à l'enregistrement" }}
+        </p>
+      </app-champ>
+      <app-champ class="sm:col-span-4" libelle="Compte collectif" aide="Vide : compte par défaut (Préférences › Comptes par défaut).">
+        <app-choix-compte formControlName="compteCollectif" racine="411" cle="compte-collectif" placeholder="411" />
+      </app-champ>
+      <app-champ class="sm:col-span-4" libelle="IBAN" aide="Pour les prélèvements et remboursements.">
+        <input id="iban" class="input font-mono uppercase" formControlName="iban" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-2" libelle="BIC">
+        <input id="bic" class="input font-mono uppercase" formControlName="bic" autocomplete="off" />
+      </app-champ>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <!-- 8. Blocage et alerte -->
+  <app-section-formulaire
+    titre="Blocage et alerte"
+    description="Un client bloqué ne peut plus recevoir de nouveaux devis ni factures. L'alerte s'affiche quand il est choisi sur un document."
+  >
+    <div class="card grid gap-5 p-6">
+      <label class="flex cursor-pointer gap-3 rounded-lg border border-zinc-200 p-4">
+        <input type="checkbox" id="bloque" class="mt-0.5 size-4 shrink-0 accent-brand-600" formControlName="bloque" />
+        <span>
+          <span class="block text-sm font-medium text-zinc-900">Client bloqué</span>
+          <span class="mt-0.5 block text-sm text-zinc-500">Par exemple en cas d'impayés ou de litige.</span>
+        </span>
+      </label>
+      @if (bloque()) {
+        <app-champ libelle="Motif du blocage">
+          <input id="motifBlocage" class="input" formControlName="motifBlocage" autocomplete="off" />
+        </app-champ>
+      }
+      <app-champ libelle="Message d'alerte">
+        <textarea
+          id="alerte"
+          rows="2"
+          class="input resize-y"
+          formControlName="alerte"
+          placeholder="Ex. Toujours demander un acompte de 50 %."
+        ></textarea>
+      </app-champ>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <!-- 9. Notes -->
+  <app-section-formulaire titre="Notes internes" description="Visibles uniquement par vous, jamais sur les devis.">
+    <div class="card p-6">
+      <label class="sr-only" for="notes">Notes internes</label>
+      <textarea
+        id="notes"
+        rows="4"
+        class="input resize-y"
+        formControlName="notes"
+        placeholder="Accès, préférences, historique…"
+      ></textarea>
+    </div>
+  </app-section-formulaire>
+
+  <app-barre-actions>
+    <a [routerLink]="retour" class="btn btn-secondary">Annuler</a>
+    <button type="submit" class="btn btn-primary" [disabled]="envoi()">
+      <app-icon name="check" class="size-4" />
+      {{ envoi() ? "Enregistrement…" : id ? "Enregistrer les modifications" : "Enregistrer le client" }}
+    </button>
+  </app-barre-actions>
+</form>
+}

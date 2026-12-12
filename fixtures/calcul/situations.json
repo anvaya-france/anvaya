@@ -1,0 +1,28 @@
+[
+  {
+    "description": "Marché de 1 085 € facturé à 33,33 %, 66,67 % puis 100 %",
+    "marche": "1085.00",
+    "etapes": [
+      { "avancement": "33.33", "attendu": "361.63" },
+      { "avancement": "66.67", "attendu": "361.74" },
+      { "avancement": "100", "attendu": "361.63" }
+    ]
+  },
+  {
+    "description": "Demi-centime à mi-parcours : la dernière situation solde le marché",
+    "marche": "0.03",
+    "etapes": [
+      { "avancement": "50", "attendu": "0.02" },
+      { "avancement": "100", "attendu": "0.01" }
+    ]
+  },
+  {
+    "description": "Avancement inchangé : rien à facturer pour la période",
+    "marche": "1200.00",
+    "etapes": [
+      { "avancement": "25", "attendu": "300.00" },
+      { "avancement": "25", "attendu": "0.00" },
+      { "avancement": "100", "attendu": "900.00" }
+    ]
+  }
+]

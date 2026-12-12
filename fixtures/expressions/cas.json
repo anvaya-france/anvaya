@@ -1,0 +1,1860 @@
+{
+  "_commentaire": "Cas du langage d'expression (docs/expressions.md), lus par src-tauri/src/expression/tests.rs. valeurs : nombre, texte, oui/non (true/false), liste (tableau), vide (null). debut : position du premier caractère fautif (0 = début). Généré par un script : positions calculées.",
+  "dictionnaire_commun": {
+    "questions": {
+      "largeur": {
+        "type": "nombre"
+      },
+      "hauteur": {
+        "type": "nombre"
+      },
+      "ouverture": {
+        "type": "choix_unique",
+        "reponses": [
+          "ob",
+          "of",
+          "fixe"
+        ]
+      },
+      "poignee": {
+        "type": "choix_unique",
+        "reponses": [
+          "serie",
+          "cle"
+        ]
+      },
+      "options": {
+        "type": "choix_multiple",
+        "reponses": [
+          "cle",
+          "laiton",
+          "inox"
+        ]
+      },
+      "pose": {
+        "type": "booleen"
+      },
+      "date_pose": {
+        "type": "date"
+      }
+    },
+    "variables": {
+      "deduction_largeur": "nombre"
+    },
+    "proprietes": {
+      "essence": "texte",
+      "couleur": "texte",
+      "poids": "nombre"
+    },
+    "sous_produits": [
+      "vantaux"
+    ]
+  },
+  "cas": [
+    {
+      "nom": "priorités : * avant +",
+      "expression": "2 + 3 * 4",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "14"
+      }
+    },
+    {
+      "nom": "parenthèses",
+      "expression": "(2 + 3) * 4",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "20"
+      }
+    },
+    {
+      "nom": "soustraction de gauche à droite",
+      "expression": "10 - 4 - 3",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "3"
+      }
+    },
+    {
+      "nom": "division de gauche à droite",
+      "expression": "12 / 4 / 3",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1"
+      }
+    },
+    {
+      "nom": "décimaux exacts",
+      "expression": "0.1 + 0.2",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "0.3"
+      }
+    },
+    {
+      "nom": "moins unaire",
+      "expression": "-2 * 3",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "-6"
+      }
+    },
+    {
+      "nom": "moins devant une parenthèse",
+      "expression": "- (2 + 3)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "-5"
+      }
+    },
+    {
+      "nom": "division décimale",
+      "expression": "7 / 2",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "3.5"
+      }
+    },
+    {
+      "nom": "prix au m² (grille)",
+      "expression": "prix_base * largeur * hauteur / 1000000",
+      "usage": "formule_grille",
+      "valeurs": {
+        "prix_base": 85,
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "137.7"
+      }
+    },
+    {
+      "nom": "périmètre de joint en m",
+      "expression": "2 * (largeur + hauteur) / 1000",
+      "usage": "nombre",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "5.1"
+      }
+    },
+    {
+      "nom": "10 achetés, 1 offert",
+      "expression": "floor(quantite / 11)",
+      "usage": "nombre",
+      "valeurs": {
+        "quantite": 25
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "2"
+      }
+    },
+    {
+      "nom": "quantité en unités courantes",
+      "expression": "quantite * 2",
+      "valeurs": {
+        "quantite": 2.5
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "5"
+      }
+    },
+    {
+      "nom": "floor",
+      "expression": "floor(2.9)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "2"
+      }
+    },
+    {
+      "nom": "ceil",
+      "expression": "ceil(2.1)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "3"
+      }
+    },
+    {
+      "nom": "floor négatif",
+      "expression": "floor(-2.5)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "-3"
+      }
+    },
+    {
+      "nom": "ceil négatif",
+      "expression": "ceil(-2.5)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "-2"
+      }
+    },
+    {
+      "nom": "round à 2 décimales",
+      "expression": "round(2.345, 2)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "2.35"
+      }
+    },
+    {
+      "nom": "round exact (pas d'erreur binaire)",
+      "expression": "round(1.005, 2)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1.01"
+      }
+    },
+    {
+      "nom": "round : la moitié s'éloigne de zéro",
+      "expression": "round(2.5)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "3"
+      }
+    },
+    {
+      "nom": "round négatif",
+      "expression": "round(-2.5)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "-3"
+      }
+    },
+    {
+      "nom": "round d'un tiers",
+      "expression": "round(1 / 3, 4)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "0.3333"
+      }
+    },
+    {
+      "nom": "least",
+      "expression": "least(3, 1, 2)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1"
+      }
+    },
+    {
+      "nom": "greatest",
+      "expression": "greatest(largeur, 1600)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1600"
+      }
+    },
+    {
+      "nom": "if : vrai",
+      "expression": "if(hauteur > 2000, 4, 3)",
+      "valeurs": {
+        "hauteur": 2150
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "4"
+      }
+    },
+    {
+      "nom": "if : faux",
+      "expression": "if(hauteur > 2000, 4, 3)",
+      "valeurs": {
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "3"
+      }
+    },
+    {
+      "nom": "fonctions sans casse",
+      "expression": "ROUND(2.345, 2)",
+      "attendu": {
+        "type": "nombre",
+        "valeur": "2.35"
+      }
+    },
+    {
+      "nom": "encadrement avec AND",
+      "expression": "largeur >= 400 AND largeur <= 1600",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "NOT",
+      "expression": "NOT (largeur > 1000)",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "AND avant OR",
+      "expression": "true OR false AND false",
+      "usage": "condition",
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "parenthèses avec OR",
+      "expression": "(true OR false) AND false",
+      "usage": "condition",
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "oui/non comparé à 1",
+      "expression": "pose = 1",
+      "usage": "condition",
+      "valeurs": {
+        "pose": true
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "oui/non comparé à 0",
+      "expression": "pose = 0",
+      "usage": "condition",
+      "valeurs": {
+        "pose": false
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "oui/non seul",
+      "expression": "pose",
+      "usage": "condition",
+      "valeurs": {
+        "pose": true
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "mots-clés sans casse",
+      "expression": "largeur > 1000 and not false",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "texte sans tenir compte de la casse",
+      "expression": "ouverture = 'OB'",
+      "usage": "condition",
+      "valeurs": {
+        "ouverture": "ob"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "nom de liste de prix",
+      "expression": "client.tarif = 'Pros'",
+      "usage": "condition",
+      "valeurs": {
+        "client.tarif": "pros"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "apostrophe doublée",
+      "expression": "'l''atelier'",
+      "attendu": {
+        "type": "texte",
+        "valeur": "l'atelier"
+      }
+    },
+    {
+      "nom": "date ISO comparée",
+      "expression": "date_pose < '2027-01-01'",
+      "usage": "condition",
+      "valeurs": {
+        "date_pose": "2026-12-15"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "textes comparés",
+      "expression": "'abc' < 'abd'",
+      "usage": "condition",
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "accents et casse",
+      "expression": "article.essence = 'Chêne'",
+      "usage": "condition",
+      "valeurs": {
+        "article.essence": "chêne"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "calcul avec vide = vide",
+      "expression": "largeur * hauteur",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": null
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "> avec vide = faux",
+      "expression": "largeur > 1000",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "<= avec vide = faux",
+      "expression": "largeur <= 1000",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "vide = null",
+      "expression": "largeur = null",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "vide <> 'ob' est vrai",
+      "expression": "ouverture <> 'ob'",
+      "usage": "condition",
+      "valeurs": {
+        "ouverture": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "vide = 'ob' est faux",
+      "expression": "ouverture = 'ob'",
+      "usage": "condition",
+      "valeurs": {
+        "ouverture": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "null = null",
+      "expression": "null = null",
+      "usage": "condition",
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "NOT d'une comparaison avec vide",
+      "expression": "NOT largeur > 1000",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "vide AND vrai = faux",
+      "expression": "pose AND true",
+      "usage": "condition",
+      "valeurs": {
+        "pose": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "vide OR vrai = vrai",
+      "expression": "pose OR true",
+      "usage": "condition",
+      "valeurs": {
+        "pose": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "if avec condition vide",
+      "expression": "if(pose, 1, 2)",
+      "valeurs": {
+        "pose": null
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "2"
+      }
+    },
+    {
+      "nom": "coalesce",
+      "expression": "coalesce(largeur, 900)",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "900"
+      }
+    },
+    {
+      "nom": "coalesce en chaîne",
+      "expression": "coalesce(largeur, hauteur, 0)",
+      "valeurs": {
+        "largeur": null,
+        "hauteur": null
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "0"
+      }
+    },
+    {
+      "nom": "is_null : vide",
+      "expression": "is_null(largeur)",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "is_null : renseigné",
+      "expression": "is_null(largeur)",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": 800
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "least avec vide = vide",
+      "expression": "least(largeur, 1600)",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "round de vide = vide",
+      "expression": "round(largeur, 2)",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "IN avec vide = faux",
+      "expression": "ouverture IN ('ob', 'fixe')",
+      "usage": "condition",
+      "valeurs": {
+        "ouverture": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "moins de vide = vide",
+      "expression": "-largeur",
+      "valeurs": {
+        "largeur": null
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "label sans réponse = vide",
+      "expression": "label(poignee)",
+      "valeurs": {
+        "poignee": null
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "code absent du produit = vide",
+      "expression": "deduction_largeur",
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "IN : présent",
+      "expression": "ouverture IN ('ob', 'fixe')",
+      "usage": "condition",
+      "valeurs": {
+        "ouverture": "fixe"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "IN : absent",
+      "expression": "ouverture IN ('ob', 'fixe')",
+      "usage": "condition",
+      "valeurs": {
+        "ouverture": "of"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "IN choix multiple",
+      "expression": "'cle' IN options",
+      "usage": "condition",
+      "valeurs": {
+        "options": [
+          "cle",
+          "laiton"
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "IN choix multiple sans casse",
+      "expression": "'CLE' IN options",
+      "usage": "condition",
+      "valeurs": {
+        "options": [
+          "cle",
+          "laiton"
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "IN choix multiple : absent",
+      "expression": "'inox' IN options",
+      "usage": "condition",
+      "valeurs": {
+        "options": [
+          "cle",
+          "laiton"
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "IN choix multiple vide",
+      "expression": "'cle' IN options",
+      "usage": "condition",
+      "valeurs": {
+        "options": null
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "count d'un choix multiple",
+      "expression": "count(options)",
+      "valeurs": {
+        "options": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "3"
+      }
+    },
+    {
+      "nom": "count d'un choix multiple vide",
+      "expression": "count(options)",
+      "valeurs": {
+        "options": null
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "0"
+      }
+    },
+    {
+      "nom": "IN de nombres",
+      "expression": "largeur IN (800, 1200)",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "NOT IN",
+      "expression": "ouverture NOT IN ('ob')",
+      "usage": "condition",
+      "valeurs": {
+        "ouverture": "fixe"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "valeur d'un choix multiple",
+      "expression": "options",
+      "valeurs": {
+        "options": [
+          "cle",
+          "laiton"
+        ]
+      },
+      "attendu": {
+        "type": "liste",
+        "valeur": [
+          "cle",
+          "laiton"
+        ]
+      }
+    },
+    {
+      "nom": "count des sous-produits",
+      "expression": "count(vantaux)",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "2"
+      }
+    },
+    {
+      "nom": "count avec condition",
+      "expression": "count(vantaux, ouverture = 'ob')",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1"
+      }
+    },
+    {
+      "nom": "sum",
+      "expression": "sum(vantaux, largeur)",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1300"
+      }
+    },
+    {
+      "nom": "min",
+      "expression": "min(vantaux, largeur)",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "600"
+      }
+    },
+    {
+      "nom": "max",
+      "expression": "max(vantaux, largeur)",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "700"
+      }
+    },
+    {
+      "nom": "sum ignore les vides",
+      "expression": "sum(vantaux, largeur)",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "largeur": null
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "600"
+      }
+    },
+    {
+      "nom": "sum sans sous-produit = 0",
+      "expression": "sum(vantaux, largeur)",
+      "sous_produits": {
+        "vantaux": []
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "0"
+      }
+    },
+    {
+      "nom": "min sans sous-produit = vide",
+      "expression": "min(vantaux, largeur)",
+      "sous_produits": {
+        "vantaux": []
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "count sans sous-produit = 0",
+      "expression": "count(vantaux)",
+      "sous_produits": {
+        "vantaux": []
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "0"
+      }
+    },
+    {
+      "nom": "n-ième sous-produit",
+      "expression": "vantaux[2].ouverture",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "texte",
+        "valeur": "fixe"
+      }
+    },
+    {
+      "nom": "sous-produit absent = vide",
+      "expression": "vantaux[3].ouverture",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "somme de deux sous-produits",
+      "expression": "vantaux[1].largeur + vantaux[2].largeur",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1300"
+      }
+    },
+    {
+      "nom": "réponse du parent",
+      "expression": "parent.largeur - largeur",
+      "valeurs": {
+        "largeur": 600
+      },
+      "parent": {
+        "valeurs": {
+          "largeur": 1200
+        }
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "600"
+      }
+    },
+    {
+      "nom": "sans parent = vide",
+      "expression": "parent.largeur",
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "propriété de l'article choisi",
+      "expression": "poignee.couleur",
+      "valeurs": {
+        "poignee.couleur": "laiton"
+      },
+      "attendu": {
+        "type": "texte",
+        "valeur": "laiton"
+      }
+    },
+    {
+      "nom": "libellé de la réponse",
+      "expression": "label(poignee)",
+      "valeurs": {
+        "poignee": "cle"
+      },
+      "libelles": {
+        "poignee": "Poignée à clé"
+      },
+      "attendu": {
+        "type": "texte",
+        "valeur": "Poignée à clé"
+      }
+    },
+    {
+      "nom": "code de l'article",
+      "expression": "article.code",
+      "valeurs": {
+        "article.code": "S70"
+      },
+      "attendu": {
+        "type": "texte",
+        "valeur": "S70"
+      }
+    },
+    {
+      "nom": "propriété numérique",
+      "expression": "article.poids * 2",
+      "valeurs": {
+        "article.poids": 1.5
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "3"
+      }
+    },
+    {
+      "nom": "virgule décimale",
+      "expression": "largeur * 1,5",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 11,
+        "contient": "Les décimales s'écrivent avec un point"
+      }
+    },
+    {
+      "nom": "virgule décimale dans une fonction",
+      "expression": "round(largeur * 1,5)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 17,
+        "contient": "Les décimales s'écrivent avec un point"
+      }
+    },
+    {
+      "nom": "parenthèse non fermée",
+      "expression": "(largeur + 2",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 12,
+        "contient": "Parenthèse fermante attendue"
+      }
+    },
+    {
+      "nom": "parenthèse en trop",
+      "expression": "largeur + 2)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 11,
+        "contient": "Parenthèse fermante en trop"
+      }
+    },
+    {
+      "nom": "formule incomplète",
+      "expression": "largeur +",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 9,
+        "contient": "Formule incomplète"
+      }
+    },
+    {
+      "nom": "texte non terminé",
+      "expression": "'ob",
+      "erreur": {
+        "debut": 0,
+        "contient": "Texte non terminé"
+      }
+    },
+    {
+      "nom": "opération manquante",
+      "expression": "largeur hauteur",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 8,
+        "contient": "Opération manquante"
+      }
+    },
+    {
+      "nom": "== au lieu de =",
+      "expression": "largeur == 2",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 8,
+        "contient": "un seul = suffit"
+      }
+    },
+    {
+      "nom": "!= au lieu de <>",
+      "expression": "largeur != 2",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 8,
+        "contient": "<>"
+      }
+    },
+    {
+      "nom": "accents dans un code",
+      "expression": "épaisseur > 2",
+      "erreur": {
+        "debut": 0,
+        "contient": "sans accents"
+      }
+    },
+    {
+      "nom": "nombre collé à un mot",
+      "expression": "2largeur",
+      "erreur": {
+        "debut": 0,
+        "contient": "collé"
+      }
+    },
+    {
+      "nom": "guillemets doubles",
+      "expression": "\"ob\"",
+      "erreur": {
+        "debut": 0,
+        "contient": "apostrophes"
+      }
+    },
+    {
+      "nom": "& au lieu de AND",
+      "expression": "pose & true",
+      "valeurs": {
+        "pose": true
+      },
+      "erreur": {
+        "debut": 5,
+        "contient": "AND"
+      }
+    },
+    {
+      "nom": "comparaisons enchaînées",
+      "expression": "1 < largeur < 3",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 12,
+        "contient": "Une seule comparaison"
+      }
+    },
+    {
+      "nom": "formule vide",
+      "expression": "",
+      "erreur": {
+        "debut": 0,
+        "contient": "Saisissez une formule"
+      }
+    },
+    {
+      "nom": "formule trop longue",
+      "expression": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1",
+      "erreur": {
+        "debut": 2000,
+        "contient": "trop longue"
+      }
+    },
+    {
+      "nom": "formule trop imbriquée",
+      "expression": "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+      "erreur": {
+        "debut": 50,
+        "contient": "trop imbriquée"
+      }
+    },
+    {
+      "nom": "point sans code",
+      "expression": "article.",
+      "erreur": {
+        "debut": 7,
+        "contient": "Un code est attendu après le point"
+      }
+    },
+    {
+      "nom": "trois parties",
+      "expression": "article.essence.code",
+      "erreur": {
+        "debut": 15,
+        "contient": "au plus deux parties"
+      }
+    },
+    {
+      "nom": "fonction en français",
+      "expression": "arrondi(largeur, 2)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "Vouliez-vous dire round("
+      }
+    },
+    {
+      "nom": "fonction mal écrite",
+      "expression": "rond(largeur)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "Vouliez-vous dire round("
+      }
+    },
+    {
+      "nom": "if avec 2 arguments",
+      "expression": "if(largeur > 2, 1)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "if(…) attend 3 arguments"
+      }
+    },
+    {
+      "nom": "if : condition numérique",
+      "expression": "if(largeur, 1, 2)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 3,
+        "contient": "if(…) : une condition"
+      }
+    },
+    {
+      "nom": "if : résultats de types différents",
+      "expression": "if(pose, 1, 'a')",
+      "valeurs": {
+        "pose": true
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "même type"
+      }
+    },
+    {
+      "nom": "round : décimales hors limites",
+      "expression": "round(largeur, 11)",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 15,
+        "contient": "de 0 à 10"
+      }
+    },
+    {
+      "nom": "fonction sans parenthèses",
+      "expression": "round",
+      "erreur": {
+        "debut": 0,
+        "contient": "est une fonction"
+      }
+    },
+    {
+      "nom": "division par zéro",
+      "expression": "largeur / 0",
+      "valeurs": {
+        "largeur": 5
+      },
+      "erreur": {
+        "debut": 10,
+        "contient": "Division par zéro"
+      }
+    },
+    {
+      "nom": "calcul sur du texte",
+      "expression": "largeur + 'a'",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 10,
+        "contient": "Calcul impossible"
+      }
+    },
+    {
+      "nom": "nombre comparé à un texte",
+      "expression": "1 = 'a'",
+      "erreur": {
+        "debut": 0,
+        "contient": "Comparaison entre un nombre et un texte"
+      }
+    },
+    {
+      "nom": "résultat attendu : nombre",
+      "expression": "largeur > 2",
+      "usage": "nombre",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "Le résultat doit être un nombre"
+      }
+    },
+    {
+      "nom": "résultat attendu : condition",
+      "expression": "largeur + 2",
+      "usage": "condition",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "Le résultat doit être une condition"
+      }
+    },
+    {
+      "nom": "opérande : une seule référence",
+      "expression": "largeur + 1",
+      "usage": "operande",
+      "valeurs": {
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "Indiquez une seule référence"
+      }
+    },
+    {
+      "nom": "article seul",
+      "expression": "article",
+      "erreur": {
+        "debut": 0,
+        "contient": "s'utilise avec un point"
+      }
+    },
+    {
+      "nom": "client.nom",
+      "expression": "client.nom",
+      "erreur": {
+        "debut": 0,
+        "contient": "client.code ou client.tarif"
+      }
+    },
+    {
+      "nom": "numéro de sous-produit 0",
+      "expression": "vantaux[0].largeur",
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "erreur": {
+        "debut": 8,
+        "contient": "entier à partir de 1"
+      }
+    },
+    {
+      "nom": "choix multiple comparé avec =",
+      "expression": "options = 'a'",
+      "valeurs": {
+        "options": [
+          "a"
+        ]
+      },
+      "erreur": {
+        "debut": 0,
+        "contient": "se teste avec IN"
+      }
+    },
+    {
+      "nom": "prix_base hors grille",
+      "expression": "prix_base * 2",
+      "usage": "nombre",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "formule de grille"
+      }
+    },
+    {
+      "nom": "code mal écrit",
+      "expression": "largeurr * 2",
+      "usage": "nombre",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "Vouliez-vous dire « largeur »"
+      }
+    },
+    {
+      "nom": "code en majuscules",
+      "expression": "Largeur * 2",
+      "usage": "nombre",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "minuscules : « largeur »"
+      }
+    },
+    {
+      "nom": "code inconnu",
+      "expression": "profondeur * 2",
+      "usage": "nombre",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "Code inconnu : « profondeur »"
+      }
+    },
+    {
+      "nom": "réponse inconnue",
+      "expression": "ouverture = 'OBB'",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 12,
+        "contient": "n'est pas une réponse de la question « ouverture »"
+      }
+    },
+    {
+      "nom": "réponse inconnue dans une liste",
+      "expression": "ouverture IN ('ob', 'pivot')",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 20,
+        "contient": "n'est pas une réponse"
+      }
+    },
+    {
+      "nom": "réponse inconnue d'un choix multiple",
+      "expression": "'or' IN options",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "n'est pas une réponse de la question « options »"
+      }
+    },
+    {
+      "nom": "propriété mal écrite",
+      "expression": "article.essense = 'chêne'",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 8,
+        "contient": "Vouliez-vous dire « essence »"
+      }
+    },
+    {
+      "nom": "propriété d'une question qui n'est pas un choix",
+      "expression": "largeur.poids",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "pas une question à choix unique"
+      }
+    },
+    {
+      "nom": "count d'une question numérique",
+      "expression": "count(largeur)",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 6,
+        "contient": "count(…) compte des sous-produits"
+      }
+    },
+    {
+      "nom": "sous-produit seul",
+      "expression": "vantaux > 1",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "est un sous-produit"
+      }
+    },
+    {
+      "nom": "min au lieu de least",
+      "expression": "min(largeur, 2)",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 4,
+        "contient": "least(a, b)"
+      }
+    },
+    {
+      "nom": "label d'une question numérique",
+      "expression": "label(largeur)",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 6,
+        "contient": "question à choix"
+      }
+    },
+    {
+      "nom": "nombre comparé à un texte (catalogue)",
+      "expression": "largeur > 'a'",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "Comparaison impossible"
+      }
+    },
+    {
+      "nom": "oui/non comparé avec <",
+      "expression": "pose < 1",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "compare des nombres"
+      }
+    },
+    {
+      "nom": "sous-produit inconnu",
+      "expression": "battants[1].largeur",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "Code inconnu"
+      }
+    },
+    {
+      "nom": "catalogue : réponse connue",
+      "expression": "ouverture = 'ob'",
+      "usage": "condition",
+      "dictionnaire": true,
+      "valeurs": {
+        "ouverture": "ob"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "catalogue : propriété de la poignée",
+      "expression": "poignee.couleur = 'laiton'",
+      "usage": "condition",
+      "dictionnaire": true,
+      "valeurs": {
+        "poignee.couleur": "laiton"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "catalogue : variable",
+      "expression": "largeur - deduction_largeur",
+      "usage": "nombre",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": 1200,
+        "deduction_largeur": 40
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1160"
+      }
+    },
+    {
+      "nom": "catalogue : prix_base en grille",
+      "expression": "prix_base * 2",
+      "usage": "formule_grille",
+      "dictionnaire": true,
+      "valeurs": {
+        "prix_base": 85
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "170"
+      }
+    },
+    {
+      "nom": "catalogue : sous-produits",
+      "expression": "count(vantaux, ouverture = 'ob')",
+      "usage": "nombre",
+      "dictionnaire": true,
+      "sous_produits": {
+        "vantaux": [
+          {
+            "valeurs": {
+              "ouverture": "ob",
+              "largeur": 600
+            }
+          },
+          {
+            "valeurs": {
+              "ouverture": "fixe",
+              "largeur": 700
+            }
+          }
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1"
+      }
+    },
+    {
+      "nom": "catalogue : réponse d'un choix multiple",
+      "expression": "'cle' IN options",
+      "usage": "condition",
+      "dictionnaire": true,
+      "valeurs": {
+        "options": [
+          "cle"
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "catalogue : oui/non",
+      "expression": "if(pose, 2 * (largeur + hauteur) / 1000, 0)",
+      "usage": "nombre",
+      "dictionnaire": true,
+      "valeurs": {
+        "pose": true,
+        "largeur": 1200,
+        "hauteur": 1350
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "5.1"
+      }
+    },
+    {
+      "nom": "famille ou famille parente",
+      "expression": "'BOIS' IN article.familles",
+      "usage": "condition",
+      "valeurs": {
+        "article.familles": [
+          "CHENE",
+          "BOIS"
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "nature de l'article",
+      "expression": "article.nature = 'fourniture'",
+      "usage": "condition",
+      "valeurs": {
+        "article.nature": "fourniture"
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "catalogue : familles vides",
+      "expression": "'BOIS' IN article.familles",
+      "usage": "condition",
+      "dictionnaire": true,
+      "attendu": {
+        "type": "booleen",
+        "valeur": false
+      }
+    },
+    {
+      "nom": "catalogue : familles se teste avec IN",
+      "expression": "article.familles = 'BOIS'",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "se teste avec IN"
+      }
+    },
+    {
+      "nom": "catalogue : attribut d'article mal écrit",
+      "expression": "article.famile = 'BOIS'",
+      "usage": "condition",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 8,
+        "contient": "Vouliez-vous dire « famille »"
+      }
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+import { depuisUnites, versUnites } from "../calcul/calcul";
+import { GrilleDimensions } from "./admin.model";
+
+/**
+ * Tableau largeur × hauteur en cours de saisie (étape C6b-2) : textes tels que tapés (nombres
+ * à la française), convertis à l'enregistrement. Une colonne par limite de largeur, une ligne
+ * par limite de hauteur ; une case vide : prix sur demande.
+ */
+export interface GrilleSaisie {
+  questionLargeur: string;
+  questionHauteur: string;
+  largeurs: string[];
+  hauteurs: string[];
+  /** `prix[ligne][colonne]`, en euros HT. */
+  prix: string[][];
+  formuleCout: string;
+}
+
+/** Nombre tapé à la française (« 1 200,5 ») ; `null` s'il ne se lit pas. */
+function nombreSaisi(texte: string): number | null {
+  const t = texte.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+}
+
+function nombreTexte(n: number): string {
+  return String(n).replace(".", ",");
+}
+
+export function grilleVersSaisie(g: GrilleDimensions): GrilleSaisie {
+  return {
+    questionLargeur: g.questionLargeur,
+    questionHauteur: g.questionHauteur,
+    largeurs: g.largeurs.map(nombreTexte),
+    hauteurs: g.hauteurs.map(nombreTexte),
+    prix: g.hauteurs.map((_, j) => g.largeurs.map((_, i) => {
+      const p = g.prix[j]?.[i];
+      return p === null || p === undefined ? "" : depuisUnites(p, 4);
+    })),
+    formuleCout: g.formuleCout ?? "",
+  };
+}
+
+/** La grille à envoyer, ou les erreurs par chemin (`largeurs.2`, `prix.1.3`). */
+export function saisieVersGrille(s: GrilleSaisie): { grille: GrilleDimensions; erreurs: Record<string, string> } {
+  const erreurs: Record<string, string> = {};
+  const limites = (textes: string[], champ: string) =>
+    textes.map((t, i) => {
+      const n = nombreSaisi(t);
+      if (n === null) erreurs[`${champ}.${i}`] = t.trim() ? "Nombre attendu." : "Indiquez la limite.";
+      return n ?? 0;
+    });
+  const largeurs = limites(s.largeurs, "largeurs");
+  const hauteurs = limites(s.hauteurs, "hauteurs");
+  for (const [champ, valeurs] of [["largeurs", largeurs], ["hauteurs", hauteurs]] as const) {
+    const i = bornesCroissantes(valeurs);
+    if (i !== null && !erreurs[`${champ}.${i}`]) erreurs[`${champ}.${i}`] = valeurs[i] <= 0 ? "Une limite est un nombre positif." : "Les limites vont en croissant.";
+  }
+  const prix = s.prix.map((ligne, j) =>
+    ligne.map((t, i) => {
+      if (!t.trim()) return null;
+      const v = versUnites(t, 4);
+      if (v === null || v < 0) erreurs[`prix.${j}.${i}`] = "Prix en euros attendu (0 ou plus).";
+      return v;
+    }),
+  );
+  return {
+    grille: { questionLargeur: s.questionLargeur, questionHauteur: s.questionHauteur, largeurs, hauteurs, prix, formuleCout: s.formuleCout.trim() || null },
+    erreurs,
+  };
+}
+
+/** Rang de la première limite qui n'est pas positive et plus grande que la précédente. */
+export function bornesCroissantes(valeurs: number[]): number | null {
+  for (let i = 0; i < valeurs.length; i++) {
+    if (!(valeurs[i] > 0) || (i > 0 && valeurs[i] <= valeurs[i - 1])) return i;
+  }
+  return null;
+}
+
+/** Limite proposée pour une bande ajoutée : la dernière plus le dernier écart. */
+function limiteSuivante(textes: string[]): string {
+  const n = textes.map(nombreSaisi);
+  const dernier = n.at(-1);
+  if (dernier === null || dernier === undefined) return "";
+  const precedent = n.at(-2);
+  const ecart = precedent !== null && precedent !== undefined && dernier > precedent ? dernier - precedent : dernier;
+  return nombreTexte(dernier + ecart);
+}
+
+export function ajouterColonne(s: GrilleSaisie): GrilleSaisie {
+  return { ...s, largeurs: [...s.largeurs, limiteSuivante(s.largeurs)], prix: s.prix.map((l) => [...l, ""]) };
+}
+
+export function ajouterLigne(s: GrilleSaisie): GrilleSaisie {
+  return { ...s, hauteurs: [...s.hauteurs, limiteSuivante(s.hauteurs)], prix: [...s.prix, s.largeurs.map(() => "")] };
+}
+
+export function retirerColonne(s: GrilleSaisie, i: number): GrilleSaisie {
+  return { ...s, largeurs: s.largeurs.filter((_, k) => k !== i), prix: s.prix.map((l) => l.filter((_, k) => k !== i)) };
+}
+
+export function retirerLigne(s: GrilleSaisie, j: number): GrilleSaisie {
+  return { ...s, hauteurs: s.hauteurs.filter((_, k) => k !== j), prix: s.prix.filter((_, k) => k !== j) };
+}
+
+/** Un bloc collé (copié d'un tableur : tabulations et retours à la ligne) ? */
+export function estUnBloc(texte: string): boolean {
+  return /[\t\n]/.test(texte.replace(/\r?\n$/, ""));
+}
+
+/**
+ * Colle un bloc copié d'un tableur à partir de la case (ligne, colonne) : le tableau grandit
+ * au besoin (nouvelles limites à compléter). Les cellules sont gardées telles quelles.
+ */
+export function collerBloc(s: GrilleSaisie, ligne: number, colonne: number, texte: string): GrilleSaisie {
+  const lignes = texte.replace(/\r/g, "").replace(/\n$/, "").split("\n").map((l) => l.split("\t").map((c) => c.trim()));
+  let r: GrilleSaisie = { ...s, largeurs: [...s.largeurs], hauteurs: [...s.hauteurs], prix: s.prix.map((l) => [...l]) };
+  const largeur = Math.max(...lignes.map((l) => l.length));
+  while (r.largeurs.length < colonne + largeur) r = ajouterColonne(r);
+  while (r.hauteurs.length < ligne + lignes.length) r = ajouterLigne(r);
+  lignes.forEach((cellules, j) => cellules.forEach((c, i) => (r.prix[ligne + j][colonne + i] = c)));
+  return r;
+}
+
+/** « jusqu'à 800 », « de 800 à 1 200 » : la bande d'une limite. */
+export function libelleBande(limites: string[], i: number, unite: string | null): string {
+  const u = unite ? ` ${unite}` : "";
+  const haut = limites[i]?.trim() || "?";
+  return i === 0 ? `jusqu'à ${haut}${u}` : `de ${limites[i - 1]?.trim() || "?"} à ${haut}${u}`;
+}

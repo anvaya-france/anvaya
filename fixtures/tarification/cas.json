@@ -1,0 +1,1295 @@
+{
+  "_commentaire": "Moteur des barèmes (docs/prix.md), lu par src-tauri/src/catalogue/tarification.rs. Prix en 1/10 000 € HT, quantités en millièmes, remises en centièmes de % ; valeurs des conditions en unités courantes. Vente : le prix net le plus bas l'emporte, puis la plus grande priorité, puis le plus petit id. Achat : la plus grande priorité, puis le plus petit id.",
+  "ventes": [
+    {
+      "description": "Prix fixe",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Prix public 2026",
+          "prix": 950000
+        }
+      ],
+      "attendu": {
+        "prix": 950000,
+        "remise": 0,
+        "origine": "bareme",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Prix pour 100 unités (vis au cent)",
+      "base": null,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Le cent",
+          "prix": 1250000,
+          "prixPour": 100000
+        }
+      ],
+      "attendu": {
+        "prix": 12500,
+        "remise": 0,
+        "origine": "bareme",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Remise de 15 % sur le prix de base",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Remise",
+          "remise": 1500
+        }
+      ],
+      "attendu": {
+        "prix": 1000000,
+        "remise": 1500,
+        "origine": "bareme",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Remise sans prix de base (sur demande) : ne s'applique pas",
+      "base": null,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Remise",
+          "remise": 1500
+        }
+      ],
+      "attendu": null
+    },
+    {
+      "description": "Avant le début : ne s'applique pas",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-05-31",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Promo",
+          "type": "promotion",
+          "remise": 500,
+          "debut": "2026-06-01",
+          "fin": "2026-06-30"
+        }
+      ],
+      "attendu": null
+    },
+    {
+      "description": "Le dernier jour est inclus ; une promotion a l'origine « promotion »",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-30",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Promo de juin",
+          "type": "promotion",
+          "remise": 500,
+          "debut": "2026-06-01",
+          "fin": "2026-06-30"
+        }
+      ],
+      "attendu": {
+        "prix": 1000000,
+        "remise": 500,
+        "origine": "promotion",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Prix minimum : le prix ne descend pas en dessous",
+      "base": 100000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Moitié prix",
+          "remise": 5000,
+          "prixMin": 60000
+        }
+      ],
+      "attendu": {
+        "prix": 60000,
+        "remise": 0,
+        "origine": "bareme",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Le plus bas l'emporte : la promotion à −10 % bat le prix public à 95 €",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Public",
+          "prix": 950000
+        },
+        {
+          "id": 2,
+          "nom": "Promo",
+          "type": "promotion",
+          "remise": 1000
+        }
+      ],
+      "attendu": {
+        "prix": 1000000,
+        "remise": 1000,
+        "origine": "promotion",
+        "bareme": 2
+      }
+    },
+    {
+      "description": "Égalité de prix : la plus grande priorité",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "A",
+          "prix": 900000
+        },
+        {
+          "id": 2,
+          "nom": "B",
+          "prix": 900000,
+          "priorite": 5
+        }
+      ],
+      "attendu": {
+        "prix": 900000,
+        "remise": 0,
+        "origine": "bareme",
+        "bareme": 2
+      }
+    },
+    {
+      "description": "Égalité de prix et de priorité : le plus petit id",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 7,
+          "nom": "B",
+          "prix": 900000
+        },
+        {
+          "id": 3,
+          "nom": "A",
+          "prix": 900000
+        }
+      ],
+      "attendu": {
+        "prix": 900000,
+        "remise": 0,
+        "origine": "bareme",
+        "bareme": 3
+      }
+    },
+    {
+      "description": "Paliers : 12 unités → palier « à partir de 5 »",
+      "base": 400000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 12000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Par quantité",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 395000,
+              "priorite": 5000,
+              "conditions": [
+                {
+                  "operande": "quantite",
+                  "operateur": "sup_egal",
+                  "valeur": "5"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "remise": 1500,
+              "priorite": 20000,
+              "conditions": [
+                {
+                  "operande": "quantite",
+                  "operateur": "sup_egal",
+                  "valeur": "20"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attendu": {
+        "prix": 395000,
+        "remise": 0,
+        "origine": "quantite",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Paliers : 25 unités → le palier le plus haut atteint (plus grande priorité)",
+      "base": 400000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 25000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Par quantité",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 395000,
+              "priorite": 5000,
+              "conditions": [
+                {
+                  "operande": "quantite",
+                  "operateur": "sup_egal",
+                  "valeur": "5"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "remise": 1500,
+              "priorite": 20000,
+              "conditions": [
+                {
+                  "operande": "quantite",
+                  "operateur": "sup_egal",
+                  "valeur": "20"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attendu": {
+        "prix": 400000,
+        "remise": 1500,
+        "origine": "quantite",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Paliers : sous le premier palier, le barème ne s'applique pas",
+      "base": 400000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 2000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Par quantité",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 395000,
+              "priorite": 5000,
+              "conditions": [
+                {
+                  "operande": "quantite",
+                  "operateur": "sup_egal",
+                  "valeur": "5"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attendu": null
+    },
+    {
+      "description": "Palier décimal : à partir de 2,5 m² (virgule acceptée dans la valeur)",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 2500
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Au m²",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 850000,
+              "priorite": 2500,
+              "conditions": [
+                {
+                  "operande": "quantite",
+                  "operateur": "sup_egal",
+                  "valeur": "2,5"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attendu": {
+        "prix": 850000,
+        "remise": 0,
+        "origine": "quantite",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Condition sur la liste de prix du client (sans tenir compte de la casse)",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000,
+        "tarif": "pros"
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Prix pros",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 800000,
+              "conditions": [
+                {
+                  "operande": "client.tarif",
+                  "operateur": "egal",
+                  "valeur": "Pros"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attendu": {
+        "prix": 800000,
+        "remise": 0,
+        "origine": "bareme",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Sans client, client.tarif est vide : « égal » est faux",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Prix pros",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 800000,
+              "conditions": [
+                {
+                  "operande": "client.tarif",
+                  "operateur": "egal",
+                  "valeur": "Pros"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attendu": null
+    },
+    {
+      "description": "Ligne de grille à formule : prix_base de la ligne en euros",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Formule",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 50000,
+              "formule": "prix_base * 2"
+            }
+          ]
+        }
+      ],
+      "attendu": {
+        "prix": 100000,
+        "remise": 0,
+        "origine": "bareme",
+        "bareme": 1
+      }
+    },
+    {
+      "description": "Formule qui ne donne pas de prix (valeur vide) : la ligne ne s'applique pas",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Au m²",
+          "grille": [
+            {
+              "id": 1,
+              "prix": 850000,
+              "formule": "prix_base * largeur * hauteur / 1000000"
+            }
+          ]
+        }
+      ],
+      "attendu": null
+    },
+    {
+      "description": "Un barème d'achat ne compte pas pour la vente",
+      "base": 1000000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Achat",
+          "sorte": "achat",
+          "prix": 10
+        }
+      ],
+      "attendu": null
+    }
+  ],
+  "achats": [
+    {
+      "description": "Sans barème d'achat : rien (le prix d'achat sert)",
+      "prixAchat": 100000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Vente",
+          "prix": 50000
+        }
+      ],
+      "attendu": null
+    },
+    {
+      "description": "Prix fixe",
+      "prixAchat": 100000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Tarif 2026",
+          "sorte": "achat",
+          "prix": 92000
+        }
+      ],
+      "attendu": 92000
+    },
+    {
+      "description": "Plus grande priorité, même plus chère",
+      "prixAchat": 100000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "A",
+          "sorte": "achat",
+          "prix": 80000
+        },
+        {
+          "id": 2,
+          "nom": "B",
+          "sorte": "achat",
+          "prix": 95000,
+          "priorite": 1
+        }
+      ],
+      "attendu": 95000
+    },
+    {
+      "description": "Remise sur le prix d'achat",
+      "prixAchat": 100000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Remise négociée",
+          "sorte": "achat",
+          "remise": 1000
+        }
+      ],
+      "attendu": 90000
+    },
+    {
+      "description": "Hors dates : rien",
+      "prixAchat": 100000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Tarif 2027",
+          "sorte": "achat",
+          "prix": 92000,
+          "debut": "2027-01-01"
+        }
+      ],
+      "attendu": null
+    },
+    {
+      "description": "Prix au cent",
+      "prixAchat": 100000,
+      "contexte": {
+        "date": "2026-06-15",
+        "quantite": 1000
+      },
+      "baremes": [
+        {
+          "id": 1,
+          "nom": "Le cent",
+          "sorte": "achat",
+          "prix": 500000,
+          "prixPour": 100000
+        }
+      ],
+      "attendu": 5000
+    }
+  ],
+  "conditions": [
+    {
+      "description": "sup_egal décimal (virgule)",
+      "valeurs": {
+        "quantite": 2.5
+      },
+      "condition": {
+        "operande": "quantite",
+        "operateur": "sup_egal",
+        "valeur": "2,5"
+      },
+      "attendu": true
+    },
+    {
+      "description": "sup strict",
+      "valeurs": {
+        "quantite": 2.5
+      },
+      "condition": {
+        "operande": "quantite",
+        "operateur": "sup",
+        "valeur": "2.5"
+      },
+      "attendu": false
+    },
+    {
+      "description": "entre, bornes incluses",
+      "valeurs": {
+        "largeur": 1600
+      },
+      "condition": {
+        "operande": "largeur",
+        "operateur": "entre",
+        "valeur": "1000",
+        "valeurMax": "1600"
+      },
+      "attendu": true
+    },
+    {
+      "description": "entre : au-delà",
+      "valeurs": {
+        "largeur": 1700
+      },
+      "condition": {
+        "operande": "largeur",
+        "operateur": "entre",
+        "valeur": "1000",
+        "valeurMax": "1600"
+      },
+      "attendu": false
+    },
+    {
+      "description": "dans une liste, sans casse",
+      "valeurs": {
+        "ouverture": "OB"
+      },
+      "condition": {
+        "operande": "ouverture",
+        "operateur": "dans",
+        "valeur": "[\"ob\", \"fixe\"]"
+      },
+      "attendu": true
+    },
+    {
+      "description": "dans : absent",
+      "valeurs": {
+        "ouverture": "of"
+      },
+      "condition": {
+        "operande": "ouverture",
+        "operateur": "dans",
+        "valeur": "[\"ob\", \"fixe\"]"
+      },
+      "attendu": false
+    },
+    {
+      "description": "vide : égal est faux",
+      "valeurs": {},
+      "condition": {
+        "operande": "ouverture",
+        "operateur": "egal",
+        "valeur": "ob"
+      },
+      "attendu": false
+    },
+    {
+      "description": "vide : différent est vrai",
+      "valeurs": {},
+      "condition": {
+        "operande": "ouverture",
+        "operateur": "different",
+        "valeur": "ob"
+      },
+      "attendu": true
+    },
+    {
+      "description": "vide : inférieur est faux",
+      "valeurs": {},
+      "condition": {
+        "operande": "largeur",
+        "operateur": "inf",
+        "valeur": "1000"
+      },
+      "attendu": false
+    },
+    {
+      "description": "dates ISO comparées comme du texte",
+      "valeurs": {
+        "date_pose": "2026-11-30"
+      },
+      "condition": {
+        "operande": "date_pose",
+        "operateur": "inf",
+        "valeur": "2026-12-01"
+      },
+      "attendu": true
+    },
+    {
+      "description": "oui/non comparé à « oui »",
+      "valeurs": {
+        "pose": true
+      },
+      "condition": {
+        "operande": "pose",
+        "operateur": "egal",
+        "valeur": "oui"
+      },
+      "attendu": true
+    },
+    {
+      "description": "propriété d'article",
+      "valeurs": {
+        "article.essence": "Chêne"
+      },
+      "condition": {
+        "operande": "article.essence",
+        "operateur": "egal",
+        "valeur": "chêne"
+      },
+      "attendu": true
+    },
+    {
+      "description": "opérande mal écrit : vide",
+      "valeurs": {
+        "largeur": 1200
+      },
+      "condition": {
+        "operande": "largeur +",
+        "operateur": "sup",
+        "valeur": "0"
+      },
+      "attendu": false
+    },
+    {
+      "description": "liste : égal = contient",
+      "valeurs": {
+        "article.familles": [
+          "CHENE",
+          "BOIS"
+        ]
+      },
+      "condition": {
+        "operande": "article.familles",
+        "operateur": "egal",
+        "valeur": "bois"
+      },
+      "attendu": true
+    },
+    {
+      "description": "liste : différent = ne contient pas",
+      "valeurs": {
+        "article.familles": [
+          "CHENE",
+          "BOIS"
+        ]
+      },
+      "condition": {
+        "operande": "article.familles",
+        "operateur": "different",
+        "valeur": "BOIS"
+      },
+      "attendu": false
+    },
+    {
+      "description": "liste : dans = en contient une",
+      "valeurs": {
+        "article.familles": [
+          "CHENE",
+          "BOIS"
+        ]
+      },
+      "condition": {
+        "operande": "article.familles",
+        "operateur": "dans",
+        "valeur": "[\"PANNEAUX\", \"BOIS\"]"
+      },
+      "attendu": true
+    }
+  ],
+  "regles": [
+    {
+      "description": "fixer_prix : la règle de plus grande priorité",
+      "base": 1000000,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "Bas",
+          "action": "fixer_prix",
+          "expression": "90",
+          "condition": null,
+          "priorite": 1,
+          "actif": true
+        },
+        {
+          "nom": "Haut",
+          "action": "fixer_prix",
+          "expression": "120",
+          "condition": null,
+          "priorite": 5,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": 1200000,
+        "remise": null,
+        "appliquees": [
+          "Haut"
+        ]
+      }
+    },
+    {
+      "description": "fixer_prix : condition fausse, la suivante",
+      "base": 1000000,
+      "valeurs": {
+        "quantite": 3
+      },
+      "regles": [
+        {
+          "nom": "Gros volume",
+          "action": "fixer_prix",
+          "expression": "80",
+          "condition": "quantite >= 10",
+          "priorite": 5,
+          "actif": true
+        },
+        {
+          "nom": "Normal",
+          "action": "fixer_prix",
+          "expression": "95",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": 950000,
+        "remise": null,
+        "appliquees": [
+          "Normal"
+        ]
+      }
+    },
+    {
+      "description": "fixer_prix sans valeur (référence vide) : ignorée",
+      "base": 1000000,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "Au m²",
+          "action": "fixer_prix",
+          "expression": "largeur * 2",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": null,
+        "appliquees": []
+      }
+    },
+    {
+      "description": "Une remise en % : prix de base et remise de ligne",
+      "base": 1000000,
+      "valeurs": {
+        "quantite": 12
+      },
+      "regles": [
+        {
+          "nom": "Vis -10 %",
+          "action": "remise_pourcent",
+          "expression": "10",
+          "condition": "quantite >= 10",
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": [
+          1000000,
+          1000,
+          "Règle « Vis -10 % »"
+        ],
+        "appliquees": [
+          "Vis -10 %"
+        ]
+      }
+    },
+    {
+      "description": "Deux remises en % se multiplient (10 % puis 5 % = 14,5 %)",
+      "base": 1000000,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "A",
+          "action": "remise_pourcent",
+          "expression": "10",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        },
+        {
+          "nom": "B",
+          "action": "remise_pourcent",
+          "expression": "5",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": [
+          855000,
+          0,
+          "Règles « A », « B »"
+        ],
+        "appliquees": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "description": "% puis montant",
+      "base": 1000000,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "Montant",
+          "action": "remise_montant",
+          "expression": "5",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        },
+        {
+          "nom": "Pour cent",
+          "action": "remise_pourcent",
+          "expression": "10",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": [
+          850000,
+          0,
+          "Règles « Pour cent », « Montant »"
+        ],
+        "appliquees": [
+          "Pour cent",
+          "Montant"
+        ]
+      }
+    },
+    {
+      "description": "Montant plus grand que le prix : 0",
+      "base": 30000,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "Geste",
+          "action": "remise_montant",
+          "expression": "5",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": [
+          0,
+          0,
+          "Règle « Geste »"
+        ],
+        "appliquees": [
+          "Geste"
+        ]
+      }
+    },
+    {
+      "description": "Pourcentage hors limites : ignoré",
+      "base": 1000000,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "Erreur",
+          "action": "remise_pourcent",
+          "expression": "150",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": null,
+        "appliquees": []
+      }
+    },
+    {
+      "description": "Règle désactivée : ignorée",
+      "base": 1000000,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "Pause",
+          "action": "remise_pourcent",
+          "expression": "10",
+          "condition": null,
+          "priorite": 0,
+          "actif": false
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": null,
+        "appliquees": []
+      }
+    },
+    {
+      "description": "Remise sans prix de base (sur demande) : rien",
+      "base": null,
+      "valeurs": {},
+      "regles": [
+        {
+          "nom": "Remise",
+          "action": "remise_pourcent",
+          "expression": "10",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": null,
+        "appliquees": []
+      }
+    },
+    {
+      "description": "fixer_prix donne un prix à un article sur demande, la remise s'y applique",
+      "base": null,
+      "valeurs": {
+        "article.famille": "ESCALIERS"
+      },
+      "regles": [
+        {
+          "nom": "Prix escalier",
+          "action": "fixer_prix",
+          "expression": "2000",
+          "condition": "article.famille = 'ESCALIERS'",
+          "priorite": 1,
+          "actif": true
+        },
+        {
+          "nom": "Remise",
+          "action": "remise_pourcent",
+          "expression": "10",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": 20000000,
+        "remise": [
+          20000000,
+          1000,
+          "Règle « Remise »"
+        ],
+        "appliquees": [
+          "Prix escalier",
+          "Remise"
+        ]
+      }
+    },
+    {
+      "description": "Condition sur les familles (avec les familles parentes)",
+      "base": 1000000,
+      "valeurs": {
+        "article.familles": [
+          "VIS",
+          "QUINCAILLERIE"
+        ]
+      },
+      "regles": [
+        {
+          "nom": "Quincaillerie",
+          "action": "remise_pourcent",
+          "expression": "5",
+          "condition": "'QUINCAILLERIE' IN article.familles",
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": [
+          1000000,
+          500,
+          "Règle « Quincaillerie »"
+        ],
+        "appliquees": [
+          "Quincaillerie"
+        ]
+      }
+    },
+    {
+      "description": "quantité offerte : 10 achetés, 1 offert",
+      "base": 1000000,
+      "valeurs": {
+        "quantite": 25
+      },
+      "regles": [
+        {
+          "nom": "1 par 10",
+          "action": "quantite_offerte",
+          "expression": "floor(quantite / 10)",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": null,
+        "quantiteOfferte": 2000,
+        "appliquees": [
+          "1 par 10"
+        ]
+      }
+    },
+    {
+      "description": "quantité offerte : la première règle qui donne plus de 0, par priorité",
+      "base": 1000000,
+      "valeurs": {
+        "quantite": 6
+      },
+      "regles": [
+        {
+          "nom": "Dès 10",
+          "action": "quantite_offerte",
+          "expression": "floor(quantite / 10)",
+          "condition": null,
+          "priorite": 5,
+          "actif": true
+        },
+        {
+          "nom": "Dès 5",
+          "action": "quantite_offerte",
+          "expression": "1",
+          "condition": "quantite >= 5",
+          "priorite": 1,
+          "actif": true
+        },
+        {
+          "nom": "Inactive",
+          "action": "quantite_offerte",
+          "expression": "3",
+          "condition": null,
+          "priorite": 9,
+          "actif": false
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": null,
+        "quantiteOfferte": 1000,
+        "appliquees": [
+          "Dès 5"
+        ]
+      }
+    },
+    {
+      "description": "quantité offerte : négative ou nulle, aucune ligne",
+      "base": 1000000,
+      "valeurs": {
+        "quantite": 4
+      },
+      "regles": [
+        {
+          "nom": "Négative",
+          "action": "quantite_offerte",
+          "expression": "quantite - 10",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        },
+        {
+          "nom": "Nulle",
+          "action": "quantite_offerte",
+          "expression": "floor(quantite / 10)",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": null,
+        "quantiteOfferte": null,
+        "appliquees": []
+      }
+    },
+    {
+      "description": "quantité offerte avec une remise : les deux s'appliquent, le prix ne change pas pour l'offre",
+      "base": 1000000,
+      "valeurs": {
+        "quantite": 12
+      },
+      "regles": [
+        {
+          "nom": "Remise 10 %",
+          "action": "remise_pourcent",
+          "expression": "10",
+          "condition": null,
+          "priorite": 0,
+          "actif": true
+        },
+        {
+          "nom": "Offre",
+          "action": "quantite_offerte",
+          "expression": "0.5",
+          "condition": "quantite >= 10",
+          "priorite": 0,
+          "actif": true
+        }
+      ],
+      "attendu": {
+        "prixFixe": null,
+        "remise": [
+          1000000,
+          1000,
+          "Règle « Remise 10 % »"
+        ],
+        "quantiteOfferte": 500,
+        "appliquees": [
+          "Remise 10 %",
+          "Offre"
+        ]
+      }
+    }
+  ]
+}

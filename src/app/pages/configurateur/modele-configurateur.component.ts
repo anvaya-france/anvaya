@@ -1,0 +1,685 @@
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from "@angular/cdk/drag-drop";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+
+import { CatalogueService } from "../../core/catalogue/catalogue.service";
+import { versErreurApp } from "../../core/commande";
+import { champsDeLAction, deplacer, deplacerQuestion, partiesModele } from "../../core/configurateur/admin.logique";
+import {
+  ActionRegle,
+  ArticleLie,
+  ElementModele,
+  LIBELLES_ACTION,
+  LIBELLES_TYPE_QUESTION,
+  ModeleResume,
+  QuestionResume,
+  SaisieEtape,
+  SaisieModele,
+  SaisieRegle,
+  SaisieSousProduit,
+} from "../../core/configurateur/admin.model";
+import { ConfigurateurAdminService } from "../../core/configurateur/admin.service";
+import { ConfigurateurComponent } from "../../shared/configurateur/configurateur";
+import { ChampExpressionComponent } from "../../shared/expressions/champ-expression";
+import { IconComponent } from "../../shared/icon.component";
+import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
+import { ConfirmationService } from "../../shared/ui/confirmation";
+import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifications";
+import { NotificationService } from "../../shared/ui/notifications";
+import { GrilleArticleComponent } from "./grille-article.component";
+import { ReglagesArticleComponent } from "./reglages-article.component";
+
+function modeleVide(): SaisieModele {
+  return {
+    id: null,
+    code: null,
+    nom: "",
+    texteDevis: null,
+    dessin: "aucun",
+    actif: true,
+    elements: [{ genre: "etape", id: null, code: null, libelle: "Dimensions", description: null, facultative: false, questions: [] }],
+    regles: [],
+  };
+}
+
+const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
+
+/**
+ * Éditeur de modèle du configurateur (`/configurateur/modeles/nouveau`, `/configurateur/modeles/:id`,
+ * étape C6b) : étapes et emplacements (glissés pour les ordonner), questions glissées d'une
+ * étape à l'autre, règles, texte de ligne et dessin, essai. Un seul enregistrement ; les
+ * erreurs s'affichent sous leur champ.
+ */
+@Component({
+  selector: "app-modele-configurateur",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule,
+    RouterLink,
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    IconComponent,
+    OngletsComponent,
+    ChampExpressionComponent,
+    ConfigurateurComponent,
+    ReglagesArticleComponent,
+    GrilleArticleComponent,
+  ],
+  template: `
+    <a routerLink="/configurateur" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+      <app-icon name="arrow-left" class="size-4" /> Produits configurables
+    </a>
+    @let m = modele();
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div class="grid flex-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+        <label class="block text-sm">
+          <span class="font-medium text-zinc-700">Nom du modèle</span>
+          <input id="modele-nom" class="input mt-1" [ngModel]="m.nom" (ngModelChange)="maj({ nom: $event })" [attr.aria-invalid]="!!erreur('nom')" />
+          @if (erreur("nom"); as e) {
+            <span class="champ-erreur" data-erreur="nom">{{ e }}</span>
+          }
+        </label>
+        <label class="block text-sm">
+          <span class="font-medium text-zinc-700">Code</span>
+          <input id="modele-code" class="input mt-1 font-mono" [ngModel]="m.code ?? ''" (ngModelChange)="maj({ code: $event || null })" placeholder="Automatique" />
+          @if (erreur("code"); as e) {
+            <span class="champ-erreur" data-erreur="code">{{ e }}</span>
+          }
+        </label>
+        <label class="mb-2 inline-flex items-center gap-2 self-end text-sm text-zinc-700">
+          <input id="modele-actif" type="checkbox" class="size-4 accent-brand-600" [ngModel]="m.actif" (ngModelChange)="maj({ actif: $event })" />
+          Actif
+        </label>
+      </div>
+      <button type="button" class="btn btn-primary" data-modele="enregistrer" [disabled]="envoi()" (click)="enregistrer()">
+        <app-icon name="check" class="size-4" />
+        {{ envoi() ? "Enregistrement…" : "Enregistrer le modèle" }}
+      </button>
+    </div>
+    @if (articles().length || parents().length) {
+      <p class="mb-4 text-sm text-zinc-600" data-modele="articles">
+        @if (articles().length) {
+          Chiffre :
+          @for (a of articles(); track a.id; let dernier = $last) {
+            <a [routerLink]="['/bibliotheque', a.id]" class="font-medium text-zinc-900 hover:underline">{{ a.designation }}</a>{{ dernier ? "" : ", " }}
+          }
+        }
+        @if (parents().length) {
+          <span class="ml-2">Sous-produit de : {{ nomsParents() }}</span>
+        }
+      </p>
+    }
+
+    <app-onglets class="mb-5" libelle="Modèle" [onglets]="onglets()" [(actif)]="onglet" />
+
+    @if (parArticle() && m.id && articles().length) {
+      <label class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+        <span class="font-medium text-zinc-700">Article</span>
+        <select #choixArticle id="essai-article" class="input w-80" (change)="changerArticle(choixArticle)">
+          @for (a of articles(); track a.id) {
+            <option [value]="a.id" [selected]="a.id === articleEssai()">{{ a.designation }} ({{ a.code }})</option>
+          }
+        </select>
+      </label>
+    }
+    @if (m.id && articles().length && articleEssai(); as a) {
+      @if (visites().has("articles")) {
+        <div [class.hidden]="onglet() !== 'articles'" data-modele="reglages">
+          <app-reglages-article [articleId]="a" />
+        </div>
+      }
+      @if (visites().has("prix")) {
+        <div [class.hidden]="onglet() !== 'prix'" data-modele="grille">
+          <app-grille-article [articleId]="a" />
+        </div>
+      }
+    }
+
+    @switch (onglet()) {
+      @case ("etapes") {
+        <div cdkDropList (cdkDropListDropped)="deposerElement($event)" class="space-y-4" data-modele="elements">
+          @if (erreur("elements"); as e) {
+            <p class="text-sm text-red-700" data-erreur="elements">{{ e }}</p>
+          }
+          @for (el of m.elements; track $index; let i = $index) {
+            <div class="card p-5" cdkDrag [attr.data-element]="i" [attr.data-genre]="el.genre">
+              <div class="mb-3 flex items-center gap-3">
+                <button type="button" class="cursor-grab text-zinc-400" cdkDragHandle [attr.aria-label]="'Déplacer l\\'élément ' + (i + 1)">
+                  <app-icon name="grip-vertical" class="size-4" />
+                </button>
+                <span class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ el.genre === "etape" ? "Étape " + (i + 1) : "Sous-produits" }}</span>
+                <span class="flex-1"></span>
+                <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l\\'élément ' + (i + 1)" (click)="retirerElement(i)">
+                  <app-icon name="trash" class="size-4" />
+                </button>
+              </div>
+              @if (el.genre === "etape") {
+                <div class="grid gap-4 sm:grid-cols-6">
+                  <label class="block text-sm sm:col-span-3">
+                    <span class="font-medium text-zinc-700">Libellé</span>
+                    <input [id]="'etape-libelle-' + i" class="input mt-1" [ngModel]="el.libelle" (ngModelChange)="majElement(i, { libelle: $event })" />
+                    @if (erreur("elements." + i + ".libelle"); as e) {
+                      <span class="champ-erreur">{{ e }}</span>
+                    }
+                  </label>
+                  <label class="block text-sm sm:col-span-2">
+                    <span class="font-medium text-zinc-700">Description</span>
+                    <input [id]="'etape-description-' + i" class="input mt-1" [ngModel]="el.description ?? ''" (ngModelChange)="majElement(i, { description: $event || null })" />
+                  </label>
+                  <label class="mt-6 inline-flex items-center gap-2 text-sm text-zinc-700 sm:col-span-1">
+                    <input type="checkbox" class="size-4 accent-brand-600" [ngModel]="el.facultative" (ngModelChange)="majElement(i, { facultative: $event })" />
+                    Facultative
+                  </label>
+                </div>
+                <div
+                  class="mt-4 min-h-12 space-y-2 rounded-lg border border-dashed border-zinc-200 p-2"
+                  cdkDropList
+                  [id]="'questions-' + i"
+                  [cdkDropListData]="i"
+                  [cdkDropListConnectedTo]="listesQuestions()"
+                  (cdkDropListDropped)="deposerQuestion($event)"
+                  [attr.data-etape-questions]="i"
+                >
+                  @for (qid of el.questions; track qid; let k = $index) {
+                    @if (question(qid); as q) {
+                      <div class="flex items-center gap-3 rounded-md bg-zinc-50 px-3 py-2 text-sm" cdkDrag [attr.data-question-placee]="q.code">
+                        <app-icon name="grip-vertical" class="size-4 cursor-grab text-zinc-400" />
+                        <a [routerLink]="['/structure/questions', q.id]" class="font-medium text-zinc-900 hover:underline">{{ q.libelle }}</a>
+                        <span class="font-mono text-xs text-zinc-400">{{ q.code }}</span>
+                        <span class="text-xs text-zinc-500">{{ libellesType[q.type] }}</span>
+                        <span class="flex-1"></span>
+                        <button type="button" class="btn-icon" [attr.aria-label]="'Retirer ' + q.libelle" (click)="retirerQuestion(i, k)">
+                          <app-icon name="x" class="size-4" />
+                        </button>
+                      </div>
+                    }
+                  } @empty {
+                    <p class="px-2 py-1 text-xs text-zinc-400">Ajoutez ou glissez des questions ici.</p>
+                  }
+                </div>
+                @if (erreur("elements." + i + ".questions"); as e) {
+                  <p class="champ-erreur" [attr.data-erreur]="'elements.' + i + '.questions'">{{ e }}</p>
+                }
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                  <select class="input w-72" [attr.data-ajouter-question]="i" (change)="ajouterQuestion(i, $any($event.target)); ">
+                    <option value="">+ Ajouter une question…</option>
+                    @for (q of questionsLibres(); track q.id) {
+                      <option [value]="q.id">{{ q.libelle }} ({{ q.code }})</option>
+                    }
+                  </select>
+                  <button type="button" class="text-sm font-medium text-brand-700 hover:underline" [attr.data-nouvelle-question]="i" (click)="nouvelleQuestion(i)">Nouvelle question…</button>
+                </div>
+              } @else {
+                <div class="grid gap-4 sm:grid-cols-6">
+                  <label class="block text-sm sm:col-span-2">
+                    <span class="font-medium text-zinc-700">Libellé de l'étape</span>
+                    <input [id]="'sp-libelle-' + i" class="input mt-1" [ngModel]="el.libelle" (ngModelChange)="majElement(i, { libelle: $event })" />
+                    @if (erreur("elements." + i + ".libelle"); as e) {
+                      <span class="champ-erreur">{{ e }}</span>
+                    }
+                  </label>
+                  <label class="block text-sm sm:col-span-1">
+                    <span class="font-medium text-zinc-700">Code</span>
+                    <input [id]="'sp-code-' + i" class="input mt-1 font-mono" [ngModel]="el.code" (ngModelChange)="majElement(i, { code: $event })" placeholder="vantaux" />
+                    @if (erreur("elements." + i + ".code"); as e) {
+                      <span class="champ-erreur" [attr.data-erreur]="'elements.' + i + '.code'">{{ e }}</span>
+                    }
+                  </label>
+                  <label class="block text-sm sm:col-span-2">
+                    <span class="font-medium text-zinc-700">Modèle de chaque sous-produit</span>
+                    <select [id]="'sp-modele-' + i" class="input mt-1" [ngModel]="el.modeleEnfantId" (ngModelChange)="majElement(i, { modeleEnfantId: $event })">
+                      <option [ngValue]="null">—</option>
+                      @for (x of autresModeles(); track x.id) {
+                        <option [ngValue]="x.id">{{ x.nom }}</option>
+                      }
+                    </select>
+                    @if (erreur("elements." + i + ".modeleEnfantId"); as e) {
+                      <span class="champ-erreur" [attr.data-erreur]="'elements.' + i + '.modeleEnfantId'">{{ e }}</span>
+                    }
+                  </label>
+                  <label class="block text-sm sm:col-span-1">
+                    <span class="font-medium text-zinc-700">Article (facultatif)</span>
+                    <input [id]="'sp-article-' + i" class="input mt-1 font-mono" list="codes-articles" [ngModel]="codeArticle(el.articleId)" (ngModelChange)="majElement(i, { articleId: idArticle($event) })" />
+                  </label>
+                  <label class="block text-sm sm:col-span-1">
+                    <span class="font-medium text-zinc-700">Minimum</span>
+                    <input [id]="'sp-min-' + i" class="input mt-1 text-right" type="number" min="0" [ngModel]="el.nombreMin" (ngModelChange)="majElement(i, { nombreMin: +$event || 0 })" />
+                  </label>
+                  <label class="block text-sm sm:col-span-1">
+                    <span class="font-medium text-zinc-700">Maximum</span>
+                    <input [id]="'sp-max-' + i" class="input mt-1 text-right" type="number" min="0" [ngModel]="el.nombreMax" (ngModelChange)="majElement(i, { nombreMax: $event === '' || $event === null ? null : +$event })" />
+                    @if (erreur("elements." + i + ".nombreMax"); as e) {
+                      <span class="champ-erreur">{{ e }}</span>
+                    }
+                  </label>
+                  <label class="block text-sm sm:col-span-4">
+                    <span class="font-medium text-zinc-700">Nombre (formule)</span>
+                    <app-champ-expression [ngModel]="el.expressionNombre ?? ''" (ngModelChange)="majElement(i, { expressionNombre: $event || null })" usage="nombre" [lignes]="1" [cle]="'sp-nombre-' + i" libelleAccessible="Nombre de sous-produits" />
+                    @if (erreur("elements." + i + ".expressionNombre"); as e) {
+                      <span class="champ-erreur">{{ e }}</span>
+                    }
+                  </label>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <datalist id="codes-articles">
+          @for (a of catalogue.articles(); track a.id) {
+            <option [value]="a.code">{{ a.designation }}</option>
+          }
+        </datalist>
+        <div class="mt-4 flex gap-3">
+          <button type="button" class="btn btn-secondary" data-modele="ajouter-etape" (click)="ajouterEtape()">
+            <app-icon name="plus" class="size-4" /> Ajouter une étape
+          </button>
+          <button type="button" class="btn btn-secondary" data-modele="ajouter-sous-produits" (click)="ajouterSousProduits()">
+            <app-icon name="plus" class="size-4" /> Ajouter des sous-produits
+          </button>
+        </div>
+      }
+
+      @case ("regles") {
+        <div cdkDropList (cdkDropListDropped)="deposerRegle($event)" class="space-y-4" data-modele="regles">
+          <p class="text-sm text-zinc-500">La première règle qui s'applique l'emporte : glissez pour changer l'ordre.</p>
+          @for (r of m.regles; track $index; let i = $index) {
+            @let champs = champsDe(r.action);
+            <div class="card grid gap-4 p-5 sm:grid-cols-6" cdkDrag [attr.data-regle]="i">
+              <div class="flex items-center gap-3 sm:col-span-6">
+                <button type="button" class="cursor-grab text-zinc-400" cdkDragHandle [attr.aria-label]="'Déplacer la règle ' + (i + 1)">
+                  <app-icon name="grip-vertical" class="size-4" />
+                </button>
+                <input [id]="'regle-nom-' + i" class="input flex-1" placeholder="Nom de la règle" [ngModel]="r.nom" (ngModelChange)="majRegle(i, { nom: $event })" />
+                <label class="inline-flex items-center gap-2 text-sm text-zinc-700">
+                  <input type="checkbox" class="size-4 accent-brand-600" [ngModel]="r.actif" (ngModelChange)="majRegle(i, { actif: $event })" /> Active
+                </label>
+                <button type="button" class="btn-icon" [attr.aria-label]="'Retirer la règle ' + (i + 1)" (click)="retirerRegle(i)">
+                  <app-icon name="trash" class="size-4" />
+                </button>
+              </div>
+              @if (erreur("regles." + i + ".nom"); as e) {
+                <p class="champ-erreur sm:col-span-6" [attr.data-erreur]="'regles.' + i + '.nom'">{{ e }}</p>
+              }
+              <label class="block text-sm sm:col-span-2">
+                <span class="font-medium text-zinc-700">Action</span>
+                <select [id]="'regle-action-' + i" class="input mt-1" [ngModel]="r.action" (ngModelChange)="majRegle(i, { action: $event, cible: null, expression: null, message: null })">
+                  @for (a of actions; track a[0]) {
+                    <option [value]="a[0]">{{ a[1] }}</option>
+                  }
+                </select>
+              </label>
+              <label class="block text-sm sm:col-span-4">
+                <span class="font-medium text-zinc-700">Condition (vide : toujours)</span>
+                <app-champ-expression [ngModel]="r.condition ?? ''" (ngModelChange)="majRegle(i, { condition: $event || null })" usage="condition" [lignes]="1" [cle]="'regle-condition-' + i" libelleAccessible="Condition de la règle" />
+                @if (erreur("regles." + i + ".condition"); as e) {
+                  <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.condition'">{{ e }}</span>
+                }
+              </label>
+              @if (champs.cible === "question") {
+                <label class="block text-sm sm:col-span-2">
+                  <span class="font-medium text-zinc-700">Question</span>
+                  <select [id]="'regle-cible-' + i" class="input mt-1" [ngModel]="r.cible" (ngModelChange)="majRegle(i, { cible: $event })">
+                    <option [ngValue]="null">—</option>
+                    @for (q of questionsPlacees(); track q.id) {
+                      <option [ngValue]="q.code">{{ q.libelle }} ({{ q.code }})</option>
+                    }
+                  </select>
+                  @if (erreur("regles." + i + ".cible"); as e) {
+                    <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.cible'">{{ e }}</span>
+                  }
+                </label>
+              } @else if (champs.cible === "article") {
+                <label class="block text-sm sm:col-span-2">
+                  <span class="font-medium text-zinc-700">Article (code)</span>
+                  <input [id]="'regle-cible-' + i" class="input mt-1 font-mono" list="codes-articles-regles" [ngModel]="r.cible ?? ''" (ngModelChange)="majRegle(i, { cible: $event || null })" />
+                  @if (erreur("regles." + i + ".cible"); as e) {
+                    <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.cible'">{{ e }}</span>
+                  }
+                </label>
+              }
+              @if (champs.valeur; as usage) {
+                <label class="block text-sm sm:col-span-4">
+                  <span class="font-medium text-zinc-700">{{ champs.libelleValeur }}</span>
+                  <app-champ-expression [ngModel]="r.expression ?? ''" (ngModelChange)="majRegle(i, { expression: $event || null })" [usage]="usage" [lignes]="1" [cle]="'regle-valeur-' + i" libelleAccessible="Valeur de la règle" />
+                  @if (erreur("regles." + i + ".expression"); as e) {
+                    <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.expression'">{{ e }}</span>
+                  }
+                </label>
+              }
+              @if (champs.message) {
+                <label class="block text-sm sm:col-span-6">
+                  <span class="font-medium text-zinc-700">Message (des {{ "{" }}formules{{ "}" }} sont permises)</span>
+                  <input [id]="'regle-message-' + i" class="input mt-1" [ngModel]="r.message ?? ''" (ngModelChange)="majRegle(i, { message: $event || null })" />
+                  @if (erreur("regles." + i + ".message"); as e) {
+                    <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.message'">{{ e }}</span>
+                  }
+                </label>
+              }
+            </div>
+          }
+          <datalist id="codes-articles-regles">
+            @for (a of catalogue.articles(); track a.id) {
+              <option [value]="a.code">{{ a.designation }}</option>
+            }
+          </datalist>
+          <button type="button" class="btn btn-secondary" data-modele="ajouter-regle" (click)="ajouterRegle()">
+            <app-icon name="plus" class="size-4" /> Ajouter une règle
+          </button>
+        </div>
+      }
+
+      @case ("texte") {
+        <div class="grid gap-6 lg:grid-cols-2">
+          <div class="card space-y-4 p-6">
+            <label class="block text-sm">
+              <span class="font-medium text-zinc-700">Texte de la ligne de devis</span>
+              <input id="modele-texte" class="input mt-1" [ngModel]="m.texteDevis ?? ''" (ngModelChange)="maj({ texteDevis: $event || null })" placeholder="Ex. Fenêtre {label(essence)}, {largeur} × {hauteur} mm ; PC {label(processeur)}" />
+              @if (erreur("texteDevis"); as e) {
+                <span class="champ-erreur" data-erreur="texteDevis">{{ e }}</span>
+              }
+            </label>
+            <p class="text-xs text-zinc-500">
+              Vide : la désignation de l'article. Les parties entre accolades sont des formules :
+              @for (p of parties(); track $index) {
+                @if (p.formule) {
+                  <code class="rounded bg-zinc-100 px-1 font-mono text-zinc-800">{{ p.texte }}</code>
+                } @else {
+                  <span>{{ p.texte }}</span>
+                }
+              }
+            </p>
+            <label class="block text-sm">
+              <span class="font-medium text-zinc-700">Dessin</span>
+              <select id="modele-dessin" class="input mt-1" [ngModel]="m.dessin" (ngModelChange)="maj({ dessin: $event })">
+                <option value="aucun">Aucun (vignettes et récapitulatif)</option>
+                <option value="menuiserie">Menuiserie (fenêtre, porte, volet…)</option>
+              </select>
+            </label>
+          </div>
+          @if (m.dessin === "menuiserie") {
+            <div class="card p-6" data-modele="controle-dessin">
+              <h3 class="mb-3 text-sm font-medium text-zinc-900">Ce que le dessin trouve (après enregistrement)</h3>
+              <ul class="space-y-2 text-sm">
+                @for (p of controleDessin(); track p.libelle) {
+                  <li class="flex items-start gap-2" [attr.data-point-dessin]="p.ok">
+                    <span [class]="p.ok ? 'text-emerald-600' : 'text-amber-600'">{{ p.ok ? "✓" : "!" }}</span>
+                    {{ p.libelle }}
+                  </li>
+                }
+              </ul>
+              <p class="mt-3 text-xs text-zinc-500">Les réponses règlent le dessin dans leur bloc « Dessin » (Structure › Questions du configurateur).</p>
+            </div>
+          }
+        </div>
+      }
+
+      @case ("essayer") {
+        @if (!m.id || modifie()) {
+          <p class="card p-6 text-sm text-zinc-600" data-modele="essai-indisponible">Enregistrez le modèle pour l'essayer.</p>
+        } @else if (!articles().length) {
+          <p class="card p-6 text-sm text-zinc-600" data-modele="essai-sans-article">
+            Aucun article n'utilise ce modèle : choisissez-le dans « Modèle de configuration » de la fiche d'un article.
+          </p>
+        } @else {
+          @if (reglagesEnCours()) {
+            <p class="mb-4 text-sm text-amber-800" data-modele="essai-reglages">L'essai suit les réglages et la grille enregistrés : enregistrez d'abord vos changements.</p>
+          }
+          @if (articleEssai(); as a) {
+            <app-configurateur [articleId]="a" />
+          }
+        }
+      }
+    }
+  `,
+})
+export class ModeleConfigurateurComponent implements AvecModificationsNonEnregistrees {
+  private readonly service = inject(ConfigurateurAdminService);
+  protected readonly catalogue = inject(CatalogueService);
+  private readonly notifications = inject(NotificationService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  protected readonly actions = ACTIONS;
+  protected readonly libellesType = LIBELLES_TYPE_QUESTION;
+  protected readonly modele = signal<SaisieModele>(modeleVide());
+  private readonly enregistre = signal<string>(JSON.stringify(modeleVide()));
+  protected readonly modifie = computed(() => JSON.stringify(this.modele()) !== this.enregistre());
+  protected readonly erreurs = signal<Record<string, string>>({});
+  protected readonly envoi = signal(false);
+  protected readonly onglet = signal("etapes");
+  protected readonly dictionnaire = signal<QuestionResume[]>([]);
+  protected readonly modeles = signal<ModeleResume[]>([]);
+  protected readonly articles = signal<ArticleLie[]>([]);
+  protected readonly parents = signal<{ id: number; nom: string }[]>([]);
+  protected readonly controleDessin = signal<{ libelle: string; ok: boolean }[]>([]);
+  /** Article choisi pour les onglets Articles, Prix et Essayer. */
+  protected readonly articleEssai = signal<number | null>(null);
+  /** Onglets Articles et Prix ouverts au moins une fois (gardés, pour ne rien perdre en changeant d'onglet). */
+  protected readonly visites = signal<ReadonlySet<string>>(new Set());
+  private readonly reglagesVue = viewChild(ReglagesArticleComponent);
+  private readonly grilleVue = viewChild(GrilleArticleComponent);
+  protected readonly reglagesEnCours = computed(() => !!this.reglagesVue()?.modifie() || !!this.grilleVue()?.modifie());
+  protected readonly parArticle = computed(() => ["articles", "prix", "essayer"].includes(this.onglet()));
+
+  protected readonly onglets = computed<Onglet[]>(() => [
+    { id: "etapes", libelle: "Étapes", nombre: this.modele().elements.length },
+    { id: "regles", libelle: "Règles", nombre: this.modele().regles.length },
+    { id: "texte", libelle: "Texte et dessin" },
+    ...(this.modele().id && this.articles().length
+      ? [
+          { id: "articles", libelle: "Articles", nombre: this.articles().length },
+          { id: "prix", libelle: "Prix" },
+        ]
+      : []),
+    { id: "essayer", libelle: "Essayer" },
+  ]);
+  protected readonly placees = computed(() => new Set(this.modele().elements.flatMap((e) => (e.genre === "etape" ? e.questions : []))));
+  protected readonly questionsLibres = computed(() => this.dictionnaire().filter((q) => !this.placees().has(q.id)));
+  protected readonly questionsPlacees = computed(() => this.dictionnaire().filter((q) => this.placees().has(q.id)));
+  protected readonly autresModeles = computed(() => this.modeles().filter((x) => x.id !== this.modele().id));
+  protected readonly listesQuestions = computed(() => this.modele().elements.map((e, i) => (e.genre === "etape" ? `questions-${i}` : "")).filter((x) => x));
+  protected readonly parties = computed(() => partiesModele(this.modele().texteDevis ?? ""));
+  protected readonly nomsParents = computed(() => this.parents().map((p) => p.nom).join(", "));
+
+  constructor() {
+    if (this.catalogue.disponible && this.catalogue.articles().length === 0) void this.catalogue.charger();
+    effect(() => {
+      const o = this.onglet();
+      if ((o === "articles" || o === "prix") && !this.visites().has(o)) this.visites.update((v) => new Set([...v, o]));
+    });
+    void this.demarrer();
+  }
+
+  /** Autre article : les réglages et la grille non enregistrés sont abandonnés, après confirmation. */
+  protected async changerArticle(choix: HTMLSelectElement): Promise<void> {
+    const id = Number(choix.value);
+    if (id === this.articleEssai()) return;
+    if (this.reglagesEnCours()) {
+      const ok = await this.confirmation.confirmer({
+        titre: "Changer d'article ?",
+        message: "Les réglages ou la grille de prix de l'article en cours ne sont pas enregistrés : ils seront perdus.",
+        libelleConfirmer: "Changer d'article",
+      });
+      if (!ok) {
+        choix.value = String(this.articleEssai());
+        return;
+      }
+    }
+    this.articleEssai.set(id);
+  }
+
+  private async demarrer(): Promise<void> {
+    if (!this.service.disponible) return;
+    const [questions, modeles] = await Promise.all([this.service.listerQuestions(), this.service.listerModeles()]);
+    this.dictionnaire.set(questions);
+    this.modeles.set(modeles);
+    const id = this.route.snapshot.paramMap.get("id");
+    if (id) await this.charger(Number(id));
+    // Retour de « Nouvelle question » : la question rejoint l'étape d'où elle a été demandée.
+    const ajouter = Number(this.route.snapshot.queryParamMap.get("ajouter"));
+    const etape = Number(this.route.snapshot.queryParamMap.get("etape"));
+    if (ajouter && !Number.isNaN(etape)) this.placer(etape, ajouter);
+  }
+
+  private async charger(id: number): Promise<void> {
+    try {
+      const d = await this.service.lireModele(id);
+      const { questions: _q, articles, parents, controleDessin, ...saisie } = d;
+      void _q;
+      this.modele.set(saisie);
+      this.enregistre.set(JSON.stringify(saisie));
+      this.articles.set(articles);
+      this.parents.set(parents);
+      this.controleDessin.set(controleDessin);
+      if (articles.length && !this.articleEssai()) this.articleEssai.set(articles[0].id);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected erreur(chemin: string): string | null {
+    return this.erreurs()[chemin] ?? null;
+  }
+
+  protected question(id: number): QuestionResume | undefined {
+    return this.dictionnaire().find((q) => q.id === id);
+  }
+
+  protected champsDe(action: ActionRegle) {
+    return champsDeLAction(action);
+  }
+
+  protected maj(partiel: Partial<SaisieModele>): void {
+    this.modele.update((m) => ({ ...m, ...partiel }));
+  }
+
+  protected majElement(i: number, partiel: Partial<SaisieEtape> | Partial<SaisieSousProduit>): void {
+    this.modele.update((m) => ({ ...m, elements: m.elements.map((e, k) => (k === i ? ({ ...e, ...partiel } as ElementModele) : e)) }));
+  }
+
+  protected majRegle(i: number, partiel: Partial<SaisieRegle>): void {
+    this.modele.update((m) => ({ ...m, regles: m.regles.map((r, k) => (k === i ? { ...r, ...partiel } : r)) }));
+  }
+
+  protected ajouterEtape(): void {
+    this.maj({ elements: [...this.modele().elements, { genre: "etape", id: null, code: null, libelle: "", description: null, facultative: false, questions: [] }] });
+  }
+
+  protected ajouterSousProduits(): void {
+    const sp: SaisieSousProduit = {
+      genre: "sousProduit",
+      id: null,
+      code: "",
+      libelle: "",
+      modeleEnfantId: null,
+      articleId: null,
+      nombreMin: 1,
+      nombreMax: 1,
+      expressionNombre: null,
+    };
+    this.maj({ elements: [...this.modele().elements, sp] });
+  }
+
+  protected retirerElement(i: number): void {
+    this.maj({ elements: this.modele().elements.filter((_, k) => k !== i) });
+  }
+
+  protected deposerElement(e: CdkDragDrop<unknown>): void {
+    if (e.previousContainer !== e.container) return;
+    this.maj({ elements: deplacer(this.modele().elements, e.previousIndex, e.currentIndex) });
+  }
+
+  protected deposerQuestion(e: CdkDragDrop<number>): void {
+    this.maj({ elements: deplacerQuestion(this.modele().elements, e.previousContainer.data, e.previousIndex, e.container.data, e.currentIndex) });
+  }
+
+  private placer(etape: number, question: number): void {
+    const el = this.modele().elements[etape];
+    if (el?.genre !== "etape" || this.placees().has(question)) return;
+    this.majElement(etape, { questions: [...el.questions, question] });
+  }
+
+  protected ajouterQuestion(etape: number, select: HTMLSelectElement): void {
+    const id = Number(select.value);
+    select.value = "";
+    if (id) this.placer(etape, id);
+  }
+
+  protected retirerQuestion(etape: number, rang: number): void {
+    const el = this.modele().elements[etape];
+    if (el?.genre === "etape") this.majElement(etape, { questions: el.questions.filter((_, k) => k !== rang) });
+  }
+
+  protected async nouvelleQuestion(etape: number): Promise<void> {
+    const id = this.modele().id;
+    if (!id || this.modifie()) {
+      this.notifications.info("Enregistrez d'abord le modèle : la nouvelle question rejoindra ensuite cette étape.");
+      return;
+    }
+    await this.router.navigate(["/structure/questions/nouvelle"], { queryParams: { retour: `/configurateur/modeles/${id}`, etape } });
+  }
+
+  protected ajouterRegle(): void {
+    const r: SaisieRegle = { id: null, nom: "", action: "avertir", condition: null, cible: null, expression: null, message: null, actif: true };
+    this.maj({ regles: [...this.modele().regles, r] });
+  }
+
+  protected retirerRegle(i: number): void {
+    this.maj({ regles: this.modele().regles.filter((_, k) => k !== i) });
+  }
+
+  protected deposerRegle(e: CdkDragDrop<unknown>): void {
+    this.maj({ regles: deplacer(this.modele().regles, e.previousIndex, e.currentIndex) });
+  }
+
+  protected codeArticle(id: number | null): string {
+    return id === null ? "" : (this.catalogue.articles().find((a) => a.id === id)?.code ?? "");
+  }
+
+  protected idArticle(code: string): number | null {
+    return this.catalogue.articles().find((a) => a.code.toLowerCase() === code.trim().toLowerCase())?.id ?? null;
+  }
+
+  /** Onglet où se trouve un champ en erreur. */
+  private ongletDe(chemin: string): string {
+    if (chemin.startsWith("regles")) return "regles";
+    if (chemin.startsWith("elements")) return "etapes";
+    if (chemin === "texteDevis" || chemin === "dessin") return "texte";
+    return this.onglet();
+  }
+
+  protected async enregistrer(): Promise<void> {
+    this.erreurs.set({});
+    this.envoi.set(true);
+    try {
+      const nouveau = !this.modele().id;
+      const d = await this.service.enregistrerModele(this.modele());
+      const { questions: _q, articles, parents, controleDessin, ...saisie } = d;
+      void _q;
+      this.modele.set(saisie);
+      this.enregistre.set(JSON.stringify(saisie));
+      this.articles.set(articles);
+      this.parents.set(parents);
+      this.controleDessin.set(controleDessin);
+      this.notifications.succes(`Modèle « ${saisie.nom} » enregistré.`);
+      if (nouveau) await this.router.navigate(["/configurateur/modeles", saisie.id], { replaceUrl: true });
+      this.modeles.set(await this.service.listerModeles());
+    } catch (e) {
+      const erreur = versErreurApp(e);
+      if (erreur.champ) {
+        this.erreurs.set({ [erreur.champ]: erreur.message });
+        this.onglet.set(this.ongletDe(erreur.champ));
+      }
+      this.notifications.erreur(erreur.message);
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  modificationsNonEnregistrees(): boolean {
+    return this.modifie() || this.reglagesEnCours();
+  }
+}

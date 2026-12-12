@@ -1,0 +1,202 @@
+<a [routerLink]="retour" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+  <app-icon name="arrow-left" class="size-4" />
+  {{ id ? (fiche()?.raisonSociale ?? "Fournisseur") : "Fournisseurs" }}
+</a>
+<app-page-header
+  [title]="id ? 'Modifier le fournisseur' : 'Nouveau fournisseur'"
+  [subtitle]="
+    fiche() ? 'Code ' + fiche()!.code + ' · les champs marqués d\'un * sont obligatoires.' : 'Les champs marqués d\'un * sont obligatoires.'
+  "
+/>
+
+@if (horsTauri) {
+  <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
+    <app-icon name="info" class="size-5 text-amber-600" />
+    <p>Mode navigateur : {{ horsTauri }}</p>
+  </div>
+}
+@if (erreurGlobale(); as message) {
+  <div class="mb-6 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+    <app-icon name="alert-circle" class="size-5 text-rose-600" />
+    <p>{{ message }}</p>
+  </div>
+}
+
+@if (chargement()) {
+  <p class="text-sm text-zinc-500">Chargement de la fiche…</p>
+} @else {
+<form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-formulaire="fournisseur">
+  <app-section-formulaire titre="Identité" description="Identité légale du fournisseur, reprise sur vos commandes.">
+    <div class="card grid gap-5 p-6 sm:grid-cols-2">
+      <app-champ class="sm:col-span-2" libelle="Raison sociale" requis>
+        <input id="raisonSociale" class="input" formControlName="raisonSociale" placeholder="Ex. Scierie du Jura" autocomplete="off" />
+      </app-champ>
+      <app-champ libelle="Forme juridique">
+        <select id="formeJuridique" class="input" formControlName="formeJuridique">
+          <option value="">—</option>
+          @for (f of formesJuridiques; track f) {
+            <option [value]="f">{{ f }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ libelle="SIRET" aide="Fournisseur français uniquement.">
+        <input id="siret" class="input font-mono" formControlName="siret" inputmode="numeric" placeholder="14 chiffres" autocomplete="off" />
+      </app-champ>
+      <app-champ libelle="N° de TVA intracommunautaire">
+        <input id="tvaIntracom" class="input font-mono uppercase" formControlName="tvaIntracom" placeholder="FR00123456789" autocomplete="off" />
+        @if (suggestionTva(); as suggestion) {
+          <p aide class="champ-aide">
+            Déduit du SIRET :
+            <button
+              type="button"
+              class="font-mono font-medium text-brand-700 underline underline-offset-2 hover:text-brand-600"
+              (click)="utiliserSuggestionTva(suggestion)"
+            >
+              utiliser {{ suggestion }}
+            </button>
+          </p>
+        }
+      </app-champ>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <app-section-formulaire titre="Coordonnées" description="Adresse principale du fournisseur (siège ou agence).">
+    <div class="card grid gap-5 p-6 sm:grid-cols-6">
+      <app-champ class="sm:col-span-3" libelle="Email">
+        <input id="email" type="email" class="input" formControlName="email" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-3" libelle="Site web">
+        <input id="siteWeb" class="input" formControlName="siteWeb" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-3" libelle="Téléphone">
+        <input id="telephone" type="tel" class="input" formControlName="telephone" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-3" libelle="Mobile">
+        <input id="mobile" type="tel" class="input" formControlName="mobile" autocomplete="off" />
+      </app-champ>
+      <ng-container formGroupName="adresse">
+        <app-champ class="sm:col-span-6" libelle="Adresse">
+          <input
+            id="adresseLigne1"
+            class="input"
+            formControlName="ligne1"
+            placeholder="N° et rue"
+            autocomplete="off"
+            appAutocompletionAdresse
+            [groupeAdresse]="form.controls.adresse"
+          />
+        </app-champ>
+        <app-champ class="sm:col-span-6" libelle="Complément d'adresse">
+          <input id="adresseLigne2" class="input" formControlName="ligne2" autocomplete="off" />
+        </app-champ>
+        <app-champ class="sm:col-span-2" libelle="Code postal">
+          <input
+            id="codePostal"
+            class="input"
+            formControlName="codePostal"
+            autocomplete="off"
+            appAutocompletionAdresse="codePostal"
+            [groupeAdresse]="form.controls.adresse"
+          />
+        </app-champ>
+        <app-champ class="sm:col-span-2" libelle="Ville">
+          <input id="ville" class="input" formControlName="ville" autocomplete="off" />
+        </app-champ>
+        <app-champ class="sm:col-span-2" libelle="Pays">
+          <input id="pays" class="input" formControlName="pays" autocomplete="off" />
+        </app-champ>
+      </ng-container>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <app-section-formulaire
+    titre="Autres adresses"
+    description="Adresse d'enlèvement (dépôt, scierie) si la marchandise ne part pas de l'adresse principale."
+  >
+    <app-editeur-adresses [adresses]="form.controls.autresAdresses" [types]="typesAdresse" />
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <app-section-formulaire titre="Contacts" description="Commerciaux, comptabilité, service livraison…">
+    <app-editeur-contacts [contacts]="form.controls.contacts" [principal]="form.controls.contactPrincipal" />
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <app-section-formulaire titre="Achats" description="Valeurs proposées sur les commandes et factures de ce fournisseur.">
+    <div class="card grid gap-5 p-6 sm:grid-cols-2">
+      <app-champ libelle="Conditions de paiement">
+        <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
+          <option [ngValue]="null">—</option>
+          @for (c of conditions(); track c.id) {
+            <option [ngValue]="c.id">{{ c.libelle }}{{ c.actif ? "" : " (inactive)" }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ libelle="Catégorie comptable" aide="Fournisseur de l'Union européenne, importation…">
+        <select id="categorieComptableId" class="input" formControlName="categorieComptableId">
+          <option [ngValue]="null">TVA française (aucune)</option>
+          @for (k of categories(); track k.id) {
+            <option [ngValue]="k.id">{{ k.nom }}{{ k.actif ? "" : " (inactive)" }}</option>
+          }
+        </select>
+      </app-champ>
+      <app-champ libelle="Compte de charge" aide="Proposé sur les achats : 601 matières, 607 marchandises, 604 sous-traitance…">
+        <app-choix-compte formControlName="compteCharge" cle="compte-charge" placeholder="601" />
+      </app-champ>
+      <app-champ libelle="Notre n° client chez ce fournisseur">
+        <input id="notreNumeroClient" class="input" formControlName="notreNumeroClient" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-2" libelle="Conditions de port" aide="Ex. franco à partir de 800 € HT.">
+        <input id="conditionsPort" class="input" formControlName="conditionsPort" autocomplete="off" />
+      </app-champ>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <app-section-formulaire
+    titre="Comptabilité et banque"
+    description="Le code fournisseur sert de compte auxiliaire, rattaché au compte collectif (401)."
+  >
+    <div class="card grid gap-5 p-6 sm:grid-cols-6">
+      <app-champ class="sm:col-span-2" libelle="Code fournisseur">
+        <p class="input flex items-center bg-zinc-50 font-mono text-zinc-600" data-formulaire="code">
+          {{ fiche()?.code ?? "Attribué à l'enregistrement" }}
+        </p>
+      </app-champ>
+      <app-champ class="sm:col-span-4" libelle="Compte collectif" aide="Vide : compte par défaut (Préférences › Comptes par défaut).">
+        <app-choix-compte formControlName="compteCollectif" racine="401" cle="compte-collectif" placeholder="401" />
+      </app-champ>
+      <app-champ class="sm:col-span-4" libelle="IBAN" aide="Pour vos virements (fichiers SEPA en phase achats).">
+        <input id="iban" class="input font-mono uppercase" formControlName="iban" autocomplete="off" />
+      </app-champ>
+      <app-champ class="sm:col-span-2" libelle="BIC">
+        <input id="bic" class="input font-mono uppercase" formControlName="bic" autocomplete="off" />
+      </app-champ>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <app-section-formulaire titre="Notes internes" description="Visibles uniquement par vous.">
+    <div class="card p-6">
+      <label class="sr-only" for="notes">Notes internes</label>
+      <textarea id="notes" rows="4" class="input resize-y" formControlName="notes"></textarea>
+    </div>
+  </app-section-formulaire>
+
+  <app-barre-actions>
+    <a [routerLink]="retour" class="btn btn-secondary">Annuler</a>
+    <button type="submit" class="btn btn-primary" [disabled]="envoi()">
+      <app-icon name="check" class="size-4" />
+      {{ envoi() ? "Enregistrement…" : id ? "Enregistrer les modifications" : "Enregistrer le fournisseur" }}
+    </button>
+  </app-barre-actions>
+</form>
+}

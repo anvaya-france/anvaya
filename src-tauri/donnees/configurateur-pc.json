@@ -1,0 +1,162 @@
+{
+  "format": "anvaya-configurateur",
+  "version": 2,
+  "modele": "PC",
+  "familles": [
+    { "code": "INFO", "nom": "Informatique", "tva": "20" },
+    { "code": "INFO_CPU", "nom": "Processeurs", "parent": "INFO", "tva": "20" },
+    { "code": "INFO_CM", "nom": "Cartes mères", "parent": "INFO", "tva": "20" },
+    { "code": "INFO_RAM", "nom": "Mémoire", "parent": "INFO", "tva": "20" },
+    { "code": "INFO_SSD", "nom": "Stockage", "parent": "INFO", "tva": "20" },
+    { "code": "INFO_GPU", "nom": "Cartes graphiques", "parent": "INFO", "tva": "20" },
+    { "code": "INFO_ALIM", "nom": "Alimentations", "parent": "INFO", "tva": "20" },
+    { "code": "INFO_BOITIER", "nom": "Boîtiers", "parent": "INFO", "tva": "20" },
+    { "code": "INFO_LOG", "nom": "Logiciels", "parent": "INFO", "tva": "20" }
+  ],
+  "proprietes": [
+    { "code": "socket", "nom": "Socket", "type": "liste", "groupe": "Informatique", "valeurs": [{ "code": "am5", "libelle": "AM5" }, { "code": "lga1700", "libelle": "LGA 1700" }] },
+    { "code": "type_memoire", "nom": "Type de mémoire", "type": "liste", "groupe": "Informatique", "valeurs": [{ "code": "ddr4", "libelle": "DDR4" }, { "code": "ddr5", "libelle": "DDR5" }] },
+    { "code": "format_carte", "nom": "Format de carte mère", "type": "liste", "groupe": "Informatique", "valeurs": [{ "code": "atx", "libelle": "ATX" }, { "code": "matx", "libelle": "Micro-ATX" }] },
+    { "code": "accepte_atx", "nom": "Accepte une carte ATX", "type": "booleen", "groupe": "Informatique" },
+    { "code": "consommation", "nom": "Consommation (W)", "type": "nombre", "groupe": "Informatique" },
+    { "code": "puissance", "nom": "Puissance (W)", "type": "nombre", "groupe": "Informatique" },
+    { "code": "graphique_integre", "nom": "Graphique intégré", "type": "booleen", "groupe": "Informatique" }
+  ],
+  "articles": [
+    { "code": "CPU-R5-7600", "designation": "Processeur AMD Ryzen 5 7600", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CPU", "prixAchat": "175", "prixVente": "219", "proprietes": { "socket": "am5", "consommation": "65", "graphique_integre": "true" } },
+    { "code": "CPU-R7-7800X3D", "designation": "Processeur AMD Ryzen 7 7800X3D", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CPU", "prixAchat": "330", "prixVente": "409", "proprietes": { "socket": "am5", "consommation": "120", "graphique_integre": "true" } },
+    { "code": "CPU-I5-14400F", "designation": "Processeur Intel Core i5-14400F", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CPU", "prixAchat": "150", "prixVente": "189", "proprietes": { "socket": "lga1700", "consommation": "65", "graphique_integre": "false" } },
+    { "code": "CPU-I7-14700K", "designation": "Processeur Intel Core i7-14700K", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CPU", "prixAchat": "330", "prixVente": "409", "proprietes": { "socket": "lga1700", "consommation": "125", "graphique_integre": "true" } },
+    { "code": "CM-B650M", "designation": "Carte mère B650M (AM5, DDR5, micro-ATX)", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CM", "prixAchat": "120", "prixVente": "149", "proprietes": { "socket": "am5", "type_memoire": "ddr5", "format_carte": "matx" } },
+    { "code": "CM-X670E", "designation": "Carte mère X670E (AM5, DDR5, ATX)", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CM", "prixAchat": "230", "prixVente": "289", "proprietes": { "socket": "am5", "type_memoire": "ddr5", "format_carte": "atx" } },
+    { "code": "CM-B760M-D4", "designation": "Carte mère B760M (LGA 1700, DDR4, micro-ATX)", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CM", "prixAchat": "95", "prixVente": "119", "proprietes": { "socket": "lga1700", "type_memoire": "ddr4", "format_carte": "matx" } },
+    { "code": "CM-Z790", "designation": "Carte mère Z790 (LGA 1700, DDR5, ATX)", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_CM", "prixAchat": "210", "prixVente": "259", "proprietes": { "socket": "lga1700", "type_memoire": "ddr5", "format_carte": "atx" } },
+    { "code": "RAM-D4-8", "designation": "Barrette DDR4 8 Go", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_RAM", "prixAchat": "16", "prixVente": "22", "proprietes": { "type_memoire": "ddr4" } },
+    { "code": "RAM-D4-16", "designation": "Barrette DDR4 16 Go", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_RAM", "prixAchat": "28", "prixVente": "38", "proprietes": { "type_memoire": "ddr4" } },
+    { "code": "RAM-D5-16", "designation": "Barrette DDR5 16 Go", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_RAM", "prixAchat": "40", "prixVente": "52", "proprietes": { "type_memoire": "ddr5" } },
+    { "code": "RAM-D5-32", "designation": "Barrette DDR5 32 Go", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_RAM", "prixAchat": "75", "prixVente": "96", "proprietes": { "type_memoire": "ddr5" } },
+    { "code": "SSD-1T", "designation": "SSD NVMe 1 To", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_SSD", "prixAchat": "55", "prixVente": "72" },
+    { "code": "SSD-2T", "designation": "SSD NVMe 2 To", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_SSD", "prixAchat": "105", "prixVente": "135" },
+    { "code": "SSD-4T", "designation": "SSD NVMe 4 To", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_SSD", "prixAchat": "215", "prixVente": "269" },
+    { "code": "GPU-4060", "designation": "Carte graphique GeForce RTX 4060 8 Go", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_GPU", "prixAchat": "260", "prixVente": "319", "proprietes": { "consommation": "115" } },
+    { "code": "GPU-7800XT", "designation": "Carte graphique Radeon RX 7800 XT 16 Go", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_GPU", "prixAchat": "430", "prixVente": "529", "proprietes": { "consommation": "263" } },
+    { "code": "GPU-4080S", "designation": "Carte graphique GeForce RTX 4080 Super 16 Go", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_GPU", "prixAchat": "860", "prixVente": "1049", "proprietes": { "consommation": "320" } },
+    { "code": "ALIM-550", "designation": "Alimentation 550 W 80+ Bronze", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_ALIM", "prixAchat": "50", "prixVente": "65", "proprietes": { "puissance": "550" } },
+    { "code": "ALIM-750", "designation": "Alimentation 750 W 80+ Gold", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_ALIM", "prixAchat": "85", "prixVente": "109", "proprietes": { "puissance": "750" } },
+    { "code": "ALIM-1000", "designation": "Alimentation 1000 W 80+ Gold", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_ALIM", "prixAchat": "140", "prixVente": "179", "proprietes": { "puissance": "1000" } },
+    { "code": "BOI-COMPACT", "designation": "Boîtier compact micro-ATX", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_BOITIER", "prixAchat": "45", "prixVente": "59", "proprietes": { "accepte_atx": "false" } },
+    { "code": "BOI-MOYEN", "designation": "Boîtier moyen tour ATX", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_BOITIER", "prixAchat": "70", "prixVente": "89", "proprietes": { "accepte_atx": "true" } },
+    { "code": "BOI-SILENCE", "designation": "Boîtier moyen tour ATX silencieux", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_BOITIER", "prixAchat": "105", "prixVente": "135", "proprietes": { "accepte_atx": "true" } },
+    { "code": "LOG-W11", "designation": "Licence Windows 11 Famille", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "INFO_LOG", "prixAchat": "95", "prixVente": "129" }
+  ],
+  "variables": [],
+  "questions": [
+    {
+      "code": "processeur", "type": "choix_unique", "libelle": "Processeur", "obligatoire": true, "famille": "INFO_CPU",
+      "aide": "Le socket du processeur choisit les cartes mères proposées.",
+      "reponses": [
+        { "code": "cpu-r5-7600", "libelle": "Processeur AMD Ryzen 5 7600", "parDefaut": true, "article": "CPU-R5-7600", "prixArticle": true },
+        { "code": "cpu-r7-7800x3d", "libelle": "Processeur AMD Ryzen 7 7800X3D", "article": "CPU-R7-7800X3D", "prixArticle": true },
+        { "code": "cpu-i5-14400f", "libelle": "Processeur Intel Core i5-14400F", "description": "Sans graphique intégré : une carte graphique est nécessaire.", "article": "CPU-I5-14400F", "prixArticle": true },
+        { "code": "cpu-i7-14700k", "libelle": "Processeur Intel Core i7-14700K", "article": "CPU-I7-14700K", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "carte_mere", "type": "choix_unique", "libelle": "Carte mère", "obligatoire": true, "famille": "INFO_CM",
+      "reponsesSi": "reponse.socket = processeur.socket",
+      "reponses": [
+        { "code": "cm-b650m", "libelle": "Carte mère B650M (AM5, DDR5, micro-ATX)", "parDefaut": true, "article": "CM-B650M", "prixArticle": true },
+        { "code": "cm-x670e", "libelle": "Carte mère X670E (AM5, DDR5, ATX)", "article": "CM-X670E", "prixArticle": true },
+        { "code": "cm-b760m-d4", "libelle": "Carte mère B760M (LGA 1700, DDR4, micro-ATX)", "article": "CM-B760M-D4", "prixArticle": true },
+        { "code": "cm-z790", "libelle": "Carte mère Z790 (LGA 1700, DDR5, ATX)", "article": "CM-Z790", "prixArticle": true }
+      ]
+    },
+    { "code": "nombre_barrettes", "type": "nombre", "libelle": "Nombre de barrettes", "unite": "u", "min": 1, "max": 4, "pas": 1, "defaut": "2", "obligatoire": true },
+    {
+      "code": "memoire", "type": "choix_unique", "libelle": "Mémoire", "obligatoire": true, "famille": "INFO_RAM",
+      "reponsesSi": "reponse.type_memoire = carte_mere.type_memoire",
+      "reponses": [
+        { "code": "ram-d4-8", "libelle": "Barrette DDR4 8 Go", "article": "RAM-D4-8", "prixArticle": true, "quantite": "nombre_barrettes" },
+        { "code": "ram-d4-16", "libelle": "Barrette DDR4 16 Go", "article": "RAM-D4-16", "prixArticle": true, "quantite": "nombre_barrettes" },
+        { "code": "ram-d5-16", "libelle": "Barrette DDR5 16 Go", "parDefaut": true, "article": "RAM-D5-16", "prixArticle": true, "quantite": "nombre_barrettes" },
+        { "code": "ram-d5-32", "libelle": "Barrette DDR5 32 Go", "article": "RAM-D5-32", "prixArticle": true, "quantite": "nombre_barrettes" }
+      ]
+    },
+    {
+      "code": "stockage", "type": "choix_unique", "libelle": "Stockage", "obligatoire": true, "famille": "INFO_SSD",
+      "reponses": [
+        { "code": "ssd-1t", "libelle": "SSD NVMe 1 To", "parDefaut": true, "article": "SSD-1T", "prixArticle": true },
+        { "code": "ssd-2t", "libelle": "SSD NVMe 2 To", "article": "SSD-2T", "prixArticle": true },
+        { "code": "ssd-4t", "libelle": "SSD NVMe 4 To", "article": "SSD-4T", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "carte_graphique", "type": "choix_unique", "libelle": "Carte graphique", "obligatoire": true, "famille": "INFO_GPU",
+      "reponses": [
+        { "code": "integre", "libelle": "Graphique intégré au processeur", "parDefaut": true, "disponibleSi": "processeur.graphique_integre" },
+        { "code": "gpu-4060", "libelle": "Carte graphique GeForce RTX 4060 8 Go", "article": "GPU-4060", "prixArticle": true },
+        { "code": "gpu-7800xt", "libelle": "Carte graphique Radeon RX 7800 XT 16 Go", "article": "GPU-7800XT", "prixArticle": true },
+        { "code": "gpu-4080s", "libelle": "Carte graphique GeForce RTX 4080 Super 16 Go", "article": "GPU-4080S", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "alimentation", "type": "choix_unique", "libelle": "Alimentation", "obligatoire": true, "famille": "INFO_ALIM",
+      "aide": "Proposées si elles couvrent le processeur et la carte graphique, avec 150 W de marge.",
+      "reponsesSi": "reponse.puissance >= coalesce(processeur.consommation, 0) + coalesce(carte_graphique.consommation, 0) + 150",
+      "reponses": [
+        { "code": "alim-550", "libelle": "Alimentation 550 W 80+ Bronze", "article": "ALIM-550", "prixArticle": true },
+        { "code": "alim-750", "libelle": "Alimentation 750 W 80+ Gold", "parDefaut": true, "article": "ALIM-750", "prixArticle": true },
+        { "code": "alim-1000", "libelle": "Alimentation 1000 W 80+ Gold", "article": "ALIM-1000", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "boitier", "type": "choix_unique", "libelle": "Boîtier", "obligatoire": true, "famille": "INFO_BOITIER",
+      "reponsesSi": "carte_mere.format_carte = 'matx' OR reponse.accepte_atx",
+      "reponses": [
+        { "code": "boi-compact", "libelle": "Boîtier compact micro-ATX", "article": "BOI-COMPACT", "prixArticle": true },
+        { "code": "boi-moyen", "libelle": "Boîtier moyen tour ATX", "parDefaut": true, "article": "BOI-MOYEN", "prixArticle": true },
+        { "code": "boi-silence", "libelle": "Boîtier moyen tour ATX silencieux", "article": "BOI-SILENCE", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "systeme", "type": "choix_unique", "libelle": "Système d'exploitation", "obligatoire": true,
+      "reponses": [
+        { "code": "aucun", "libelle": "Sans système", "parDefaut": true },
+        { "code": "windows", "libelle": "Windows 11 Famille installé", "article": "LOG-W11", "prixArticle": true }
+      ]
+    }
+  ],
+  "modeles": [
+    {
+      "code": "PC", "nom": "PC assemblé",
+      "texteDevis": "PC sur mesure : {label(processeur)}, {nombre_barrettes} × {label(memoire)}, {label(stockage)}, {label(carte_graphique)}",
+      "etapes": [
+        { "code": "processeur", "libelle": "Processeur", "ordre": 10, "questions": ["processeur"] },
+        { "code": "carte_mere", "libelle": "Carte mère", "ordre": 20, "questions": ["carte_mere"] },
+        { "code": "memoire", "libelle": "Mémoire", "ordre": 30, "questions": ["nombre_barrettes", "memoire"] },
+        { "code": "stockage", "libelle": "Stockage", "ordre": 40, "questions": ["stockage"] },
+        { "code": "graphique", "libelle": "Graphique", "ordre": 50, "questions": ["carte_graphique"] },
+        { "code": "alimentation", "libelle": "Alimentation et boîtier", "ordre": 60, "questions": ["alimentation", "boitier"] },
+        { "code": "systeme", "libelle": "Système", "ordre": 70, "facultative": true, "questions": ["systeme"] }
+      ],
+      "regles": [
+        { "nom": "Carte graphique longue : pas de boîtier compact", "action": "bloquer", "condition": "carte_graphique = 'gpu-4080s' AND boitier = 'boi-compact'", "message": "La RTX 4080 Super ne tient pas dans le boîtier compact : choisissez un moyen tour." }
+      ]
+    }
+  ],
+  "produits": [
+    {
+      "code": "PC-SUR-MESURE",
+      "designation": "PC assemblé sur mesure",
+      "description": "Ordinateur assemblé et testé à l'atelier avec les composants choisis.",
+      "nature": "produit",
+      "unite": "u",
+      "tva": "20",
+      "famille": "INFO",
+      "delaiJours": 5,
+      "modele": "PC",
+      "prixVente": "89",
+      "prixAchat": "35"
+    }
+  ]
+}

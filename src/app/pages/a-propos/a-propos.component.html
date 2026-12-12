@@ -1,0 +1,58 @@
+<app-page-header title="Informations" [subtitle]="'À propos de ' + nomApplication + '.'" />
+
+<div class="grid max-w-3xl gap-6">
+  <section class="card flex items-center gap-5 p-6">
+    <div
+      class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50 p-2"
+    >
+      <img src="assets/logo-anvaya.png" alt="Logo ANVAYA" class="h-10 w-auto object-contain" />
+    </div>
+    <div>
+      <h2 class="anvaya-wordmark text-base text-zinc-900">
+        {{ nomApplication }}<sup aria-hidden="true">®</sup>
+      </h2>
+      <p class="mt-1 text-sm text-zinc-500">{{ slogan }} pour artisans et petites entreprises.</p>
+      <p class="mt-1 text-sm text-zinc-700">
+        Version <span class="font-medium tabular-nums">{{ version() ?? "—" }}</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="card p-6">
+    <h2 class="text-base font-semibold text-zinc-900">Licence</h2>
+    <p class="mt-2 text-sm leading-relaxed text-zinc-700">
+      {{ nomApplication }} est un logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la
+      <strong>Licence publique générale GNU, version 3</strong> (GPL-3.0-only), telle que publiée par la Free
+      Software Foundation.
+    </p>
+    <p class="mt-2 text-sm leading-relaxed text-zinc-700">
+      Ce programme est distribué dans l'espoir qu'il sera utile, mais <strong>sans aucune garantie</strong>, sans même
+      la garantie implicite de qualité marchande ou d'adéquation à un usage particulier.
+    </p>
+    <button
+      type="button"
+      class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-600"
+      (click)="ouvrir('https://www.gnu.org/licenses/gpl-3.0.html')"
+    >
+      Lire la licence GPL v3
+      <app-icon name="arrow-right" class="size-4" />
+    </button>
+  </section>
+
+  <section class="card p-6">
+    <h2 class="text-base font-semibold text-zinc-900">Crédits</h2>
+    <p class="mt-2 text-sm leading-relaxed text-zinc-700">
+      {{ nomApplication }} s'inspire et dérive en partie d'<strong>OpenConcerto</strong>, logiciel de gestion libre
+      © ILM Informatique, distribué sous licence GPL v3. Ses écrans, règles de gestion et modèles de documents
+      servent de référence fonctionnelle.
+    </p>
+    <button
+      type="button"
+      class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-600"
+      (click)="ouvrir('https://www.openconcerto.org')"
+    >
+      Site d'OpenConcerto
+      <app-icon name="arrow-right" class="size-4" />
+    </button>
+  </section>
+</div>

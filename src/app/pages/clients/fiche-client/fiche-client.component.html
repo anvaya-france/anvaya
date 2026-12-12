@@ -1,0 +1,260 @@
+@if (erreur(); as message) {
+  <a routerLink="/clients" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+    <app-icon name="arrow-left" class="size-4" />
+    Clients
+  </a>
+  <div class="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+    <app-icon name="alert-circle" class="size-5 text-amber-600" />
+    <p>{{ message }}</p>
+  </div>
+}
+
+@if (fiche(); as f) {
+  <app-entete-fiche
+    retour="/clients"
+    libelleRetour="Clients"
+    [titre]="f.nomAffiche"
+    [code]="f.code"
+    [initiales]="initiales()"
+    [avatar]="info()!.avatar"
+    [sousTitre]="info()!.label + (f.adresse?.ville ? ' · ' + f.adresse!.ville : '')"
+    [archive]="f.archive"
+    [bloque]="f.bloque"
+  >
+    <ng-container actions>
+      @if (f.archive) {
+        <button type="button" class="btn btn-secondary" data-fiche="restaurer" (click)="restaurer()">
+          <app-icon name="rotate-ccw" class="size-4" />
+          Restaurer
+        </button>
+      } @else {
+        <button type="button" class="btn btn-secondary" data-fiche="archiver" (click)="archiver()">
+          <app-icon name="archive" class="size-4" />
+          Archiver
+        </button>
+      }
+      <a [routerLink]="['/clients', f.id, 'modifier']" class="btn btn-primary" data-fiche="modifier">
+        <app-icon name="pencil" class="size-4" />
+        Modifier
+      </a>
+    </ng-container>
+  </app-entete-fiche>
+
+  @if (f.bloque) {
+    <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-fiche="bandeau-bloque">
+      <app-icon name="lock" class="size-5 text-rose-600" />
+      <p>
+        <span class="font-medium">Client bloqué</span> : aucun nouveau devis ni facture ne pourra lui être établi.
+        @if (f.motifBlocage) {
+          Motif : {{ f.motifBlocage }}
+        }
+      </p>
+    </div>
+  }
+  @if (f.alerte) {
+    <div class="mb-4 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-fiche="alerte">
+      <app-icon name="alert-circle" class="size-5 text-amber-600" />
+      <p>{{ f.alerte }}</p>
+    </div>
+  }
+
+  <!-- Chiffres clés -->
+  <dl class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Compte client</dt>
+      <dd class="mt-1 font-mono text-sm text-zinc-900" data-fiche="compte">{{ f.compteCollectif }} · {{ f.code }}</dd>
+    </div>
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Paiement</dt>
+      <dd class="mt-1 text-sm text-zinc-900">{{ f.libelles.conditionPaiement ?? "—" }}</dd>
+    </div>
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Plafond d'encours</dt>
+      <dd class="mt-1 text-sm text-zinc-900">{{ f.encoursMax === null ? "Aucun" : euros(f.encoursMax) }}</dd>
+    </div>
+    <div class="card p-4">
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Client depuis</dt>
+      <dd class="mt-1 text-sm text-zinc-900">{{ f.creeLe | date: "d MMMM y" }}</dd>
+    </div>
+  </dl>
+
+  <app-onglets class="mb-6" [onglets]="onglets()" [(actif)]="onglet" />
+
+  @switch (onglet()) {
+    @case ("informations") {
+      <div role="tabpanel" id="panneau-informations" aria-labelledby="onglet-informations" class="grid gap-6 lg:grid-cols-2">
+        <section class="card p-6">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Identité</h2>
+          <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
+            <dt class="text-zinc-500">Type</dt>
+            <dd class="text-zinc-900">{{ info()!.label }}</dd>
+            @if (f.formeJuridique) {
+              <dt class="text-zinc-500">{{ f.type === "collectivite" ? "Type de collectivité" : "Forme juridique" }}</dt>
+              <dd class="text-zinc-900">{{ f.formeJuridique }}</dd>
+            }
+            @if (f.siret) {
+              <dt class="text-zinc-500">SIRET</dt>
+              <dd class="font-mono text-zinc-900">{{ f.siret }}</dd>
+            }
+            @if (f.tvaIntracom) {
+              <dt class="text-zinc-500">N° de TVA</dt>
+              <dd class="font-mono text-zinc-900">{{ f.tvaIntracom }}</dd>
+            }
+            @if (f.rna) {
+              <dt class="text-zinc-500">N° RNA</dt>
+              <dd class="font-mono text-zinc-900">{{ f.rna }}</dd>
+            }
+            @if (f.codeService) {
+              <dt class="text-zinc-500">Code service</dt>
+              <dd class="text-zinc-900">{{ f.codeService }}</dd>
+            }
+            @if (f.immatriculationCopro) {
+              <dt class="text-zinc-500">Immatriculation</dt>
+              <dd class="font-mono text-zinc-900">{{ f.immatriculationCopro }}</dd>
+            }
+            @if (f.syndic) {
+              <dt class="text-zinc-500">Syndic</dt>
+              <dd class="text-zinc-900">{{ f.syndic }}</dd>
+            }
+          </dl>
+        </section>
+
+        <section class="card p-6">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Coordonnées</h2>
+          <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
+            <dt class="text-zinc-500">Email</dt>
+            <dd>
+              @if (f.email) {
+                <app-lien-contact type="email" [valeur]="f.email" />
+              } @else {
+                <span class="text-zinc-400">—</span>
+              }
+            </dd>
+            <dt class="text-zinc-500">Téléphone</dt>
+            <dd>
+              @if (f.telephone) {
+                <app-lien-contact type="tel" [valeur]="f.telephone" />
+              } @else {
+                <span class="text-zinc-400">—</span>
+              }
+            </dd>
+            @if (f.mobile) {
+              <dt class="text-zinc-500">Mobile</dt>
+              <dd><app-lien-contact type="tel" [valeur]="f.mobile" /></dd>
+            }
+            @if (f.siteWeb) {
+              <dt class="text-zinc-500">Site web</dt>
+              <dd class="text-zinc-900">{{ f.siteWeb }}</dd>
+            }
+          </dl>
+        </section>
+
+        <section class="card p-6">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Conditions commerciales</h2>
+          <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm" data-fiche="conditions">
+            <dt class="text-zinc-500">TVA par défaut</dt>
+            <dd class="text-zinc-900">{{ f.libelles.tauxTva ?? "Taux par défaut" }}</dd>
+            <dt class="text-zinc-500">Catégorie comptable</dt>
+            <dd class="text-zinc-900">{{ f.libelles.categorieComptable ?? "TVA française" }}</dd>
+            <dt class="text-zinc-500">Tarif</dt>
+            <dd class="text-zinc-900" data-fiche="tarif">{{ f.libelles.tarif ?? "Tarif de base" }}</dd>
+            <dt class="text-zinc-500">Commercial</dt>
+            <dd class="text-zinc-900" data-fiche="commercial">{{ f.libelles.commercial ?? "—" }}</dd>
+          </dl>
+        </section>
+
+        <section class="card p-6">
+          <h2 class="mb-4 text-base font-semibold text-zinc-900">Comptabilité et banque</h2>
+          <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
+            <dt class="text-zinc-500">Compte collectif</dt>
+            <dd class="text-zinc-900">
+              <span class="font-mono">{{ f.compteCollectif }}</span>
+              @if (f.libelles.compteCollectif) {
+                — {{ f.libelles.compteCollectif }}
+              }
+            </dd>
+            <dt class="text-zinc-500">Compte auxiliaire</dt>
+            <dd class="font-mono text-zinc-900">{{ f.code }}</dd>
+            @if (f.iban) {
+              <dt class="text-zinc-500">IBAN</dt>
+              <dd class="font-mono text-zinc-900">{{ ibanLisible(f.iban) }}</dd>
+            }
+            @if (f.bic) {
+              <dt class="text-zinc-500">BIC</dt>
+              <dd class="font-mono text-zinc-900">{{ f.bic }}</dd>
+            }
+          </dl>
+        </section>
+
+        @if (f.notes) {
+          <section class="card p-6 lg:col-span-2">
+            <h2 class="mb-2 text-base font-semibold text-zinc-900">Notes internes</h2>
+            <p class="text-sm whitespace-pre-line text-zinc-700">{{ f.notes }}</p>
+          </section>
+        }
+      </div>
+    }
+
+    @case ("adresses") {
+      <div role="tabpanel" id="panneau-adresses" aria-labelledby="onglet-adresses" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        @if (f.adresse; as principale) {
+          <app-carte-adresse [adresse]="principale" />
+        } @else {
+          <div class="card p-5 text-sm text-zinc-500">Aucune adresse principale.</div>
+        }
+        @for (a of facturation(); track a.id) {
+          <app-carte-adresse [adresse]="a" />
+        } @empty {
+          <div class="card flex items-center p-5 text-sm text-zinc-500" data-fiche="facturation-identique">
+            Facturation : identique à l'adresse principale.
+          </div>
+        }
+        @for (a of livraison(); track a.id) {
+          <app-carte-adresse [adresse]="a" />
+        }
+        @for (a of autres(); track a.id) {
+          <app-carte-adresse [adresse]="a" />
+        }
+      </div>
+    }
+
+    @case ("contacts") {
+      <div role="tabpanel" id="panneau-contacts" aria-labelledby="onglet-contacts">
+        <app-cartes-contacts [contacts]="f.contacts" />
+      </div>
+    }
+
+    @case ("tarifs") {
+      <div role="tabpanel" id="panneau-tarifs" aria-labelledby="onglet-tarifs" class="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <section class="card p-5">
+          <h2 class="text-sm font-semibold text-zinc-900">Liste de prix</h2>
+          <p class="mt-2 text-sm text-zinc-700" data-fiche="tarif-onglet">{{ f.libelles.tarif ?? "Tarif de base" }}</p>
+          <p class="mt-1 text-xs text-zinc-500">Les prix de cette liste s'appliquent s'ils sont plus avantageux.</p>
+        </section>
+        <section class="card overflow-hidden">
+          <h2 class="border-b border-zinc-100 px-5 py-3 text-sm font-semibold text-zinc-900">Remises sur le catalogue</h2>
+          @if (f.remises.length) {
+            <ul class="divide-y divide-zinc-100" data-fiche="remises">
+              @for (r of f.remises; track $index) {
+                <li class="flex items-center justify-between px-5 py-3 text-sm">
+                  <span class="text-zinc-700">
+                    {{ r.familleId ? "Famille" : "Article" }} : <span class="font-medium text-zinc-900">{{ r.libelle }}</span>
+                  </span>
+                  <span class="font-medium text-brand-800 tabular-nums">− {{ pct(r.remise) }} %</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="px-5 py-6 text-sm text-zinc-500">Aucune remise. Ajoutez-en depuis « Modifier ».</p>
+          }
+        </section>
+      </div>
+    }
+
+    @case ("historique") {
+      <div role="tabpanel" id="panneau-historique" aria-labelledby="onglet-historique" class="card p-6">
+        <app-historique-audit entite="client" [id]="f.id" [version]="version()" />
+      </div>
+    }
+  }
+}

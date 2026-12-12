@@ -1,0 +1,385 @@
+[
+  {
+    "description": "Une ligne simple à 20 %",
+    "entree": {
+      "lignes": [{ "type": "article", "quantite": "2", "prixUnitaire": "100", "remise": "0", "tauxTva": "20" }],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": ["200.00"],
+      "taux": [{ "tauxTva": "20", "baseHt": "200.00", "remise": "0.00", "netHt": "200.00", "tva": "40.00" }],
+      "totalBrutHt": "200.00",
+      "remiseGlobale": "0.00",
+      "totalHt": "200.00",
+      "totalTva": "40.00",
+      "totalTtc": "240.00"
+    }
+  },
+  {
+    "description": "Quantité et prix décimaux, remise de ligne, arrondi au centime",
+    "entree": {
+      "lignes": [{ "type": "article", "quantite": "2.5", "prixUnitaire": "12.3456", "remise": "10", "tauxTva": "20" }],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": ["27.78"],
+      "taux": [{ "tauxTva": "20", "baseHt": "27.78", "remise": "0.00", "netHt": "27.78", "tva": "5.56" }],
+      "totalBrutHt": "27.78",
+      "remiseGlobale": "0.00",
+      "totalHt": "27.78",
+      "totalTva": "5.56",
+      "totalTtc": "33.34"
+    }
+  },
+  {
+    "description": "Demi-centime arrondi en s'éloignant de zéro, y compris en négatif",
+    "entree": {
+      "lignes": [
+        { "type": "libre", "quantite": "1", "prixUnitaire": "0.125", "remise": "0", "tauxTva": "20" },
+        { "type": "libre", "quantite": "-1", "prixUnitaire": "0.125", "remise": "0", "tauxTva": "20" },
+        { "type": "libre", "quantite": "3", "prixUnitaire": "0.005", "remise": "0", "tauxTva": "20" }
+      ],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": ["0.13", "-0.13", "0.02"],
+      "taux": [{ "tauxTva": "20", "baseHt": "0.02", "remise": "0.00", "netHt": "0.02", "tva": "0.00" }],
+      "totalBrutHt": "0.02",
+      "remiseGlobale": "0.00",
+      "totalHt": "0.02",
+      "totalTva": "0.00",
+      "totalTtc": "0.02"
+    }
+  },
+  {
+    "description": "Titres, texte et sous-total ; trois taux de TVA calculés par taux",
+    "entree": {
+      "lignes": [
+        { "type": "titre" },
+        { "type": "article", "quantite": "3", "prixUnitaire": "45.50", "remise": "0", "tauxTva": "10" },
+        { "type": "article", "quantite": "1", "prixUnitaire": "80", "remise": "0", "tauxTva": "20" },
+        { "type": "sous_total" },
+        { "type": "texte" },
+        { "type": "libre", "quantite": "10", "prixUnitaire": "2.35", "remise": "0", "tauxTva": "5.5" }
+      ],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": [null, "136.50", "80.00", "216.50", null, "23.50"],
+      "taux": [
+        { "tauxTva": "20", "baseHt": "80.00", "remise": "0.00", "netHt": "80.00", "tva": "16.00" },
+        { "tauxTva": "10", "baseHt": "136.50", "remise": "0.00", "netHt": "136.50", "tva": "13.65" },
+        { "tauxTva": "5.5", "baseHt": "23.50", "remise": "0.00", "netHt": "23.50", "tva": "1.29" }
+      ],
+      "totalBrutHt": "240.00",
+      "remiseGlobale": "0.00",
+      "totalHt": "240.00",
+      "totalTva": "30.94",
+      "totalTtc": "270.94"
+    }
+  },
+  {
+    "description": "Remise globale en pourcentage, répartie sur chaque taux",
+    "entree": {
+      "lignes": [
+        { "type": "article", "quantite": "1", "prixUnitaire": "1000", "remise": "0", "tauxTva": "20" },
+        { "type": "article", "quantite": "1", "prixUnitaire": "500", "remise": "0", "tauxTva": "10" }
+      ],
+      "remiseGlobale": { "type": "pourcentage", "valeur": "5" }
+    },
+    "attendu": {
+      "lignes": ["1000.00", "500.00"],
+      "taux": [
+        { "tauxTva": "20", "baseHt": "1000.00", "remise": "50.00", "netHt": "950.00", "tva": "190.00" },
+        { "tauxTva": "10", "baseHt": "500.00", "remise": "25.00", "netHt": "475.00", "tva": "47.50" }
+      ],
+      "totalBrutHt": "1500.00",
+      "remiseGlobale": "75.00",
+      "totalHt": "1425.00",
+      "totalTva": "237.50",
+      "totalTtc": "1662.50"
+    }
+  },
+  {
+    "description": "Remise globale en montant, répartie au prorata sans perdre de centime",
+    "entree": {
+      "lignes": [
+        { "type": "article", "quantite": "1", "prixUnitaire": "333.33", "remise": "0", "tauxTva": "20" },
+        { "type": "article", "quantite": "1", "prixUnitaire": "666.67", "remise": "0", "tauxTva": "10" }
+      ],
+      "remiseGlobale": { "type": "montant", "valeur": "100" }
+    },
+    "attendu": {
+      "lignes": ["333.33", "666.67"],
+      "taux": [
+        { "tauxTva": "20", "baseHt": "333.33", "remise": "33.33", "netHt": "300.00", "tva": "60.00" },
+        { "tauxTva": "10", "baseHt": "666.67", "remise": "66.67", "netHt": "600.00", "tva": "60.00" }
+      ],
+      "totalBrutHt": "1000.00",
+      "remiseGlobale": "100.00",
+      "totalHt": "900.00",
+      "totalTva": "120.00",
+      "totalTtc": "1020.00"
+    }
+  },
+  {
+    "description": "Autoliquidation : TVA à 0 %",
+    "entree": {
+      "lignes": [{ "type": "article", "quantite": "1", "prixUnitaire": "1500", "remise": "0", "tauxTva": "0" }],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": ["1500.00"],
+      "taux": [{ "tauxTva": "0", "baseHt": "1500.00", "remise": "0.00", "netHt": "1500.00", "tva": "0.00" }],
+      "totalBrutHt": "1500.00",
+      "remiseGlobale": "0.00",
+      "totalHt": "1500.00",
+      "totalTva": "0.00",
+      "totalTtc": "1500.00"
+    }
+  },
+  {
+    "description": "Document vide",
+    "entree": { "lignes": [{ "type": "titre" }], "remiseGlobale": { "type": "pourcentage", "valeur": "10" } },
+    "attendu": {
+      "lignes": [null],
+      "taux": [],
+      "totalBrutHt": "0.00",
+      "remiseGlobale": "0.00",
+      "totalHt": "0.00",
+      "totalTva": "0.00",
+      "totalTtc": "0.00"
+    }
+  },
+  {
+    "description": "Deux taux à 0 % restent séparés (autoliquidation, exonération)",
+    "entree": {
+      "lignes": [
+        { "type": "article", "quantite": "1", "prixUnitaire": "100", "tauxTva": "20", "cleTva": 1 },
+        { "type": "libre", "quantite": "2", "prixUnitaire": "50", "tauxTva": "0", "cleTva": 4 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "30", "tauxTva": "0", "cleTva": 5 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "10", "tauxTva": "0", "cleTva": 4 }
+      ],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": ["100.00", "100.00", "30.00", "10.00"],
+      "taux": [
+        { "cleTva": 1, "tauxTva": "20", "baseHt": "100.00", "remise": "0.00", "netHt": "100.00", "tva": "20.00" },
+        { "cleTva": 4, "tauxTva": "0", "baseHt": "110.00", "remise": "0.00", "netHt": "110.00", "tva": "0.00" },
+        { "cleTva": 5, "tauxTva": "0", "baseHt": "30.00", "remise": "0.00", "netHt": "30.00", "tva": "0.00" }
+      ],
+      "totalBrutHt": "240.00",
+      "remiseGlobale": "0.00",
+      "totalHt": "240.00",
+      "totalTva": "20.00",
+      "totalTtc": "260.00"
+    }
+  },
+  {
+    "description": "Montant HT imposé (situation) : remplace quantité × prix × remise",
+    "entree": {
+      "lignes": [
+        { "type": "article", "quantite": "3", "prixUnitaire": "361.6666", "remise": "10", "tauxTva": "20", "montant": "361.63" },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "50", "tauxTva": "20" }
+      ],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": ["361.63", "50.00"],
+      "taux": [{ "tauxTva": "20", "baseHt": "411.63", "remise": "0.00", "netHt": "411.63", "tva": "82.33" }],
+      "totalBrutHt": "411.63",
+      "remiseGlobale": "0.00",
+      "totalHt": "411.63",
+      "totalTva": "82.33",
+      "totalTtc": "493.96"
+    }
+  },
+  {
+    "description": "Déduction d'acompte : jamais remisée, hors sous-total, TVA reprise de l'acompte",
+    "entree": {
+      "lignes": [
+        { "type": "titre" },
+        { "type": "article", "quantite": "2", "prixUnitaire": "300", "tauxTva": "20", "cleTva": 1 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "400", "tauxTva": "20", "cleTva": 1 },
+        { "type": "deduction", "tauxTva": "20", "cleTva": 1, "montant": "-270.00", "tva": "-54.00" },
+        { "type": "sous_total" }
+      ],
+      "remiseGlobale": { "type": "pourcentage", "valeur": "10" }
+    },
+    "attendu": {
+      "lignes": [null, "600.00", "400.00", "-270.00", "1000.00"],
+      "taux": [
+        {
+          "cleTva": 1, "tauxTva": "20", "baseHt": "1000.00", "remise": "100.00",
+          "deductionHt": "-270.00", "deductionTva": "-54.00", "netHt": "630.00", "tva": "126.00"
+        }
+      ],
+      "totalBrutHt": "1000.00",
+      "remiseGlobale": "100.00",
+      "totalDeductionsHt": "-270.00",
+      "totalHt": "630.00",
+      "totalTva": "126.00",
+      "totalTtc": "756.00"
+    }
+  },
+  {
+    "description": "Retenue de garantie de 5 % sur le TTC, net à payer",
+    "entree": {
+      "lignes": [{ "type": "libre", "quantite": "1", "prixUnitaire": "542.50", "tauxTva": "20" }],
+      "remiseGlobale": { "type": "aucune" },
+      "retenueGarantie": "5"
+    },
+    "attendu": {
+      "lignes": ["542.50"],
+      "taux": [{ "tauxTva": "20", "baseHt": "542.50", "remise": "0.00", "netHt": "542.50", "tva": "108.50" }],
+      "totalBrutHt": "542.50",
+      "remiseGlobale": "0.00",
+      "totalHt": "542.50",
+      "totalTva": "108.50",
+      "totalTtc": "651.00",
+      "retenueGarantie": "32.55",
+      "netAPayer": "618.45"
+    }
+  },
+  {
+    "description": "Retenue de garantie : demi-centime arrondi en s'éloignant de zéro",
+    "entree": {
+      "lignes": [{ "type": "libre", "quantite": "1", "prixUnitaire": "83.42", "tauxTva": "20" }],
+      "remiseGlobale": { "type": "aucune" },
+      "retenueGarantie": "5"
+    },
+    "attendu": {
+      "lignes": ["83.42"],
+      "taux": [{ "tauxTva": "20", "baseHt": "83.42", "remise": "0.00", "netHt": "83.42", "tva": "16.68" }],
+      "totalBrutHt": "83.42",
+      "remiseGlobale": "0.00",
+      "totalHt": "83.42",
+      "totalTva": "16.68",
+      "totalTtc": "100.10",
+      "retenueGarantie": "5.01",
+      "netAPayer": "95.09"
+    }
+  },
+  {
+    "description": "Ordre du récapitulatif : taux décroissant, puis identifiant du taux",
+    "entree": {
+      "lignes": [
+        { "type": "libre", "quantite": "1", "prixUnitaire": "10", "tauxTva": "5.5", "cleTva": 3 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "20", "tauxTva": "0", "cleTva": 9 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "30", "tauxTva": "10", "cleTva": 7 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "40", "tauxTva": "20", "cleTva": 1 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "50", "tauxTva": "0", "cleTva": 4 },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "60", "tauxTva": "10", "cleTva": 2 }
+      ],
+      "remiseGlobale": { "type": "aucune" }
+    },
+    "attendu": {
+      "lignes": ["10.00", "20.00", "30.00", "40.00", "50.00", "60.00"],
+      "taux": [
+        { "cleTva": 1, "tauxTva": "20", "baseHt": "40.00", "remise": "0.00", "netHt": "40.00", "tva": "8.00" },
+        { "cleTva": 2, "tauxTva": "10", "baseHt": "60.00", "remise": "0.00", "netHt": "60.00", "tva": "6.00" },
+        { "cleTva": 7, "tauxTva": "10", "baseHt": "30.00", "remise": "0.00", "netHt": "30.00", "tva": "3.00" },
+        { "cleTva": 3, "tauxTva": "5.5", "baseHt": "10.00", "remise": "0.00", "netHt": "10.00", "tva": "0.55" },
+        { "cleTva": 4, "tauxTva": "0", "baseHt": "50.00", "remise": "0.00", "netHt": "50.00", "tva": "0.00" },
+        { "cleTva": 9, "tauxTva": "0", "baseHt": "20.00", "remise": "0.00", "netHt": "20.00", "tva": "0.00" }
+      ],
+      "totalBrutHt": "210.00",
+      "remiseGlobale": "0.00",
+      "totalHt": "210.00",
+      "totalTva": "17.55",
+      "totalTtc": "227.55"
+    }
+  },
+  {
+    "description": "Facture de solde : acompte déduit et retenue de garantie (Résidence Les Tilleuls)",
+    "entree": {
+      "lignes": [
+        { "type": "article", "quantite": "1", "prixUnitaire": "800", "tauxTva": "20", "cleTva": 1, "montant": "400.00" },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "285", "tauxTva": "20", "cleTva": 1, "montant": "142.50" },
+        { "type": "deduction", "tauxTva": "20", "cleTva": 1, "montant": "-325.50", "tva": "-65.10" }
+      ],
+      "remiseGlobale": { "type": "aucune" },
+      "retenueGarantie": "5"
+    },
+    "attendu": {
+      "lignes": ["400.00", "142.50", "-325.50"],
+      "taux": [
+        {
+          "cleTva": 1, "tauxTva": "20", "baseHt": "542.50", "remise": "0.00",
+          "deductionHt": "-325.50", "deductionTva": "-65.10", "netHt": "217.00", "tva": "43.40"
+        }
+      ],
+      "totalBrutHt": "542.50",
+      "remiseGlobale": "0.00",
+      "totalDeductionsHt": "-325.50",
+      "totalHt": "217.00",
+      "totalTva": "43.40",
+      "totalTtc": "260.40",
+      "retenueGarantie": "32.55",
+      "netAPayer": "227.85"
+    }
+  },
+  {
+    "description": "Éco-contribution hors remise : ni remise de ligne, ni part de la remise globale de 10 %",
+    "entree": {
+      "lignes": [
+        { "type": "article", "quantite": "3", "prixUnitaire": "165", "remise": "0", "tauxTva": "20" },
+        { "type": "libre", "quantite": "3", "prixUnitaire": "0.60", "remise": "5", "tauxTva": "20", "horsRemise": true }
+      ],
+      "remiseGlobale": { "type": "pourcentage", "valeur": "10" }
+    },
+    "attendu": {
+      "lignes": ["495.00", "1.80"],
+      "taux": [{ "tauxTva": "20", "baseHt": "496.80", "remise": "49.50", "netHt": "447.30", "tva": "89.46" }],
+      "totalBrutHt": "496.80",
+      "remiseGlobale": "49.50",
+      "totalHt": "447.30",
+      "totalTva": "89.46",
+      "totalTtc": "536.76",
+      "totalHorsRemiseHt": "1.80"
+    }
+  },
+  {
+    "description": "Remise de 50 € répartie sur deux taux sans l'éco-contribution",
+    "entree": {
+      "lignes": [
+        { "type": "article", "quantite": "1", "prixUnitaire": "200", "remise": "0", "tauxTva": "20" },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "1", "remise": "0", "tauxTva": "20", "horsRemise": true },
+        { "type": "article", "quantite": "1", "prixUnitaire": "300", "remise": "0", "tauxTva": "10" },
+        { "type": "libre", "quantite": "1", "prixUnitaire": "1.20", "remise": "0", "tauxTva": "10", "horsRemise": true }
+      ],
+      "remiseGlobale": { "type": "montant", "valeur": "50" }
+    },
+    "attendu": {
+      "lignes": ["200.00", "1.00", "300.00", "1.20"],
+      "taux": [
+        { "tauxTva": "20", "baseHt": "201.00", "remise": "20.00", "netHt": "181.00", "tva": "36.20" },
+        { "tauxTva": "10", "baseHt": "301.20", "remise": "30.00", "netHt": "271.20", "tva": "27.12" }
+      ],
+      "totalBrutHt": "502.20",
+      "remiseGlobale": "50.00",
+      "totalHt": "452.20",
+      "totalTva": "63.32",
+      "totalTtc": "515.52",
+      "totalHorsRemiseHt": "2.20"
+    }
+  },
+  {
+    "description": "Seulement des lignes hors remise : la remise globale ne porte sur rien",
+    "entree": {
+      "lignes": [{ "type": "libre", "quantite": "2", "prixUnitaire": "0.50", "remise": "0", "tauxTva": "20", "horsRemise": true }],
+      "remiseGlobale": { "type": "pourcentage", "valeur": "10" }
+    },
+    "attendu": {
+      "lignes": ["1.00"],
+      "taux": [{ "tauxTva": "20", "baseHt": "1.00", "remise": "0.00", "netHt": "1.00", "tva": "0.20" }],
+      "totalBrutHt": "1.00",
+      "remiseGlobale": "0.00",
+      "totalHt": "1.00",
+      "totalTva": "0.20",
+      "totalTtc": "1.20",
+      "totalHorsRemiseHt": "1.00"
+    }
+  }
+]

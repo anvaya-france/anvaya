@@ -1,0 +1,190 @@
+//! Commandes d'impression : aperçu (servi par le protocole `apercu`), enregistrement et
+//! ouverture du PDF, versions archivées, dossier des documents.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tauri::http::{Request, Response};
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_opener::OpenerExt;
+
+use super::fichiers::{self, FichierDocument, Origine};
+use super::{pdf_du_document, PdfDocument};
+use crate::commun::audit::{self, ActionAudit};
+use crate::commun::preferences;
+use crate::db::Db;
+use crate::error::{AppError, Resultat};
+use crate::ventes::model::DocumentDetail;
+use crate::ventes::repo;
+
+/// Aperçus récents (jeton → PDF), servis par `http://apercu.localhost/<jeton>`.
+const APERCUS_MAX: usize = 10;
+
+pub struct EtatImpression {
+    /// Dossier des documents par défaut : `Documents\anvaya` (celui du nom d'avant y est renommé : `ancien_nom`).
+    pub dossier_defaut: PathBuf,
+    apercus: Mutex<(u64, Vec<(String, Vec<u8>)>)>,
+}
+
+impl EtatImpression {
+    pub fn new(dossier_defaut: PathBuf) -> Self {
+        Self { dossier_defaut, apercus: Mutex::new((0, Vec::new())) }
+    }
+
+    fn garder(&self, id: i64, octets: Vec<u8>) -> String {
+        let mut apercus = self.apercus.lock().unwrap_or_else(|e| e.into_inner());
+        apercus.0 += 1;
+        let jeton = format!("{id}-{}.pdf", apercus.0);
+        apercus.1.push((jeton.clone(), octets));
+        let surplus = apercus.1.len().saturating_sub(APERCUS_MAX);
+        apercus.1.drain(..surplus);
+        jeton
+    }
+}
+
+/// Protocole `apercu` : le PDF d'un aperçu, affiché par la visionneuse PDF de WebView2.
+pub fn protocole_apercu(app: &AppHandle, requete: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let jeton = requete.uri().path().trim_start_matches('/').to_string();
+    let etat = app.state::<EtatImpression>();
+    let apercus = etat.apercus.lock().unwrap_or_else(|e| e.into_inner());
+    match apercus.1.iter().find(|(j, _)| *j == jeton) {
+        Some((_, octets)) => Response::builder()
+            .header("Content-Type", "application/pdf")
+            .header("Content-Disposition", "inline")
+            .body(octets.clone())
+            .unwrap_or_default(),
+        None => Response::builder().status(404).body(Vec::new()).unwrap_or_default(),
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReglagesImpression {
+    /// Dossier des documents choisi ; vide : le dossier par défaut.
+    pub dossier: Option<String>,
+    #[serde(default)]
+    pub dossier_defaut: String,
+    /// Copier automatiquement les PDF émis ou finalisés dans le dossier des documents.
+    pub copie_automatique: bool,
+}
+
+const CLE_DOSSIER: &str = "impression.dossier";
+const CLE_COPIE: &str = "impression.copieAutomatique";
+
+pub fn reglages(conn: &Connection, etat: &EtatImpression) -> Resultat<ReglagesImpression> {
+    let dossier = preferences::lire(conn, CLE_DOSSIER)?.and_then(|v| v.as_str().map(String::from)).filter(|d| !d.trim().is_empty());
+    let copie = preferences::lire(conn, CLE_COPIE)?.and_then(|v| v.as_bool()).unwrap_or(true);
+    Ok(ReglagesImpression { dossier, dossier_defaut: etat.dossier_defaut.display().to_string(), copie_automatique: copie })
+}
+
+fn racine(r: &ReglagesImpression, etat: &EtatImpression) -> PathBuf {
+    r.dossier.as_ref().map(PathBuf::from).unwrap_or_else(|| etat.dossier_defaut.clone())
+}
+
+/// Copie le PDF figé d'un document (émis, finalisé) dans le dossier des documents si la copie
+/// automatique est active. Renvoie un avertissement si la copie échoue : elle ne bloque rien.
+pub fn copier_si_demande(conn: &Connection, etat: &EtatImpression, d: &DocumentDetail) -> Option<String> {
+    let essai = || -> Resultat<()> {
+        let r = reglages(conn, etat)?;
+        if r.copie_automatique {
+            let pdf = pdf_du_document(conn, d.id)?;
+            fichiers::copier_vers_dossier(&racine(&r, etat), d, &pdf.octets)?;
+        }
+        Ok(())
+    };
+    essai().err().map(|e| format!("Le PDF n'a pas été copié dans le dossier des documents : {e}"))
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Apercu {
+    pub jeton: String,
+    pub nom: String,
+    /// PDF figé (facture ou avoir émis) : c'est l'original, il ne change plus.
+    pub fige: bool,
+    pub avertissements: Vec<String>,
+}
+
+#[tauri::command]
+pub async fn apercu_document_vente(db: State<'_, Db>, etat: State<'_, EtatImpression>, id: i64) -> Resultat<Apercu> {
+    let PdfDocument { octets, nom, fige, avertissements } = pdf_du_document(&*db.connexion()?, id)?;
+    Ok(Apercu { jeton: etat.garder(id, octets), nom, fige, avertissements })
+}
+
+fn ecrire(chemin: &Path, octets: &[u8]) -> Resultat<()> {
+    std::fs::write(chemin, octets).map_err(|e| fichiers::erreur_fichier(chemin, e))
+}
+
+/// Enregistre le PDF sous le chemin choisi ; la version est archivée (sauf PDF déjà figé).
+#[tauri::command]
+pub async fn enregistrer_pdf_document_vente(db: State<'_, Db>, id: i64, chemin: String) -> Resultat<()> {
+    let mut conn = db.connexion()?;
+    let pdf = pdf_du_document(&conn, id)?;
+    ecrire(Path::new(&chemin), &pdf.octets)?;
+    let tx = conn.transaction()?;
+    let d = repo::lire(&tx, id)?;
+    let fichier = if pdf.fige { None } else { Some(fichiers::stocker(&tx, id, Origine::Export, &pdf.nom, &pdf.octets, false)?) };
+    audit::tracer(
+        &tx,
+        d.type_document.as_str(),
+        id,
+        ActionAudit::Validation,
+        Some(&json!({ "action": "exporter_pdf", "fichier": pdf.nom, "version": fichier.map(|f| f.version) })),
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Écrit le PDF dans le dossier des documents et l'ouvre avec la visionneuse PDF de Windows.
+#[tauri::command]
+pub async fn ouvrir_pdf_document_vente(app: AppHandle, db: State<'_, Db>, etat: State<'_, EtatImpression>, id: i64) -> Resultat<String> {
+    let chemin = {
+        let conn = db.connexion()?;
+        let pdf = pdf_du_document(&conn, id)?;
+        let d = repo::lire(&conn, id)?;
+        let r = reglages(&conn, &etat)?;
+        fichiers::copier_vers_dossier(&racine(&r, &etat), &d, &pdf.octets)?
+    };
+    app.opener()
+        .open_path(chemin.display().to_string(), None::<&str>)
+        .map_err(|e| AppError::validation("pdf", format!("Le PDF n'a pas pu être ouvert : {e}")))?;
+    Ok(chemin.display().to_string())
+}
+
+#[tauri::command]
+pub async fn lister_fichiers_document(db: State<'_, Db>, id: i64) -> Resultat<Vec<FichierDocument>> {
+    fichiers::lister(&*db.connexion()?, id)
+}
+
+/// Enregistre une version archivée sous le chemin choisi.
+#[tauri::command]
+pub async fn enregistrer_fichier_archive(db: State<'_, Db>, id: i64, chemin: String) -> Resultat<()> {
+    let (_, octets) = fichiers::lire(&*db.connexion()?, id)?;
+    ecrire(Path::new(&chemin), &octets)
+}
+
+#[tauri::command]
+pub async fn lire_reglages_impression(db: State<'_, Db>, etat: State<'_, EtatImpression>) -> Resultat<ReglagesImpression> {
+    reglages(&*db.connexion()?, &etat)
+}
+
+#[tauri::command]
+pub async fn enregistrer_reglages_impression(
+    db: State<'_, Db>,
+    etat: State<'_, EtatImpression>,
+    reglages_saisis: ReglagesImpression,
+) -> Resultat<ReglagesImpression> {
+    let conn = db.connexion()?;
+    let dossier = reglages_saisis.dossier.map(|d| d.trim().to_string()).filter(|d| !d.is_empty());
+    if let Some(d) = &dossier {
+        if !Path::new(d).is_absolute() {
+            return Err(AppError::validation("dossier", "Choisissez un dossier complet (avec sa lettre de lecteur)."));
+        }
+    }
+    preferences::ecrire(&conn, CLE_DOSSIER, &dossier.map(Value::String).unwrap_or(Value::Null))?;
+    preferences::ecrire(&conn, CLE_COPIE, &Value::Bool(reglages_saisis.copie_automatique))?;
+    reglages(&conn, &etat)
+}

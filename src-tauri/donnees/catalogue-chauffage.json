@@ -1,0 +1,506 @@
+{
+  "_commentaire": "Catalogue de départ Chauffage, climatisation, ventilation : prix indicatifs, à adapter. Montants en euros, quantités et coefficients écrits à la française (virgule). Main-d'œuvre et ouvrages à 10 % (rénovation d'un logement de plus de 2 ans), à adapter au chantier.",
+  "proprietes": [
+    {
+      "code": "puissance_kw",
+      "nom": "Puissance (kW)",
+      "groupe": "Chauffage",
+      "type": "nombre",
+      "min": "0",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-CVC-PAC",
+      "libelle": "Pompe à chaleur air-eau (indicatif)",
+      "montant": "12"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-CVC-CLIM",
+      "libelle": "Climatiseur split (indicatif)",
+      "montant": "6"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-CVC-VMC",
+      "libelle": "Groupe de ventilation mécanique (indicatif)",
+      "montant": "0,80"
+    }
+  ],
+  "familles": [
+    {
+      "code": "CVC",
+      "chemin": "Chauffage, climatisation, ventilation",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "CVC_HYD",
+      "chemin": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "puissance_kw"
+      ]
+    },
+    {
+      "code": "CVC_PAC",
+      "chemin": "Chauffage, climatisation, ventilation/Pompes à chaleur et climatisation",
+      "coefficient": "1,25",
+      "tva": "20",
+      "proprietes": [
+        "puissance_kw"
+      ]
+    },
+    {
+      "code": "CVC_VMC",
+      "chemin": "Chauffage, climatisation, ventilation/Ventilation",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "CVC_MO",
+      "chemin": "Chauffage, climatisation, ventilation/Main d'œuvre et services",
+      "tva": "10"
+    },
+    {
+      "code": "CVC_OUV",
+      "chemin": "Chauffage, climatisation, ventilation/Ouvrages",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "CVC-RAD-1000",
+      "designation": "Radiateur acier à eau, panneaux type 22, H 600 × L 1000 mm (environ 1,6 kW)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "128",
+      "coefficient": "1,35",
+      "proprietes": {
+        "puissance_kw": "1,6"
+      }
+    },
+    {
+      "code": "CVC-RAD-600",
+      "designation": "Radiateur acier à eau, panneaux type 22, H 600 × L 600 mm (environ 0,95 kW)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "88",
+      "coefficient": "1,35",
+      "proprietes": {
+        "puissance_kw": "0,95"
+      }
+    },
+    {
+      "code": "CVC-ROB-THER",
+      "designation": "Robinet thermostatique équerre 15/21 avec tête",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-TE-REG",
+      "designation": "Té de réglage équerre 15/21",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,5",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-TUBE-MC20",
+      "designation": "Tube multicouche Ø 20 × 2 pour chauffage (au mètre)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "2,3",
+      "coefficient": "1,35",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-CHAU-25",
+      "designation": "Chaudière murale gaz à condensation 25 kW, mixte (chauffage et eau chaude)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1680",
+      "coefficient": "1,3",
+      "proprietes": {
+        "puissance_kw": "25"
+      }
+    },
+    {
+      "code": "CVC-VENTOUSE",
+      "designation": "Kit ventouse horizontale Ø 60/100 pour chaudière à condensation",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "82",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-INHIB",
+      "designation": "Inhibiteur de corrosion pour circuit de chauffage",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "17",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-THERMO",
+      "designation": "Thermostat d'ambiance programmable sans fil",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Chauffage à eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "72",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-PAC-8",
+      "designation": "Pompe à chaleur air-eau monobloc 8 kW, R32, avec régulation",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Pompes à chaleur et climatisation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4850",
+      "coefficient": "1,25",
+      "proprietes": {
+        "puissance_kw": "8"
+      },
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-CVC-PAC"
+        }
+      ]
+    },
+    {
+      "code": "CVC-CLIM-25",
+      "designation": "Climatiseur mono-split mural réversible 2,5 kW, R32 (unités intérieure et extérieure)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Pompes à chaleur et climatisation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "640",
+      "coefficient": "1,25",
+      "proprietes": {
+        "puissance_kw": "2,5"
+      },
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-CVC-CLIM"
+        }
+      ]
+    },
+    {
+      "code": "CVC-LIA-FRIGO",
+      "designation": "Liaison frigorifique cuivre isolée 1/4\" – 3/8\" (au mètre)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Pompes à chaleur et climatisation",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "9,5",
+      "coefficient": "1,25",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-SUP-UE",
+      "designation": "Support mural pour unité extérieure, avec plots antivibratiles",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Pompes à chaleur et climatisation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "34",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "CVC-POSE-SOL",
+      "designation": "Kit de pose au sol pour unité extérieure (supports et plots antivibratiles)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Pompes à chaleur et climatisation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "48",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "CVC-VMC-HYGB",
+      "designation": "Groupe VMC simple flux hygroréglable type B, basse consommation",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "235",
+      "coefficient": "1,45",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-CVC-VMC"
+        }
+      ]
+    },
+    {
+      "code": "CVC-BOU-HYGB",
+      "designation": "Bouche d'extraction hygroréglable (cuisine, salle de bains, WC)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "CVC-EA-HYG",
+      "designation": "Entrée d'air hygroréglable avec auvent",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,5",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "CVC-GAI-80",
+      "designation": "Gaine souple isolée Ø 80 mm (au mètre)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Ventilation",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,45",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-GAI-125",
+      "designation": "Gaine souple isolée Ø 125 mm (au mètre)",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Ventilation",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "6,4",
+      "coefficient": "1,45",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-SORT-TOIT",
+      "designation": "Sortie de toit pour VMC Ø 125, pour tuiles",
+      "nature": "fourniture",
+      "famille": "Chauffage, climatisation, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "46",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "CVC-MO",
+      "designation": "Main-d'œuvre chauffagiste",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Chauffage, climatisation, ventilation/Main d'œuvre et services",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "38",
+      "prixVente": "60"
+    },
+    {
+      "code": "CVC-MO-FRIGO",
+      "designation": "Main-d'œuvre frigoriste (attestation de capacité fluides)",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Chauffage, climatisation, ventilation/Main d'œuvre et services",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "40",
+      "prixVente": "64"
+    },
+    {
+      "code": "CVC-ENT-CHAU",
+      "designation": "Entretien annuel de chaudière gaz, avec attestation",
+      "description": "Nettoyage, contrôle de combustion et de sécurité, attestation d'entretien remise au client. Pièces en plus.",
+      "nature": "prestation",
+      "famille": "Chauffage, climatisation, ventilation/Main d'œuvre et services",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "48",
+      "prixVente": "115"
+    },
+    {
+      "code": "CVC-MES-PAC",
+      "designation": "Mise en service de pompe à chaleur air-eau",
+      "description": "Mise en eau, réglages de la régulation, essais et explication au client. TVA 5,5 % : travaux d'amélioration de la performance énergétique d'un logement achevé depuis plus de 2 ans (art. 278-0 bis A du CGI), sous réserve que l'équipement respecte les critères de performance ; à défaut, TVA 10 %.",
+      "nature": "prestation",
+      "famille": "Chauffage, climatisation, ventilation/Main d'œuvre et services",
+      "unite": "forfait",
+      "tva": "5,5",
+      "prixAchat": "120",
+      "prixVente": "260"
+    },
+    {
+      "code": "CVC-DEP",
+      "designation": "Déplacement (zone 1)",
+      "nature": "prestation",
+      "famille": "Chauffage, climatisation, ventilation/Main d'œuvre et services",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "CVC-OUV-PAC",
+      "designation": "Installation pompe à chaleur air-eau 8 kW",
+      "nature": "ouvrage",
+      "famille": "Chauffage, climatisation, ventilation/Ouvrages",
+      "unite": "u",
+      "tva": "5,5",
+      "description": "Fourniture et pose d'une pompe à chaleur air-eau monobloc 8 kW sur réseau de radiateurs existant : unité extérieure sur supports antivibratiles, liaisons hydrauliques, traitement de l'eau, mise en service. Dépose de l'ancienne chaudière et alimentation électrique depuis le tableau non comprises. TVA 5,5 % : travaux d'amélioration de la performance énergétique d'un logement achevé depuis plus de 2 ans (art. 278-0 bis A du CGI), sous réserve que l'équipement respecte les critères de performance ; à défaut, TVA 10 %.",
+      "composants": [
+        {
+          "code": "CVC-PAC-8",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-POSE-SOL",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-TUBE-MC20",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-INHIB",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-MO",
+          "quantite": "16"
+        },
+        {
+          "code": "CVC-MES-PAC",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "CVC-OUV-CLIM",
+      "designation": "Climatiseur mono-split 2,5 kW posé",
+      "nature": "ouvrage",
+      "famille": "Chauffage, climatisation, ventilation/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'un climatiseur mono-split mural réversible 2,5 kW : unité extérieure sur support mural, liaisons frigorifiques jusqu'à 5 m, tirage au vide et mise en service. Évacuation des condensats par gravité ; alimentation électrique non comprise.",
+      "composants": [
+        {
+          "code": "CVC-CLIM-25",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-LIA-FRIGO",
+          "quantite": "5",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-SUP-UE",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-MO-FRIGO",
+          "quantite": "6"
+        }
+      ]
+    },
+    {
+      "code": "CVC-OUV-VMC",
+      "designation": "VMC simple flux hygroréglable B posée (logement T3)",
+      "nature": "ouvrage",
+      "famille": "Chauffage, climatisation, ventilation/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'une VMC simple flux hygroréglable type B : groupe en combles, 3 bouches d'extraction, 5 entrées d'air, gaines isolées et sortie de toit. Raccordement électrique sur une ligne existante.",
+      "composants": [
+        {
+          "code": "CVC-VMC-HYGB",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-BOU-HYGB",
+          "quantite": "3"
+        },
+        {
+          "code": "CVC-EA-HYG",
+          "quantite": "5"
+        },
+        {
+          "code": "CVC-GAI-80",
+          "quantite": "12",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-GAI-125",
+          "quantite": "4",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-SORT-TOIT",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-MO",
+          "quantite": "7"
+        }
+      ]
+    },
+    {
+      "code": "CVC-OUV-RAD",
+      "designation": "Radiateur à eau posé et raccordé",
+      "nature": "ouvrage",
+      "famille": "Chauffage, climatisation, ventilation/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'un radiateur acier type 22 de 1000 mm avec robinet thermostatique et té de réglage, raccordé en multicouche sur le réseau existant (6 m en moyenne), purge et remise en eau.",
+      "composants": [
+        {
+          "code": "CVC-RAD-1000",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-ROB-THER",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-TE-REG",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-TUBE-MC20",
+          "quantite": "6",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-MO",
+          "quantite": "3"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

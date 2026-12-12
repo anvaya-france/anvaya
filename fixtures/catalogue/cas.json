@@ -1,0 +1,408 @@
+{
+  "evaluations": [
+    {
+      "description": "Article simple au prix fixe : main-d'œuvre 32 € / 52 € de l'heure",
+      "entree": {
+        "prixAchat": 320000,
+        "mode": "fixe",
+        "coefficient": null,
+        "prixVente": 520000,
+        "composants": []
+      },
+      "attendu": {
+        "coutsLignes": [],
+        "prixLignes": [],
+        "cout": 320000,
+        "prixComposants": 0,
+        "prixVente": 520000,
+        "marge": {
+          "montant": 200000,
+          "tauxMarge": 6250,
+          "tauxMarque": 3846
+        }
+      }
+    },
+    {
+      "description": "Article au coefficient : 18,50 € × 1,35",
+      "entree": {
+        "prixAchat": 185000,
+        "mode": "coefficient",
+        "coefficient": 1350,
+        "prixVente": null,
+        "composants": []
+      },
+      "attendu": {
+        "coutsLignes": [],
+        "prixLignes": [],
+        "cout": 185000,
+        "prixComposants": 0,
+        "prixVente": 249750,
+        "marge": {
+          "montant": 64750,
+          "tauxMarge": 3500,
+          "tauxMarque": 2593
+        }
+      }
+    },
+    {
+      "description": "Ouvrage, somme des composants : parquet chêne posé, le m²",
+      "entree": {
+        "prixAchat": null,
+        "mode": "composants",
+        "coefficient": null,
+        "prixVente": null,
+        "composants": [
+          {
+            "cout": 380000,
+            "prix": 525000,
+            "quantite": 1050,
+            "perte": 0
+          },
+          {
+            "cout": 60000,
+            "prix": 84000,
+            "quantite": 1200,
+            "perte": 0
+          },
+          {
+            "cout": 340000,
+            "prix": 550000,
+            "quantite": 450,
+            "perte": 0
+          }
+        ]
+      },
+      "attendu": {
+        "coutsLignes": [
+          399000,
+          72000,
+          153000
+        ],
+        "prixLignes": [
+          551250,
+          100800,
+          247500
+        ],
+        "cout": 624000,
+        "prixComposants": 899550,
+        "prixVente": 899550,
+        "marge": {
+          "montant": 275550,
+          "tauxMarge": 4416,
+          "tauxMarque": 3063
+        }
+      }
+    },
+    {
+      "description": "Ouvrage au coefficient, avec 10 % de perte sur la plinthe",
+      "entree": {
+        "prixAchat": null,
+        "mode": "coefficient",
+        "coefficient": 1450,
+        "prixVente": null,
+        "composants": [
+          {
+            "cout": 45000,
+            "prix": 65000,
+            "quantite": 1000,
+            "perte": 1000
+          },
+          {
+            "cout": 340000,
+            "prix": 550000,
+            "quantite": 150,
+            "perte": 0
+          }
+        ]
+      },
+      "attendu": {
+        "coutsLignes": [
+          49500,
+          51000
+        ],
+        "prixLignes": [
+          71500,
+          82500
+        ],
+        "cout": 100500,
+        "prixComposants": 154000,
+        "prixVente": 145725,
+        "marge": {
+          "montant": 45225,
+          "tauxMarge": 4500,
+          "tauxMarque": 3103
+        }
+      }
+    },
+    {
+      "description": "Ouvrage à prix fixe : la marge suit le coût",
+      "entree": {
+        "prixAchat": null,
+        "mode": "fixe",
+        "coefficient": null,
+        "prixVente": 9000000,
+        "composants": [
+          {
+            "cout": 9500000,
+            "prix": 14000000,
+            "quantite": 60,
+            "perte": 0
+          },
+          {
+            "cout": 1200000,
+            "prix": 1680000,
+            "quantite": 1300,
+            "perte": 0
+          },
+          {
+            "cout": 320000,
+            "prix": 520000,
+            "quantite": 9000,
+            "perte": 0
+          }
+        ]
+      },
+      "attendu": {
+        "coutsLignes": [
+          570000,
+          1560000,
+          2880000
+        ],
+        "prixLignes": [
+          840000,
+          2184000,
+          4680000
+        ],
+        "cout": 5010000,
+        "prixComposants": 7704000,
+        "prixVente": 9000000,
+        "marge": {
+          "montant": 3990000,
+          "tauxMarge": 7964,
+          "tauxMarque": 4433
+        }
+      }
+    },
+    {
+      "description": "Arrondi au plus proche sur chaque ligne, puis somme",
+      "entree": {
+        "prixAchat": null,
+        "mode": "composants",
+        "coefficient": null,
+        "prixVente": null,
+        "composants": [
+          {
+            "cout": 3333,
+            "prix": 4444,
+            "quantite": 1500,
+            "perte": 500
+          },
+          {
+            "cout": 3333,
+            "prix": 4444,
+            "quantite": 1500,
+            "perte": 500
+          },
+          {
+            "cout": 1,
+            "prix": 1,
+            "quantite": 333,
+            "perte": 0
+          }
+        ]
+      },
+      "attendu": {
+        "coutsLignes": [
+          5249,
+          5249,
+          0
+        ],
+        "prixLignes": [
+          6999,
+          6999,
+          0
+        ],
+        "cout": 10498,
+        "prixComposants": 13998,
+        "prixVente": 13998,
+        "marge": {
+          "montant": 3500,
+          "tauxMarge": 3334,
+          "tauxMarque": 2500
+        }
+      }
+    },
+    {
+      "description": "Ouvrage vide : coût et prix nuls, pas de taux",
+      "entree": {
+        "prixAchat": null,
+        "mode": "composants",
+        "coefficient": null,
+        "prixVente": null,
+        "composants": []
+      },
+      "attendu": {
+        "coutsLignes": [],
+        "prixLignes": [],
+        "cout": 0,
+        "prixComposants": 0,
+        "prixVente": 0,
+        "marge": {
+          "montant": 0,
+          "tauxMarge": null,
+          "tauxMarque": null
+        }
+      }
+    },
+    {
+      "description": "Vente à perte : marge négative",
+      "entree": {
+        "prixAchat": 500000,
+        "mode": "fixe",
+        "coefficient": null,
+        "prixVente": 450000,
+        "composants": []
+      },
+      "attendu": {
+        "coutsLignes": [],
+        "prixLignes": [],
+        "cout": 500000,
+        "prixComposants": 0,
+        "prixVente": 450000,
+        "marge": {
+          "montant": -50000,
+          "tauxMarge": -1000,
+          "tauxMarque": -1111
+        }
+      }
+    },
+    {
+      "description": "Prix fixe absent : « Prix sur demande » (prix 0, marge vide)",
+      "entree": {
+        "prixAchat": 500000,
+        "mode": "fixe",
+        "coefficient": null,
+        "prixVente": null,
+        "composants": []
+      },
+      "attendu": {
+        "coutsLignes": [],
+        "prixLignes": [],
+        "cout": 500000,
+        "prixComposants": 0,
+        "prixVente": 0,
+        "marge": {
+          "montant": 0,
+          "tauxMarge": null,
+          "tauxMarque": null
+        },
+        "surDemande": true
+      }
+    },
+    {
+      "description": "Ouvrage « somme des composants » avec un composant sur demande : sur demande",
+      "entree": {
+        "prixAchat": null,
+        "mode": "composants",
+        "coefficient": null,
+        "prixVente": null,
+        "composants": [
+          {
+            "cout": 100000,
+            "prix": 150000,
+            "quantite": 2000,
+            "perte": 0
+          },
+          {
+            "cout": 50000,
+            "prix": 0,
+            "quantite": 1000,
+            "perte": 0,
+            "surDemande": true
+          }
+        ]
+      },
+      "attendu": {
+        "coutsLignes": [
+          200000,
+          50000
+        ],
+        "prixLignes": [
+          300000,
+          0
+        ],
+        "cout": 250000,
+        "prixComposants": 300000,
+        "prixVente": 0,
+        "marge": {
+          "montant": 0,
+          "tauxMarge": null,
+          "tauxMarque": null
+        },
+        "surDemande": true
+      }
+    },
+    {
+      "description": "Ouvrage au coefficient avec un composant sur demande : prix = coût × coefficient",
+      "entree": {
+        "prixAchat": null,
+        "mode": "coefficient",
+        "coefficient": 1400,
+        "prixVente": null,
+        "composants": [
+          {
+            "cout": 100000,
+            "prix": 150000,
+            "quantite": 2000,
+            "perte": 0
+          },
+          {
+            "cout": 50000,
+            "prix": 0,
+            "quantite": 1000,
+            "perte": 0,
+            "surDemande": true
+          }
+        ]
+      },
+      "attendu": {
+        "coutsLignes": [
+          200000,
+          50000
+        ],
+        "prixLignes": [
+          300000,
+          0
+        ],
+        "cout": 250000,
+        "prixComposants": 300000,
+        "prixVente": 350000,
+        "marge": {
+          "montant": 100000,
+          "tauxMarge": 4000,
+          "tauxMarque": 2857
+        }
+      }
+    }
+  ],
+  "prixNets": [
+    {
+      "description": "Remise négoce de 15 %",
+      "prix": 1000000,
+      "remise": 1500,
+      "attendu": 850000
+    },
+    {
+      "description": "Arrondi du prix net",
+      "prix": 33333,
+      "remise": 333,
+      "attendu": 32223
+    },
+    {
+      "description": "Sans remise",
+      "prix": 123456,
+      "remise": 0,
+      "attendu": 123456
+    }
+  ]
+}

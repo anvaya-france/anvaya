@@ -1,0 +1,492 @@
+{
+  "_commentaire": "Catalogue de départ Plomberie et sanitaire : prix indicatifs, à adapter. Montants en euros, quantités et coefficients écrits à la française (virgule). Main-d'œuvre et ouvrages à 10 % (rénovation d'un logement de plus de 2 ans), à adapter au chantier.",
+  "proprietes": [
+    {
+      "code": "diametre_ext",
+      "nom": "Diamètre extérieur",
+      "groupe": "Plomberie",
+      "type": "nombre",
+      "unite": "mm",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-PLB-CE",
+      "libelle": "Chauffe-eau électrique (indicatif)",
+      "montant": "7"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PLB-SAN",
+      "libelle": "Appareil sanitaire, céramique ou résine (indicatif)",
+      "montant": "0,60"
+    }
+  ],
+  "familles": [
+    {
+      "code": "PLB",
+      "chemin": "Plomberie et sanitaire",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_TUBE",
+      "chemin": "Plomberie et sanitaire/Tubes et raccords",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "diametre_ext"
+      ]
+    },
+    {
+      "code": "PLB_EVAC",
+      "chemin": "Plomberie et sanitaire/Évacuation",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "diametre_ext"
+      ]
+    },
+    {
+      "code": "PLB_ROB",
+      "chemin": "Plomberie et sanitaire/Robinetterie",
+      "coefficient": "1,4",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_SAN",
+      "chemin": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_MO",
+      "chemin": "Plomberie et sanitaire/Main d'œuvre",
+      "tva": "10"
+    },
+    {
+      "code": "PLB_OUV",
+      "chemin": "Plomberie et sanitaire/Ouvrages",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "PLB-CU-14",
+      "designation": "Tube cuivre écroui 14/16, barre de 4 m (au mètre)",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Tubes et raccords",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "8,2",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-PER-16",
+      "designation": "Tube PER nu Ø 16 × 1,5, en couronne (au mètre)",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Tubes et raccords",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,72",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-MC-16",
+      "designation": "Tube multicouche Ø 16 × 2, en couronne (au mètre)",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Tubes et raccords",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,6",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-RAC-MC16",
+      "designation": "Raccord à sertir multicouche Ø 16, coude ou té",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Tubes et raccords",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,9",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-COU-CU16",
+      "designation": "Coude cuivre à souder 90° Ø 16 (sachet de 10)",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Tubes et raccords",
+      "unite": "lot",
+      "tva": "20",
+      "prixAchat": "7,5",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-RAC-LT",
+      "designation": "Raccord laiton mâle-femelle 15/21",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Tubes et raccords",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-FLEX",
+      "designation": "Flexible d'alimentation inox 15/21, 50 cm",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Tubes et raccords",
+      "unite": "paire",
+      "tva": "20",
+      "prixAchat": "8,9",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-PVC-40",
+      "designation": "Tube PVC d'évacuation Ø 40, NF Me (au mètre)",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Évacuation",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "2,1",
+      "coefficient": "1,5",
+      "perte": "10",
+      "proprietes": {
+        "diametre_ext": "40"
+      }
+    },
+    {
+      "code": "PLB-PVC-100",
+      "designation": "Tube PVC d'évacuation Ø 100, NF Me (au mètre)",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Évacuation",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "5,4",
+      "coefficient": "1,5",
+      "perte": "10",
+      "proprietes": {
+        "diametre_ext": "100"
+      }
+    },
+    {
+      "code": "PLB-PVC-CO40",
+      "designation": "Coude PVC Ø 40 à 87° 30'",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Évacuation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,95",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "40"
+      }
+    },
+    {
+      "code": "PLB-COLLE",
+      "designation": "Colle PVC, pot de 250 ml",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Évacuation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-SIPH",
+      "designation": "Siphon de lavabo PVC Ø 32, culot démontable",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Évacuation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-ROB-AR",
+      "designation": "Robinet d'arrêt quart de tour 15/21, laiton",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Robinetterie",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-MIT-LAV",
+      "designation": "Mitigeur de lavabo, cartouche céramique, chromé, avec vidage",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Robinetterie",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "48",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-MIT-DOU",
+      "designation": "Mitigeur thermostatique de douche mural, chromé",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Robinetterie",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "92",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-WC-POS",
+      "designation": "Pack WC à poser, sortie horizontale, mécanisme 3/6 L, abattant",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "158",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-WC-BATI",
+      "designation": "Bâti-support autoportant pour WC suspendu, avec plaque de commande",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "205",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PLB-WC-SUSP",
+      "designation": "Cuvette de WC suspendue sans bride, abattant à frein de chute",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "150",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-LAV",
+      "designation": "Lavabo céramique 60 cm avec colonne",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "82",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-REC-DOU",
+      "designation": "Receveur de douche extra-plat 90 × 90 cm, résine, avec bonde",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "145",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-CE-200",
+      "designation": "Chauffe-eau électrique 200 L, résistance stéatite, vertical mural",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "520",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-PLB-CE"
+        }
+      ]
+    },
+    {
+      "code": "PLB-GS",
+      "designation": "Groupe de sécurité 20/27 pour chauffe-eau, NF",
+      "nature": "fourniture",
+      "famille": "Plomberie et sanitaire/Sanitaires et chauffe-eau",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "17,5",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PLB-MO",
+      "designation": "Main-d'œuvre plombier",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Plomberie et sanitaire/Main d'œuvre",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "37",
+      "prixVente": "57"
+    },
+    {
+      "code": "PLB-DEP",
+      "designation": "Déplacement (zone 1)",
+      "nature": "prestation",
+      "famille": "Plomberie et sanitaire/Main d'œuvre",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "PLB-DEPAN",
+      "designation": "Dépannage : déplacement et première heure",
+      "description": "Déplacement, diagnostic et première heure d'intervention (fuite, débouchage simple). Pièces en plus ; heures suivantes au taux horaire.",
+      "nature": "prestation",
+      "famille": "Plomberie et sanitaire/Main d'œuvre",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "48",
+      "prixVente": "98"
+    },
+    {
+      "code": "PLB-OUV-CE200",
+      "designation": "Remplacement chauffe-eau 200 L posé",
+      "nature": "ouvrage",
+      "famille": "Plomberie et sanitaire/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Dépose et évacuation du chauffe-eau existant, fourniture et pose d'un chauffe-eau électrique 200 L vertical mural avec groupe de sécurité neuf, flexibles et raccords ; remplissage et mise en service. Raccordement électrique sur la ligne existante.",
+      "composants": [
+        {
+          "code": "PLB-CE-200",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-GS",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-FLEX",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-RAC-LT",
+          "quantite": "4"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "4"
+        }
+      ]
+    },
+    {
+      "code": "PLB-OUV-WCS",
+      "designation": "Pose WC suspendu",
+      "nature": "ouvrage",
+      "famille": "Plomberie et sanitaire/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'un WC suspendu : bâti-support autoportant avec plaque de commande, cuvette sans bride et abattant, raccordement à l'évacuation Ø 100 et à l'alimentation avec robinet d'arrêt. Habillage du bâti (plaque de plâtre, carrelage) non compris.",
+      "composants": [
+        {
+          "code": "PLB-WC-BATI",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-WC-SUSP",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-PVC-100",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "PLB-ROB-AR",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "4"
+        }
+      ]
+    },
+    {
+      "code": "PLB-OUV-LAV",
+      "designation": "Lavabo sur colonne posé avec mitigeur",
+      "nature": "ouvrage",
+      "famille": "Plomberie et sanitaire/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'un lavabo céramique 60 cm sur colonne avec mitigeur et vidage, robinets d'arrêt, flexibles, siphon et raccordement à l'évacuation Ø 40.",
+      "composants": [
+        {
+          "code": "PLB-LAV",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-MIT-LAV",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-FLEX",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-ROB-AR",
+          "quantite": "2"
+        },
+        {
+          "code": "PLB-SIPH",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-PVC-40",
+          "quantite": "1,5",
+          "perte": "10"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "2,5"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

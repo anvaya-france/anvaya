@@ -1,0 +1,968 @@
+[
+  {
+    "description": "deux vantaux oscillo-battants, vue intérieure",
+    "vue": "interieur",
+    "dessin": {
+      "largeur": 1200,
+      "hauteur": 1450,
+      "couleurInterieure": "#b5814a",
+      "couleurExterieure": "#383e42",
+      "imposte": null,
+      "allege": null,
+      "vantaux": [
+        {
+          "largeur": 600,
+          "ouverture": "oscillo_g",
+          "remplissage": "vitrage",
+          "croisillonsH": 0,
+          "croisillonsV": 0,
+          "chemin": "vantaux[1]"
+        },
+        {
+          "largeur": 600,
+          "ouverture": "oscillo_d",
+          "remplissage": "vitrage",
+          "croisillonsH": 0,
+          "croisillonsV": 0,
+          "chemin": "vantaux[2]"
+        }
+      ],
+      "poignee": "standard"
+    },
+    "attendu": {
+      "viewBox": "-288 -288 1776 2026",
+      "dormant": {
+        "x": 0,
+        "y": 0,
+        "l": 1200,
+        "h": 1450
+      },
+      "jour": {
+        "x": 58,
+        "y": 58,
+        "l": 1084,
+        "h": 1334
+      },
+      "traverses": [],
+      "zones": [
+        {
+          "chemin": "vantaux[1]",
+          "rang": 1,
+          "ouverture": "oscillo_g",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 62,
+            "y": 62,
+            "l": 534,
+            "h": 1326
+          },
+          "vitrage": {
+            "x": 114,
+            "y": 114,
+            "l": 430,
+            "h": 1222
+          },
+          "symbole": [
+            {
+              "x1": 596,
+              "y1": 62,
+              "x2": 62,
+              "y2": 725
+            },
+            {
+              "x1": 596,
+              "y1": 1388,
+              "x2": 62,
+              "y2": 725
+            },
+            {
+              "x1": 62,
+              "y1": 62,
+              "x2": 329,
+              "y2": 1388,
+              "pointille": true
+            },
+            {
+              "x1": 596,
+              "y1": 62,
+              "x2": 329,
+              "y2": 1388,
+              "pointille": true
+            }
+          ],
+          "croisillons": [],
+          "poignee": {
+            "x": 570,
+            "y": 725,
+            "horizontale": false,
+            "cle": false
+          }
+        },
+        {
+          "chemin": "vantaux[2]",
+          "rang": 2,
+          "ouverture": "oscillo_d",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 604,
+            "y": 62,
+            "l": 534,
+            "h": 1326
+          },
+          "vitrage": {
+            "x": 656,
+            "y": 114,
+            "l": 430,
+            "h": 1222
+          },
+          "symbole": [
+            {
+              "x1": 604,
+              "y1": 62,
+              "x2": 1138,
+              "y2": 725
+            },
+            {
+              "x1": 604,
+              "y1": 1388,
+              "x2": 1138,
+              "y2": 725
+            },
+            {
+              "x1": 604,
+              "y1": 62,
+              "x2": 871,
+              "y2": 1388,
+              "pointille": true
+            },
+            {
+              "x1": 1138,
+              "y1": 62,
+              "x2": 871,
+              "y2": 1388,
+              "pointille": true
+            }
+          ],
+          "croisillons": [],
+          "poignee": {
+            "x": 630,
+            "y": 725,
+            "horizontale": false,
+            "cle": false
+          }
+        }
+      ],
+      "cotes": [
+        {
+          "x1": 0,
+          "y1": 1594,
+          "x2": 1200,
+          "y2": 1594,
+          "texte": "1200",
+          "tx": 600,
+          "ty": 1697.5,
+          "vertical": false
+        },
+        {
+          "x1": 1344,
+          "y1": 0,
+          "x2": 1344,
+          "y2": 1450,
+          "texte": "1450",
+          "tx": 1447.5,
+          "ty": 725,
+          "vertical": true
+        },
+        {
+          "x1": 0,
+          "y1": -86.39999999999999,
+          "x2": 600,
+          "y2": -86.39999999999999,
+          "texte": "600",
+          "tx": 300,
+          "ty": -126.89999999999999,
+          "vertical": false
+        },
+        {
+          "x1": 600,
+          "y1": -86.39999999999999,
+          "x2": 1200,
+          "y2": -86.39999999999999,
+          "texte": "600",
+          "tx": 900,
+          "ty": -126.89999999999999,
+          "vertical": false
+        }
+      ],
+      "couleur": "#b5814a",
+      "police": 90,
+      "trait": 3.625
+    }
+  },
+  {
+    "description": "deux vantaux, vue extérieure (miroir, couleur extérieure)",
+    "vue": "exterieur",
+    "dessin": {
+      "largeur": 1200,
+      "hauteur": 1450,
+      "couleurInterieure": "#b5814a",
+      "couleurExterieure": "#383e42",
+      "imposte": null,
+      "allege": null,
+      "vantaux": [
+        {
+          "largeur": 400,
+          "ouverture": "francaise_g",
+          "remplissage": "vitrage",
+          "croisillonsH": 0,
+          "croisillonsV": 0,
+          "chemin": null
+        },
+        {
+          "largeur": 800,
+          "ouverture": "fixe",
+          "remplissage": "vitrage",
+          "croisillonsH": 0,
+          "croisillonsV": 0,
+          "chemin": null
+        }
+      ],
+      "poignee": "standard"
+    },
+    "attendu": {
+      "viewBox": "-288 -288 1776 2026",
+      "dormant": {
+        "x": 0,
+        "y": 0,
+        "l": 1200,
+        "h": 1450
+      },
+      "jour": {
+        "x": 58,
+        "y": 58,
+        "l": 1084,
+        "h": 1334
+      },
+      "traverses": [],
+      "zones": [
+        {
+          "chemin": null,
+          "rang": 1,
+          "ouverture": "francaise_g",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 784.6666666666667,
+            "y": 62,
+            "l": 353.3333333333333,
+            "h": 1326
+          },
+          "vitrage": {
+            "x": 836.6666666666667,
+            "y": 114,
+            "l": 249.33333333333331,
+            "h": 1222
+          },
+          "symbole": [
+            {
+              "x1": 784.6666666666667,
+              "y1": 62,
+              "x2": 1138,
+              "y2": 725
+            },
+            {
+              "x1": 784.6666666666667,
+              "y1": 1388,
+              "x2": 1138,
+              "y2": 725
+            }
+          ],
+          "croisillons": [],
+          "poignee": {
+            "x": 810.6666666666667,
+            "y": 725,
+            "horizontale": false,
+            "cle": false
+          }
+        },
+        {
+          "chemin": null,
+          "rang": 2,
+          "ouverture": "fixe",
+          "remplissage": "vitrage",
+          "ouvrant": null,
+          "vitrage": {
+            "x": 74.00000000000011,
+            "y": 74,
+            "l": 690.6666666666666,
+            "h": 1302
+          },
+          "symbole": [],
+          "croisillons": [],
+          "poignee": null
+        }
+      ],
+      "cotes": [
+        {
+          "x1": 0,
+          "y1": 1594,
+          "x2": 1200,
+          "y2": 1594,
+          "texte": "1200",
+          "tx": 600,
+          "ty": 1697.5,
+          "vertical": false
+        },
+        {
+          "x1": 1344,
+          "y1": 0,
+          "x2": 1344,
+          "y2": 1450,
+          "texte": "1450",
+          "tx": 1447.5,
+          "ty": 725,
+          "vertical": true
+        },
+        {
+          "x1": 800,
+          "y1": -86.39999999999999,
+          "x2": 1200,
+          "y2": -86.39999999999999,
+          "texte": "400",
+          "tx": 1000,
+          "ty": -126.89999999999999,
+          "vertical": false
+        },
+        {
+          "x1": 0,
+          "y1": -86.39999999999999,
+          "x2": 800,
+          "y2": -86.39999999999999,
+          "texte": "800",
+          "tx": 400,
+          "ty": -126.89999999999999,
+          "vertical": false
+        }
+      ],
+      "couleur": "#383e42",
+      "police": 90,
+      "trait": 3.625
+    }
+  },
+  {
+    "description": "imposte à soufflet, petits bois, poignée à clé, verre dépoli",
+    "vue": "interieur",
+    "dessin": {
+      "largeur": 1000,
+      "hauteur": 2000,
+      "couleurInterieure": "#b5814a",
+      "couleurExterieure": "#383e42",
+      "imposte": {
+        "hauteur": 400,
+        "ouverture": "soufflet",
+        "remplissage": "vitrage"
+      },
+      "allege": null,
+      "vantaux": [
+        {
+          "largeur": 1000,
+          "ouverture": "francaise_d",
+          "remplissage": "depoli",
+          "croisillonsH": 2,
+          "croisillonsV": 1,
+          "chemin": null
+        }
+      ],
+      "poignee": "cle"
+    },
+    "attendu": {
+      "viewBox": "-288 -288 1576 2576",
+      "dormant": {
+        "x": 0,
+        "y": 0,
+        "l": 1000,
+        "h": 2000
+      },
+      "jour": {
+        "x": 58,
+        "y": 58,
+        "l": 884,
+        "h": 1884
+      },
+      "traverses": [
+        {
+          "x": 58,
+          "y": 368,
+          "l": 884,
+          "h": 64
+        }
+      ],
+      "zones": [
+        {
+          "chemin": null,
+          "rang": 0,
+          "ouverture": "soufflet",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 62,
+            "y": 62,
+            "l": 876,
+            "h": 302
+          },
+          "vitrage": {
+            "x": 114,
+            "y": 114,
+            "l": 772,
+            "h": 198
+          },
+          "symbole": [
+            {
+              "x1": 62,
+              "y1": 62,
+              "x2": 500,
+              "y2": 364
+            },
+            {
+              "x1": 938,
+              "y1": 62,
+              "x2": 500,
+              "y2": 364
+            }
+          ],
+          "croisillons": [],
+          "poignee": {
+            "x": 500,
+            "y": 88,
+            "horizontale": true,
+            "cle": true
+          }
+        },
+        {
+          "chemin": null,
+          "rang": 1,
+          "ouverture": "francaise_d",
+          "remplissage": "depoli",
+          "ouvrant": {
+            "x": 62,
+            "y": 436,
+            "l": 876,
+            "h": 1502
+          },
+          "vitrage": {
+            "x": 114,
+            "y": 488,
+            "l": 772,
+            "h": 1398
+          },
+          "symbole": [
+            {
+              "x1": 62,
+              "y1": 436,
+              "x2": 938,
+              "y2": 1187
+            },
+            {
+              "x1": 62,
+              "y1": 1938,
+              "x2": 938,
+              "y2": 1187
+            }
+          ],
+          "croisillons": [
+            {
+              "x1": 114,
+              "y1": 954,
+              "x2": 886,
+              "y2": 954
+            },
+            {
+              "x1": 114,
+              "y1": 1420,
+              "x2": 886,
+              "y2": 1420
+            },
+            {
+              "x1": 500,
+              "y1": 488,
+              "x2": 500,
+              "y2": 1886
+            }
+          ],
+          "poignee": {
+            "x": 88,
+            "y": 1187,
+            "horizontale": false,
+            "cle": true
+          }
+        }
+      ],
+      "cotes": [
+        {
+          "x1": 0,
+          "y1": 2144,
+          "x2": 1000,
+          "y2": 2144,
+          "texte": "1000",
+          "tx": 500,
+          "ty": 2247.5,
+          "vertical": false
+        },
+        {
+          "x1": 1144,
+          "y1": 0,
+          "x2": 1144,
+          "y2": 2000,
+          "texte": "2000",
+          "tx": 1247.5,
+          "ty": 1000,
+          "vertical": true
+        },
+        {
+          "x1": -144,
+          "y1": 0,
+          "x2": -144,
+          "y2": 400,
+          "texte": "400",
+          "tx": -193.5,
+          "ty": 200,
+          "vertical": true
+        }
+      ],
+      "couleur": "#b5814a",
+      "police": 90,
+      "trait": 5
+    }
+  },
+  {
+    "description": "allège fixe en panneau, vantail basculant",
+    "vue": "interieur",
+    "dessin": {
+      "largeur": 900,
+      "hauteur": 1600,
+      "couleurInterieure": "#b5814a",
+      "couleurExterieure": "#383e42",
+      "imposte": null,
+      "allege": {
+        "hauteur": 500,
+        "ouverture": "fixe",
+        "remplissage": "panneau"
+      },
+      "vantaux": [
+        {
+          "largeur": 900,
+          "ouverture": "basculant",
+          "remplissage": "vitrage",
+          "croisillonsH": 0,
+          "croisillonsV": 0,
+          "chemin": null
+        }
+      ],
+      "poignee": "standard"
+    },
+    "attendu": {
+      "viewBox": "-288 -288 1476 2176",
+      "dormant": {
+        "x": 0,
+        "y": 0,
+        "l": 900,
+        "h": 1600
+      },
+      "jour": {
+        "x": 58,
+        "y": 58,
+        "l": 784,
+        "h": 1484
+      },
+      "traverses": [
+        {
+          "x": 58,
+          "y": 1068,
+          "l": 784,
+          "h": 64
+        }
+      ],
+      "zones": [
+        {
+          "chemin": null,
+          "rang": 0,
+          "ouverture": "fixe",
+          "remplissage": "panneau",
+          "ouvrant": null,
+          "vitrage": {
+            "x": 74,
+            "y": 1148,
+            "l": 752,
+            "h": 378
+          },
+          "symbole": [],
+          "croisillons": [],
+          "poignee": null
+        },
+        {
+          "chemin": null,
+          "rang": 1,
+          "ouverture": "basculant",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 62,
+            "y": 62,
+            "l": 776,
+            "h": 1002
+          },
+          "vitrage": {
+            "x": 114,
+            "y": 114,
+            "l": 672,
+            "h": 898
+          },
+          "symbole": [
+            {
+              "x1": 62,
+              "y1": 563,
+              "x2": 838,
+              "y2": 563,
+              "pointille": true
+            }
+          ],
+          "croisillons": [],
+          "poignee": {
+            "x": 450,
+            "y": 88,
+            "horizontale": true,
+            "cle": false
+          }
+        }
+      ],
+      "cotes": [
+        {
+          "x1": 0,
+          "y1": 1744,
+          "x2": 900,
+          "y2": 1744,
+          "texte": "900",
+          "tx": 450,
+          "ty": 1847.5,
+          "vertical": false
+        },
+        {
+          "x1": 1044,
+          "y1": 0,
+          "x2": 1044,
+          "y2": 1600,
+          "texte": "1600",
+          "tx": 1147.5,
+          "ty": 800,
+          "vertical": true
+        }
+      ],
+      "couleur": "#b5814a",
+      "police": 90,
+      "trait": 4
+    }
+  },
+  {
+    "description": "deux coulissants de largeurs différentes, sans poignée",
+    "vue": "interieur",
+    "dessin": {
+      "largeur": 2400,
+      "hauteur": 2150,
+      "couleurInterieure": "#b5814a",
+      "couleurExterieure": "#383e42",
+      "imposte": null,
+      "allege": null,
+      "vantaux": [
+        {
+          "largeur": 1400,
+          "ouverture": "coulissant_g",
+          "remplissage": "vitrage",
+          "croisillonsH": 0,
+          "croisillonsV": 0,
+          "chemin": null
+        },
+        {
+          "largeur": 1000,
+          "ouverture": "coulissant_d",
+          "remplissage": "vitrage",
+          "croisillonsH": 0,
+          "croisillonsV": 0,
+          "chemin": null
+        }
+      ],
+      "poignee": "aucune"
+    },
+    "attendu": {
+      "viewBox": "-288 -288 2976 2726",
+      "dormant": {
+        "x": 0,
+        "y": 0,
+        "l": 2400,
+        "h": 2150
+      },
+      "jour": {
+        "x": 58,
+        "y": 58,
+        "l": 2284,
+        "h": 2034
+      },
+      "traverses": [],
+      "zones": [
+        {
+          "chemin": null,
+          "rang": 1,
+          "ouverture": "coulissant_g",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 62,
+            "y": 62,
+            "l": 1324.3333333333333,
+            "h": 2026
+          },
+          "vitrage": {
+            "x": 114,
+            "y": 114,
+            "l": 1220.3333333333333,
+            "h": 1922
+          },
+          "symbole": [
+            {
+              "x1": 393.0833333333333,
+              "y1": 1075,
+              "x2": 1055.25,
+              "y2": 1075
+            },
+            {
+              "x1": 1055.25,
+              "y1": 1075,
+              "x2": 922.8166666666666,
+              "y2": 942.5666666666666
+            },
+            {
+              "x1": 1055.25,
+              "y1": 1075,
+              "x2": 922.8166666666666,
+              "y2": 1207.4333333333334
+            }
+          ],
+          "croisillons": [],
+          "poignee": null
+        },
+        {
+          "chemin": null,
+          "rang": 2,
+          "ouverture": "coulissant_d",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 1394.3333333333333,
+            "y": 62,
+            "l": 943.6666666666666,
+            "h": 2026
+          },
+          "vitrage": {
+            "x": 1446.3333333333333,
+            "y": 114,
+            "l": 839.6666666666666,
+            "h": 1922
+          },
+          "symbole": [
+            {
+              "x1": 2102.083333333333,
+              "y1": 1075,
+              "x2": 1630.2499999999998,
+              "y2": 1075
+            },
+            {
+              "x1": 1630.2499999999998,
+              "y1": 1075,
+              "x2": 1724.6166666666663,
+              "y2": 980.6333333333333
+            },
+            {
+              "x1": 1630.2499999999998,
+              "y1": 1075,
+              "x2": 1724.6166666666663,
+              "y2": 1169.3666666666666
+            }
+          ],
+          "croisillons": [],
+          "poignee": null
+        }
+      ],
+      "cotes": [
+        {
+          "x1": 0,
+          "y1": 2294,
+          "x2": 2400,
+          "y2": 2294,
+          "texte": "2400",
+          "tx": 1200,
+          "ty": 2397.5,
+          "vertical": false
+        },
+        {
+          "x1": 2544,
+          "y1": 0,
+          "x2": 2544,
+          "y2": 2150,
+          "texte": "2150",
+          "tx": 2647.5,
+          "ty": 1075,
+          "vertical": true
+        },
+        {
+          "x1": 0,
+          "y1": -86.39999999999999,
+          "x2": 1400,
+          "y2": -86.39999999999999,
+          "texte": "1400",
+          "tx": 700,
+          "ty": -126.89999999999999,
+          "vertical": false
+        },
+        {
+          "x1": 1400,
+          "y1": -86.39999999999999,
+          "x2": 2400,
+          "y2": -86.39999999999999,
+          "texte": "1000",
+          "tx": 1900,
+          "ty": -126.89999999999999,
+          "vertical": false
+        }
+      ],
+      "couleur": "#b5814a",
+      "police": 90,
+      "trait": 6
+    }
+  },
+  {
+    "description": "petite fenêtre : police au minimum, trait au minimum",
+    "vue": "interieur",
+    "dessin": {
+      "largeur": 500,
+      "hauteur": 400,
+      "couleurInterieure": "#b5814a",
+      "couleurExterieure": "#383e42",
+      "imposte": null,
+      "allege": null,
+      "vantaux": [
+        {
+          "largeur": 500,
+          "ouverture": "oscillo_d",
+          "remplissage": "vitrage",
+          "croisillonsH": 1,
+          "croisillonsV": 1,
+          "chemin": null
+        }
+      ],
+      "poignee": "standard"
+    },
+    "attendu": {
+      "viewBox": "-128 -128 756 656",
+      "dormant": {
+        "x": 0,
+        "y": 0,
+        "l": 500,
+        "h": 400
+      },
+      "jour": {
+        "x": 58,
+        "y": 58,
+        "l": 384,
+        "h": 284
+      },
+      "traverses": [],
+      "zones": [
+        {
+          "chemin": null,
+          "rang": 1,
+          "ouverture": "oscillo_d",
+          "remplissage": "vitrage",
+          "ouvrant": {
+            "x": 62,
+            "y": 62,
+            "l": 376,
+            "h": 276
+          },
+          "vitrage": {
+            "x": 114,
+            "y": 114,
+            "l": 272,
+            "h": 172
+          },
+          "symbole": [
+            {
+              "x1": 62,
+              "y1": 62,
+              "x2": 438,
+              "y2": 200
+            },
+            {
+              "x1": 62,
+              "y1": 338,
+              "x2": 438,
+              "y2": 200
+            },
+            {
+              "x1": 62,
+              "y1": 62,
+              "x2": 250,
+              "y2": 338,
+              "pointille": true
+            },
+            {
+              "x1": 438,
+              "y1": 62,
+              "x2": 250,
+              "y2": 338,
+              "pointille": true
+            }
+          ],
+          "croisillons": [
+            {
+              "x1": 114,
+              "y1": 200,
+              "x2": 386,
+              "y2": 200
+            },
+            {
+              "x1": 250,
+              "y1": 114,
+              "x2": 250,
+              "y2": 286
+            }
+          ],
+          "poignee": {
+            "x": 88,
+            "y": 200,
+            "horizontale": false,
+            "cle": false
+          }
+        }
+      ],
+      "cotes": [
+        {
+          "x1": 0,
+          "y1": 464,
+          "x2": 500,
+          "y2": 464,
+          "texte": "500",
+          "tx": 250,
+          "ty": 510,
+          "vertical": false
+        },
+        {
+          "x1": 564,
+          "y1": 0,
+          "x2": 564,
+          "y2": 400,
+          "texte": "400",
+          "tx": 610,
+          "ty": 200,
+          "vertical": true
+        }
+      ],
+      "couleur": "#b5814a",
+      "police": 40,
+      "trait": 3
+    }
+  }
+]

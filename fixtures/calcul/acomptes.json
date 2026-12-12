@@ -1,0 +1,23 @@
+[
+  {
+    "description": "Acompte de 390,60 € TTC sur un seul taux (20 %)",
+    "montantTtc": "390.60",
+    "taux": [{ "tauxTva": "20", "netHt": "1085.00", "tva": "217.00" }],
+    "attendu": ["325.50"]
+  },
+  {
+    "description": "Acompte de 1 000 € TTC sur deux taux : parts de 785,71 et 214,29 € ; la seconde ne tombe juste pour aucun HT (écart d'un centime)",
+    "montantTtc": "1000.00",
+    "taux": [
+      { "tauxTva": "10", "netHt": "800.00", "tva": "80.00" },
+      { "tauxTva": "20", "netHt": "200.00", "tva": "40.00" }
+    ],
+    "attendu": ["714.28", "178.58"]
+  },
+  {
+    "description": "Acompte de 100,01 € TTC à 5,5 %",
+    "montantTtc": "100.01",
+    "taux": [{ "tauxTva": "5.5", "netHt": "500.00", "tva": "27.50" }],
+    "attendu": ["94.80"]
+  }
+]

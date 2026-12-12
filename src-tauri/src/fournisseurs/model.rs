@@ -1,0 +1,85 @@
+use serde::{Deserialize, Serialize};
+
+use crate::tiers::adresses::Adresse;
+use crate::tiers::contacts::Contact;
+use crate::tiers::LibellesTiers;
+
+/// Données saisies dans le formulaire fournisseur (création ou modification).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaisieFournisseur {
+    pub raison_sociale: Option<String>,
+    pub forme_juridique: Option<String>,
+    pub siret: Option<String>,
+    pub tva_intracom: Option<String>,
+
+    pub email: Option<String>,
+    pub telephone: Option<String>,
+    pub mobile: Option<String>,
+    pub site_web: Option<String>,
+    pub adresse: Option<Adresse>,
+    #[serde(default)]
+    pub autres_adresses: Vec<Adresse>,
+    #[serde(default)]
+    pub contacts: Vec<Contact>,
+
+    pub condition_paiement_id: Option<i64>,
+    pub categorie_comptable_id: Option<i64>,
+    pub compte_collectif: Option<String>,
+    /// Compte de charge proposé pour les achats (classe 6, ou 2 pour les immobilisations).
+    pub compte_charge: Option<String>,
+    pub iban: Option<String>,
+    pub bic: Option<String>,
+
+    pub conditions_port: Option<String>,
+    pub notre_numero_client: Option<String>,
+    pub notes: Option<String>,
+}
+
+/// Ligne de la liste des fournisseurs.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FournisseurResume {
+    pub id: i64,
+    pub code: String,
+    pub raison_sociale: String,
+    pub contact_principal: Option<String>,
+    pub email: Option<String>,
+    pub telephone: Option<String>,
+    pub ville: Option<String>,
+    pub categorie: Option<String>,
+    pub cree_le: String,
+    pub archive: bool,
+}
+
+/// Fiche complète d'un fournisseur.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FournisseurDetail {
+    pub id: i64,
+    pub code: String,
+    pub raison_sociale: String,
+    pub forme_juridique: Option<String>,
+    pub siret: Option<String>,
+    pub tva_intracom: Option<String>,
+    pub email: Option<String>,
+    pub telephone: Option<String>,
+    pub mobile: Option<String>,
+    pub site_web: Option<String>,
+    pub adresse: Option<Adresse>,
+    pub autres_adresses: Vec<Adresse>,
+    pub contacts: Vec<Contact>,
+    pub condition_paiement_id: Option<i64>,
+    pub categorie_comptable_id: Option<i64>,
+    pub compte_collectif: String,
+    pub compte_charge: Option<String>,
+    pub iban: Option<String>,
+    pub bic: Option<String>,
+    pub conditions_port: Option<String>,
+    pub notre_numero_client: Option<String>,
+    pub notes: Option<String>,
+    pub archive: bool,
+    pub cree_le: String,
+    pub modifie_le: String,
+    pub libelles: LibellesTiers,
+}

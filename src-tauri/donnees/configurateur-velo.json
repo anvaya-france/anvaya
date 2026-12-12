@@ -1,0 +1,139 @@
+{
+  "format": "anvaya-configurateur",
+  "version": 2,
+  "modele": "VELO",
+  "familles": [
+    { "code": "CYCLES", "nom": "Cycles", "tva": "20" },
+    { "code": "CYC_TRANS", "nom": "Transmissions", "parent": "CYCLES", "tva": "20" },
+    { "code": "CYC_ROUES", "nom": "Roues", "parent": "CYCLES", "tva": "20" },
+    { "code": "CYC_ACC", "nom": "Accessoires de vélo", "parent": "CYCLES", "tva": "20" }
+  ],
+  "proprietes": [
+    { "code": "usage_velo", "nom": "Usage du vélo", "type": "liste", "groupe": "Cycles", "valeurs": [{ "code": "route", "libelle": "Route" }, { "code": "gravel", "libelle": "Gravel" }, { "code": "ville", "libelle": "Ville" }] }
+  ],
+  "articles": [
+    { "code": "TRA-105", "designation": "Transmission Shimano 105, 2 × 12 vitesses", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "520", "prixVente": "690", "proprietes": { "usage_velo": "route" } },
+    { "code": "TRA-ULTEGRA", "designation": "Transmission Shimano Ultegra Di2, 2 × 12 vitesses", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "1050", "prixVente": "1390", "proprietes": { "usage_velo": "route" } },
+    { "code": "TRA-GRX", "designation": "Transmission Shimano GRX, 1 × 11 vitesses", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "380", "prixVente": "510", "proprietes": { "usage_velo": "gravel" } },
+    { "code": "TRA-NEXUS", "designation": "Moyeu à vitesses intégrées Shimano Nexus 7", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "190", "prixVente": "260", "proprietes": { "usage_velo": "ville" } },
+    { "code": "ROU-ROUTE-ALU", "designation": "Roues route aluminium", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "180", "prixVente": "240", "proprietes": { "usage_velo": "route" } },
+    { "code": "ROU-ROUTE-CARB", "designation": "Roues route carbone", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "650", "prixVente": "890", "proprietes": { "usage_velo": "route" } },
+    { "code": "ROU-GRAVEL", "designation": "Roues gravel, pneus 700 × 40", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "220", "prixVente": "290", "proprietes": { "usage_velo": "gravel" } },
+    { "code": "ROU-VILLE", "designation": "Roues ville renforcées, pneus 700 × 35", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "120", "prixVente": "160", "proprietes": { "usage_velo": "ville" } },
+    { "code": "ACC-PORTE", "designation": "Porte-bagages arrière", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "30", "prixVente": "45" },
+    { "code": "ACC-GARDE", "designation": "Garde-boue avant et arrière", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ACC", "prixAchat": "25", "prixVente": "35" },
+    { "code": "ACC-ECLAIRAGE", "designation": "Éclairage avant et arrière", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "45", "prixVente": "65" },
+    { "code": "ACC-BEQUILLE", "designation": "Béquille latérale", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "12", "prixVente": "19" },
+    { "code": "ACC-SACOCHE", "designation": "Sacoche de cadre", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "28", "prixVente": "39" }
+  ],
+  "variables": [
+    { "code": "dessin_couleur", "type": "texte", "description": "Teinte de la pastille (#RRVVBB)." }
+  ],
+  "questions": [
+    {
+      "code": "usage", "type": "choix_unique", "libelle": "Usage", "obligatoire": true,
+      "aide": "L'usage choisit les transmissions et les roues proposées.",
+      "reponses": [
+        { "code": "route", "libelle": "Route", "description": "Vitesse et légèreté sur le bitume.", "parDefaut": true },
+        { "code": "gravel", "libelle": "Gravel", "description": "Chemins et routes, pneus larges." },
+        { "code": "ville", "libelle": "Ville", "description": "Trajets du quotidien, entretien réduit." }
+      ]
+    },
+    { "code": "taille_cycliste", "type": "nombre", "libelle": "Taille du cycliste", "unite": "cm", "min": 150, "max": 200, "pas": 1, "defaut": "175", "obligatoire": true, "aide": "La taille du cadre en découle." },
+    {
+      "code": "taille_cadre", "type": "choix_unique", "libelle": "Taille du cadre",
+      "reponses": [
+        { "code": "s", "libelle": "S (150 à 164 cm)" },
+        { "code": "m", "libelle": "M (165 à 177 cm)", "parDefaut": true },
+        { "code": "l", "libelle": "L (178 à 187 cm)" },
+        { "code": "xl", "libelle": "XL (188 à 200 cm)" }
+      ]
+    },
+    {
+      "code": "cadre", "type": "choix_unique", "libelle": "Cadre", "obligatoire": true,
+      "reponses": [
+        { "code": "alu", "libelle": "Aluminium", "description": "Robuste et économique." },
+        { "code": "carbone", "libelle": "Carbone", "description": "Plus léger d'environ 1 kg. Deux semaines de plus.", "prix": "900", "delai": 14 }
+      ]
+    },
+    {
+      "code": "couleur", "type": "choix_unique", "libelle": "Couleur", "obligatoire": true,
+      "reponses": [
+        { "code": "noir", "libelle": "Noir mat", "variables": { "dessin_couleur": "#1f2124" } },
+        { "code": "blanc", "libelle": "Blanc", "variables": { "dessin_couleur": "#f2f2ee" } },
+        { "code": "bleu", "libelle": "Bleu nuit", "prix": "60", "variables": { "dessin_couleur": "#1e3a5f" } },
+        { "code": "rouge", "libelle": "Rouge vif", "prix": "60", "variables": { "dessin_couleur": "#b3261e" } }
+      ]
+    },
+    {
+      "code": "transmission", "type": "choix_unique", "libelle": "Transmission", "obligatoire": true, "famille": "CYC_TRANS",
+      "reponsesSi": "reponse.usage_velo = usage",
+      "reponses": [
+        { "code": "tra-105", "libelle": "Transmission Shimano 105, 2 × 12 vitesses", "parDefaut": true, "article": "TRA-105", "prixArticle": true },
+        { "code": "tra-ultegra", "libelle": "Transmission Shimano Ultegra Di2, 2 × 12 vitesses", "article": "TRA-ULTEGRA", "prixArticle": true },
+        { "code": "tra-grx", "libelle": "Transmission Shimano GRX, 1 × 11 vitesses", "article": "TRA-GRX", "prixArticle": true },
+        { "code": "tra-nexus", "libelle": "Moyeu à vitesses intégrées Shimano Nexus 7", "article": "TRA-NEXUS", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "roues", "type": "choix_unique", "libelle": "Roues", "obligatoire": true, "famille": "CYC_ROUES",
+      "reponsesSi": "reponse.usage_velo = usage",
+      "reponses": [
+        { "code": "rou-route-alu", "libelle": "Roues route aluminium", "parDefaut": true, "article": "ROU-ROUTE-ALU", "prixArticle": true },
+        { "code": "rou-route-carb", "libelle": "Roues route carbone", "article": "ROU-ROUTE-CARB", "prixArticle": true },
+        { "code": "rou-gravel", "libelle": "Roues gravel, pneus 700 × 40", "article": "ROU-GRAVEL", "prixArticle": true },
+        { "code": "rou-ville", "libelle": "Roues ville renforcées, pneus 700 × 35", "article": "ROU-VILLE", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "accessoires", "type": "choix_multiple", "libelle": "Accessoires", "famille": "CYC_ACC",
+      "reponses": [
+        { "code": "acc-porte", "libelle": "Porte-bagages arrière", "article": "ACC-PORTE", "prixArticle": true },
+        { "code": "acc-garde", "libelle": "Garde-boue avant et arrière", "article": "ACC-GARDE", "prixArticle": true },
+        { "code": "acc-eclairage", "libelle": "Éclairage avant et arrière", "article": "ACC-ECLAIRAGE", "prixArticle": true },
+        { "code": "acc-bequille", "libelle": "Béquille latérale", "article": "ACC-BEQUILLE", "prixArticle": true },
+        { "code": "acc-sacoche", "libelle": "Sacoche de cadre", "article": "ACC-SACOCHE", "prixArticle": true }
+      ]
+    }
+  ],
+  "modeles": [
+    {
+      "code": "VELO", "nom": "Vélo sur mesure",
+      "texteDevis": "Vélo {label(usage)} sur mesure, cadre {label(cadre)} taille {label(taille_cadre)}, {label(couleur)}",
+      "etapes": [
+        { "code": "usage", "libelle": "Usage", "ordre": 10, "questions": ["usage"] },
+        { "code": "taille", "libelle": "Taille", "ordre": 20, "questions": ["taille_cycliste", "taille_cadre"] },
+        { "code": "cadre", "libelle": "Cadre et couleur", "ordre": 30, "questions": ["cadre", "couleur"] },
+        { "code": "equipement", "libelle": "Transmission et roues", "ordre": 40, "questions": ["transmission", "roues"] },
+        { "code": "accessoires", "libelle": "Accessoires", "ordre": 50, "facultative": true, "questions": ["accessoires"] }
+      ],
+      "regles": [
+        { "nom": "Taille du cadre selon le cycliste", "action": "fixer_reponse", "cible": "taille_cadre", "expression": "if(taille_cycliste < 165, 's', if(taille_cycliste < 178, 'm', if(taille_cycliste < 188, 'l', 'xl')))" },
+        { "nom": "Cadre carbone : pas de porte-bagages", "action": "bloquer", "condition": "cadre = 'carbone' AND 'acc-porte' IN accessoires", "message": "Un cadre carbone ne reçoit pas de porte-bagages : retirez-le ou choisissez l'aluminium." },
+        { "nom": "Vélo de ville sans éclairage", "action": "avertir", "condition": "usage = 'ville' AND NOT ('acc-eclairage' IN accessoires)", "message": "Un vélo de ville roule souvent de nuit : proposez l'éclairage." }
+      ]
+    }
+  ],
+  "produits": [
+    {
+      "code": "VELO-SM",
+      "designation": "Vélo sur mesure",
+      "description": "Vélo monté et réglé à l'atelier, à la taille du cycliste.",
+      "nature": "produit",
+      "unite": "u",
+      "tva": "20",
+      "famille": "CYCLES",
+      "delaiJours": 14,
+      "modele": "VELO",
+      "prixVente": "890",
+      "prixAchat": "420",
+      "reglages": {
+        "reponses": [
+          { "question": "cadre", "reponse": "alu", "serie": true },
+          { "question": "couleur", "reponse": "noir", "serie": true },
+          { "question": "couleur", "reponse": "blanc", "serie": true }
+        ]
+      }
+    }
+  ]
+}

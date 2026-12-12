@@ -1,0 +1,748 @@
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from "@angular/cdk/drag-drop";
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+
+import { depuisUnites, versUnites } from "../../core/calcul/calcul";
+import { optionsIndentees } from "../../core/catalogue/arbre.logique";
+import { CatalogueService } from "../../core/catalogue/catalogue.service";
+import { versErreurApp } from "../../core/commande";
+import { dessinVide, visuelDeReponse } from "../../core/configurateur/admin.logique";
+import {
+  CibleCouleur,
+  DessinReponse,
+  LIBELLES_TYPE_QUESTION,
+  ModePrixReponse,
+  ModeleUtilisateur,
+  OUVERTURES,
+  QuestionDetail,
+  REMPLISSAGES,
+  SaisieQuestion,
+  SaisieReponse,
+  VariableConfigurateur,
+} from "../../core/configurateur/admin.model";
+import { ConfigurateurAdminService } from "../../core/configurateur/admin.service";
+import { montant, nombreSaisi } from "../../core/configurateur/configurateur.logique";
+import { TypeQuestion } from "../../core/configurateur/configurateur.model";
+import { choisirFichierAOuvrir } from "../../core/dialogues";
+import { ChoixArticleComponent } from "../../shared/catalogue/choix-article";
+import { VisuelReponseComponent } from "../../shared/configurateur/visuel-reponse";
+import { ChampExpressionComponent } from "../../shared/expressions/champ-expression";
+import { IconComponent } from "../../shared/icon.component";
+import { ChampComponent } from "../../shared/ui/champ";
+import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
+import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifications";
+import { BarreActionsComponent, SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
+import { NotificationService } from "../../shared/ui/notifications";
+
+function texte(t: string): string | null {
+  return t.trim() ? t.trim() : null;
+}
+
+function creerDessin(d: DessinReponse = dessinVide()) {
+  const n = (v: number | null) => (v === null ? "" : String(v));
+  return new FormGroup({
+    ouverture: new FormControl<string | null>(d.ouverture),
+    vantaux: new FormControl(n(d.vantaux), { nonNullable: true }),
+    couleur: new FormControl(d.couleur ?? "", { nonNullable: true }),
+    cibleCouleur: new FormControl<CibleCouleur>(d.cibleCouleur ?? "teinte", { nonNullable: true }),
+    remplissage: new FormControl<string | null>(d.remplissage),
+    poignee: new FormControl<string | null>(d.poignee),
+    croisillonsH: new FormControl(n(d.croisillonsH), { nonNullable: true }),
+    croisillonsV: new FormControl(n(d.croisillonsV), { nonNullable: true }),
+    imposteOuverture: new FormControl<string | null>(d.imposteOuverture),
+  });
+}
+type DessinForm = ReturnType<typeof creerDessin>;
+
+function creerVariable(v: { variableId: number | null; valeur: string } = { variableId: null, valeur: "" }) {
+  return new FormGroup({
+    variableId: new FormControl<number | null>(v.variableId),
+    valeur: new FormControl(v.valeur, { nonNullable: true }),
+  });
+}
+type VariableForm = ReturnType<typeof creerVariable>;
+
+function creerReponse(r?: SaisieReponse) {
+  return new FormGroup({
+    id: new FormControl<number | null>(r?.id ?? null),
+    code: new FormControl(r?.code ?? "", { nonNullable: true }),
+    libelle: new FormControl(r?.libelle ?? "", { nonNullable: true }),
+    description: new FormControl(r?.description ?? "", { nonNullable: true }),
+    parDefaut: new FormControl(r?.parDefaut ?? false, { nonNullable: true }),
+    disponibleSi: new FormControl(r?.disponibleSi ?? "", { nonNullable: true }),
+    articleId: new FormControl<number | null>(r?.articleId ?? null),
+    delai: new FormControl(r?.delai ? String(r.delai) : "", { nonNullable: true }),
+    mediaId: new FormControl<number | null>(r?.mediaId ?? null),
+    prix: new FormGroup({
+      mode: new FormControl<ModePrixReponse>(r?.prix.mode ?? "aucun", { nonNullable: true }),
+      prix: new FormControl(r?.prix.prix !== null && r?.prix.prix !== undefined ? depuisUnites(r.prix.prix, 4) : "", { nonNullable: true }),
+      formule: new FormControl(r?.prix.formule ?? "", { nonNullable: true }),
+    }),
+    dessin: creerDessin(r?.dessin),
+    variables: new FormArray<VariableForm>((r?.variables ?? []).map((v) => creerVariable(v))),
+    quantite: new FormControl(r?.quantite ?? "", { nonNullable: true }),
+    articlesRegles: new FormControl(r?.articlesRegles ?? 0, { nonNullable: true }),
+  });
+}
+type ReponseForm = ReturnType<typeof creerReponse>;
+
+const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][];
+
+/**
+ * Question du configurateur (`/structure/questions/nouvelle`, `/structure/questions/:id`, étape
+ * C6b) : saisie, réponses avec leur prix, leur image et ce qu'elles changent au dessin ; pour
+ * tout produit (étape G1) : réponses tirées d'une famille du catalogue, « Réponses proposées
+ * si » (compatibilité par les propriétés), prix de l'article et quantité.
+ * `?retour=…` : après l'enregistrement, on revient à l'éditeur de modèle qui l'a demandée.
+ */
+@Component({
+  selector: "app-question-configurateur",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    IconComponent,
+    ChampComponent,
+    ChampExpressionComponent,
+    ChoixArticleComponent,
+    VisuelReponseComponent,
+    SectionFormulaireComponent,
+    BarreActionsComponent,
+  ],
+  template: `
+    <a routerLink="/structure/questions" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+      <app-icon name="arrow-left" class="size-4" /> Questions du configurateur
+    </a>
+    <h1 class="mb-6 text-2xl font-semibold text-zinc-900" data-question="titre">{{ id() ? form.controls.libelle.value || "Question" : "Nouvelle question" }}</h1>
+
+    <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-formulaire="question">
+      <app-section-formulaire titre="Question" description="Le code se lit dans les formules (largeur, essence…). Vide : construit à partir du libellé.">
+        <div class="card grid gap-5 p-6 sm:grid-cols-6">
+          <app-champ class="sm:col-span-4" libelle="Libellé" requis>
+            <input id="q-libelle" class="input" formControlName="libelle" autocomplete="off" />
+          </app-champ>
+          <app-champ class="sm:col-span-2" libelle="Code">
+            <input id="q-code" class="input font-mono" formControlName="code" autocomplete="off" placeholder="Automatique" />
+          </app-champ>
+          <app-champ class="sm:col-span-2" libelle="Type">
+            <select id="q-type" class="input" formControlName="type">
+              @for (t of types; track t[0]) {
+                <option [value]="t[0]">{{ t[1] }}</option>
+              }
+            </select>
+          </app-champ>
+          <app-champ class="sm:col-span-4" libelle="Aide" aide="Affichée sous la question dans l'assistant.">
+            <input id="q-aide" class="input" formControlName="aide" />
+          </app-champ>
+          <app-champ class="sm:col-span-2" libelle="Exemple">
+            <input id="q-exemple" class="input" formControlName="exemple" />
+          </app-champ>
+        </div>
+      </app-section-formulaire>
+
+      <app-section-formulaire titre="Saisie" description="Formules : références aux autres réponses (largeur, imposte…), conditions vraies ou fausses.">
+        <div class="card grid gap-5 p-6 sm:grid-cols-6">
+          <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-6">
+            <input id="q-obligatoire" type="checkbox" class="size-4 accent-brand-600" formControlName="obligatoire" />
+            Réponse obligatoire
+          </label>
+          <app-champ class="sm:col-span-3" libelle="Obligatoire si">
+            <app-champ-expression formControlName="obligatoireSi" usage="condition" [lignes]="1" cle="q-obligatoire-si" libelleAccessible="Obligatoire si" />
+          </app-champ>
+          <app-champ class="sm:col-span-3" libelle="Visible si" aide="Vide : toujours posée.">
+            <app-champ-expression formControlName="visibleSi" usage="condition" [lignes]="1" cle="q-visible-si" libelleAccessible="Visible si" />
+          </app-champ>
+          <app-champ class="sm:col-span-6" libelle="Validation" aide="Condition qui doit être vraie (ex. largeur <= hauteur * 2).">
+            <app-champ-expression formControlName="validation" usage="condition" [lignes]="1" cle="q-validation" libelleAccessible="Validation" />
+          </app-champ>
+          @if (type() === "nombre") {
+            <app-champ class="sm:col-span-2" libelle="Unité">
+              <select id="q-unite" class="input" formControlName="uniteId">
+                <option [ngValue]="null">—</option>
+                @for (u of catalogue.unitesActives(); track u.id) {
+                  <option [ngValue]="u.id">{{ u.code }} — {{ u.libelle }}</option>
+                }
+              </select>
+            </app-champ>
+            <app-champ class="sm:col-span-1" libelle="Minimum">
+              <input id="q-min" class="input text-right" formControlName="valeurMin" inputmode="decimal" />
+            </app-champ>
+            <app-champ class="sm:col-span-1" libelle="Maximum">
+              <input id="q-max" class="input text-right" formControlName="valeurMax" inputmode="decimal" />
+            </app-champ>
+            <app-champ class="sm:col-span-1" libelle="Pas">
+              <input id="q-pas" class="input text-right" formControlName="pas" inputmode="decimal" />
+            </app-champ>
+          }
+          @if (type() === "choix_multiple") {
+            <app-champ class="sm:col-span-2" libelle="Choix minimum">
+              <input id="q-choix-min" class="input text-right" formControlName="choixMin" inputmode="numeric" />
+            </app-champ>
+            <app-champ class="sm:col-span-2" libelle="Choix maximum">
+              <input id="q-choix-max" class="input text-right" formControlName="choixMax" inputmode="numeric" />
+            </app-champ>
+          }
+          <app-champ class="sm:col-span-2" libelle="Valeur par défaut" [aide]="estChoix() ? 'Code d\\'une réponse ; vide : la réponse cochée « par défaut ».' : null">
+            <input id="q-defaut" class="input" formControlName="valeurDefaut" />
+          </app-champ>
+        </div>
+      </app-section-formulaire>
+
+      <app-section-formulaire titre="Devis" description="La réponse est reprise dans la description de la ligne de devis.">
+        <div class="card grid gap-5 p-6 sm:grid-cols-6">
+          <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-2">
+            <input id="q-imprimer" type="checkbox" class="size-4 accent-brand-600" formControlName="imprimerDevis" />
+            Imprimée sur le devis
+          </label>
+          <app-champ class="sm:col-span-4" libelle="Libellé sur le devis" aide="Vide : le libellé de la question.">
+            <input id="q-libelle-devis" class="input" formControlName="libelleDevis" />
+          </app-champ>
+        </div>
+      </app-section-formulaire>
+
+      @if (estChoix()) {
+        <app-section-formulaire titre="Réponses" description="Glissez pour réordonner. Le prix est la plus-value de la réponse ; une réponse de série (réglée par article) est comprise dans le prix.">
+          <div class="card mb-4 grid gap-5 p-6 sm:grid-cols-6" data-question="catalogue">
+            <app-champ class="sm:col-span-3" libelle="Réponses tirées de la famille" aide="Une réponse par article actif de la famille et de ses sous-familles, au prix de l'article ; les nouveaux articles s'ajoutent à chaque enregistrement.">
+              <select id="q-famille" class="input" formControlName="familleId">
+                <option [ngValue]="null">Aucune (réponses saisies)</option>
+                @for (f of familles(); track f.id) {
+                  <option [ngValue]="f.id">{{ f.libelle }}</option>
+                }
+              </select>
+            </app-champ>
+            @if (form.controls.familleId.value !== null) {
+              <div class="flex items-end sm:col-span-3">
+                <button type="submit" class="btn btn-secondary" data-question="synchroniser" [disabled]="envoi()">
+                  <app-icon name="rotate-ccw" class="size-4" /> Mettre à jour depuis la famille
+                </button>
+              </div>
+            }
+            <app-champ class="sm:col-span-6" libelle="Réponses proposées si" aide="Lue pour chaque réponse ; reponse.<propriété> est celle de son article. Ex. reponse.socket = processeur.socket. Faux : la réponse est grisée.">
+              <app-champ-expression formControlName="reponsesSi" usage="condition" [lignes]="1" cle="q-reponses-si" libelleAccessible="Réponses proposées si" />
+            </app-champ>
+          </div>
+          <div class="space-y-4" formArrayName="reponses" cdkDropList (cdkDropListDropped)="deposer($event)" data-question="reponses">
+            @if (form.controls.reponses.errors?.["serveur"]; as m) {
+              <p class="text-sm text-red-700" data-erreur="reponses">{{ m }}</p>
+            }
+            @for (r of form.controls.reponses.controls; track r; let i = $index) {
+              <div class="card p-5" [formGroupName]="i" cdkDrag [attr.data-reponse]="i">
+                <div class="mb-4 flex items-start gap-4">
+                  <button type="button" class="mt-1 cursor-grab text-zinc-400" cdkDragHandle [attr.aria-label]="'Déplacer la réponse ' + (i + 1)">
+                    <app-icon name="grip-vertical" class="size-4" />
+                  </button>
+                  <div class="w-28 shrink-0 rounded-lg border border-zinc-200 p-2 text-center" data-apercu-vignette>
+                    @if (visuel(r); as v) {
+                      <app-visuel-reponse [visuel]="v" />
+                    } @else {
+                      <div class="flex h-16 items-center justify-center text-xs text-zinc-400">Sans visuel</div>
+                    }
+                    <p class="mt-1 truncate text-xs font-medium text-zinc-800">{{ r.controls.libelle.value || "Réponse" }}</p>
+                    <p class="text-xs text-zinc-500">{{ libellePrix(r) }}</p>
+                  </div>
+                  <div class="grid flex-1 gap-4 sm:grid-cols-6">
+                    <app-champ class="sm:col-span-3" libelle="Libellé" requis>
+                      <input [id]="'rep-libelle-' + i" class="input" formControlName="libelle" />
+                    </app-champ>
+                    <app-champ class="sm:col-span-2" libelle="Code">
+                      <input [id]="'rep-code-' + i" class="input font-mono" formControlName="code" placeholder="Automatique" />
+                    </app-champ>
+                    <label class="mt-7 flex items-center gap-2 text-sm text-zinc-700 sm:col-span-1">
+                      <input [id]="'rep-defaut-' + i" type="checkbox" class="size-4 accent-brand-600" formControlName="parDefaut" />
+                      Par défaut
+                    </label>
+                    <app-champ class="sm:col-span-6" libelle="Description">
+                      <input [id]="'rep-description-' + i" class="input" formControlName="description" />
+                    </app-champ>
+                  </div>
+                  <button type="button" class="btn-icon" [attr.aria-label]="'Retirer la réponse ' + (i + 1)" (click)="retirerReponse(i)">
+                    <app-icon name="trash" class="size-4" />
+                  </button>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-6" formGroupName="prix">
+                  <app-champ class="sm:col-span-2" libelle="Prix">
+                    <select [id]="'rep-mode-' + i" class="input" formControlName="mode">
+                      <option value="aucun">Aucun</option>
+                      <option value="fixe">Prix fixe (€ HT)</option>
+                      <option value="formule">Formule (€ HT)</option>
+                      <option value="article" [disabled]="!r.controls.articleId.value && r.controls.prix.controls.mode.value !== 'article'">Prix de l'article (catalogue)</option>
+                    </select>
+                  </app-champ>
+                  @switch (r.controls.prix.controls.mode.value) {
+                    @case ("fixe") {
+                      <app-champ class="sm:col-span-2" libelle="Montant HT">
+                        <input [id]="'rep-prix-' + i" class="input text-right" formControlName="prix" inputmode="decimal" />
+                      </app-champ>
+                    }
+                    @case ("formule") {
+                      <app-champ class="sm:col-span-4" libelle="Formule" aide="En euros ; ex. 95 * largeur * hauteur / 1000000.">
+                        <app-champ-expression formControlName="formule" usage="formule_grille" [lignes]="1" [cle]="'rep-formule-' + i" libelleAccessible="Formule du prix" />
+                      </app-champ>
+                    }
+                    @case ("article") {
+                      <p class="self-end pb-2 text-sm text-zinc-600 sm:col-span-4" [attr.data-prix-article]="i">{{ prixArticle(r) }}</p>
+                    }
+                  }
+                </div>
+                <div class="mt-4 grid gap-4 sm:grid-cols-6">
+                  <app-champ class="sm:col-span-3" libelle="Disponible si" aide="Faux : la réponse est grisée.">
+                    <app-champ-expression formControlName="disponibleSi" usage="condition" [lignes]="1" [cle]="'rep-disponible-' + i" libelleAccessible="Disponible si" />
+                  </app-champ>
+                  <app-champ class="sm:col-span-1" libelle="Délai +">
+                    <input [id]="'rep-delai-' + i" class="input text-right" formControlName="delai" inputmode="numeric" placeholder="jours" />
+                  </app-champ>
+                  <app-champ class="sm:col-span-2" libelle="Article" aide="Nomenclature ; « Prix de l'article » le chiffre au catalogue.">
+                    <app-choix-article formControlName="articleId" [cle]="'rep-article-' + i" libelleAccessible="Article de la réponse" />
+                  </app-champ>
+                  <app-champ class="sm:col-span-3" libelle="Quantité" aide="Formule ; vide : 1 (ex. nombre_barrettes). Multiplie le prix, le coût et la nomenclature.">
+                    <app-champ-expression formControlName="quantite" usage="nombre" [lignes]="1" [cle]="'rep-quantite-' + i" libelleAccessible="Quantité de la réponse" />
+                  </app-champ>
+                </div>
+                <div class="mt-4 flex flex-wrap items-center gap-3 text-sm" formGroupName="dessin" [attr.data-vignette]="i">
+                  <span class="font-medium text-zinc-700">Vignette</span>
+                  <span class="text-zinc-500">Pastille :</span>
+                  <input type="color" class="h-9 w-12 rounded border border-zinc-300" [value]="r.controls.dessin.controls.couleur.value || '#ffffff'" (input)="changerCouleur(r.controls.dessin, $any($event.target).value)" [attr.aria-label]="'Couleur de la pastille, réponse ' + (i + 1)" />
+                  <input [id]="'rep-couleur-' + i" class="input w-28 font-mono" formControlName="couleur" placeholder="#RRVVBB" />
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                  <span class="text-zinc-500">Image :</span>
+                  @if (r.controls.mediaId.value; as m) {
+                    <img [src]="catalogue.urlMedia(m)" alt="" class="h-10 w-10 rounded object-cover ring-1 ring-zinc-200" />
+                    <button type="button" class="text-sm text-red-700 hover:underline" (click)="retirerImage(r)">Retirer</button>
+                  } @else {
+                    <button type="button" class="btn btn-secondary" [attr.data-image]="i" (click)="choisirImage(r)">
+                      <app-icon name="plus" class="size-4" /> Choisir une image…
+                    </button>
+                    @if (imageArticle(r)) {
+                      <span class="text-xs text-zinc-500">sinon l'image de l'article</span>
+                    }
+                  }
+                </div>
+                <details class="mt-4 rounded-lg border border-zinc-200 p-4" formGroupName="dessin" [attr.data-dessin-reponse]="i" [open]="aUnDessin(r)">
+                  <summary class="cursor-pointer text-sm font-medium text-zinc-800">Dessin de menuiserie <span class="font-normal text-zinc-500">(fenêtre, porte, volet)</span></summary>
+                  <div class="mt-3 grid gap-4 sm:grid-cols-6">
+                    <app-champ class="sm:col-span-3" libelle="Ouverture">
+                      <select [id]="'rep-ouverture-' + i" class="input" formControlName="ouverture">
+                        <option [ngValue]="null">—</option>
+                        @for (o of ouvertures; track o.code) {
+                          <option [ngValue]="o.code">{{ o.libelle }}</option>
+                        }
+                      </select>
+                    </app-champ>
+                    <app-champ class="sm:col-span-1" libelle="Vantaux">
+                      <input [id]="'rep-vantaux-' + i" class="input text-right" formControlName="vantaux" inputmode="numeric" />
+                    </app-champ>
+                    <app-champ class="sm:col-span-2" libelle="Remplissage">
+                      <select [id]="'rep-remplissage-' + i" class="input" formControlName="remplissage">
+                        <option [ngValue]="null">—</option>
+                        @for (o of remplissages; track o.code) {
+                          <option [ngValue]="o.code">{{ o.libelle }}</option>
+                        }
+                      </select>
+                    </app-champ>
+                    <app-champ class="sm:col-span-2" libelle="La pastille colore">
+                      <select [id]="'rep-cible-' + i" class="input" formControlName="cibleCouleur">
+                        <option value="teinte">Le matériau (teinte)</option>
+                        <option value="les_deux">L'intérieur et l'extérieur</option>
+                        <option value="interieure">L'intérieur</option>
+                        <option value="exterieure">L'extérieur</option>
+                      </select>
+                    </app-champ>
+                    <app-champ class="sm:col-span-2" libelle="Poignée">
+                      <select [id]="'rep-poignee-' + i" class="input" formControlName="poignee">
+                        <option [ngValue]="null">—</option>
+                        <option ngValue="standard">Standard</option>
+                        <option ngValue="cle">À clé</option>
+                        <option ngValue="aucune">Aucune</option>
+                      </select>
+                    </app-champ>
+                    <app-champ class="sm:col-span-1" libelle="Barres horizontales">
+                      <input [id]="'rep-croisillons-h-' + i" class="input text-right" formControlName="croisillonsH" inputmode="numeric" />
+                    </app-champ>
+                    <app-champ class="sm:col-span-1" libelle="Barres verticales">
+                      <input [id]="'rep-croisillons-v-' + i" class="input text-right" formControlName="croisillonsV" inputmode="numeric" />
+                    </app-champ>
+                    <app-champ class="sm:col-span-2" libelle="Ouverture de l'imposte">
+                      <select [id]="'rep-imposte-' + i" class="input" formControlName="imposteOuverture">
+                        <option [ngValue]="null">—</option>
+                        @for (o of ouvertures; track o.code) {
+                          <option [ngValue]="o.code">{{ o.libelle }}</option>
+                        }
+                      </select>
+                    </app-champ>
+                  </div>
+                </details>
+                <div class="mt-4" formArrayName="variables">
+                  @for (v of r.controls.variables.controls; track v; let k = $index) {
+                    <div class="mb-2 grid items-start gap-3 sm:grid-cols-6" [formGroupName]="k">
+                      <app-champ class="sm:col-span-3" libelle="Variable">
+                        <select [id]="'rep-' + i + '-var-' + k" class="input" formControlName="variableId">
+                          <option [ngValue]="null">—</option>
+                          @for (x of autresVariables(); track x.id) {
+                            <option [ngValue]="x.id">{{ x.code }}</option>
+                          }
+                        </select>
+                      </app-champ>
+                      <app-champ class="sm:col-span-2" libelle="Valeur">
+                        <input [id]="'rep-' + i + '-val-' + k" class="input" formControlName="valeur" />
+                      </app-champ>
+                      <button type="button" class="btn-icon mt-7" [attr.aria-label]="'Retirer la variable ' + (k + 1)" (click)="r.controls.variables.removeAt(k); form.markAsDirty()">
+                        <app-icon name="trash" class="size-4" />
+                      </button>
+                    </div>
+                  }
+                  <button type="button" class="text-sm font-medium text-brand-700 hover:underline" (click)="r.controls.variables.push(nouvelleVariable()); form.markAsDirty()">
+                    + Autre variable
+                  </button>
+                  @if (r.controls.articlesRegles.value) {
+                    <span class="ml-3 text-xs text-zinc-500">Réglée pour {{ r.controls.articlesRegles.value }} article(s).</span>
+                  }
+                </div>
+              </div>
+            }
+            <button type="button" class="btn btn-secondary" data-question="ajouter-reponse" (click)="ajouterReponse()">
+              <app-icon name="plus" class="size-4" />
+              Ajouter une réponse
+            </button>
+          </div>
+        </app-section-formulaire>
+      }
+
+      @if (modeles().length) {
+        <app-section-formulaire titre="Utilisée dans">
+          <ul class="card divide-y divide-zinc-100 text-sm" data-question="modeles">
+            @for (m of modeles(); track m.id) {
+              <li class="px-5 py-3">
+                <a [routerLink]="['/configurateur/modeles', m.id]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ m.nom }}</a>
+                <span class="ml-1 font-mono text-xs text-zinc-400">{{ m.code }}</span>
+              </li>
+            }
+          </ul>
+        </app-section-formulaire>
+      }
+
+      <app-barre-actions>
+        <a [routerLink]="retour() ?? '/structure/questions'" class="btn btn-secondary">Annuler</a>
+        <button type="submit" class="btn btn-primary" data-question="enregistrer" [disabled]="envoi()">
+          <app-icon name="check" class="size-4" />
+          {{ envoi() ? "Enregistrement…" : "Enregistrer la question" }}
+        </button>
+      </app-barre-actions>
+    </form>
+  `,
+})
+export class QuestionConfigurateurComponent implements AvecModificationsNonEnregistrees {
+  private readonly service = inject(ConfigurateurAdminService);
+  protected readonly catalogue = inject(CatalogueService);
+  private readonly notifications = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  protected readonly types = TYPES;
+  protected readonly ouvertures = OUVERTURES;
+  protected readonly remplissages = REMPLISSAGES;
+  protected readonly id = signal<number | null>(null);
+  protected readonly retour = signal<string | null>(null);
+  protected readonly modeles = signal<ModeleUtilisateur[]>([]);
+  protected readonly variables = signal<VariableConfigurateur[]>([]);
+  protected readonly envoi = signal(false);
+  private enregistre = false;
+
+  protected readonly form = new FormGroup({
+    libelle: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
+    code: new FormControl("", { nonNullable: true }),
+    type: new FormControl<TypeQuestion>("choix_unique", { nonNullable: true }),
+    aide: new FormControl("", { nonNullable: true }),
+    exemple: new FormControl("", { nonNullable: true }),
+    obligatoire: new FormControl(false, { nonNullable: true }),
+    obligatoireSi: new FormControl("", { nonNullable: true }),
+    visibleSi: new FormControl("", { nonNullable: true }),
+    validation: new FormControl("", { nonNullable: true }),
+    uniteId: new FormControl<number | null>(null),
+    valeurMin: new FormControl("", { nonNullable: true }),
+    valeurMax: new FormControl("", { nonNullable: true }),
+    pas: new FormControl("", { nonNullable: true }),
+    choixMin: new FormControl("", { nonNullable: true }),
+    choixMax: new FormControl("", { nonNullable: true }),
+    valeurDefaut: new FormControl("", { nonNullable: true }),
+    imprimerDevis: new FormControl(true, { nonNullable: true }),
+    libelleDevis: new FormControl("", { nonNullable: true }),
+    reponsesSi: new FormControl("", { nonNullable: true }),
+    familleId: new FormControl<number | null>(null),
+    reponses: new FormArray<ReponseForm>([creerReponse(), creerReponse()]),
+  });
+  protected readonly type = toSignal(this.form.controls.type.valueChanges, { initialValue: this.form.controls.type.value });
+  protected readonly estChoix = computed(() => this.type() === "choix_unique" || this.type() === "choix_multiple");
+  /** Familles du catalogue propre, indentées (« Informatique › Processeurs »). */
+  protected readonly familles = computed(() => optionsIndentees(this.catalogue.familles()));
+  /** Variables hors dessin (celles du dessin se règlent par les champs « Dessin »). */
+  protected readonly autresVariables = computed(() => this.variables().filter((v) => !v.dessin));
+
+  constructor() {
+    if (this.catalogue.disponible) {
+      void this.catalogue.chargerReferentiels();
+      if (this.catalogue.articles().length === 0) void this.catalogue.charger();
+    }
+    const parametres = this.route.snapshot;
+    this.retour.set(parametres.queryParamMap.get("retour"));
+    const id = parametres.paramMap.get("id");
+    if (id) {
+      this.id.set(Number(id));
+      void this.charger(Number(id));
+    }
+    if (this.service.disponible) void this.service.listerVariables().then((v) => this.variables.set(v));
+  }
+
+  private async charger(id: number): Promise<void> {
+    try {
+      this.remplir(await this.service.lireQuestion(id));
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  private remplir(q: QuestionDetail): void {
+    const n = (v: number | null) => (v === null ? "" : String(v).replace(".", ","));
+    this.form.controls.reponses.clear({ emitEvent: false });
+    for (const r of q.reponses) this.form.controls.reponses.push(creerReponse(r), { emitEvent: false });
+    this.form.reset({
+      libelle: q.libelle,
+      code: q.code ?? "",
+      type: q.type,
+      aide: q.aide ?? "",
+      exemple: q.exemple ?? "",
+      obligatoire: q.obligatoire,
+      obligatoireSi: q.obligatoireSi ?? "",
+      visibleSi: q.visibleSi ?? "",
+      validation: q.validation ?? "",
+      uniteId: q.uniteId,
+      valeurMin: n(q.valeurMin),
+      valeurMax: n(q.valeurMax),
+      pas: n(q.pas),
+      choixMin: n(q.choixMin),
+      choixMax: n(q.choixMax),
+      valeurDefaut: q.valeurDefaut ?? "",
+      imprimerDevis: q.imprimerDevis,
+      libelleDevis: q.libelleDevis ?? "",
+      reponsesSi: q.reponsesSi ?? "",
+      familleId: q.familleId,
+      reponses: this.form.controls.reponses.getRawValue(),
+    });
+    this.modeles.set(q.modeles);
+  }
+
+  protected visuel(r: ReponseForm) {
+    return visuelDeReponse({ mediaId: r.controls.mediaId.value ?? this.articleDe(r)?.imageId ?? null, dessin: this.dessinDe(r.controls.dessin) });
+  }
+
+  /** Champs du dessin de menuiserie renseignés (la pastille de couleur est à part). */
+  protected aUnDessin(r: ReponseForm): boolean {
+    const d = r.controls.dessin.getRawValue();
+    return !!(d.ouverture || d.vantaux || d.remplissage || d.poignee || d.croisillonsH || d.croisillonsV || d.imposteOuverture || (d.couleur && d.cibleCouleur !== "teinte"));
+  }
+
+  private articleDe(r: ReponseForm) {
+    const id = r.controls.articleId.value;
+    return id === null ? undefined : this.catalogue.articles().find((a) => a.id === id);
+  }
+
+  protected imageArticle(r: ReponseForm): boolean {
+    return !!this.articleDe(r)?.imageId;
+  }
+
+  protected prixArticle(r: ReponseForm): string {
+    const a = this.articleDe(r);
+    if (!a) return "Choisissez l'article de la réponse.";
+    return a.surDemande ? `« ${a.designation} » : prix sur demande (compté 0 €).` : `Prix de vente de « ${a.designation} » : ${montant(a.prixVente)} HT, suivi au catalogue.`;
+  }
+
+  protected libellePrix(r: ReponseForm): string {
+    const p = r.controls.prix.getRawValue();
+    if (p.mode === "fixe") {
+      const v = versUnites(p.prix, 4);
+      return v === null ? "prix ?" : `+ ${montant(v)}`;
+    }
+    if (p.mode === "formule") return "+ formule";
+    if (p.mode === "article") {
+      const a = this.articleDe(r);
+      return a && !a.surDemande ? `+ ${montant(a.prixVente)}` : "prix de l'article";
+    }
+    return "sans prix";
+  }
+
+  protected changerCouleur(d: DessinForm, couleur: string): void {
+    d.controls.couleur.setValue(couleur);
+    d.markAsDirty();
+  }
+
+  protected nouvelleVariable(): VariableForm {
+    return creerVariable();
+  }
+
+  protected ajouterReponse(): void {
+    this.form.controls.reponses.push(creerReponse());
+    this.form.markAsDirty();
+  }
+
+  protected retirerReponse(i: number): void {
+    this.form.controls.reponses.removeAt(i);
+    this.form.markAsDirty();
+  }
+
+  protected deposer(e: CdkDragDrop<unknown>): void {
+    const tableau = this.form.controls.reponses;
+    const controles = [...tableau.controls];
+    moveItemInArray(controles, e.previousIndex, e.currentIndex);
+    tableau.clear({ emitEvent: false });
+    for (const c of controles) tableau.push(c, { emitEvent: false });
+    tableau.updateValueAndValidity();
+    this.form.markAsDirty();
+  }
+
+  protected async choisirImage(r: ReponseForm): Promise<void> {
+    const chemin = await choisirFichierAOuvrir({
+      titre: "Image de la réponse",
+      filtres: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"] }],
+    });
+    if (!chemin) return;
+    try {
+      r.controls.mediaId.setValue(await this.service.ajouterImage(chemin));
+      this.form.markAsDirty();
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected retirerImage(r: ReponseForm): void {
+    r.controls.mediaId.setValue(null);
+    this.form.markAsDirty();
+  }
+
+  private dessinDe(d: DessinForm): DessinReponse {
+    const v = d.getRawValue();
+    const entier = (t: string) => {
+      const n = nombreSaisi(t);
+      return n === null ? null : Math.round(n);
+    };
+    return {
+      ouverture: v.ouverture,
+      vantaux: entier(v.vantaux),
+      couleur: texte(v.couleur),
+      cibleCouleur: texte(v.couleur) ? v.cibleCouleur : null,
+      remplissage: v.remplissage,
+      poignee: v.poignee,
+      croisillonsH: entier(v.croisillonsH),
+      croisillonsV: entier(v.croisillonsV),
+      imposteOuverture: v.imposteOuverture,
+    };
+  }
+
+  private construire(): SaisieQuestion {
+    const v = this.form.getRawValue();
+    const reel = (t: string) => nombreSaisi(t);
+    const entier = (t: string) => {
+      const n = nombreSaisi(t);
+      return n === null ? null : Math.round(n);
+    };
+    const choix = v.type === "choix_unique" || v.type === "choix_multiple";
+    return {
+      id: this.id(),
+      code: texte(v.code),
+      type: v.type,
+      libelle: v.libelle.trim(),
+      aide: texte(v.aide),
+      exemple: texte(v.exemple),
+      obligatoire: v.obligatoire,
+      obligatoireSi: texte(v.obligatoireSi),
+      visibleSi: texte(v.visibleSi),
+      validation: texte(v.validation),
+      choixMin: entier(v.choixMin),
+      choixMax: entier(v.choixMax),
+      uniteId: v.uniteId,
+      valeurMin: reel(v.valeurMin),
+      valeurMax: reel(v.valeurMax),
+      pas: reel(v.pas),
+      valeurDefaut: texte(v.valeurDefaut),
+      imprimerDevis: v.imprimerDevis,
+      libelleDevis: texte(v.libelleDevis),
+      reponsesSi: choix ? texte(v.reponsesSi) : null,
+      familleId: choix ? v.familleId : null,
+      reponses: choix
+        ? this.form.controls.reponses.controls.map((r) => {
+            const x = r.getRawValue();
+            return {
+              id: x.id,
+              code: texte(x.code),
+              libelle: x.libelle.trim(),
+              description: texte(x.description),
+              parDefaut: x.parDefaut,
+              disponibleSi: texte(x.disponibleSi),
+              articleId: x.articleId,
+              delai: entier(x.delai) ?? 0,
+              mediaId: x.mediaId,
+              prix: {
+                mode: x.prix.mode,
+                prix: x.prix.mode === "fixe" ? versUnites(x.prix.prix, 4) : null,
+                formule: x.prix.mode === "formule" ? texte(x.prix.formule) : null,
+              },
+              dessin: this.dessinDe(r.controls.dessin),
+              quantite: texte(x.quantite),
+              variables: x.variables.filter((y) => y.variableId !== null && y.valeur.trim()).map((y) => ({ variableId: y.variableId!, valeur: y.valeur.trim() })),
+            };
+          })
+        : [],
+    };
+  }
+
+  /** Chemin d'erreur du serveur → contrôle du formulaire (le prix selon son mode). */
+  private traduire = (chemin: string): string => {
+    const m = /^reponses\.(\d+)\.prix$/.exec(chemin);
+    if (m) {
+      const mode = this.form.controls.reponses.at(Number(m[1]))?.controls.prix.controls.mode.value;
+      return `${chemin}.${mode === "formule" ? "formule" : mode === "article" ? "mode" : "prix"}`;
+    }
+    return chemin;
+  };
+
+  protected async enregistrer(): Promise<void> {
+    effacerErreursServeur(this.form);
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.envoi.set(true);
+    try {
+      const q = await this.service.enregistrerQuestion(this.construire());
+      this.enregistre = true;
+      this.notifications.succes(`Question « ${q.libelle} » enregistrée.`);
+      for (const r of q.remarques) this.notifications.info(r);
+      const retour = this.retour();
+      if (retour) {
+        const etape = this.route.snapshot.queryParamMap.get("etape");
+        await this.router.navigate([retour], { queryParams: { ajouter: q.id, etape } });
+        return;
+      }
+      if (!this.id()) {
+        await this.router.navigate(["/structure/questions", q.id], { replaceUrl: true });
+      }
+      this.id.set(q.id);
+      this.remplir(q);
+      this.enregistre = false;
+    } catch (e) {
+      const erreur = versErreurApp(e);
+      if (!appliquerErreurServeur(this.form, erreur, this.traduire)) this.notifications.erreur(erreur.message);
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  modificationsNonEnregistrees(): boolean {
+    return this.form.dirty && !this.enregistre;
+  }
+}

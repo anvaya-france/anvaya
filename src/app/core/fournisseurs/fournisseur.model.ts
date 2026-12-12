@@ -1,0 +1,49 @@
+import type { Adresse, Contact, LibellesTiers } from "../tiers/tiers.model";
+
+/** Miroir des types Rust (src-tauri/src/fournisseurs/model.rs). */
+export interface SaisieFournisseur {
+  raisonSociale: string | null;
+  formeJuridique: string | null;
+  siret: string | null;
+  tvaIntracom: string | null;
+  email: string | null;
+  telephone: string | null;
+  mobile: string | null;
+  siteWeb: string | null;
+  adresse: Adresse | null;
+  autresAdresses: Adresse[];
+  contacts: Contact[];
+  conditionPaiementId: number | null;
+  categorieComptableId: number | null;
+  compteCollectif: string | null;
+  compteCharge: string | null;
+  iban: string | null;
+  bic: string | null;
+  conditionsPort: string | null;
+  notreNumeroClient: string | null;
+  notes: string | null;
+}
+
+export interface FournisseurResume {
+  id: number;
+  code: string;
+  raisonSociale: string;
+  contactPrincipal: string | null;
+  email: string | null;
+  telephone: string | null;
+  ville: string | null;
+  categorie: string | null;
+  creeLe: string;
+  archive: boolean;
+}
+
+export interface FournisseurDetail extends Omit<SaisieFournisseur, "compteCollectif" | "raisonSociale"> {
+  id: number;
+  code: string;
+  raisonSociale: string;
+  compteCollectif: string;
+  archive: boolean;
+  creeLe: string;
+  modifieLe: string;
+  libelles: LibellesTiers;
+}

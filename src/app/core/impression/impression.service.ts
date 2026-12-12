@@ -1,0 +1,79 @@
+import { Injectable } from "@angular/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
+
+import { appeler } from "../commande";
+
+/** Aperçu d'un PDF : servi par le protocole `apercu` de l'application. */
+export interface Apercu {
+  jeton: string;
+  nom: string;
+  /** Original figé d'une facture ou d'un avoir émis : il ne change plus. */
+  fige: boolean;
+  avertissements: string[];
+}
+
+/** Version archivée du PDF d'un document. */
+export interface FichierDocument {
+  id: number;
+  documentId: number;
+  version: number;
+  origine: "emission" | "reconstitution" | "finalisation" | "envoi" | "export";
+  nomFichier: string;
+  sha256: string;
+  taille: number;
+  facturx: boolean;
+  modele: string;
+  creeLe: string;
+}
+
+export interface ReglagesImpression {
+  /** Dossier choisi ; `null` : le dossier par défaut. */
+  dossier: string | null;
+  dossierDefaut: string;
+  copieAutomatique: boolean;
+}
+
+export const LIBELLES_ORIGINE: Record<FichierDocument["origine"], string> = {
+  emission: "Émission",
+  reconstitution: "Original reconstitué",
+  finalisation: "Finalisation",
+  envoi: "Envoi par email",
+  export: "Enregistré",
+};
+
+@Injectable({ providedIn: "root" })
+export class ImpressionService {
+  apercu(id: number): Promise<Apercu> {
+    return appeler<Apercu>("apercu_document_vente", { id });
+  }
+
+  /** Adresse du PDF pour la visionneuse (`http://apercu.localhost/<jeton>` sous Windows). */
+  urlApercu(jeton: string): string {
+    return convertFileSrc(jeton, "apercu");
+  }
+
+  enregistrer(id: number, chemin: string): Promise<void> {
+    return appeler<void>("enregistrer_pdf_document_vente", { id, chemin });
+  }
+
+  /** Écrit le PDF dans le dossier des documents et l'ouvre ; renvoie son chemin. */
+  ouvrir(id: number): Promise<string> {
+    return appeler<string>("ouvrir_pdf_document_vente", { id });
+  }
+
+  fichiers(id: number): Promise<FichierDocument[]> {
+    return appeler<FichierDocument[]>("lister_fichiers_document", { id });
+  }
+
+  enregistrerFichier(id: number, chemin: string): Promise<void> {
+    return appeler<void>("enregistrer_fichier_archive", { id, chemin });
+  }
+
+  reglages(): Promise<ReglagesImpression> {
+    return appeler<ReglagesImpression>("lire_reglages_impression");
+  }
+
+  enregistrerReglages(reglages: ReglagesImpression): Promise<ReglagesImpression> {
+    return appeler<ReglagesImpression>("enregistrer_reglages_impression", { reglagesSaisis: reglages });
+  }
+}

@@ -1,0 +1,320 @@
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[56rem] text-sm">
+      <thead>
+        <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
+          <th class="w-8"><span class="sr-only">Déplacer</span></th>
+          <th class="w-28 px-2 py-2.5">Code</th>
+          <th class="px-2 py-2.5">Désignation</th>
+          <th class="w-20 px-2 py-2.5 text-right">Qté</th>
+          <th class="w-20 px-2 py-2.5">Unité</th>
+          <th class="w-28 px-2 py-2.5 text-right">PU HT</th>
+          <th class="w-20 px-2 py-2.5 text-right">Rem. %</th>
+          <th class="w-32 px-2 py-2.5">TVA</th>
+          <th class="w-32 px-3 py-2.5 text-right">Total HT</th>
+          <th class="w-10"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody cdkDropList (cdkDropListDropped)="deposer($event)" (keydown)="clavier($event)">
+        @for (ligne of lignes().controls; track ligne; let i = $index) {
+          @let sous = rattachement(ligne);
+          @let fixe = calculee(ligne);
+          <tr
+            cdkDrag
+            cdkDragLockAxis="y"
+            [cdkDragDisabled]="!!sous"
+            class="border-b border-zinc-100 align-top"
+            [class]="sous ? 'bg-zinc-50/60 text-zinc-600' : 'bg-white'"
+            [formGroup]="ligne"
+            [attr.data-type]="ligne.controls.type.value"
+            [attr.data-rattachement]="sous"
+          >
+            <td class="py-1.5 pl-1">
+              @if (!sous) {
+                <button
+                  type="button"
+                  cdkDragHandle
+                  class="cursor-grab rounded p-1 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-500"
+                  [attr.aria-label]="'Déplacer la ligne ' + (i + 1)"
+                >
+                  <app-icon name="grip-vertical" class="size-4" />
+                </button>
+              }
+            </td>
+            @switch (ligne.controls.type.value) {
+              @case ("titre") {
+                <td colspan="7" class="px-1 py-1">
+                  <input
+                    class="cellule text-base font-semibold text-zinc-900"
+                    formControlName="designation"
+                    placeholder="Titre de section"
+                    aria-label="Titre de section"
+                    [attr.data-ligne]="i"
+                    data-col="designation"
+                  />
+                </td>
+                <td></td>
+              }
+              @case ("texte") {
+                <td colspan="7" class="px-1 py-1">
+                  <textarea
+                    rows="1"
+                    class="cellule resize-none text-zinc-600 italic [field-sizing:content]"
+                    formControlName="designation"
+                    placeholder="Texte libre"
+                    aria-label="Texte libre"
+                    [attr.data-ligne]="i"
+                    data-col="designation"
+                  ></textarea>
+                </td>
+                <td></td>
+              }
+              @case ("sous_total") {
+                <td colspan="7" class="px-3 py-2.5 text-right font-medium text-zinc-600">Sous-total</td>
+                <td class="px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums" data-total>
+                  {{ totalLigne(i) | currency }}
+                </td>
+              }
+              @case ("deduction") {
+                <td></td>
+                <td colspan="6" class="px-3 py-2.5 text-zinc-700 italic">{{ ligne.controls.designation.value }}</td>
+                <td class="px-3 py-2.5 text-right font-medium text-zinc-900 tabular-nums" data-total>
+                  {{ totalLigne(i) | currency }}
+                </td>
+              }
+              @default {
+                <td class="px-1 py-1">
+                  <input
+                    class="cellule font-mono text-xs"
+                    formControlName="code"
+                    aria-label="Code"
+                    autocomplete="off"
+                    [readOnly]="!!indication(ligne)?.articleFige || !!sous"
+                    cdkOverlayOrigin
+                    #origine="cdkOverlayOrigin"
+                    [attr.role]="articles() ? 'combobox' : null"
+                    [attr.aria-expanded]="articles() ? recherche()?.index === i && resultats().length > 0 : null"
+                    [attr.placeholder]="articles() && !sous ? 'Chercher…' : null"
+                    [attr.data-ligne]="i"
+                    data-col="code"
+                    (input)="rechercher(i, $any($event.target).value)"
+                    (keydown)="clavierCode($event, i)"
+                    (blur)="fermerRecherche()"
+                  />
+                  <ng-template
+                    cdkConnectedOverlay
+                    [cdkConnectedOverlayOrigin]="origine"
+                    [cdkConnectedOverlayOpen]="recherche()?.index === i && resultats().length > 0"
+                    [cdkConnectedOverlayPositions]="positions"
+                    [cdkConnectedOverlayMinWidth]="384"
+                  >
+                    <ul role="listbox" class="max-h-72 overflow-auto rounded-lg border border-zinc-200 bg-white py-1 text-sm shadow-lg" data-grille="articles">
+                      @for (o of resultats(); track o.article.id; let j = $index) {
+                        @if (o.entete) {
+                          <li role="presentation" class="mt-1 border-t border-zinc-100 px-3 pt-2 pb-1 text-xs font-medium text-zinc-500" [attr.data-groupe-catalogue]="o.groupe">
+                            {{ o.groupe }}
+                          </li>
+                        }
+                        <li
+                          role="option"
+                          class="flex cursor-pointer items-baseline gap-2 px-3 py-1.5"
+                          [class]="j === recherche()?.actif ? 'bg-brand-50' : 'hover:bg-zinc-50'"
+                          [attr.aria-selected]="j === recherche()?.actif"
+                          [attr.data-option-article]="o.groupe === null ? o.article.code : null"
+                          [attr.data-option-article-fournisseur]="o.groupe !== null ? o.article.code : null"
+                          [attr.data-catalogue]="o.groupe"
+                          (mousedown)="$event.preventDefault(); choisirArticle(i, o.article)"
+                        >
+                          <span class="w-24 shrink-0 font-mono text-xs text-zinc-500">{{ o.article.code }}</span>
+                          <span class="flex-1 text-zinc-900">{{ o.article.designation }}</span>
+                          <span class="text-xs text-zinc-400 tabular-nums">
+                            @if (o.article.configurable) {
+                              <span class="rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700" data-option-configurable>Configurable</span>
+                            } @else if (o.article.surDemande) {
+                              sur demande
+                            } @else {
+                              {{ euros(o.article.prixVente / 100) | currency }}
+                            }
+                            / {{ o.article.unite }}
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </ng-template>
+                </td>
+                <td class="px-1 py-1">
+                  <div class="flex items-start" [class.pl-4]="!!sous">
+                  @if (sous) {
+                    <span class="pt-1.5 pr-1 text-zinc-400" aria-hidden="true">↳</span>
+                  }
+                  <textarea
+                    rows="1"
+                    class="cellule resize-none [field-sizing:content]"
+                    formControlName="designation"
+                    placeholder="Désignation"
+                    aria-label="Désignation"
+                    [readOnly]="fixe"
+                    [attr.data-ligne]="i"
+                    data-col="designation"
+                  ></textarea>
+                  </div>
+                  @if (ligne.controls.description.value) {
+                    <textarea
+                      rows="1"
+                      class="cellule resize-none text-xs text-zinc-500 [field-sizing:content]"
+                      formControlName="description"
+                      aria-label="Description"
+                      [attr.data-ligne]="i"
+                      data-col="description"
+                    ></textarea>
+                  }
+                  @if (indication(ligne); as ind) {
+                    <p class="px-2 pb-1 text-xs text-sky-700 tabular-nums" [attr.data-ligne-suivi]="i">{{ ind.texte }}</p>
+                  }
+                  @if (!sous && ligne.controls.meta.value.configuration) {
+                    <p class="px-2 pb-1" [attr.data-ligne-configuree]="i">
+                      <span class="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700">Configuré</span>
+                    </p>
+                  }
+                </td>
+                <td class="px-1 py-1">
+                  <input
+                    class="cellule text-right tabular-nums"
+                    inputmode="decimal"
+                    formControlName="quantite"
+                    aria-label="Quantité"
+                    [readOnly]="quantiteFigee(ligne)"
+                    [attr.aria-invalid]="ligne.controls.quantite.invalid || null"
+                    [attr.data-ligne]="i"
+                    data-col="quantite"
+                  />
+                </td>
+                <td class="px-1 py-1">
+                  <input
+                    class="cellule"
+                    formControlName="unite"
+                    placeholder="u"
+                    aria-label="Unité"
+                    [readOnly]="!!indication(ligne)?.articleFige || !!sous"
+                    [attr.data-ligne]="i"
+                    data-col="unite"
+                  />
+                </td>
+                <td class="px-1 py-1">
+                  <input
+                    class="cellule text-right tabular-nums"
+                    inputmode="decimal"
+                    formControlName="prixUnitaire"
+                    aria-label="Prix unitaire HT"
+                    [readOnly]="fixe"
+                    [attr.aria-invalid]="ligne.controls.prixUnitaire.invalid || null"
+                    [attr.data-ligne]="i"
+                    data-col="prixUnitaire"
+                  />
+                </td>
+                <td class="px-1 py-1">
+                  <input
+                    class="cellule text-right tabular-nums"
+                    inputmode="decimal"
+                    formControlName="remise"
+                    placeholder="0"
+                    aria-label="Remise en pourcentage"
+                    [readOnly]="fixe"
+                    [attr.aria-invalid]="ligne.controls.remise.invalid || null"
+                    [attr.data-ligne]="i"
+                    data-col="remise"
+                  />
+                </td>
+                <td class="px-1 py-1">
+                  @if (tvaVerrouillee() || fixe) {
+                    <span class="flex items-center gap-1 px-2 py-1.5 text-xs text-zinc-600" data-col-verrouillee="tauxTva" title="Taux imposé">
+                      <app-icon name="lock" class="size-3 shrink-0 text-zinc-400" />
+                      <span class="truncate">{{ libelleTva(ligne) }}</span>
+                    </span>
+                  } @else {
+                    <select
+                      class="cellule"
+                      formControlName="tva"
+                      aria-label="Taux de TVA"
+                      [compareWith]="memeTva"
+                      [attr.data-ligne]="i"
+                      data-col="tauxTva"
+                    >
+                      @for (o of options(ligne); track o.id ?? o.taux) {
+                        <option [ngValue]="o">{{ o.libelle }}</option>
+                      }
+                    </select>
+                  }
+                </td>
+                <td class="px-3 py-2.5 text-right font-medium text-zinc-900 tabular-nums" data-total>
+                  {{ totalLigne(i) | currency }}
+                </td>
+              }
+            }
+            <td class="py-1.5 pr-1 text-right whitespace-nowrap">
+              @switch (actionConfiguration(ligne)) {
+                @case ("configurer") {
+                  <button
+                    type="button"
+                    class="btn-icon p-1.5"
+                    tabindex="-1"
+                    title="Configurer"
+                    [attr.aria-label]="'Configurer la ligne ' + (i + 1)"
+                    [attr.data-configurer]="i"
+                    (click)="configurer.emit({ index: i, lectureSeule: false })"
+                  >
+                    <app-icon name="settings" class="size-4" />
+                  </button>
+                }
+                @case ("voir") {
+                  <button
+                    type="button"
+                    class="btn-icon p-1.5"
+                    tabindex="-1"
+                    title="Voir la configuration"
+                    [attr.aria-label]="'Voir la configuration de la ligne ' + (i + 1)"
+                    [attr.data-voir-configuration]="i"
+                    (click)="configurer.emit({ index: i, lectureSeule: true })"
+                  >
+                    <app-icon name="file-text" class="size-4" />
+                  </button>
+                }
+              }
+              @if (supprimable(i)) {
+                <button
+                  type="button"
+                  class="btn-icon p-1.5"
+                  tabindex="-1"
+                  [attr.aria-label]="'Supprimer la ligne ' + (i + 1)"
+                  (click)="supprimer(i)"
+                >
+                  <app-icon name="trash" class="size-4" />
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="10" class="px-4 py-10 text-center text-sm text-zinc-500">
+              Aucune ligne. Ajoutez une ligne, un titre ou un texte ci-dessous.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="flex flex-wrap items-start justify-between gap-6 border-t border-zinc-200 p-4">
+    <div class="flex flex-wrap gap-2" data-grille="ajouter">
+      <button type="button" class="btn btn-secondary" (click)="ajouter('libre')">
+        <app-icon name="plus" class="size-4" />
+        Ligne
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="ajouter('titre')">Titre</button>
+      <button type="button" class="btn btn-secondary" (click)="ajouter('sous_total')">Sous-total</button>
+      <button type="button" class="btn btn-secondary" (click)="ajouter('texte')">Texte</button>
+    </div>
+
+    <app-totaux-document [totaux]="totaux()" />
+  </div>
+</div>

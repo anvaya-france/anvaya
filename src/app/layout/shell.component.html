@@ -1,0 +1,27 @@
+<div class="flex h-screen overflow-hidden">
+  @if (sidebarOpen()) {
+    <div
+      class="fixed inset-0 z-30 bg-zinc-950/50 backdrop-blur-sm lg:hidden"
+      aria-hidden="true"
+      (click)="sidebarOpen.set(false)"
+    ></div>
+  }
+
+  <app-sidebar [open]="sidebarOpen()" (closed)="sidebarOpen.set(false)" />
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-topbar (menuToggle)="sidebarOpen.set(true)" />
+
+    <main #main class="relative flex-1 overflow-y-auto">
+      <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+</div>
+
+@defer (on idle) {
+  <app-clippy-widget />
+  <app-clippy-overlay />
+}
+

@@ -1,0 +1,1912 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>anvaya — Devis et gestion commerciale</title>
+    <meta
+      name="description"
+      content="Logiciel libre de bureau pour artisans et TPE : devis, facturation Factur-X EN 16931, ouvrages, catalogues fournisseurs et configurateur sur mesure. 100 % local."
+    />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Michroma&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+    <!-- Header -->
+    <header class="header" id="top">
+      <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="ANVAYA®">
+          <img src="./logo-official.png" alt="Logo ANVAYA" class="brand-emblem" />
+          <span class="brand-futuristic">anvaya<sup class="brand-reg" aria-hidden="true">®</sup></span>
+        </a>
+
+        <nav class="nav" aria-label="Navigation principale">
+          <a href="#fonctionnalites">Fonctionnalités</a>
+          <a href="#configurateur">Configurateur</a>
+          <a href="#facturx">Factur-X</a>
+          <a href="#comparaison">Comparer</a>
+          <a href="#clippy">Clippy IA</a>
+          <a href="#feuille-de-route">Feuille de route</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div class="header-right">
+          <span class="header-meta">GPL v3 · Local</span>
+          <a href="#demarrer" class="btn btn-dark btn-sm">Démarrer</a>
+          <button
+            type="button"
+            class="menu-btn"
+            id="mobile-menu-toggle"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-drawer" id="mobile-drawer" hidden>
+        <nav class="mobile-nav" aria-label="Navigation mobile">
+          <a href="#fonctionnalites">Fonctionnalités</a>
+          <a href="#configurateur">Configurateur</a>
+          <a href="#facturx">Factur-X</a>
+          <a href="#metiers">Métiers</a>
+          <a href="#comparaison">Comparer</a>
+          <a href="#clippy">Clippy IA</a>
+          <a href="#feuille-de-route">Feuille de route</a>
+          <a href="#faq">FAQ</a>
+          <a href="#demarrer">Démarrer</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenu">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-copy">
+            <p class="kicker">Logiciel libre · 0 € d’abonnement · Vos données restent chez vous</p>
+            <h1>
+              Devis et gestion commerciale.<br />
+              <span class="muted">Rapide, local et impossible à vous couper.</span>
+            </h1>
+            <p class="hero-lead">
+              <strong>anvaya</strong> est une application de bureau pour artisans et petites entreprises :
+              devis, situations de travaux, factures <strong>Factur-X EN 16931</strong>, ouvrages chiffrés et
+              configurateur sur mesure — dans une base SQLite sur votre poste, sans loyer mensuel ni cloud indiscret.
+            </p>
+            <div class="hero-actions">
+              <a href="#configurateur" class="btn btn-dark">Essayer le configurateur</a>
+              <a href="#fonctionnalites" class="btn btn-outline">Découvrir les fonctionnalités</a>
+            </div>
+          </div>
+
+          <!-- Serene App Preview -->
+          <div class="preview-shell" id="apercu">
+            <div class="preview-bar">
+              <div class="preview-tabs" role="tablist" aria-label="Vues de l'application">
+                <button type="button" class="preview-tab is-active" role="tab" aria-selected="true" data-screen="tableau">
+                  Tableau de bord
+                </button>
+                <button type="button" class="preview-tab" role="tab" aria-selected="false" data-screen="ventes">
+                  Chaîne de ventes
+                </button>
+                <button type="button" class="preview-tab" role="tab" aria-selected="false" data-screen="catalogue">
+                  Ouvrages &amp; FAB-DIS
+                </button>
+                <button type="button" class="preview-tab" role="tab" aria-selected="false" data-screen="envoi">
+                  PDF &amp; Email
+                </button>
+              </div>
+              <span class="preview-file mono">anvaya.db · SQLite local</span>
+            </div>
+
+            <div class="preview-body">
+              <aside class="preview-rail" aria-hidden="true">
+                <div class="rail-brand">
+                  <img src="./logo-official.png" alt="" class="brand-emblem sm" />
+                  <span class="brand-futuristic sm">anvaya<sup class="brand-reg" aria-hidden="true">®</sup></span>
+                </div>
+                <div class="rail-nav">
+                  <button type="button" class="rail-link is-active" data-screen="tableau">Mon Tableau</button>
+                  <button type="button" class="rail-link" data-screen="ventes">Devis &amp; Factures</button>
+                  <button type="button" class="rail-link" data-screen="catalogue">Bibliothèque</button>
+                  <button type="button" class="rail-link" data-screen="envoi">Documents &amp; Email</button>
+                </div>
+                <div class="rail-foot">
+                  <span>Atelier Bois SARL</span>
+                  <small>Travaux du bâtiment</small>
+                </div>
+              </aside>
+
+              <div class="preview-stage">
+                <!-- Panel 1: Tableau -->
+                <div class="stage-panel is-active" data-screen-panel="tableau">
+                  <div class="stage-header">
+                    <div>
+                      <h2>Mon Tableau</h2>
+                      <p>Synthèse commerciale et devis récents</p>
+                    </div>
+                    <div class="stage-tools">
+                      <div class="filter-pills" role="group" aria-label="Filtrer les devis par statut">
+                        <button type="button" class="fpill is-active" data-quote-filter="all">Tous</button>
+                        <button type="button" class="fpill" data-quote-filter="accepte">Acceptés</button>
+                        <button type="button" class="fpill" data-quote-filter="attente">En attente</button>
+                        <button type="button" class="fpill" data-quote-filter="brouillon">Brouillons</button>
+                      </div>
+                      <span class="stage-cta">+ Nouveau devis</span>
+                    </div>
+                  </div>
+
+                  <div class="metrics-row">
+                    <div class="metric-cell">
+                      <span>Devis en attente</span>
+                      <strong>36 630 €</strong>
+                    </div>
+                    <div class="metric-cell">
+                      <span>Acceptés ce trimestre</span>
+                      <strong>87 990 €</strong>
+                    </div>
+                    <div class="metric-cell">
+                      <span>Marge moyenne</span>
+                      <strong>38,4 %</strong>
+                    </div>
+                    <div class="metric-cell">
+                      <span>Taux de signature</span>
+                      <strong>78 %</strong>
+                    </div>
+                  </div>
+
+                  <div class="clean-table-wrap">
+                    <table class="clean-table">
+                      <thead>
+                        <tr>
+                          <th>Numéro</th>
+                          <th>Client</th>
+                          <th>Objet</th>
+                          <th class="num">Total TTC</th>
+                          <th>Statut</th>
+                        </tr>
+                      </thead>
+                      <tbody id="hero-quotes-body">
+                        <tr data-status="brouillon">
+                          <td class="mono muted-cell">DEV-2026-0115</td>
+                          <td>Antoine Mercier</td>
+                          <td class="muted-cell">Cuisine sur mesure en frêne</td>
+                          <td class="num">16 940,00 €</td>
+                          <td><span class="dot-status neutral">Brouillon</span></td>
+                        </tr>
+                        <tr data-status="attente">
+                          <td class="mono muted-cell">DEV-2026-0113</td>
+                          <td>SCI Les Tilleuls</td>
+                          <td class="muted-cell">Remplacement des fenêtres bois</td>
+                          <td class="num">15 730,00 €</td>
+                          <td><span class="dot-status warm">En attente</span></td>
+                        </tr>
+                        <tr data-status="accepte">
+                          <td class="mono muted-cell">DEV-2026-0108</td>
+                          <td>Martin Dupont</td>
+                          <td class="muted-cell">Escalier quart tournant en chêne</td>
+                          <td class="num">10 285,00 €</td>
+                          <td><span class="dot-status ok">Accepté</span></td>
+                        </tr>
+                        <tr data-status="accepte">
+                          <td class="mono muted-cell">DEV-2026-0107</td>
+                          <td>Boulangerie Lefèvre</td>
+                          <td class="muted-cell">Comptoir et agencement de boutique</td>
+                          <td class="num">15 120,00 €</td>
+                          <td><span class="dot-status ok">Accepté</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Panel 2: Chaîne de ventes -->
+                <div class="stage-panel" data-screen-panel="ventes">
+                  <div class="stage-header">
+                    <div>
+                      <h2>Chaîne commerciale sans ressaisie</h2>
+                      <p>Devis → Commande → Bon de livraison → Facture / Situation → Avoir</p>
+                    </div>
+                    <span class="mono muted-cell">Numérotation continue</span>
+                  </div>
+
+                  <div class="steps-strip">
+                    <div><span class="mono">01</span><strong>Devis</strong><small>TVA réduite &amp; mentions</small></div>
+                    <div><span class="mono">02</span><strong>Commande</strong><small>Échéancier 30 / 40 / 30</small></div>
+                    <div><span class="mono">03</span><strong>Livraison</strong><small>Suivi des restes à livrer</small></div>
+                    <div class="is-current"><span class="mono">04</span><strong>Facture</strong><small>PDF/A-3b + Factur-X</small></div>
+                  </div>
+
+                  <div class="clean-table-wrap">
+                    <table class="clean-table">
+                      <thead>
+                        <tr>
+                          <th>Situation de travaux n° 2</th>
+                          <th class="num">Marché HT</th>
+                          <th class="num">Avancement</th>
+                          <th class="num">Déjà facturé</th>
+                          <th class="num">À facturer HT</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Fenêtres bois chêne 2 vantaux (×6)</td>
+                          <td class="num">8 700,00 €</td>
+                          <td class="num">100 %</td>
+                          <td class="num muted-cell">4 350,00 €</td>
+                          <td class="num"><strong>4 350,00 €</strong></td>
+                        </tr>
+                        <tr>
+                          <td>Pose et réglages sur chantier</td>
+                          <td class="num">3 400,00 €</td>
+                          <td class="num">65 %</td>
+                          <td class="num muted-cell">0,00 €</td>
+                          <td class="num"><strong>2 210,00 €</strong></td>
+                        </tr>
+                        <tr>
+                          <td>Habillages et finitions intérieures</td>
+                          <td class="num">2 200,00 €</td>
+                          <td class="num">20 %</td>
+                          <td class="num muted-cell">0,00 €</td>
+                          <td class="num"><strong>440,00 €</strong></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Panel 3: Ouvrages & FAB-DIS -->
+                <div class="stage-panel" data-screen-panel="catalogue">
+                  <div class="stage-header">
+                    <div>
+                      <h2>Terrasse mélèze sur lambourdes</h2>
+                      <p>Ouvrage composé (TER-MEL-M2) · Déboursé recalculé en direct</p>
+                    </div>
+                    <span class="mono">143,59 € HT / m²</span>
+                  </div>
+
+                  <div class="clean-table-wrap">
+                    <table class="clean-table">
+                      <thead>
+                        <tr>
+                          <th>Composant</th>
+                          <th>Source</th>
+                          <th class="num">Qté / m²</th>
+                          <th class="num">Chute</th>
+                          <th class="num">Déboursé</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Lame mélèze 27 × 145 mm</td>
+                          <td class="muted-cell">FAB-DIS · Scierie Alpes</td>
+                          <td class="num">6,90 ml</td>
+                          <td class="num muted-cell">+10 %</td>
+                          <td class="num">41,85 €</td>
+                        </tr>
+                        <tr>
+                          <td>Lambourde mélèze 45 × 70</td>
+                          <td class="muted-cell">Article lié obligatoire</td>
+                          <td class="num">2,76 ml</td>
+                          <td class="num muted-cell">+8 %</td>
+                          <td class="num">13,42 €</td>
+                        </tr>
+                        <tr>
+                          <td>Vis inox A4 5 × 60</td>
+                          <td class="muted-cell">Mes articles</td>
+                          <td class="num">0,18 u</td>
+                          <td class="num muted-cell">+5 %</td>
+                          <td class="num">5,20 €</td>
+                        </tr>
+                        <tr>
+                          <td>Pose menuisier qualifié</td>
+                          <td class="muted-cell">Main d’œuvre</td>
+                          <td class="num">0,85 h</td>
+                          <td class="num muted-cell">—</td>
+                          <td class="num">34,00 €</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="stage-foot">
+                    <span>Déboursé sec : <strong>94,47 €</strong></span>
+                    <span>Coefficient famille : <strong>× 1,52</strong></span>
+                    <span>Éco-contribution PMCB : <strong>+ 0,48 €</strong></span>
+                    <span>Marge : <strong>34,2 %</strong></span>
+                  </div>
+                </div>
+
+                <!-- Panel 4: PDF & Email -->
+                <div class="stage-panel" data-screen-panel="envoi">
+                  <div class="stage-header">
+                    <div>
+                      <h2>Rendu PDF/A-3b &amp; envoi SMTP intégré</h2>
+                      <p>Compilé sur le poste via Typst · Archivé par empreinte SHA-256</p>
+                    </div>
+                    <span class="dot-status ok">Original figé</span>
+                  </div>
+
+                  <div class="mail-preview">
+                    <div class="mail-meta">
+                      <div><span>Destinataire</span><strong>c.moreau@sci-tilleuls.exemple.fr</strong></div>
+                      <div><span>Objet</span><strong>Facture FAC-2026-0089 — Atelier Bois SARL</strong></div>
+                      <div><span>Pièce jointe</span><strong class="mono">Facture_FAC-2026-0089.pdf (PDF/A-3b + factur-x.xml)</strong></div>
+                    </div>
+                    <p class="mail-text">
+                      Bonjour Madame Moreau, veuillez trouver ci-joint votre facture FAC-2026-0089 d’un montant de
+                      7 700,00 € TTC (échéance le 12/01/2027). Le fichier intègre la norme Factur-X EN 16931.
+                    </p>
+                    <div class="mail-notes">
+                      <span>Mot de passe dans le Coffre Windows</span>
+                      <span>Copie classée dans Documents\anvaya</span>
+                      <span>Journal d’envoi sur la fiche</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quiet Key Pillars Strip -->
+          <div class="pillars-strip">
+            <div>
+              <strong>100 % local</strong>
+              <span>Un seul fichier SQLite sur votre machine, aucun abonnement cloud.</span>
+            </div>
+            <div>
+              <strong>Précision comptable</strong>
+              <span>Calculs en entiers (dix-millièmes d’euro), zéro erreur d’arrondi.</span>
+            </div>
+            <div>
+              <strong>Factur-X natif</strong>
+              <span>PDF/A-3b et XML EN 16931 générés et vérifiés à l’émission.</span>
+            </div>
+            <div>
+              <strong>Logiciel libre</strong>
+              <span>Licence GNU GPL v3, inspiré par OpenConcerto, moderne et rapide.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features: Clean Architectural Hairline Grid -->
+      <section class="section border-top" id="fonctionnalites">
+        <div class="container">
+          <div class="section-intro">
+            <p class="kicker">Fonctionnalités</p>
+            <h2>L’essentiel de la gestion commerciale, sans superflu.</h2>
+            <p>
+              Chaque écran privilégie la clarté, la saisie clavier rapide et le respect des obligations légales
+              françaises.
+            </p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature-cell">
+              <svg viewBox="0 0 24 24" class="f-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M8 13h8M8 17h5" />
+              </svg>
+              <h3>Chaîne de ventes complète</h3>
+              <p>
+                Devis, commandes, bons de livraison avec restes à livrer, acomptes, situations de travaux, soldes,
+                avoirs et échéancier. Numérotation continue et documents émis inaltérables.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <svg viewBox="0 0 24 24" class="f-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z" />
+                <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" />
+              </svg>
+              <h3>Ouvrages, barèmes &amp; formules</h3>
+              <p>
+                Compositions imbriquées jusqu’à 8 niveaux avec taux de chute, coefficients hérités, barèmes dégressifs,
+                règles de prix conditionnelles, simulateur et éco-contributions (PMCB, DEEE…).
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <svg viewBox="0 0 24 24" class="f-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5M12 15V3" />
+              </svg>
+              <h3>Catalogues fournisseurs FAB-DIS</h3>
+              <p>
+                Import natif Excel et CSV jusqu’à 200 Mo (FAB-DIS 2.3 &amp; 3.0), remises par famille, liaison vers vos
+                articles, aperçu des ouvrages impactés et sauvegarde automatique avant import.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <svg viewBox="0 0 24 24" class="f-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <h3>Clients, fournisseurs &amp; contacts</h3>
+              <p>
+                Multi-adresses (siège, facturation, chantier/livraison), validation SIRET / TVA / RNA, délais conformes
+                art. L441-10, comptes auxiliaires 411/401 et historique d’audit.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <svg viewBox="0 0 24 24" class="f-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="m22 7-10 6L2 7" />
+              </svg>
+              <h3>PDF Typst &amp; envoi SMTP</h3>
+              <p>
+                Rendu PDF/A-3b instantané sans logiciel externe, adresse calée pour enveloppe à fenêtre, modèles d’email
+                à variables et identifiants sécurisés dans le Coffre Windows.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <svg viewBox="0 0 24 24" class="f-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <ellipse cx="12" cy="5" rx="8" ry="3" />
+                <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+                <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+              </svg>
+              <h3>Base locale &amp; Google Drive</h3>
+              <p>
+                Toute votre gestion — médias et archives PDF compris — vit dans votre base SQLite locale, avec
+                sauvegardes automatiques, sauvegarde hors site optionnelle sur <strong>votre propre Google Drive</strong>
+                (OAuth PKCE sans serveur tiers, jetons dans le Coffre Windows) et exports CSV / XLSX.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Configurator: 3 Live Examples in Order (Ordinateur, BTP-Menuiserie, Vélo) -->
+      <section class="section surface border-top" id="configurateur">
+        <div class="container">
+          <div class="section-intro-row">
+            <div class="section-intro-tight">
+              <p class="kicker">Configurateur sur mesure</p>
+              <h2>Un moteur universel : règles métier, compatibilités et prix en direct.</h2>
+              <p class="intro-sub">
+                Testez les trois modèles d’exemple livrés dans <strong>anvaya</strong> : compatibilités par
+                propriétés, grilles dimensionnelles, calculs automatiques et nomenclature instantanée.
+              </p>
+            </div>
+            <div class="segmented" role="tablist" aria-label="Exemples de produits configurables">
+              <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-cfg-model="pc">
+                Ordinateur
+              </button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-cfg-model="menuiserie">
+                BTP — Menuiserie
+              </button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-cfg-model="velo">
+                Vélo
+              </button>
+            </div>
+          </div>
+
+          <!-- ==================== 1. ORDINATEUR (PC-SUR-MESURE) ==================== -->
+          <div class="cfg-panel is-active" data-cfg-panel="pc">
+            <div class="cfg-layout">
+              <div class="cfg-left">
+                <div class="blueprint-box">
+                  <div class="blueprint-bar">
+                    <span class="mono muted-cell">PC-SUR-MESURE · Compatibilité temps réel</span>
+                    <div class="bar-right">
+                      <span class="mono muted-cell" id="pc-watt-badge">180 W / 750 W</span>
+                      <button type="button" class="reset-btn" id="pc-reset">Réinitialiser</button>
+                    </div>
+                  </div>
+                  <div class="spec-board">
+                    <div class="spec-board-grid" id="pc-compat-cards"></div>
+                    <div class="power-meter">
+                      <div class="power-meter-top">
+                        <span>Budget alimentation (CPU + GPU + 150 W de marge)</span>
+                        <strong class="mono" id="pc-power-text">215 W requis · Alim 750 W</strong>
+                      </div>
+                      <div class="power-track">
+                        <div class="power-fill" id="pc-power-fill" style="width:29%"></div>
+                      </div>
+                    </div>
+                    <div class="formula-chips">
+                      <code>reponse.socket = processeur.socket</code>
+                      <code>reponse.type_memoire = carte_mere.type_memoire</code>
+                      <code>reponse.puissance &gt;= conso + 150</code>
+                    </div>
+                  </div>
+                  <div class="blueprint-caption">
+                    Les composants incompatibles sont automatiquement grisés selon les propriétés articles.
+                  </div>
+                </div>
+
+                <div class="summary-box" aria-live="polite">
+                  <p class="quote-line" id="pc-quote-text"></p>
+                  <div class="summary-price-row">
+                    <div>
+                      <span class="summary-label">Prix de vente HT</span>
+                      <strong class="summary-price" id="pc-prix-ht">—</strong>
+                    </div>
+                    <div class="summary-sub-metrics">
+                      <div><span>Déboursé</span><strong id="pc-cout-ht">—</strong></div>
+                      <div><span>Marge</span><strong id="pc-marge">—</strong></div>
+                      <div><span>Délai</span><strong id="pc-delai">5 j</strong></div>
+                    </div>
+                  </div>
+                  <div class="cfg-alerts" id="pc-alerts"></div>
+                  <details class="breakdown" open>
+                    <summary>Nomenclature &amp; chiffrage</summary>
+                    <ul id="pc-breakdown-list"></ul>
+                  </details>
+                </div>
+              </div>
+
+              <div class="cfg-right">
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Processeur</span>
+                    <span class="ctrl-note">Filtre le socket des cartes mères</span>
+                  </div>
+                  <div class="choice-row cols-2" data-pc="cpu">
+                    <button type="button" class="choice is-selected" data-value="cpu-r5-7600">
+                      <strong>AMD Ryzen 5 7600</strong>
+                      <small>219 € · AM5 · 65 W · iGPU</small>
+                    </button>
+                    <button type="button" class="choice" data-value="cpu-r7-7800x3d">
+                      <strong>AMD Ryzen 7 7800X3D</strong>
+                      <small>409 € · AM5 · 120 W · iGPU</small>
+                    </button>
+                    <button type="button" class="choice" data-value="cpu-i5-14400f">
+                      <strong>Intel Core i5-14400F</strong>
+                      <small>189 € · LGA 1700 · sans iGPU</small>
+                    </button>
+                    <button type="button" class="choice" data-value="cpu-i7-14700k">
+                      <strong>Intel Core i7-14700K</strong>
+                      <small>409 € · LGA 1700 · 125 W</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Carte mère</span>
+                    <span class="ctrl-note">Filtrée par socket CPU</span>
+                  </div>
+                  <div class="choice-row cols-2" data-pc="cm">
+                    <button type="button" class="choice is-selected" data-value="cm-b650m">
+                      <strong>B650M (AM5 · DDR5 · mATX)</strong>
+                      <small>149 €</small>
+                    </button>
+                    <button type="button" class="choice" data-value="cm-x670e">
+                      <strong>X670E (AM5 · DDR5 · ATX)</strong>
+                      <small>289 €</small>
+                    </button>
+                    <button type="button" class="choice" data-value="cm-b760m-d4">
+                      <strong>B760M (LGA 1700 · DDR4 · mATX)</strong>
+                      <small>119 €</small>
+                    </button>
+                    <button type="button" class="choice" data-value="cm-z790">
+                      <strong>Z790 (LGA 1700 · DDR5 · ATX)</strong>
+                      <small>259 €</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Mémoire vive &amp; quantité</span>
+                    <span class="ctrl-note">Filtrée par type DDR de la carte mère</span>
+                  </div>
+                  <div class="ram-qty-row">
+                    <span>Nombre de barrettes</span>
+                    <div class="segmented" data-pc-qty>
+                      <button type="button" class="seg-btn" data-qty="1">× 1</button>
+                      <button type="button" class="seg-btn is-active" data-qty="2">× 2</button>
+                      <button type="button" class="seg-btn" data-qty="4">× 4</button>
+                    </div>
+                  </div>
+                  <div class="choice-row cols-2 mt-10" data-pc="ram">
+                    <button type="button" class="choice" data-value="ram-d4-8">
+                      <strong>DDR4 8 Go</strong>
+                      <small>22 € / barrette</small>
+                    </button>
+                    <button type="button" class="choice" data-value="ram-d4-16">
+                      <strong>DDR4 16 Go</strong>
+                      <small>38 € / barrette</small>
+                    </button>
+                    <button type="button" class="choice is-selected" data-value="ram-d5-16">
+                      <strong>DDR5 16 Go</strong>
+                      <small>52 € / barrette</small>
+                    </button>
+                    <button type="button" class="choice" data-value="ram-d5-32">
+                      <strong>DDR5 32 Go</strong>
+                      <small>96 € / barrette</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Carte graphique &amp; stockage NVMe</span>
+                  </div>
+                  <div class="choice-row cols-2" data-pc="gpu">
+                    <button type="button" class="choice is-selected" data-value="integre">
+                      <strong>Graphique intégré</strong>
+                      <small>Inclus (si iGPU)</small>
+                    </button>
+                    <button type="button" class="choice" data-value="gpu-4060">
+                      <strong>RTX 4060 8 Go</strong>
+                      <small>319 € · 115 W</small>
+                    </button>
+                    <button type="button" class="choice" data-value="gpu-7800xt">
+                      <strong>RX 7800 XT 16 Go</strong>
+                      <small>529 € · 263 W</small>
+                    </button>
+                    <button type="button" class="choice" data-value="gpu-4080s">
+                      <strong>RTX 4080 Super 16 Go</strong>
+                      <small>1 049 € · 320 W</small>
+                    </button>
+                  </div>
+                  <div class="choice-row cols-3 mt-10" data-pc="ssd">
+                    <button type="button" class="choice is-selected" data-value="ssd-1t"><strong>NVMe 1 To</strong><small>72 €</small></button>
+                    <button type="button" class="choice" data-value="ssd-2t"><strong>NVMe 2 To</strong><small>135 €</small></button>
+                    <button type="button" class="choice" data-value="ssd-4t"><strong>NVMe 4 To</strong><small>269 €</small></button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Alimentation, boîtier &amp; système</span>
+                    <span class="ctrl-note">RTX 4080 Super incompatible boîtier compact</span>
+                  </div>
+                  <div class="choice-row cols-3" data-pc="alim">
+                    <button type="button" class="choice" data-value="alim-550"><strong>550 W Bronze</strong><small>65 €</small></button>
+                    <button type="button" class="choice is-selected" data-value="alim-750"><strong>750 W Gold</strong><small>109 €</small></button>
+                    <button type="button" class="choice" data-value="alim-1000"><strong>1000 W Gold</strong><small>179 €</small></button>
+                  </div>
+                  <div class="choice-row cols-3 mt-10" data-pc="boitier">
+                    <button type="button" class="choice" data-value="boi-compact"><strong>Compact mATX</strong><small>59 €</small></button>
+                    <button type="button" class="choice is-selected" data-value="boi-moyen"><strong>Moyen tour ATX</strong><small>89 €</small></button>
+                    <button type="button" class="choice" data-value="boi-silence"><strong>ATX silencieux</strong><small>135 €</small></button>
+                  </div>
+                  <div class="choice-row cols-2 mt-10" data-pc="os">
+                    <button type="button" class="choice is-selected" data-value="aucun"><strong>Sans système</strong><small>Inclus</small></button>
+                    <button type="button" class="choice" data-value="windows"><strong>Windows 11 Famille</strong><small>+ 129 €</small></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== 2. BTP — MENUISERIE (FEN-BOIS) ==================== -->
+          <div class="cfg-panel" data-cfg-panel="menuiserie">
+            <div class="cfg-layout">
+              <div class="cfg-left">
+                <div class="blueprint-box">
+                  <div class="blueprint-bar">
+                    <span class="mono muted-cell">FEN-BOIS · <span id="cfg-surface">1,74 m²</span></span>
+                    <div class="bar-right">
+                      <div class="segmented" role="group" aria-label="Angle de vue">
+                        <button type="button" class="seg-btn is-active" data-vue="interieur">Intérieur</button>
+                        <button type="button" class="seg-btn" data-vue="exterieur">Extérieur</button>
+                      </div>
+                      <button type="button" class="reset-btn" id="fen-reset">Réinitialiser</button>
+                    </div>
+                  </div>
+
+                  <div class="blueprint-stage" id="cfg-svg-stage" aria-label="Dessin à l'échelle de la fenêtre"></div>
+
+                  <div class="blueprint-caption">
+                    Convention européenne : trait plein = ouvrant à la française · pointillés = oscillo-battant / soufflet
+                  </div>
+                </div>
+
+                <div class="summary-box" aria-live="polite">
+                  <p class="quote-line" id="cfg-quote-text">Fenêtre bois Chêne 2 vantaux, 1 200 × 1 450 mm</p>
+
+                  <div class="summary-price-row">
+                    <div>
+                      <span class="summary-label">Prix de vente HT</span>
+                      <strong class="summary-price" id="cfg-prix-ht">870,00 €</strong>
+                    </div>
+                    <div class="summary-sub-metrics">
+                      <div><span>Déboursé</span><strong id="cfg-cout-ht">515,40 €</strong></div>
+                      <div><span>Marge</span><strong id="cfg-marge">40,8 %</strong></div>
+                      <div><span>Délai</span><strong id="cfg-delai">4 sem.</strong></div>
+                    </div>
+                  </div>
+
+                  <div class="cfg-alerts" id="cfg-alerts"></div>
+
+                  <details class="breakdown" open>
+                    <summary>Détail du calcul</summary>
+                    <ul id="cfg-breakdown-list"></ul>
+                  </details>
+                </div>
+              </div>
+
+              <div class="cfg-right">
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Essence de bois</span>
+                  </div>
+                  <div class="choice-row cols-3" data-control="essence">
+                    <button type="button" class="choice is-selected" data-value="chene">
+                      <span class="swatch-dot" style="background:#b98b55"></span>
+                      <strong>Chêne</strong>
+                      <small>de série</small>
+                    </button>
+                    <button type="button" class="choice" data-value="pin">
+                      <span class="swatch-dot" style="background:#d9b37c"></span>
+                      <strong>Pin</strong>
+                      <small>− 90 €</small>
+                    </button>
+                    <button type="button" class="choice" data-value="meleze">
+                      <span class="swatch-dot" style="background:#c47a47"></span>
+                      <strong>Mélèze</strong>
+                      <small>+ 50 €</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Dimensions tableau</span>
+                    <span class="ctrl-note">Grille 420 € à 1 350 €</span>
+                  </div>
+                  <div class="range-grid">
+                    <div class="range-item">
+                      <div class="range-top">
+                        <label for="cfg-largeur">Largeur</label>
+                        <output for="cfg-largeur" id="cfg-largeur-out" class="mono">1 200 mm</output>
+                      </div>
+                      <input type="range" id="cfg-largeur" min="500" max="2400" step="50" value="1200" />
+                    </div>
+                    <div class="range-item">
+                      <div class="range-top">
+                        <label for="cfg-hauteur">Hauteur</label>
+                        <output for="cfg-hauteur" id="cfg-hauteur-out" class="mono">1 450 mm</output>
+                      </div>
+                      <input type="range" id="cfg-hauteur" min="500" max="2250" step="50" value="1450" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Composition &amp; imposte</span>
+                    <span class="ctrl-note">3 vantaux à partir de 1 200 mm</span>
+                  </div>
+                  <div class="choice-row cols-3" data-control="vantaux">
+                    <button type="button" class="choice" data-value="1"><strong>1 vantail</strong><small>de série</small></button>
+                    <button type="button" class="choice is-selected" data-value="2"><strong>2 vantaux</strong><small>+ 120 €</small></button>
+                    <button type="button" class="choice" data-value="3"><strong>3 vantaux</strong><small>+ 230 €</small></button>
+                  </div>
+                  <div class="choice-row cols-3 mt-10" data-control="imposte">
+                    <button type="button" class="choice is-selected" data-value="aucune"><strong>Sans imposte</strong><small>de série</small></button>
+                    <button type="button" class="choice" data-value="fixe"><strong>Imposte fixe</strong><small>+ 95 €</small></button>
+                    <button type="button" class="choice" data-value="soufflet"><strong>Soufflet</strong><small>+ 180 €</small></button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Vitrage &amp; finition extérieure</span>
+                  </div>
+                  <div class="choice-row cols-4" data-control="vitrage">
+                    <button type="button" class="choice is-selected" data-value="double"><strong>Double</strong><small>de série</small></button>
+                    <button type="button" class="choice" data-value="triple"><strong>Triple</strong><small>+ 95 €/m²</small></button>
+                    <button type="button" class="choice" data-value="feuillete"><strong>Feuilleté</strong><small>+ 70 €/m²</small></button>
+                    <button type="button" class="choice" data-value="depoli"><strong>Dépoli</strong><small>+ 40 €</small></button>
+                  </div>
+                  <div class="choice-row cols-3 mt-10" data-control="couleurExt">
+                    <button type="button" class="choice is-selected" data-value="naturel">
+                      <span class="swatch-dot" style="background:#b98b55"></span>
+                      <strong>Naturel</strong>
+                      <small>de série</small>
+                    </button>
+                    <button type="button" class="choice" data-value="ral9016">
+                      <span class="swatch-dot light" style="background:#f5f5f2"></span>
+                      <strong>RAL 9016</strong>
+                      <small>+ 65 € · +7 j</small>
+                    </button>
+                    <button type="button" class="choice" data-value="ral7016">
+                      <span class="swatch-dot" style="background:#383e42"></span>
+                      <strong>RAL 7016</strong>
+                      <small>+ 65 € · +7 j</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Quincaillerie &amp; pose</span>
+                    <span class="ctrl-note">Sécurité renforcée impose la clé</span>
+                  </div>
+                  <div class="check-grid">
+                    <label class="check-tile">
+                      <input type="checkbox" id="cfg-poignee-cle" />
+                      <span><strong>Poignée à clé</strong><small id="cfg-poignee-note">+ 15,00 €</small></span>
+                    </label>
+                    <label class="check-tile">
+                      <input type="checkbox" id="cfg-securite" />
+                      <span><strong>Sécurité renforcée</strong><small>+ 85,00 €</small></span>
+                    </label>
+                    <label class="check-tile">
+                      <input type="checkbox" id="cfg-croisillons" />
+                      <span><strong>Petits bois</strong><small>+ 45 € / vantail</small></span>
+                    </label>
+                    <label class="check-tile">
+                      <input type="checkbox" id="cfg-pose" />
+                      <span><strong>Pose (MO-POSE)</strong><small>Calculée par formule</small></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== 3. VÉLO (VELO-SM) ==================== -->
+          <div class="cfg-panel" data-cfg-panel="velo">
+            <div class="cfg-layout">
+              <div class="cfg-left">
+                <div class="blueprint-box">
+                  <div class="blueprint-bar">
+                    <span class="mono muted-cell">VELO-SM · Cadre calculé automatiquement</span>
+                    <div class="bar-right">
+                      <span class="mono muted-cell" id="velo-size-badge">Taille M (175 cm)</span>
+                      <button type="button" class="reset-btn" id="velo-reset">Réinitialiser</button>
+                    </div>
+                  </div>
+
+                  <div class="blueprint-stage" id="velo-svg-stage" aria-label="Aperçu schématique du vélo configuré"></div>
+
+                  <div class="blueprint-caption">
+                    L’usage filtre transmissions et roues · la taille du cycliste fixe automatiquement le cadre.
+                  </div>
+                </div>
+
+                <div class="summary-box" aria-live="polite">
+                  <p class="quote-line" id="velo-quote-text"></p>
+                  <div class="summary-price-row">
+                    <div>
+                      <span class="summary-label">Prix de vente HT</span>
+                      <strong class="summary-price" id="velo-prix-ht">—</strong>
+                    </div>
+                    <div class="summary-sub-metrics">
+                      <div><span>Déboursé</span><strong id="velo-cout-ht">—</strong></div>
+                      <div><span>Marge</span><strong id="velo-marge">—</strong></div>
+                      <div><span>Délai</span><strong id="velo-delai">2 sem.</strong></div>
+                    </div>
+                  </div>
+                  <div class="cfg-alerts" id="velo-alerts"></div>
+                  <details class="breakdown" open>
+                    <summary>Nomenclature &amp; chiffrage</summary>
+                    <ul id="velo-breakdown-list"></ul>
+                  </details>
+                </div>
+              </div>
+
+              <div class="cfg-right">
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Usage</span>
+                    <span class="ctrl-note">Filtre transmissions et roues</span>
+                  </div>
+                  <div class="choice-row cols-3" data-velo="usage">
+                    <button type="button" class="choice is-selected" data-value="route">
+                      <strong>Route</strong>
+                      <small>Vitesse &amp; légèreté</small>
+                    </button>
+                    <button type="button" class="choice" data-value="gravel">
+                      <strong>Gravel</strong>
+                      <small>Chemins &amp; routes</small>
+                    </button>
+                    <button type="button" class="choice" data-value="ville">
+                      <strong>Ville</strong>
+                      <small>Quotidien &amp; confort</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Taille du cycliste</span>
+                    <span class="ctrl-note" id="velo-cadre-rule">Cadre fixé automatiquement : M</span>
+                  </div>
+                  <div class="range-item">
+                    <div class="range-top">
+                      <label for="velo-taille">Taille</label>
+                      <output for="velo-taille" id="velo-taille-out" class="mono">175 cm → Cadre M</output>
+                    </div>
+                    <input type="range" id="velo-taille" min="150" max="200" step="1" value="175" />
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Cadre &amp; couleur</span>
+                  </div>
+                  <div class="choice-row cols-2" data-velo="cadre">
+                    <button type="button" class="choice is-selected" data-value="alu">
+                      <strong>Aluminium</strong>
+                      <small>de série · 14 j</small>
+                    </button>
+                    <button type="button" class="choice" data-value="carbone">
+                      <strong>Carbone</strong>
+                      <small>+ 900 € · +14 j</small>
+                    </button>
+                  </div>
+                  <div class="choice-row cols-4 mt-10" data-velo="couleur">
+                    <button type="button" class="choice is-selected" data-value="noir">
+                      <span class="swatch-dot" style="background:#1f2124"></span>
+                      <strong>Noir mat</strong>
+                      <small>de série</small>
+                    </button>
+                    <button type="button" class="choice" data-value="blanc">
+                      <span class="swatch-dot light" style="background:#f2f2ee"></span>
+                      <strong>Blanc</strong>
+                      <small>de série</small>
+                    </button>
+                    <button type="button" class="choice" data-value="bleu">
+                      <span class="swatch-dot" style="background:#1e3a5f"></span>
+                      <strong>Bleu nuit</strong>
+                      <small>+ 60 €</small>
+                    </button>
+                    <button type="button" class="choice" data-value="rouge">
+                      <span class="swatch-dot" style="background:#b3261e"></span>
+                      <strong>Rouge vif</strong>
+                      <small>+ 60 €</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Transmission &amp; roues</span>
+                    <span class="ctrl-note">Filtrés par usage</span>
+                  </div>
+                  <div class="choice-row cols-2" data-velo="transmission">
+                    <button type="button" class="choice is-selected" data-value="tra-105">
+                      <strong>Shimano 105 (2×12)</strong>
+                      <small>690 € · Route</small>
+                    </button>
+                    <button type="button" class="choice" data-value="tra-ultegra">
+                      <strong>Shimano Ultegra Di2</strong>
+                      <small>1 390 € · Route</small>
+                    </button>
+                    <button type="button" class="choice" data-value="tra-grx">
+                      <strong>Shimano GRX (1×11)</strong>
+                      <small>510 € · Gravel</small>
+                    </button>
+                    <button type="button" class="choice" data-value="tra-nexus">
+                      <strong>Shimano Nexus 7</strong>
+                      <small>260 € · Ville</small>
+                    </button>
+                  </div>
+                  <div class="choice-row cols-2 mt-10" data-velo="roues">
+                    <button type="button" class="choice is-selected" data-value="rou-route-alu">
+                      <strong>Roues route alu</strong>
+                      <small>240 € · Route</small>
+                    </button>
+                    <button type="button" class="choice" data-value="rou-route-carb">
+                      <strong>Roues route carbone</strong>
+                      <small>890 € · Route</small>
+                    </button>
+                    <button type="button" class="choice" data-value="rou-gravel">
+                      <strong>Roues gravel 700×40</strong>
+                      <small>290 € · Gravel</small>
+                    </button>
+                    <button type="button" class="choice" data-value="rou-ville">
+                      <strong>Roues ville 700×35</strong>
+                      <small>160 € · Ville</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ctrl-group">
+                  <div class="ctrl-head">
+                    <span>Accessoires</span>
+                    <span class="ctrl-note">Carbone + porte-bagages bloqué</span>
+                  </div>
+                  <div class="check-grid">
+                    <label class="check-tile">
+                      <input type="checkbox" data-velo-acc="acc-porte" />
+                      <span><strong>Porte-bagages</strong><small>+ 45,00 €</small></span>
+                    </label>
+                    <label class="check-tile">
+                      <input type="checkbox" data-velo-acc="acc-garde" />
+                      <span><strong>Garde-boue</strong><small>+ 35,00 €</small></span>
+                    </label>
+                    <label class="check-tile">
+                      <input type="checkbox" data-velo-acc="acc-eclairage" />
+                      <span><strong>Éclairage AV/AR</strong><small>+ 65,00 €</small></span>
+                    </label>
+                    <label class="check-tile">
+                      <input type="checkbox" data-velo-acc="acc-sacoche" />
+                      <span><strong>Sacoche de cadre</strong><small>+ 39,00 €</small></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="universal-strip">
+            <div>
+              <strong>1. Ordinateur &amp; technique</strong>
+              <span>Filtrage par propriétés (<code>reponse.socket = processeur.socket</code>), DDR et budget puissance.</span>
+            </div>
+            <div>
+              <strong>2. BTP &amp; menuiserie</strong>
+              <span>Dessin à l’échelle, grilles L × H collées depuis Excel et temps de pose par formule.</span>
+            </div>
+            <div>
+              <strong>3. Vélo &amp; sur-mesure</strong>
+              <span>Taille de cadre fixée par règle, compatibilités par usage et modèles exportables en JSON.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Factur-X -->
+      <section class="section border-top" id="facturx">
+        <div class="container">
+          <div class="split">
+            <div class="split-text">
+              <p class="kicker">Conformité 2026–2027</p>
+              <h2>Factur-X EN 16931 natif à chaque émission.</h2>
+              <p class="split-lead">
+                Chaque facture et chaque avoir émis produit un véritable <strong>PDF/A-3b</strong> contenant son fichier
+                structuré <code>factur-x.xml</code> (UN/CEFACT CII), vérifié dans la même transaction que la
+                numérotation.
+              </p>
+              <ul class="quiet-list">
+                <li><strong>Blocage préventif :</strong> une règle EN 16931 manquante empêche l’émission sans consommer de numéro.</li>
+                <li><strong>Tous les régimes français :</strong> TVA normale/réduite, autoliquidation BTP (<code>AE</code>), UE (<code>K</code>), export (<code>G</code>), franchise art. 293 B.</li>
+                <li><strong>Règles DGFiP :</strong> acomptes <code>386</code> déduits en lignes négatives, avoirs <code>381</code>, unités UN/ECE et sous-lignes éco-contribution.</li>
+                <li><strong>Échéance 1er septembre 2027 :</strong> socle prêt pour la connexion aux plateformes agréées (validé par Mustang-CLI).</li>
+              </ul>
+            </div>
+
+            <div class="split-panel">
+              <div class="inspector-head">
+                <div class="segmented" role="tablist" aria-label="Vue Factur-X">
+                  <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-fx="pdf">
+                    PDF/A-3b
+                  </button>
+                  <button type="button" class="seg-btn" role="tab" aria-selected="false" data-fx="xml">
+                    factur-x.xml
+                  </button>
+                </div>
+                <div class="inspector-right">
+                  <span class="mono muted-cell">EN 16931 · SHA-256</span>
+                  <button type="button" class="copy-btn" data-copy-target="fx-xml-source" hidden>Copier XML</button>
+                </div>
+              </div>
+
+              <div class="fx-pane is-active" data-fx-panel="pdf">
+                <div class="sheet">
+                  <div class="sheet-top">
+                    <div>
+                      <strong>ATELIER BOIS SARL</strong>
+                      <p>12 rue des Artisans, 69007 Lyon<br />SIRET 842 190 315 00018</p>
+                    </div>
+                    <div class="sheet-doc">
+                      <span>FACTURE</span>
+                      <strong class="mono">FAC-2026-0089</strong>
+                      <p>12/12/2026</p>
+                    </div>
+                  </div>
+
+                  <div class="sheet-addr">
+                    <strong>SCI Les Tilleuls</strong><br />
+                    48 avenue Alsace-Lorraine<br />
+                    38000 Grenoble
+                  </div>
+
+                  <table class="sheet-table">
+                    <thead>
+                      <tr>
+                        <th>Désignation</th>
+                        <th class="num">Qté</th>
+                        <th class="num">Total HT</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          Fenêtre bois Chêne 2 vantaux, 1 200 × 1 450 mm
+                          <small>dont éco-contribution PMCB (non remisée)</small>
+                        </td>
+                        <td class="num">6 u</td>
+                        <td class="num">5 220,00 €</td>
+                      </tr>
+                      <tr>
+                        <td>Acompte FAC-2026-0071 déduit</td>
+                        <td class="num">−1</td>
+                        <td class="num">−1 500,00 €</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <div class="sheet-totals">
+                    <div><span>Total HT</span><span>3 720,00 €</span></div>
+                    <div><span>TVA 10 %</span><span>372,00 €</span></div>
+                    <div class="sheet-net"><span>Net à payer TTC</span><span>4 092,00 €</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fx-pane" data-fx-panel="xml">
+                <pre class="xml-code"><code id="fx-xml-source">&lt;rsm:CrossIndustryInvoice&gt;
+  &lt;rsm:ExchangedDocumentContext&gt;
+    &lt;ram:GuidelineSpecifiedDocumentContextParameter&gt;
+      &lt;ram:ID&gt;urn:cen.eu:en16931:2017&lt;/ram:ID&gt;
+    &lt;/ram:GuidelineSpecifiedDocumentContextParameter&gt;
+  &lt;/rsm:ExchangedDocumentContext&gt;
+  &lt;rsm:ExchangedDocument&gt;
+    &lt;ram:ID&gt;FAC-2026-0089&lt;/ram:ID&gt;
+    &lt;ram:TypeCode&gt;380&lt;/ram:TypeCode&gt;
+  &lt;/rsm:ExchangedDocument&gt;
+  &lt;rsm:SupplyChainTradeTransaction&gt;
+    &lt;ram:ApplicableHeaderTradeAgreement&gt;
+      &lt;ram:SellerTradeParty&gt;
+        &lt;ram:Name&gt;Atelier Bois SARL&lt;/ram:Name&gt;
+        &lt;ram:URIUniversalCommunication&gt;
+          &lt;ram:URIID schemeID="0225"&gt;842190315&lt;/ram:URIID&gt;
+        &lt;/ram:URIUniversalCommunication&gt;
+      &lt;/ram:SellerTradeParty&gt;
+    &lt;/ram:ApplicableHeaderTradeAgreement&gt;
+    &lt;ram:ApplicableHeaderTradeSettlement&gt;
+      &lt;ram:InvoiceCurrencyCode&gt;EUR&lt;/ram:InvoiceCurrencyCode&gt;
+      &lt;ram:SpecifiedTradeSettlementHeaderMonetarySummation&gt;
+        &lt;ram:TaxBasisTotalAmount&gt;3720.00&lt;/ram:TaxBasisTotalAmount&gt;
+        &lt;ram:TaxTotalAmount&gt;372.00&lt;/ram:TaxTotalAmount&gt;
+        &lt;ram:DuePayableAmount&gt;4092.00&lt;/ram:DuePayableAmount&gt;
+      &lt;/ram:SpecifiedTradeSettlementHeaderMonetarySummation&gt;
+    &lt;/ram:ApplicableHeaderTradeSettlement&gt;
+  &lt;/rsm:SupplyChainTradeTransaction&gt;
+&lt;/rsm:CrossIndustryInvoice&gt;</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Adaptable Activity (Step G2) -->
+      <section class="section surface border-top" id="metiers">
+        <div class="container">
+          <div class="section-intro-row">
+            <div>
+              <p class="kicker">Multi-métiers</p>
+              <h2>Le bon vocabulaire selon votre activité.</h2>
+            </div>
+            <div class="segmented" role="tablist" aria-label="Activité de l'entreprise">
+              <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-activity="travaux">
+                Travaux du bâtiment
+              </button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-activity="fabrication_vente">
+                Fabrication &amp; vente
+              </button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-activity="services">
+                Prestations de services
+              </button>
+            </div>
+          </div>
+
+          <div class="activity-sheet" aria-live="polite">
+            <dl class="kv-list" id="activity-specs"></dl>
+            <div class="activity-right">
+              <p class="sub-label">Mentions et réglages activés</p>
+              <ul class="quiet-list" id="activity-mentions"></ul>
+              <p class="starter-line">
+                <span>Catalogue de départ proposé :</span>
+                <strong id="activity-starter"></strong>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparison with Market Archetypes (Zero named competitors -> safe satire) -->
+      <section class="section border-top" id="comparaison">
+        <div class="container">
+          <div class="section-intro">
+            <p class="kicker">Indépendance &amp; survie numérique</p>
+            <h2>Louer l’accès à vos propres données ? Quelle idée de génie.</h2>
+            <p>
+              Dans le monde merveilleux du logiciel sur abonnement, le concept est simple : vous payez un loyer
+              mensuel pour héberger vos clients sur les serveurs d’un tiers, et le jour où vous arrêtez de payer,
+              dix ans de factures disparaissent poliment derrière un cadenas. <strong>anvaya</strong> préfère une
+              approche étrangement ringarde : ce qui est à vous reste chez vous.
+            </p>
+          </div>
+
+          <div class="compare-wrap">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-crit">Critère</th>
+                  <th scope="col" class="col-anvaya">
+                    <span class="th-brand">
+                      <img src="./logo-official.png" alt="" class="brand-emblem xs" />
+                      <span class="brand-futuristic xs">anvaya<sup class="brand-reg" aria-hidden="true">®</sup></span>
+                    </span>
+                  </th>
+                  <th scope="col">
+                    Logiciels Cloud BTP
+                    <span class="th-sub">SaaS 100 % web</span>
+                  </th>
+                  <th scope="col">
+                    Suites Propriétaires
+                    <span class="th-sub">Licences &amp; contrats métier</span>
+                  </th>
+                  <th scope="col">
+                    ERP d’Ancienne Génération
+                    <span class="th-sub">Client lourd historique</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-featured">
+                  <th scope="row">Si vous arrêtez de payer</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Vous continuez de travailler. Point.</strong><small>0 €/mois · personne ne vous coupe l’accès à vos devis</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Accès en «&nbsp;pause indéterminée&nbsp;»<small>«&nbsp;Régularisez votre loyer pour revoir vos propres clients&nbsp;»</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Porte close jusqu’au virement<small>Votre historique est très bien gardé… surtout loin de vous</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Accès conservé<small>Tant que la vieille pile technique survit à Windows</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Fuites de données &amp; cloud</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Zéro serveur éditeur, zéro fuite de masse</strong><small>SQLite local sur votre poste (+ sauvegarde optionnelle directe sur votre propre Google Drive)</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Tout sur un serveur mutualisé<small>Rien de tel que vos marges sur l’ordinateur de quelqu’un d’autre</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Boîte noire propriétaire<small>Faites confiance, le contrat d’utilisation fait 42 pages</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Local ou serveur dédié<small>Sûr, si vous adorez administrer un serveur le dimanche</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Propriété des données</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>SQLite ouvert + GPL v3</strong><small>Un fichier standard à vous à vie, lisible même sans anvaya</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Rétention affectueuse<small>Partir ? Voici un export CSV tout plat et bon courage</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Mariage sans divorce (lock-in)<small>Vos données sont si bien rangées qu’elles refusent de sortir</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Base accessible<small>Libre, si vous aimez fouiller des centaines de tables héritées</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Tarif &amp; transparence</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>0 € · Zéro surprise</strong><small>Pas de commercial insistant, pas de mise en route à 4 chiffres</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>«&nbsp;Sur devis&nbsp;» (asseyez-vous)<small>Un commercial vous appelle pour chiffrer votre droit de chiffrer</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Loyer mensuel salé<small>+ frais de mise en route, + formation, + révision annuelle</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Gratuit… jusqu’au bon module<small>Le cœur est offert, les options utiles passent à la caisse</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Configurateur &amp; métiers</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Universel (PC, menuiserie, vélo…)</strong><small>Dessin SVG à l’échelle, règles métier et partage JSON libre</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Mono-secteur fermé<small>Vous vendez autre chose que leur créneau ? Tant pis pour vous</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Rigidité contractuelle<small>Parfait tant que vous ne sortez jamais de leur case</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Absent (à coder soi-même)<small>Prenez un grand café et préparez deux mois de dev</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Catalogues fournisseurs</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Import libre FAB-DIS &amp; Excel</strong><small>Vos fichiers jusqu’à 200 Mo, vos remises, zéro péage</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Location de catalogues<small>Abonnement coupé = tarifs évaporés, la magie du cloud</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Tarifs sous perfusion mensuelle<small>Tant que le prélèvement passe, tout se passe bien</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Saisie à la main<small>Idéal pour muscler les doigts sur 15 000 références</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Factur-X &amp; confidentialité</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>PDF/A-3b &amp; EN 16931 en local</strong><small>Typst intégré, secrets SMTP dans le Coffre Windows</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Généré sur serveurs distants<small>Vos factures font un petit road-trip cloud avant d’arriver</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Usine à gaz propriétaire<small>Lourd et payant, mais livré avec une superbe brochure</small></div></td>
+                  <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Suite bureautique en coulisses<small>Parfait si vous aimez attendre qu’un tableur externe s’ouvre</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Formation &amp; prise en main</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Agent IA Clippy intégré (<code>F1</code>)</strong><small>Vous guide sur le vrai écran en 0,5 s — 0 € de formation, vos deux reins restent en place</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Webinaire &amp; 47 vidéos YouTube<small>Débrouillez-vous entre deux chantiers ou ouvrez un ticket</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>DLC Formation à ~800 € HT / jour<small>2 à 6 jours + 2 mois d’attente pour savoir où est le bouton « Nouveau client »</small></div></td>
+                  <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Consultant sur facture salée<small>Le logiciel est « libre », le formateur coûte le prix d’une camionnette</small></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="compare-pillars">
+            <div class="guide-col">
+              <h3>«&nbsp;Incident isolé&nbsp;» ? Pas chez vous.</h3>
+              <p>
+                Les géants du cloud adorent promettre une sécurité «&nbsp;de niveau bancaire&nbsp;»… jusqu’au mail
+                d’excuses du vendredi soir à 18 h. Avec <strong>anvaya</strong>, votre fichier clients, vos prix
+                d’achat et vos marges restent sur votre poste. Difficile de faire fuiter un cloud qui n’existe pas.
+              </p>
+            </div>
+            <div class="guide-col">
+              <h3>Arrêtez de louer votre propre passé</h3>
+              <p>
+                Le génie de l’abonnement mensuel, c’est de vous faire payer indéfiniment pour consulter le travail que
+                vous avez déjà fait — et de fermer la porte dès que vous arrêtez de payer. Avec <strong>anvaya</strong>,
+                même à 0 €, même hors ligne, personne ne peut vous couper l’accès.
+              </p>
+            </div>
+            <div class="guide-col">
+              <h3>Zéro otage, zéro divorce impossible</h3>
+              <p>
+                Aucun format secret bricolé pour vous retenir contre votre gré. Une base <strong>SQLite</strong>
+                standard, des factures <strong>PDF/A-3b Factur-X</strong>, des exports <strong>CSV / XLSX</strong>, des
+                modèles <strong>JSON</strong> et du code libre <strong>GPL v3</strong>. Vous partez quand vous voulez,
+                sans supplier un support.
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Subscription Cost Calculator -->
+          <div class="calc-card" aria-live="polite">
+            <div class="calc-head">
+              <div>
+                <p class="kicker">Simulateur d’addition</p>
+                <h3>Combien coûte vraiment un logiciel en location ?</h3>
+              </div>
+              <p class="calc-punchline" id="calc-punchline">
+                De quoi financer un bel outillage d’atelier plutôt que le loyer éternel d’un éditeur.
+              </p>
+            </div>
+
+            <div class="calc-body">
+              <div class="calc-controls">
+                <div class="range-item">
+                  <div class="range-top">
+                    <label for="calc-seats">Nombre de postes / utilisateurs</label>
+                    <output for="calc-seats" id="calc-seats-out" class="mono">2 postes</output>
+                  </div>
+                  <input type="range" id="calc-seats" min="1" max="10" step="1" value="2" />
+                </div>
+                <div class="range-item">
+                  <div class="range-top">
+                    <label for="calc-price">Abonnement mensuel par poste (HT)</label>
+                    <output for="calc-price" id="calc-price-out" class="mono">95 € / mois</output>
+                  </div>
+                  <input type="range" id="calc-price" min="30" max="250" step="5" value="95" />
+                </div>
+                <div class="range-item">
+                  <div class="range-top">
+                    <label for="calc-training">Jours de « formation » éditeur (~800 € HT / j)</label>
+                    <output for="calc-training" id="calc-training-out" class="mono">2 j · 1 600 €</output>
+                  </div>
+                  <input type="range" id="calc-training" min="0" max="6" step="1" value="2" />
+                </div>
+              </div>
+
+              <div class="calc-results">
+                <div class="calc-stat">
+                  <span>1re année (loyer + formation)</span>
+                  <strong id="calc-1y">3 880 €</strong>
+                </div>
+                <div class="calc-stat">
+                  <span>Cumul sur 3 ans</span>
+                  <strong id="calc-3y">8 440 €</strong>
+                </div>
+                <div class="calc-stat">
+                  <span>Cumul sur 5 ans</span>
+                  <strong id="calc-5y">13 000 €</strong>
+                </div>
+                <div class="calc-stat is-anvaya">
+                  <span>Avec ANVAYA® + Clippy</span>
+                  <strong>0 €</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clippy Agentic AI Section (GTA V Satirical Critique of Paid Software Training Rackets) -->
+      <section class="section surface border-top" id="clippy">
+        <div class="container">
+          <div class="section-intro-row clippy-intro-row">
+            <div class="section-intro-tight">
+              <p class="kicker">Agent IA embarqué · Touche F1 · Zéro rein vendu</p>
+              <h2>Payer 800 € HT la journée pour apprendre à cliquer sur « Nouveau client » ? Non merci.</h2>
+              <p class="intro-sub">
+                Dans l’univers fantastique des logiciels sous abonnement, on ne se contente pas de vous louer votre
+                propre outil tous les mois : on vous vend ensuite un <strong>catalogue de formations</strong> à prix
+                d’or pour décrypter son interface — 2 mois d’attente, dossier administratif à poster
+                <em>cachet de la poste faisant foi</em> et demi-journée facturée 400 € pour apprendre à créer un modèle
+                d’email. Dans <strong>anvaya</strong>, vous appuyez sur <code>F1</code> : <strong>Clippy</strong>
+                observe votre écran, vous guide en direct et vous laisse garder vos deux reins.
+              </p>
+            </div>
+            <div class="clippy-badge-box" aria-hidden="true">
+              <div class="clippy-mascot-wrap">
+                <svg viewBox="0 0 64 64" width="52" height="52" class="clippy-mascot-svg">
+                  <defs>
+                    <linearGradient id="site-clippy-g" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#60a5fa" />
+                      <stop offset="100%" stop-color="#1d4ed8" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M23 45V19a9 9 0 0 1 18 0v26a13 13 0 0 1-26 0V23"
+                    fill="none"
+                    stroke="url(#site-clippy-g)"
+                    stroke-width="4.8"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M28 43V21a4 4 0 0 1 8 0v20"
+                    fill="none"
+                    stroke="#93c5fd"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    opacity="0.7"
+                  />
+                  <g class="clippy-eyes">
+                    <ellipse cx="26" cy="24" rx="4.5" ry="5.5" fill="#fff" stroke="#1e3a8a" stroke-width="1.6" />
+                    <ellipse cx="38" cy="24" rx="4.5" ry="5.5" fill="#fff" stroke="#1e3a8a" stroke-width="1.6" />
+                    <circle cx="27" cy="24.5" r="2.1" fill="#0f172a" />
+                    <circle cx="39" cy="24.5" r="2.1" fill="#0f172a" />
+                  </g>
+                  <path d="M21 16.5Q26 14 30 16" fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-linecap="round" />
+                  <path d="M34 16Q38 14 43 16.5" fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div>
+                <strong>Clippy · Agent autonome</strong>
+                <span>Prêt en 0,5 s · <code>F1</code> ou <code>Ctrl+Shift+C</code></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Mini Simulation Showcase -->
+          <div class="clippy-showcase">
+            <div class="clippy-chat-pane">
+              <div class="clippy-pane-head">
+                <span class="dot-status ok">Connecté à votre écran réel</span>
+                <span class="mono muted-cell">0 scénario figé</span>
+              </div>
+
+              <div class="clippy-prompts" role="tablist" aria-label="Exemples de démonstrations Clippy">
+                <button type="button" class="clippy-prompt-btn is-active" role="tab" aria-selected="true" data-clippy-demo="article">
+                  <strong>« Montre-moi comment créer un article »</strong>
+                  <small>Remplit le formulaire en direct + mode « Garder la saisie »</small>
+                </button>
+                <button type="button" class="clippy-prompt-btn" role="tab" aria-selected="false" data-clippy-demo="acompte">
+                  <strong>« Comment faire une facture d’acompte ? »</strong>
+                  <small>Lit vos devis acceptés et vous guide vers l’échéancier</small>
+                </button>
+                <button type="button" class="clippy-prompt-btn" role="tab" aria-selected="false" data-clippy-demo="docteur">
+                  <strong>« Pourquoi ça bloque à l’émission ? »</strong>
+                  <small>Docteur des erreurs : repère le champ manquant en 1 clic</small>
+                </button>
+              </div>
+
+              <div class="clippy-reply-box" aria-live="polite">
+                <div class="clippy-reply-head">
+                  <span class="clippy-tag">Clippy</span>
+                  <span class="mono muted-cell" id="clippy-demo-step">Étape 1 / 3</span>
+                </div>
+                <p id="clippy-demo-reply">
+                  J’ouvre le formulaire d’article, je saisis un exemple de fenêtre en chêne et je laisse le calcul de
+                  marge tourner. Vous n’avez plus qu’à cliquer sur « Garder la saisie » si ça vous convient.
+                </p>
+                <div class="clippy-reply-foot">
+                  <button type="button" class="btn btn-dark btn-sm" id="clippy-demo-replay">Rejouer la démo</button>
+                  <span class="clippy-safety-note">Ne clique jamais sur « Enregistrer » à votre place</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="clippy-screen-pane">
+              <div class="clippy-sim-banner">
+                <span>Mode simulation — aucune donnée écrite en base sans votre clic</span>
+                <span class="clippy-takeover-pill">Garder la saisie</span>
+              </div>
+              <div class="clippy-progress-track">
+                <div class="clippy-progress-fill" id="clippy-demo-progress" style="width: 33%"></div>
+              </div>
+
+              <div class="clippy-mock-screen" id="clippy-mock-screen">
+                <!-- Demo 1: Article -->
+                <div class="clippy-scene is-active" data-clippy-scene="article">
+                  <div class="mock-head">
+                    <strong>Nouvel article</strong>
+                    <span class="mono muted-cell">/bibliotheque/nouveau</span>
+                  </div>
+                  <div class="mock-fields">
+                    <div class="mock-field" data-step="0">
+                      <label>Désignation</label>
+                      <div class="mock-input" id="clippy-f-designation">Fenêtre bois Chêne 2 vantaux</div>
+                    </div>
+                    <div class="mock-field-row">
+                      <div class="mock-field" data-step="1">
+                        <label>Prix d’achat HT</label>
+                        <div class="mock-input mono" id="clippy-f-achat">275,00 €</div>
+                      </div>
+                      <div class="mock-field" data-step="1">
+                        <label>Prix de vente HT</label>
+                        <div class="mock-input mono" id="clippy-f-vente">450,00 €</div>
+                      </div>
+                    </div>
+                    <div class="mock-field is-action" data-step="2">
+                      <span class="mock-margin">Marge calculée en direct : <strong>38,9 %</strong> (+175,00 €)</span>
+                      <span class="mock-save-guard">Enregistrer (votre clic uniquement)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Demo 2: Acompte -->
+                <div class="clippy-scene" data-clippy-scene="acompte">
+                  <div class="mock-head">
+                    <strong>Devis DEV-2026-0108 · Accepté</strong>
+                    <span class="mono muted-cell">/devis/108</span>
+                  </div>
+                  <div class="mock-fields">
+                    <div class="mock-field" data-step="0">
+                      <label>Contexte base (anonymisé)</label>
+                      <div class="mock-input mono">2 devis acceptés · 0 donnée client envoyée à l’IA</div>
+                    </div>
+                    <div class="mock-field" data-step="1">
+                      <label>Action repérée sur l’écran</label>
+                      <div class="mock-input">Transformer en commande → Échéancier 30 % / 40 % / 30 %</div>
+                    </div>
+                    <div class="mock-field is-action" data-step="2">
+                      <span class="mock-margin">Facture d’acompte <code>386</code> prête (Factur-X EN 16931)</span>
+                      <span class="mock-save-guard">Émettre l’acompte (votre clic)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Demo 3: Docteur des erreurs -->
+                <div class="clippy-scene" data-clippy-scene="docteur">
+                  <div class="mock-head">
+                    <strong>Docteur des erreurs · Diagnostic instantané</strong>
+                    <span class="mono muted-cell">/factures/nouveau</span>
+                  </div>
+                  <div class="mock-fields">
+                    <div class="mock-field is-err" data-step="0">
+                      <label>Alerte détectée automatiquement</label>
+                      <div class="mock-input">Mention obligatoire manquante : SIRET client B2B requis pour EN 16931</div>
+                    </div>
+                    <div class="mock-field" data-step="1">
+                      <label>Explication en français clair</label>
+                      <div class="mock-input">La facture est professionnelle : ouvrez la fiche client pour saisir ses 14 chiffres SIRET.</div>
+                    </div>
+                    <div class="mock-field is-action" data-step="2">
+                      <span class="mock-margin">Aucun numéro de facture gaspillé pendant le blocage</span>
+                      <span class="mock-save-guard">Ouvrir la fiche client</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="clippy-tooltip-bar" id="clippy-demo-tooltip">
+                  Curseur guidé : saisie du libellé d’article en cours…
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Satirical GTA V Duel: Paid Training Catalog vs Clippy -->
+          <div class="clippy-duel">
+            <article class="duel-card is-racket">
+              <div class="duel-head">
+                <span class="duel-kicker">Le « DLC Formation » du marché payant</span>
+                <h3>L’addition quand un logiciel est trop complexe pour s’expliquer</h3>
+              </div>
+              <ul class="duel-receipt">
+                <li>
+                  <span>Abonnement logiciel mensuel (avant même de savoir s’en servir)</span>
+                  <strong class="mono">Tous les mois</strong>
+                </li>
+                <li>
+                  <span>Stage « Initial » (2 j pour apprendre à créer un client, un devis et une facture)</span>
+                  <strong class="mono">~1 640 € HT</strong>
+                </li>
+                <li>
+                  <span>Pack « Prestige / Platine » (3 j pour débloquer le bouton Planning et le SAV)</span>
+                  <strong class="mono">~2 460 € HT</strong>
+                </li>
+                <li>
+                  <span>Catalogue « Expert » en 12 demi-journées (dont 3,5 h pour créer un modèle de mail)</span>
+                  <strong class="mono">~4 920 € HT</strong>
+                </li>
+                <li>
+                  <span>Délai d’accès &amp; paperasse (jusqu’à 2 mois d’attente, dossier à poster 15 j avant)</span>
+                  <strong class="mono">Cachet de la poste</strong>
+                </li>
+                <li>
+                  <span>Un nouvel employé arrive dans 6 mois ?</span>
+                  <strong class="mono">On repasse à la caisse</strong>
+                </li>
+              </ul>
+              <p class="duel-foot">
+                Mention spéciale à la « prise en charge » : vous avancez les fonds, vous postez les attestations et
+                votre RIB, puis vous priez pour qu’un logiciel déjà loué finisse par être utilisable.
+              </p>
+            </article>
+
+            <article class="duel-card is-clippy">
+              <div class="duel-head">
+                <span class="duel-kicker">ANVAYA® + Clippy (touche F1)</span>
+                <h3>Un formateur embarqué qui répond en 0,5 seconde, sans facture à 4 chiffres</h3>
+              </div>
+              <ul class="duel-receipt">
+                <li>
+                  <span>Licence logiciel + agent IA Clippy intégré</span>
+                  <strong class="mono">0 €</strong>
+                </li>
+                <li>
+                  <span>Temps d’attente avant la première réponse guidée</span>
+                  <strong class="mono">0,5 seconde</strong>
+                </li>
+                <li>
+                  <span>Fonctionnement : observe votre écran réel &amp; guide le curseur en direct</span>
+                  <strong class="mono">Illimité</strong>
+                </li>
+                <li>
+                  <span>Coût API Gemini (votre propre clé, niveau gratuit disponible, Coffre Windows)</span>
+                  <strong class="mono">0 € à qq centimes</strong>
+                </li>
+                <li>
+                  <span>Confidentialité : 0 nom client, 0 prix, 0 facture envoyés (compteurs anonymes)</span>
+                  <strong class="mono">100 % privé</strong>
+                </li>
+                <li>
+                  <span>Un nouvel employé arrive dans 6 mois ?</span>
+                  <strong class="mono">Il appuie sur F1</strong>
+                </li>
+              </ul>
+              <p class="duel-foot">
+                Et avec le mode <strong>« Garder la saisie »</strong>, Clippy ne se contente pas de réciter un
+                diaporama : il pré-remplit le vrai écran sous vos yeux et vous laisse le dernier clic.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Architecture & Roadmap -->
+      <section class="section border-top" id="feuille-de-route">
+        <div class="container">
+          <div class="section-intro">
+            <p class="kicker">Technique &amp; Feuille de route</p>
+            <h2>Construit en Rust et Angular, ouvert et transparent.</h2>
+            <p>
+              Conçu avec <strong>Tauri 2</strong>, <strong>Rust</strong>, <strong>SQLite</strong> et
+              <strong>Angular 22</strong>, sous licence <strong>GNU GPL v3</strong>. Inspiré par la richesse métier
+              d’OpenConcerto, chaque jalon est validé par plus de <strong>252 tests Rust</strong>,
+              <strong>189 tests frontend</strong> et <strong>754 vérifications E2E</strong>.
+            </p>
+          </div>
+
+          <div class="roadmap">
+            <div class="rm-col">
+              <div class="rm-head">
+                <span class="rm-dot done" aria-hidden="true"></span>
+                <h3>Disponible</h3>
+              </div>
+              <ul>
+                <li>Société, activité, exercice, TVA, PCG, numérotation et menu latéral moderne avec filtre rapide</li>
+                <li>Sauvegardes SQLite automatiques + <strong>sauvegarde hors site Google Drive</strong> (OAuth PKCE, Coffre Windows)</li>
+                <li>Clients, fournisseurs, contacts, commerciaux, multi-adresses et contrôles SIRET/TVA</li>
+                <li>Devis, commandes, bons de livraison, acomptes, situations, soldes et avoirs</li>
+                <li>PDF/A-3b Typst, <strong>Factur-X EN 16931</strong> et envoi SMTP intégré</li>
+                <li>Ouvrages multi-niveaux, barèmes, règles de prix, éco-contributions et import FAB-DIS</li>
+                <li>Configurateur universel, dessin menuiserie à l’échelle et modèles JSON</li>
+                <li><strong>Agent IA Clippy</strong> (<code>F1</code>) : mascotte animée, guidage sur l’écran réel, Docteur des erreurs et prise en main</li>
+              </ul>
+            </div>
+
+            <div class="rm-col">
+              <div class="rm-head">
+                <span class="rm-dot next" aria-hidden="true"></span>
+                <h3>Prochaines étapes</h3>
+              </div>
+              <ul>
+                <li>Produits configurés directement sur les lignes de devis (C7)</li>
+                <li>Règlements clients, encaissements, impayés et relances (Phase 6)</li>
+                <li>Achats, commandes fournisseurs, réceptions et virements SEPA (Phase 7)</li>
+                <li>Gestion des stocks, mouvements et inventaires (Phase 8)</li>
+                <li>Affaires, chantiers, planning d’interventions et temps passés (Phase 9)</li>
+              </ul>
+            </div>
+
+            <div class="rm-col">
+              <div class="rm-head">
+                <span class="rm-dot later" aria-hidden="true"></span>
+                <h3>À venir</h3>
+              </div>
+              <ul>
+                <li>Comptabilité générale, rapprochement bancaire et export FEC DGFiP (Phases 10–11)</li>
+                <li>Connexion plateforme agréée Factur-X avant le 1er septembre 2027 (Phase 12)</li>
+                <li>Statistiques détaillées et tableaux de bord réels (Phase 13)</li>
+                <li>Utilisateurs et droits, GED, imports CSV et multi-sociétés (Phase 14)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ Accordion -->
+      <section class="section surface border-top" id="faq">
+        <div class="container">
+          <div class="faq-layout">
+            <div class="faq-intro">
+              <p class="kicker">Questions fréquentes</p>
+              <h2>Les réponses directes, sans jargon commercial.</h2>
+              <p>
+                Tout ce qu’un artisan, un dirigeant de TPE ou un intégrateur veut vérifier avant de confier ses devis
+                et ses factures à un logiciel libre local.
+              </p>
+            </div>
+
+            <div class="faq-list">
+              <details class="faq-item" open>
+                <summary>Si c’est gratuit et libre (GPL v3), où est le piège ?</summary>
+                <p>
+                  Il n’y en a pas. Le code source est distribué sous licence GNU GPL v3 : aucune donnée n’est
+                  collectée, aucun serveur cloud n’est à rentabiliser, et aucune fonction essentielle n’est verrouillée
+                  derrière un abonnement mensuel.
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>Comment fonctionne Clippy, l’agent IA intégré ? Mes données clients partent-elles dans le cloud ?</summary>
+                <p>
+                  <strong>Clippy</strong> est 100 % optionnel et s’active avec votre propre clé API Google Gemini
+                  (niveau gratuit disponible, stockée uniquement dans le <strong>Coffre Windows</strong>, jamais dans
+                  <code>anvaya.db</code>). Il reçoit uniquement la structure de l’écran actif et des compteurs anonymes
+                  (ex. nombre de devis acceptés) — jamais vos noms de clients, prix d’achat ou factures — et ne clique
+                  jamais sur « Enregistrer » à votre place.
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>Mes factures sont-elles prêtes pour la réforme Factur-X 2026–2027 ?</summary>
+                <p>
+                  Oui : chaque facture et chaque avoir émis est déjà un véritable <strong>PDF/A-3b</strong> embarquant
+                  <code>factur-x.xml</code> au profil <strong>EN 16931</strong>, validé dans la même transaction que la
+                  numérotation et contrôlé par Mustang-CLI. La connexion aux plateformes agréées (obligatoire en
+                  émission pour les TPE/PME au 1er septembre 2027) est prévue en phase 12 sur ce socle.
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>Que se passe-t-il si mon PC tombe en panne ?</summary>
+                <p>
+                  Toute votre activité — clients, devis, factures, médias et archives PDF — tient dans un unique fichier
+                  <code>anvaya.db</code>. L’application crée automatiquement des sauvegardes locales (à la fermeture,
+                  avant chaque mise à jour et avant chaque import fournisseur) et propose une <strong>sauvegarde hors
+                  site directe sur votre propre Google Drive</strong> (OAuth 2.0 PKCE sans serveur intermédiaire, accès
+                  limité au seul dossier <code>anvaya — Sauvegardes</code>, jetons dans le Coffre Windows, rotation et
+                  restauration en un clic). Vous pouvez aussi copier le fichier librement sur clé USB, NAS ou disque externe.
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>Puis-je importer mes tarifs fournisseurs Excel ou FAB-DIS ?</summary>
+                <p>
+                  Oui. Le moteur d’import lit nativement les fichiers <code>.xlsx</code>, <code>.xls</code> et
+                  <code>.csv</code> jusqu’à 200 Mo, reconnaît les formats <strong>FAB-DIS 2.3 et 3.0</strong>, applique
+                  vos remises par famille et vous affiche un aperçu des prix modifiés et des ouvrages impactés avant
+                  d’écrire quoi que ce soit.
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>Est-ce uniquement fait pour les menuisiers ou le BTP ?</summary>
+                <p>
+                  Non. Dès l’assistant de démarrage, vous choisissez votre activité (<strong>Travaux du bâtiment</strong>,
+                  <strong>Fabrication &amp; vente</strong> ou <strong>Prestations de services</strong>) : les champs,
+                  mentions légales et titres de factures s’adaptent, et le configurateur universel fonctionne aussi bien
+                  pour un ordinateur assemblé ou un vélo que pour une fenêtre bois.
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>Puis-je récupérer 100 % de mes données si je change de logiciel ?</summary>
+                <p>
+                  À tout moment et sans rien demander à personne : votre base est un fichier SQLite standard ouvert,
+                  chaque liste s’exporte en CSV ou XLSX, vos documents PDF/A-3b sont classés dans
+                  <code>Documents\anvaya</code> et vos modèles de configurateur s’exportent en JSON autonome.
+                </p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing Strip: Dual Artisan (Windows) + Developer (Sources) -->
+      <section class="section border-top" id="demarrer">
+        <div class="container">
+          <div class="closing">
+            <div>
+              <p class="kicker">Sortir de la location éternelle</p>
+              <h2>Reprenez vos données. Gardez votre argent.</h2>
+              <p class="closing-lead">
+                Pas de démo commerciale de 45 minutes, pas de carte bancaire demandée. Installez-le sur votre poste
+                Windows ou compilez-le librement depuis les sources.
+              </p>
+            </div>
+            <div class="start-card">
+              <div class="start-bar">
+                <div class="segmented" role="tablist" aria-label="Mode d'installation">
+                  <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-start-tab="windows">
+                    Windows (Artisans &amp; TPE)
+                  </button>
+                  <button type="button" class="seg-btn" role="tab" aria-selected="false" data-start-tab="sources">
+                    Sources (Développeurs)
+                  </button>
+                </div>
+              </div>
+
+              <div class="start-pane is-active" data-start-panel="windows">
+                <div class="win-install">
+                  <div class="win-top">
+                    <div>
+                      <strong>Installateur Windows 10 / 11 (64 bits)</strong>
+                      <p>Version 0.1.0 · Application native Tauri · 100 % hors ligne</p>
+                    </div>
+                    <span class="status-pill">Bientôt disponible</span>
+                  </div>
+                  <ul class="quiet-list compact-list">
+                    <li>Base SQLite créée automatiquement dans votre dossier utilisateur (+ sauvegarde Google Drive optionnelle)</li>
+                    <li>Assistant de démarrage en 4 étapes avec catalogue de départ et agent IA Clippy (<code>F1</code>)</li>
+                    <li>Aucun compte à créer, aucune télémétrie, aucune limite de durée</li>
+                  </ul>
+                </div>
+                <div class="cmd-meta">
+                  <span>GNU GPL-3.0-only</span>
+                  <span>0 € à vie</span>
+                  <span>0 serveur externe</span>
+                </div>
+              </div>
+
+              <div class="start-pane" data-start-panel="sources">
+                <div class="cmd-wrap">
+                  <button type="button" class="copy-btn dark" data-copy-target="start-cmd">Copier</button>
+                  <pre class="mono"><code id="start-cmd">npm install
+npm run tauri dev</code></pre>
+                </div>
+                <div class="cmd-meta">
+                  <span>Node.js 22+ &amp; Rust stable</span>
+                  <span>WebView2 inclus Windows</span>
+                  <span>19 migrations SQLite</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer border-top">
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <img src="./logo-official.png" alt="" class="brand-emblem sm" />
+          <span><strong class="brand-futuristic xs">anvaya<sup class="brand-reg">®</sup></strong> — Marque déposée · Logiciel libre (GPL v3), inspiré et partiellement dérivé d’OpenConcerto (© ILM Informatique).</span>
+        </div>
+        <div class="footer-links">
+          <a href="#top">Haut de page ↑</a>
+          <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noreferrer">GPL v3</a>
+          <a href="https://www.openconcerto.org" target="_blank" rel="noreferrer">OpenConcerto</a>
+          <a href="https://tauri.app" target="_blank" rel="noreferrer">Tauri</a>
+          <a href="https://typst.app" target="_blank" rel="noreferrer">Typst</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

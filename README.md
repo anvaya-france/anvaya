@@ -1,0 +1,50 @@
+# anvaya
+
+Desktop business-management app for French craftspeople and small businesses (building trades, workshops, shops, services): clients, quotes (devis), invoices, catalogue, configurable products, stock, accounting. Building-trade legal mentions follow the company's activity; the display name lives in `src-tauri/src/application.rs` (see [docs/activite.md](docs/activite.md)).
+It is a modern rebuild of the features of [OpenConcerto](https://www.openconcerto.org), as a [Tauri 2](https://tauri.app) + [Angular](https://angular.dev) application with a local SQLite database.
+
+The user interface and the domain vocabulary are in French. The roadmap is in [plan.md](plan.md).
+
+## Architecture
+
+| Layer | Location | Role |
+|---|---|---|
+| Frontend | `src/` | Angular 22 (standalone components, signals, zoneless), Tailwind CSS 4 |
+| Backend | `src-tauri/src/` | Rust: owns the SQLite database (rusqlite, bundled), validation, transactions, Tauri commands |
+| Migrations | `src-tauri/migrations/` | Plain SQL files, applied in order and tracked with `PRAGMA user_version` |
+| End-to-end tests | `e2e/` | Drive the real app window through the WebView2 DevTools protocol (Windows) |
+
+Each business entity follows the same pattern:
+- Rust: `src-tauri/src/<entite>/{model,validation,repo,commands}.rs`
+- TypeScript: a mirror model and service in `src/app/core/<entite>/`
+- Screens: pages in `src/app/pages/`
+
+The database lives in `%APPDATA%\com.anvaya.app\anvaya.db`. In debug builds, you can point the app to another folder by setting the `ANVAYA_DATA_DIR` environment variable. The tests use this. An install from before the rename (Carpentrius) is taken over on first launch ([docs/activite.md](docs/activite.md)).
+
+## Development
+
+Prerequisites: Node.js 22+, Rust (stable, MSVC toolchain on Windows), and WebView2 (included with Windows 10/11).
+
+```bash
+npm install
+npm run tauri dev      # run the desktop app (starts the Angular dev server on :1420)
+npm start              # frontend only, in a browser (no database access)
+```
+
+## Tests
+
+```bash
+npm test               # Angular unit tests (Vitest)
+cd src-tauri && cargo test   # Rust unit tests (validation, repositories, migrations…)
+npm run e2e            # end-to-end scenarios in the real app, with a temporary database
+```
+
+## License
+
+anvaya is free software, released under the **GNU General Public License, version 3 only** (`GPL-3.0-only`). See [LICENSE](LICENSE).
+
+anvaya is inspired by and partly derived from **OpenConcerto**, © ILM Informatique, also licensed under GPL v3. OpenConcerto served as the functional reference: screens, business rules and document templates.
+
+**Rule for derived files:** any file translated or adapted from OpenConcerto's source or templates must:
+- keep OpenConcerto's original copyright header;
+- add the line `Modifié pour anvaya` below that header.

@@ -1,0 +1,360 @@
+<!-- Onglets de filtre rapide -->
+@if (onglets().length) {
+  <nav class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-zinc-200 px-4" aria-label="Filtres rapides">
+    @for (o of onglets(); track o.id) {
+      <button
+        type="button"
+        class="-mb-px flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium whitespace-nowrap transition-colors"
+        [class]="
+          filtreRapide() === o.id
+            ? 'border-brand-500 text-zinc-900'
+            : 'border-transparent text-zinc-500 hover:border-zinc-300 hover:text-zinc-700'
+        "
+        [attr.aria-pressed]="filtreRapide() === o.id"
+        [attr.data-onglet]="o.id"
+        (click)="filtreRapide.set(o.id)"
+      >
+        {{ o.libelle }}
+        <span
+          class="rounded-full px-2 py-0.5 text-xs tabular-nums"
+          [class]="filtreRapide() === o.id ? 'bg-brand-100 text-brand-700' : 'bg-zinc-100 text-zinc-600'"
+        >
+          {{ o.nombre }}
+        </span>
+      </button>
+    }
+  </nav>
+}
+
+<!-- Barre d'outils -->
+<div class="flex flex-wrap items-center gap-2 border-b border-zinc-200 p-3">
+  <div class="relative w-full sm:w-56">
+    <app-icon
+      name="search"
+      class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400"
+    />
+    <input
+      #champRecherche
+      type="search"
+      class="input pl-9"
+      data-liste="recherche"
+      [placeholder]="placeholderRecherche()"
+      aria-label="Rechercher dans la liste"
+      [value]="recherche()"
+      (input)="recherche.set(champRecherche.value)"
+    />
+  </div>
+
+  @if (colonneDate()) {
+    <select
+      class="input w-auto"
+      aria-label="Période"
+      data-liste="periode"
+      [value]="periode().code"
+      (change)="choisirPeriode($any($event.target).value)"
+    >
+      @for (p of periodes; track p[0]) {
+        <option [value]="p[0]" [selected]="periode().code === p[0]">{{ p[1] }}</option>
+      }
+    </select>
+    @if (periode().code === "personnalisee") {
+      <input
+        type="date"
+        class="input w-auto"
+        aria-label="Du"
+        [value]="periode().du ?? ''"
+        (change)="bornePeriode('du', $any($event.target).value)"
+      />
+      <input
+        type="date"
+        class="input w-auto"
+        aria-label="Au"
+        [value]="periode().au ?? ''"
+        (change)="bornePeriode('au', $any($event.target).value)"
+      />
+    }
+  }
+
+  <button
+    type="button"
+    class="btn btn-secondary"
+    data-liste="filtres"
+    [attr.aria-expanded]="panneauCriteres()"
+    (click)="criteres().length ? panneauCriteres.set(!panneauCriteres()) : ajouterCritere()"
+  >
+    <app-icon name="filter" class="size-4" />
+    Filtres
+    @if (nombreCriteres()) {
+      <span class="rounded-full bg-brand-100 px-1.5 text-xs text-brand-700 tabular-nums">{{ nombreCriteres() }}</span>
+    }
+  </button>
+
+  <ng-content select="[barre]" />
+
+  <div class="ml-auto flex items-center gap-2">
+    <button type="button" class="btn btn-secondary" data-liste="colonnes" [cdkMenuTriggerFor]="menuColonnes">
+      <app-icon name="columns" class="size-4" />
+      Colonnes
+    </button>
+    <button type="button" class="btn btn-secondary" data-liste="exporter" [cdkMenuTriggerFor]="menuExport">
+      <app-icon name="download" class="size-4" />
+      Exporter
+    </button>
+  </div>
+</div>
+
+<!-- Critères avancés -->
+@if (panneauCriteres() && criteres().length) {
+  <div class="space-y-2 border-b border-zinc-200 bg-zinc-50 p-3" data-liste="criteres">
+    @for (c of criteres(); track $index; let i = $index) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="w-6 text-right text-xs text-zinc-500">{{ i === 0 ? "Si" : "et" }}</span>
+        <select
+          class="input w-auto"
+          aria-label="Colonne"
+          (change)="modifierCritere(i, { colonne: $any($event.target).value })"
+        >
+          @for (col of colonnes(); track col.id) {
+            <option [value]="col.id" [selected]="col.id === c.colonne">{{ col.libelle }}</option>
+          }
+        </select>
+        <select
+          class="input w-auto"
+          aria-label="Condition"
+          (change)="modifierCritere(i, { operateur: $any($event.target).value })"
+        >
+          @for (op of operateursPour(typeDe(colonneDe(c)!)); track op.code) {
+            <option [value]="op.code" [selected]="op.code === c.operateur">{{ op.libelle }}</option>
+          }
+        </select>
+        @if (!sansValeur(c.operateur)) {
+          <input
+            class="input w-48"
+            aria-label="Valeur"
+            [type]="typeDe(colonneDe(c)!) === 'date' ? 'date' : 'text'"
+            [attr.inputmode]="estNumerique(typeDe(colonneDe(c)!)) ? 'decimal' : null"
+            [value]="c.valeur"
+            (input)="modifierCritere(i, { valeur: $any($event.target).value })"
+          />
+        }
+        <button type="button" class="btn-icon" aria-label="Retirer ce critère" (click)="retirerCritere(i)">
+          <app-icon name="x" class="size-4" />
+        </button>
+      </div>
+    }
+    <div class="flex gap-3 pl-8">
+      <button type="button" class="text-sm font-medium text-brand-700 hover:text-brand-600" (click)="ajouterCritere()">
+        + Ajouter un critère
+      </button>
+      <button type="button" class="text-sm text-zinc-500 hover:text-zinc-700" (click)="criteres.set([])">
+        Effacer les critères
+      </button>
+    </div>
+  </div>
+}
+
+<!-- Contenu -->
+@if (chargement() && lignes().length === 0) {
+  <p class="px-6 py-16 text-center text-sm text-zinc-500">Chargement…</p>
+} @else if (lignes().length === 0 && listeVide()) {
+  <ng-container [ngTemplateOutlet]="listeVide()!.template" />
+} @else if (resultats().length === 0) {
+  <div class="flex flex-col items-center px-6 py-16 text-center" data-liste="aucun-resultat">
+    <span class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
+      <app-icon name="search" class="size-6" />
+    </span>
+    <p class="mt-4 font-medium text-zinc-900">Aucun résultat</p>
+    <p class="mt-1 text-sm text-zinc-500">Aucune ligne ne correspond à la recherche ou aux filtres.</p>
+    @if (filtresActifs() || filtreRapide() !== (filtresRapides()[0]?.id ?? null)) {
+      <button type="button" class="btn btn-secondary mt-4" (click)="reinitialiserFiltres()">
+        Réinitialiser les filtres
+      </button>
+    }
+  </div>
+} @else {
+  <!-- relative : les éléments sr-only (position absolue) restent dans la zone défilante. -->
+  <div class="relative overflow-x-auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          @if (selectionnable()) {
+            <th scope="col" class="w-0">
+              <input
+                type="checkbox"
+                class="size-4 accent-brand-600"
+                aria-label="Tout sélectionner"
+                [checked]="toutSelectionne()"
+                [indeterminate]="lignesSelectionnees().length > 0 && !toutSelectionne()"
+                (change)="basculerTout()"
+              />
+            </th>
+          }
+          @for (c of colonnesVisibles(); track c.id) {
+            <th
+              scope="col"
+              [class]="(estNumerique(typeDe(c)) ? 'text-right ' : '') + (c.largeur ?? '')"
+              [attr.aria-sort]="sensTri(c)"
+            >
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 uppercase hover:text-zinc-800"
+                [attr.data-tri]="c.id"
+                (click)="trierPar(c)"
+              >
+                {{ c.libelle }}
+                @if (sensTri(c); as sens) {
+                  <app-icon [name]="sens === 'ascending' ? 'chevron-up' : 'chevron-down'" class="size-3.5" />
+                }
+              </button>
+            </th>
+          }
+          @if (actionsLigne()) {
+            <th scope="col" class="w-0"><span class="sr-only">Actions</span></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (ligne of affichees(); track cleLigne()(ligne)) {
+          <tr
+            [attr.tabindex]="ouvrable() ? 0 : null"
+            [class]="(ouvrable() ? 'cursor-pointer ' : '') + (estSelectionnee(ligne) ? 'bg-brand-50/60' : '')"
+            (dblclick)="ouvrable() && ouvrir.emit(ligne)"
+            (keydown.enter)="ouvrable() && ouvrir.emit(ligne)"
+          >
+            @if (selectionnable()) {
+              <td class="w-0">
+                <input
+                  type="checkbox"
+                  class="size-4 accent-brand-600"
+                  aria-label="Sélectionner la ligne"
+                  [checked]="estSelectionnee(ligne)"
+                  (change)="basculerSelection(ligne)"
+                />
+              </td>
+            }
+            @for (c of colonnesVisibles(); track c.id) {
+              <td [class]="estNumerique(typeDe(c)) ? 'text-right tabular-nums' : ''">
+                @if (modelesCellules().get(c.id); as modele) {
+                  <ng-container [ngTemplateOutlet]="modele" [ngTemplateOutletContext]="{ $implicit: ligne }" />
+                } @else {
+                  @switch (typeDe(c)) {
+                    @case ("montant") {
+                      {{ c.valeur(ligne) === null || c.valeur(ligne) === undefined ? "—" : ($any(c.valeur(ligne)) | currency: "EUR" : "symbol" : formatMontant(c)) }}
+                    }
+                    @case ("nombre") {
+                      {{ c.valeur(ligne) === null || c.valeur(ligne) === undefined ? "—" : ($any(c.valeur(ligne)) | number) }}
+                    }
+                    @case ("date") {
+                      {{ c.valeur(ligne) ? ($any(c.valeur(ligne)) | date: "d MMM y") : "—" }}
+                    }
+                    @default {
+                      {{ texteCellule(c, ligne) || "—" }}
+                    }
+                  }
+                }
+              </td>
+            }
+            @if (actionsLigne(); as actions) {
+              <td class="w-0 text-right">
+                <ng-container [ngTemplateOutlet]="actions.template" [ngTemplateOutletContext]="{ $implicit: ligne }" />
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+      @if (aDesTotaux()) {
+        <tfoot>
+          <tr class="bg-zinc-50 font-semibold text-zinc-900">
+            @if (selectionnable()) {
+              <td></td>
+            }
+            @for (c of colonnesVisibles(); track c.id; let premiere = $first) {
+              <td class="border-t border-zinc-200 px-4 py-3" [class]="estNumerique(typeDe(c)) ? 'text-right tabular-nums' : ''">
+                @if (c.total) {
+                  {{ typeDe(c) === "montant" ? (totaux()[c.id] | currency) : (totaux()[c.id] | number) }}
+                } @else if (premiere) {
+                  Total
+                }
+              </td>
+            }
+            @if (actionsLigne()) {
+              <td class="border-t border-zinc-200"></td>
+            }
+          </tr>
+        </tfoot>
+      }
+    </table>
+  </div>
+
+  @if (resultats().length > affichees().length) {
+    <div class="border-t border-zinc-100 p-3 text-center">
+      <button type="button" class="btn btn-secondary" (click)="afficherPlus()">
+        Afficher plus ({{ resultats().length - affichees().length }} restants)
+      </button>
+    </div>
+  }
+}
+
+<!-- Pied -->
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-200 px-4 py-3 text-sm text-zinc-500" data-liste="pied">
+  <span>
+    @if (resultats().length === lignes().length) {
+      {{ lignes().length }} élément{{ lignes().length > 1 ? "s" : "" }}
+    } @else {
+      {{ resultats().length }} sur {{ lignes().length }}
+    }
+  </span>
+  @if (lignesSelectionnees().length) {
+    <span>· {{ lignesSelectionnees().length }} sélectionné{{ lignesSelectionnees().length > 1 ? "s" : "" }}</span>
+    <button type="button" class="text-brand-700 hover:text-brand-600" (click)="deselectionner()">
+      Désélectionner
+    </button>
+  }
+</div>
+
+<ng-template #menuColonnes>
+  <div cdkMenu class="menu" data-liste="menu-colonnes">
+    @for (c of colonnes(); track c.id) {
+      <button
+        cdkMenuItemCheckbox
+        class="menu-item"
+        [cdkMenuItemChecked]="!masquees().has(c.id)"
+        [cdkMenuItemDisabled]="c.masquable === false"
+        [attr.data-colonne]="c.id"
+        (cdkMenuItemTriggered)="basculerColonne(c.id)"
+      >
+        <span class="flex size-4 items-center justify-center">
+          @if (!masquees().has(c.id)) {
+            <app-icon name="check" class="size-4 text-brand-600" />
+          }
+        </span>
+        {{ c.libelle }}
+      </button>
+    }
+    <div class="my-1 border-t border-zinc-100"></div>
+    <button cdkMenuItem class="menu-item" (cdkMenuItemTriggered)="reinitialiserColonnes()">
+      <app-icon name="rotate-ccw" class="size-4 text-zinc-400" />
+      Colonnes par défaut
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #menuExport>
+  <div cdkMenu class="menu" data-liste="menu-export">
+    <p class="px-3 pt-1.5 pb-1 text-xs text-zinc-500">
+      {{
+        lignesSelectionnees().length
+          ? lignesSelectionnees().length + " ligne(s) sélectionnée(s)"
+          : resultats().length + " ligne(s) affichée(s)"
+      }}
+    </p>
+    <button cdkMenuItem class="menu-item" data-export="xlsx" (cdkMenuItemTriggered)="exporter('xlsx')">
+      <app-icon name="file-spreadsheet" class="size-4 text-emerald-600" />
+      Classeur Excel (.xlsx)
+    </button>
+    <button cdkMenuItem class="menu-item" data-export="csv" (cdkMenuItemTriggered)="exporter('csv')">
+      <app-icon name="file-text" class="size-4 text-zinc-400" />
+      Fichier CSV (.csv)
+    </button>
+  </div>
+</ng-template>

@@ -1,0 +1,374 @@
+<a [routerLink]="retour()" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+  <app-icon name="arrow-left" class="size-4" />
+  {{ id ? info.libelle + " " + (fiche()?.numero ?? "") : info.pluriel }}
+</a>
+<app-page-header
+  [title]="id ? info.modifier + ' ' + (fiche()?.numero ?? '') : info.nouveau"
+  [subtitle]="sousTitre"
+/>
+
+@if (horsTauri) {
+  <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
+    <app-icon name="info" class="size-5 text-amber-600" />
+    <p>Mode navigateur : {{ horsTauri }}</p>
+  </div>
+}
+@if (erreurGlobale(); as message) {
+  <div class="mb-6 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert" data-formulaire="erreur">
+    <app-icon name="alert-circle" class="size-5 text-rose-600" />
+    <p>{{ message }}</p>
+  </div>
+}
+
+@if (chargement()) {
+  <p class="text-sm text-zinc-500">Chargement…</p>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-formulaire="document">
+    @if (infos(); as c) {
+      @if (c.bloque) {
+        <div class="flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-editeur="bloque">
+          <app-icon name="lock" class="size-5 text-rose-600" />
+          <p>
+            <span class="font-medium">Client bloqué</span> : aucun nouveau document ne peut lui être établi.
+            @if (c.motifBlocage) {
+              Motif : {{ c.motifBlocage }}
+            }
+          </p>
+        </div>
+      }
+      @if (c.alerte) {
+        <div class="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-editeur="alerte">
+          <app-icon name="alert-circle" class="size-5 text-amber-600" />
+          <p>{{ c.alerte }}</p>
+        </div>
+      }
+    }
+
+    <!-- Client et chantier / livraison / intervention -->
+    <app-section-formulaire [titre]="type === 'bon_livraison' ? 'Client et livraison' : vocabulaire().sectionClient" description="Adresses et contact repris sur le document.">
+      <div class="card grid gap-5 p-6 sm:grid-cols-6">
+        <app-champ
+          class="sm:col-span-6"
+          libelle="Client"
+          requis
+          [messages]="{ required: 'Choisissez un client.' }"
+          [aide]="clientVerrouille() ? 'Document lié à d\'autres documents : le client ne change plus.' : null"
+        >
+          <app-choix-client formControlName="clientId" />
+        </app-champ>
+        @if (infos(); as c) {
+          <app-champ class="sm:col-span-3" libelle="Adresse de facturation">
+            <select id="adresseFacturationId" class="input" formControlName="adresseFacturationId">
+              <option [ngValue]="null">— Par défaut —</option>
+              @for (a of adresses(); track a.id) {
+                <option [ngValue]="a.id">{{ a.libelle }}</option>
+              }
+            </select>
+          </app-champ>
+          <app-champ class="sm:col-span-3" [libelle]="libelleLieu()">
+            <select id="adresseChantierId" class="input" formControlName="adresseChantierId">
+              <option [ngValue]="null">— Par défaut —</option>
+              @for (a of adresses(); track a.id) {
+                <option [ngValue]="a.id">{{ a.libelle }}</option>
+              }
+            </select>
+          </app-champ>
+          @if (c.contacts.length) {
+            <app-champ class="sm:col-span-3" libelle="Contact">
+              <select id="contactId" class="input" formControlName="contactId">
+                <option [ngValue]="null">— Aucun —</option>
+                @for (ct of c.contacts; track ct.id) {
+                  <option [ngValue]="ct.id">{{ ct.nom }}{{ ct.principal ? " (principal)" : "" }}</option>
+                }
+              </select>
+            </app-champ>
+          }
+          @if (c.categorieComptable) {
+            <p class="flex items-center gap-1.5 text-sm text-zinc-600 sm:col-span-3 sm:self-end" data-editeur="categorie">
+              <app-icon name="lock" class="size-4 text-zinc-400" />
+              Catégorie comptable : {{ c.categorieComptable }}
+            </p>
+          }
+        }
+        <app-champ class="sm:col-span-4" libelle="Objet">
+          <input id="objet" class="input" formControlName="objet" placeholder="Ex. Agencement de cuisine en chêne" autocomplete="off" />
+        </app-champ>
+        <app-champ class="sm:col-span-2" libelle="Référence du client">
+          <input id="referenceClient" class="input" formControlName="referenceClient" autocomplete="off" />
+        </app-champ>
+      </div>
+    </app-section-formulaire>
+
+    <hr class="border-zinc-200" />
+
+    <!-- Dates et conditions -->
+    <app-section-formulaire titre="Dates et conditions" [description]="type === 'bon_livraison' ? 'Date de la livraison.' : 'Dates, paiement et acompte.'">
+      <div class="card grid gap-5 p-6 sm:grid-cols-6">
+        <app-champ class="sm:col-span-2" [libelle]="libelleDate" requis>
+          <input id="date" type="date" class="input" formControlName="date" />
+        </app-champ>
+        @if (champs.validite) {
+          <app-champ class="sm:col-span-2" libelle="Valable jusqu'au">
+            <input id="dateValidite" type="date" class="input" formControlName="dateValidite" />
+          </app-champ>
+        }
+        @if (champs.livraisonPrevue) {
+          <app-champ class="sm:col-span-2" libelle="Livraison prévue le">
+            <input id="dateLivraison" type="date" class="input" formControlName="dateLivraison" />
+          </app-champ>
+        }
+        @if (champs.dateExecution) {
+          <app-champ class="sm:col-span-2" libelle="Date de livraison / d'exécution">
+            <input id="dateLivraison" type="date" class="input" formControlName="dateLivraison" />
+          </app-champ>
+        }
+        @if (champs.retenue && avecRetenue() && modeLignes() !== "acompte") {
+          <app-champ class="sm:col-span-2" libelle="Retenue de garantie (%)" aide="5 % au plus, libérable un an après la réception.">
+            <input id="retenue" class="input text-right" inputmode="decimal" formControlName="retenue" placeholder="0" />
+          </app-champ>
+          @if (type === "facture" && retenueSaisie() > 0) {
+            <app-champ class="sm:col-span-2" libelle="Retenue libérable le" aide="Par défaut : un an après l'émission.">
+              <input id="dateEcheanceRetenue" type="date" class="input" formControlName="dateEcheanceRetenue" />
+            </app-champ>
+          }
+        }
+        @if (champs.operation) {
+          <app-champ class="sm:col-span-2" libelle="Catégorie de l'opération">
+            <select id="categorieOperation" class="input" formControlName="categorieOperation">
+              <option value="">Automatique (d'après les lignes)</option>
+              <option value="biens">Livraison de biens</option>
+              <option value="services">Prestation de services</option>
+              <option value="mixte">Biens et services</option>
+            </select>
+          </app-champ>
+        }
+        @if (champs.acompte) {
+          <app-champ class="sm:col-span-2" libelle="Acompte à la commande (%)">
+            <input id="acompte" class="input text-right" inputmode="decimal" formControlName="acompte" placeholder="0" />
+          </app-champ>
+        }
+        @if (champs.travaux && avecTravaux()) {
+          <app-champ class="sm:col-span-2" libelle="Début des travaux">
+            <input id="dateDebutTravaux" type="date" class="input" formControlName="dateDebutTravaux" />
+          </app-champ>
+          <app-champ class="sm:col-span-2" libelle="Durée estimée">
+            <input id="dureeTravaux" class="input" formControlName="dureeTravaux" placeholder="Ex. 3 jours" autocomplete="off" />
+          </app-champ>
+        }
+        @if (champs.conditions) {
+          <app-champ class="sm:col-span-2" libelle="Conditions de paiement">
+            <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
+              <option [ngValue]="null">— Aucune —</option>
+              @for (c of conditions(); track c.id) {
+                <option [ngValue]="c.id">{{ c.libelle }}</option>
+              }
+            </select>
+          </app-champ>
+        }
+        <app-champ class="sm:col-span-3" libelle="Commercial">
+          <select id="commercialId" class="input" formControlName="commercialId">
+            <option [ngValue]="null">— Aucun —</option>
+            @for (c of commerciaux(); track c.id) {
+              <option [ngValue]="c.id">{{ c.prenom ? c.prenom + " " : "" }}{{ c.nom }}</option>
+            }
+          </select>
+        </app-champ>
+        <app-champ class="sm:col-span-3" libelle="Liste de prix" aide="Prix proposés pour les nouvelles lignes.">
+          <select id="tarifId" class="input" formControlName="tarifId">
+            <option [ngValue]="null">— Prix de base —</option>
+            @for (t of tarifs(); track t.id) {
+              <option [ngValue]="t.id">{{ t.nom }}</option>
+            }
+          </select>
+        </app-champ>
+        @if (type === "devis" && estParticulier()) {
+          <label class="flex items-start gap-3 sm:col-span-6">
+            <input type="checkbox" class="mt-0.5 size-4 accent-brand-600" formControlName="horsEtablissement" data-editeur="hors-etablissement" />
+            <span class="text-sm text-zinc-700">
+              Signé hors établissement (au domicile du client)
+              <span class="block text-xs text-zinc-500">Ajoute le délai de rétractation de 14 jours et l'interdiction de paiement pendant 7 jours.</span>
+            </span>
+          </label>
+        }
+      </div>
+    </app-section-formulaire>
+
+    <hr class="border-zinc-200" />
+
+    <!-- Lignes -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-zinc-900">Lignes</h2>
+          <p class="mt-1 text-sm text-zinc-500">
+            @if (type === "bon_livraison" && fiche()?.liens?.length) {
+              Les lignes reprises de la commande gardent leur article : ajustez les quantités livrées.
+            }
+            Tapez un code ou une désignation dans la colonne Code pour reprendre un article de la bibliothèque.
+            @if (tvaVerrouillee()) {
+              <span class="font-medium text-zinc-700" data-editeur="tva-verrouillee">La TVA est imposée pour ce client.</span>
+            }
+          </p>
+        </div>
+      </div>
+      @switch (modeLignes()) {
+        @case ("situation") {
+          <app-tableau-situation
+            [lignes]="form.controls.lignes"
+            [suivis]="fiche()?.facturation ?? []"
+            [optionsTva]="optionsTva()"
+            [retenueGarantie]="retenueSaisie()"
+            [remiseGlobale]="remiseGlobale()"
+            [lectureSeule]="fiche()?.nature === 'solde'"
+          />
+        }
+        @case ("acompte") {
+          <div class="card grid gap-5 p-6 sm:grid-cols-6" data-editeur="acompte">
+            <app-champ class="sm:col-span-2" libelle="Acompte">
+              <select id="acompteMode" class="input" formControlName="acompteMode">
+                <option value="pourcentage">En pourcentage du contrat</option>
+                <option value="montant">Montant TTC fixe (€)</option>
+              </select>
+            </app-champ>
+            @if (form.controls.acompteMode.value === "montant") {
+              <app-champ class="sm:col-span-2" libelle="Montant TTC (€)">
+                <input id="acompteMontant" class="input text-right" inputmode="decimal" formControlName="acompteMontant" />
+              </app-champ>
+            } @else {
+              <app-champ class="sm:col-span-2" libelle="Pourcentage (%)">
+                <input id="acompte" class="input text-right" inputmode="decimal" formControlName="acompte" />
+              </app-champ>
+            }
+            <p class="text-sm text-zinc-600 sm:col-span-6">
+              Une ligne par taux de TVA du contrat ; les montants sont recalculés à l'enregistrement.
+              @if (fiche(); as d) {
+                Actuellement : {{ d.totaux.totalTtc / 100 }} € TTC.
+              }
+            </p>
+          </div>
+        }
+        @case ("annulation") {
+          <div class="card p-6 text-sm text-zinc-700" data-editeur="annulation">
+            Avoir d'annulation : il reprend toutes les lignes de la facture, qui ne changent pas. Seuls la date et les textes se modifient.
+          </div>
+        }
+        @default {
+          <app-grille-lignes
+            [lignes]="form.controls.lignes"
+            [optionsTva]="optionsTva()"
+            [tvaParDefaut]="tvaParDefaut()"
+            [tvaVerrouillee]="tvaVerrouillee()"
+            [remiseGlobale]="remiseGlobale()"
+            [retenueGarantie]="retenueSaisie()"
+            [articles]="type === 'avoir' ? null : catalogue.articles()"
+            [afficherMarge]="type !== 'bon_livraison' && type !== 'avoir'"
+            [indications]="indications()"
+            [sousLignesSaisies]="type === 'bon_livraison' || type === 'facture' || type === 'avoir'"
+            [ecoSupprimable]="type === 'avoir'"
+            [suivisAvoir]="suivisAvoir()"
+            (articleChoisi)="articleChoisi($event)"
+            (sousLigneRetiree)="sousLigneRetiree($event)"
+            (configurer)="configurerLigne($event)"
+          />
+          @if (suggestions(); as s) {
+            <div class="card mt-3 p-4" data-suggestions role="region" aria-label="Articles liés proposés">
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-sm font-medium text-zinc-900">Articles liés à « {{ s.designation }} »</p>
+                <button type="button" class="btn-icon p-1" tabindex="-1" aria-label="Fermer les suggestions" data-suggestions-fermer (click)="suggestions.set(null)">
+                  <app-icon name="x" class="size-4" />
+                </button>
+              </div>
+              <ul class="mt-2 divide-y divide-zinc-100 text-sm">
+                @for (a of s.liste; track a.articleId + a.type) {
+                  <li class="flex items-center justify-between gap-3 py-1.5" [attr.data-suggestion]="a.code">
+                    <span>
+                      <span class="font-mono text-xs text-zinc-400">{{ a.code }}</span>
+                      <span class="ml-2 text-zinc-900">{{ a.designation }}</span>
+                      <span class="ml-2 text-xs text-zinc-500">{{ libellesAssociation[a.type] }}</span>
+                    </span>
+                    <button type="button" class="btn btn-secondary py-1 text-xs" tabindex="-1" [attr.data-suggestion-ajouter]="a.code" (click)="ajouterSuggestion(s.cle, a)">
+                      <app-icon name="plus" class="size-3.5" /> Ajouter
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      }
+    </section>
+
+    <hr class="border-zinc-200" />
+
+    <!-- Remise et textes -->
+    <app-section-formulaire titre="Remise et textes" description="Remise sur l'ensemble du document, textes imprimés et notes internes.">
+      <div class="card grid gap-5 p-6 sm:grid-cols-6">
+        <app-champ class="sm:col-span-3" libelle="Remise globale">
+          <select id="remiseType" class="input" formControlName="remiseType">
+            <option value="aucune">Aucune</option>
+            <option value="pourcentage">En pourcentage</option>
+            <option value="montant">En montant HT (€)</option>
+          </select>
+        </app-champ>
+        @if (form.controls.remiseType.value !== "aucune") {
+          <app-champ class="sm:col-span-3" [libelle]="form.controls.remiseType.value === 'montant' ? 'Montant HT (€)' : 'Pourcentage'">
+            <input id="remiseValeur" class="input text-right" inputmode="decimal" formControlName="remiseValeur" />
+          </app-champ>
+        }
+        @if (type === "devis" && avecDechets()) {
+          <app-champ class="sm:col-span-6" libelle="Gestion des déchets" aide="Enlèvement, tri, point de collecte et coût (obligatoire sur les devis de travaux).">
+            <textarea id="gestionDechets" rows="2" class="input resize-y" formControlName="gestionDechets"></textarea>
+          </app-champ>
+        }
+        <app-champ class="sm:col-span-6" libelle="Introduction" aide="Texte imprimé avant les lignes.">
+          <textarea id="introduction" rows="2" class="input resize-y" formControlName="introduction"></textarea>
+        </app-champ>
+        <app-champ class="sm:col-span-6" libelle="Pied de document" aide="Texte imprimé après les totaux.">
+          <textarea id="pied" rows="2" class="input resize-y" formControlName="pied"></textarea>
+        </app-champ>
+        <app-champ class="sm:col-span-6" libelle="Notes internes" aide="Jamais imprimées.">
+          <textarea id="notesInternes" rows="2" class="input resize-y" formControlName="notesInternes"></textarea>
+        </app-champ>
+      </div>
+    </app-section-formulaire>
+
+    @if (avertissements().length) {
+      <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-editeur="avertissements">
+        <p class="flex items-center gap-2 font-medium">
+          <app-icon name="alert-circle" class="size-4 text-amber-600" />
+          Points d'attention
+        </p>
+        <ul class="mt-2 list-disc space-y-1 pl-9">
+          @for (a of avertissements(); track a) {
+            <li>{{ a }}</li>
+          }
+        </ul>
+        <p class="mt-2 pl-6 text-xs text-amber-800">Les mentions légales complètes s'affichent sur le document enregistré.</p>
+      </div>
+    }
+
+    <app-barre-actions>
+      <a [routerLink]="retour()" class="btn btn-secondary">Annuler</a>
+      <button type="submit" class="btn btn-primary" [disabled]="envoi()">
+        <app-icon name="check" class="size-4" />
+        {{ envoi() ? "Enregistrement…" : "Enregistrer" }}
+      </button>
+    </app-barre-actions>
+  </form>
+}
+
+@if (configuration(); as c) {
+  <app-configuration-ligne
+    [articleId]="c.articleId"
+    [designation]="c.designation"
+    [clientId]="form.controls.clientId.value"
+    [tarifId]="form.controls.tarifId.value"
+    [date]="form.controls.date.value || null"
+    [quantite]="c.quantite"
+    [saisieInitiale]="c.saisie"
+    [copie]="c.copie"
+    [lectureSeule]="c.lectureSeule"
+    (appliquer)="appliquerConfiguration($event)"
+    (fermer)="fermerConfiguration()"
+  />
+}

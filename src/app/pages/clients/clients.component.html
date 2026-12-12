@@ -1,0 +1,123 @@
+<app-page-header title="Clients" subtitle="Particuliers, entreprises, collectivités, associations et copropriétés.">
+  <a routerLink="/clients/nouveau" class="btn btn-primary">
+    <app-icon name="plus" class="size-4" />
+    Nouveau client
+  </a>
+</app-page-header>
+
+@if (service.erreur(); as message) {
+  <div class="mb-4 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+    <app-icon name="alert-circle" class="size-5 text-amber-600" />
+    <p>{{ message }}</p>
+  </div>
+}
+
+<app-liste
+  cle="clients"
+  titreExport="Clients"
+  colonneDate="creeLe"
+  placeholderRecherche="Nom, contact, email, ville…"
+  [colonnes]="colonnes"
+  [lignes]="lignes()"
+  [cleLigne]="cle"
+  [filtresRapides]="filtres"
+  [chargement]="service.chargement()"
+  [selectionnable]="true"
+  [ouvrable]="true"
+  (ouvrir)="ouvrir($event)"
+>
+  <label barre class="inline-flex cursor-pointer items-center gap-2 px-1 text-sm text-zinc-600">
+    <input
+      type="checkbox"
+      class="size-4 accent-brand-600"
+      data-clients="archives"
+      [checked]="service.inclureArchives()"
+      (change)="afficherArchives($any($event.target).checked)"
+    />
+    Afficher les archivés
+  </label>
+
+  <ng-template appCellule="nom" let-c>
+    <div class="flex items-center gap-3" [class]="c.archive ? 'opacity-60' : ''">
+      <span
+        class="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+        [class]="info(c).avatar"
+      >
+        {{ c.initiales }}
+      </span>
+      <div>
+        <p class="font-medium text-zinc-900"><a
+            [routerLink]="['/clients', c.id]"
+            class="hover:text-brand-700 hover:underline"
+            data-client-lien
+            (click)="$event.stopPropagation()"
+          >{{ c.nomAffiche }}</a>
+          @if (c.bloque) {
+            <span class="ml-1.5 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700" data-badge="bloque">Bloqué</span>
+          }
+          @if (c.archive) {
+            <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">Archivé</span>
+          }
+        </p>
+        <p class="text-xs text-zinc-500">
+          {{ info(c).label }}@if (c.contactPrincipal) {
+            · {{ c.contactPrincipal }}
+          }
+        </p>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template appActionsLigne let-c>
+    <button
+      type="button"
+      class="btn-icon"
+      [attr.aria-label]="'Actions pour ' + c.nomAffiche"
+      [cdkMenuTriggerFor]="menuLigne"
+      [cdkMenuTriggerData]="{ $implicit: c }"
+    >
+      <app-icon name="more-horizontal" class="size-5" />
+    </button>
+  </ng-template>
+
+  <ng-template appListeVide>
+    <div class="flex flex-col items-center px-6 py-16 text-center">
+      <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+        <app-icon name="users" class="size-6" />
+      </span>
+      <p class="mt-4 font-medium text-zinc-900">Aucun client pour le moment</p>
+      <p class="mt-1 max-w-sm text-sm text-zinc-500">
+        Ajoutez vos clients pour préparer vos devis : particuliers, entreprises, collectivités, associations ou
+        copropriétés.
+      </p>
+      <a routerLink="/clients/nouveau" class="btn btn-primary mt-5">
+        <app-icon name="plus" class="size-4" />
+        Créer mon premier client
+      </a>
+    </div>
+  </ng-template>
+</app-liste>
+
+<ng-template #menuLigne let-c>
+  <div cdkMenu class="menu">
+    <button cdkMenuItem class="menu-item" data-action="ouvrir" (cdkMenuItemTriggered)="ouvrir(c)">
+      <app-icon name="arrow-right" class="size-4 text-zinc-400" />
+      Ouvrir
+    </button>
+    <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(c)">
+      <app-icon name="pencil" class="size-4 text-zinc-400" />
+      Modifier
+    </button>
+    @if (c.archive) {
+      <button cdkMenuItem class="menu-item" data-action="restaurer" (cdkMenuItemTriggered)="restaurer(c)">
+        <app-icon name="rotate-ccw" class="size-4 text-zinc-400" />
+        Restaurer
+      </button>
+    } @else {
+      <button cdkMenuItem class="menu-item" data-action="archiver" (cdkMenuItemTriggered)="archiver(c)">
+        <app-icon name="archive" class="size-4 text-zinc-400" />
+        Archiver
+      </button>
+    }
+  </div>
+</ng-template>

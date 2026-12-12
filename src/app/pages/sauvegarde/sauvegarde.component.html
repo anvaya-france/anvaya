@@ -1,0 +1,426 @@
+<app-page-header
+  title="Sauvegarde"
+  subtitle="Protégez vos données : sauvegardes manuelles, automatiques, Google Drive et restauration."
+/>
+
+@if (horsTauri) {
+  <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
+    <app-icon name="info" class="size-5 text-amber-600" />
+    <p>Mode navigateur : {{ horsTauri }}</p>
+  </div>
+}
+
+<div class="space-y-8">
+  <app-section-formulaire
+    titre="Base de données"
+    description="Toutes vos données (clients, devis, paramètres…) sont dans ce fichier, sur cet ordinateur."
+  >
+    <div class="card divide-y divide-zinc-100">
+      <dl class="grid gap-x-6 gap-y-4 p-6 sm:grid-cols-2" data-sauvegarde="infos">
+        <div class="sm:col-span-2">
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Emplacement</dt>
+          <dd class="mt-1 flex items-center gap-2">
+            <span class="min-w-0 truncate font-mono text-sm text-zinc-800" [title]="infos()?.cheminBase ?? ''">
+              {{ infos()?.cheminBase ?? "—" }}
+            </span>
+            @if (infos(); as i) {
+              <button type="button" class="btn-icon p-1.5" aria-label="Afficher dans le dossier" (click)="afficherDansLeDossier(i.cheminBase)">
+                <app-icon name="folder" class="size-4" />
+              </button>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Taille</dt>
+          <dd class="mt-1 text-sm text-zinc-800">{{ infos() ? tailleLisible(infos()!.taille) : "—" }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Version du schéma</dt>
+          <dd class="mt-1 text-sm text-zinc-800" data-sauvegarde="version">{{ infos()?.versionSchema ?? "—" }}</dd>
+        </div>
+        <div class="sm:col-span-2">
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Dernière sauvegarde automatique</dt>
+          <dd class="mt-1 text-sm text-zinc-800">
+            @if (infos()?.derniereSauvegarde; as d) {
+              {{ d | date: "EEEE d MMMM y 'à' HH:mm" }}
+            } @else {
+              Aucune pour le moment
+            }
+          </dd>
+        </div>
+      </dl>
+      <div class="flex flex-wrap gap-3 p-6">
+        <button type="button" class="btn btn-primary" data-sauvegarde="enregistrer" [disabled]="occupe()" (click)="sauvegarderSous()">
+          <app-icon name="download" class="size-4" />
+          Sauvegarder maintenant…
+        </button>
+        @if (gdrive()?.connecte) {
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-sauvegarde="gdrive-rapide"
+            [disabled]="occupe() || gdriveOccupe()"
+            (click)="sauvegarderSurDrive()"
+          >
+            <app-icon name="cloud-upload" class="size-4" />
+            Sauvegarder sur Google Drive
+          </button>
+        }
+        <button type="button" class="btn btn-secondary" data-sauvegarde="restaurer" [disabled]="occupe()" (click)="restaurerFichier()">
+          <app-icon name="rotate-ccw" class="size-4" />
+          Restaurer une sauvegarde…
+        </button>
+      </div>
+    </div>
+  </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <app-section-formulaire
+    titre="Sauvegardes automatiques"
+    description="Une sauvegarde est faite à la fermeture de l'application si vos données ont changé, et au démarrage si la dernière date de plus d'une semaine."
+  >
+    <div class="card grid gap-5 p-6 sm:grid-cols-3">
+      <div class="sm:col-span-2">
+        <p class="label">Dossier</p>
+        <p class="truncate font-mono text-sm text-zinc-800" data-sauvegarde="dossier" [title]="infos()?.dossierSauvegardes ?? ''">
+          {{ infos()?.dossierSauvegardes ?? "—" }}
+        </p>
+        <p class="champ-aide">
+          Choisissez de préférence un dossier synchronisé (OneDrive…) ou un disque externe, pour garder une copie si cet
+          ordinateur tombe en panne.
+        </p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn btn-secondary" [disabled]="occupe()" (click)="changerDossier()">
+            <app-icon name="folder" class="size-4" />
+            Changer de dossier…
+          </button>
+          <button type="button" class="btn btn-secondary" [disabled]="occupe()" (click)="dossierParDefaut()">
+            Dossier par défaut
+          </button>
+        </div>
+      </div>
+      <div>
+        <label class="label" for="conserver">Nombre conservé</label>
+        <input
+          id="conserver"
+          type="number"
+          min="1"
+          max="100"
+          class="input"
+          [value]="infos()?.conserver ?? 10"
+          (change)="changerConserver($any($event.target).value)"
+        />
+        <p class="champ-aide">Les plus anciennes sont supprimées.</p>
+      </div>
+    </div>
+  </app-section-formulaire>
+
+  <section>
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold text-zinc-900">Sauvegardes disponibles</h2>
+      <button type="button" class="btn btn-secondary" data-sauvegarde="maintenant" [disabled]="occupe()" (click)="sauvegarderMaintenant()">
+        <app-icon name="database" class="size-4" />
+        Créer une sauvegarde automatique
+      </button>
+    </div>
+    <app-liste
+      cle="sauvegardes"
+      titreExport="Sauvegardes"
+      colonneDate="date"
+      [colonnes]="colonnes"
+      [lignes]="automatiques()"
+      [cleLigne]="cle"
+    >
+      <ng-template appCellule="date" let-s>
+        {{ s.date ? (s.date | date: "d MMM y, HH:mm") : "—" }}
+      </ng-template>
+      <ng-template appCellule="origine" let-s>
+        <span
+          class="rounded-full px-2 py-0.5 text-xs font-medium"
+          [class]="s.origine === 'automatique' ? 'bg-sky-50 text-sky-800' : 'bg-amber-50 text-amber-800'"
+        >
+          {{ libellesOrigine[s.origine] }}
+        </span>
+      </ng-template>
+      <ng-template appActionsLigne let-s>
+        <div class="flex justify-end gap-1">
+          <button type="button" class="btn-icon" aria-label="Afficher dans le dossier" (click)="afficherDansLeDossier(s.chemin)">
+            <app-icon name="folder" class="size-4" />
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary px-2.5 py-1.5 text-xs"
+            data-action="restaurer"
+            [disabled]="occupe()"
+            (click)="restaurer(s.chemin)"
+          >
+            Restaurer
+          </button>
+        </div>
+      </ng-template>
+      <ng-template appListeVide>
+        <p class="px-6 py-10 text-center text-sm text-zinc-500">Aucune sauvegarde automatique pour le moment.</p>
+      </ng-template>
+    </app-liste>
+  </section>
+
+  <hr class="border-zinc-200" />
+
+  <!-- Sauvegarde hors site sur Google Drive -->
+  <app-section-formulaire
+    titre="Sauvegarde sur Google Drive"
+    description="Envoyez une copie hors site directement dans votre propre Google Drive, sans serveur intermédiaire. L'accès est limité au seul dossier « anvaya — Sauvegardes » et les jetons restent dans le coffre Windows."
+  >
+    <div class="card divide-y divide-zinc-100" data-sauvegarde="gdrive">
+      @if (gdrive(); as gd) {
+        @if (gd.connecte) {
+          <!-- Compte connecté -->
+          <div class="flex flex-wrap items-start justify-between gap-4 p-6">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  <span class="size-1.5 rounded-full bg-emerald-500"></span>
+                  Google Drive connecté
+                </span>
+                <span class="text-xs text-zinc-500">Dossier : <strong class="font-medium text-zinc-700">{{ gd.dossierNom }}</strong></span>
+              </div>
+              <p class="text-sm font-medium text-zinc-900">
+                {{ gd.compteNom || gd.compteEmail || "Compte Google" }}
+                @if (gd.compteNom && gd.compteEmail) {
+                  <span class="font-normal text-zinc-500">({{ gd.compteEmail }})</span>
+                }
+              </p>
+              <p class="text-xs text-zinc-500">
+                Dernière synchronisation :
+                @if (gd.derniereSynchro) {
+                  {{ gd.derniereSynchro | date: "EEEE d MMMM y 'à' HH:mm" }}
+                } @else {
+                  Aucune pour le moment
+                }
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-gdrive="sauvegarder"
+                [disabled]="gdriveOccupe() || occupe()"
+                (click)="sauvegarderSurDrive()"
+              >
+                <app-icon name="cloud-upload" class="size-4" />
+                {{ gdriveOccupe() ? "Envoi en cours…" : "Sauvegarder sur Drive" }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="gdriveOccupe()"
+                (click)="actualiserDrive()"
+              >
+                <app-icon name="rotate-ccw" class="size-4" />
+                Actualiser
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary text-rose-700 hover:bg-rose-50"
+                [disabled]="gdriveOccupe()"
+                (click)="deconnecterDrive()"
+              >
+                Déconnecter
+              </button>
+            </div>
+          </div>
+
+          <!-- Options de synchro & rotation Drive -->
+          <div class="grid gap-5 p-6 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <label class="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  class="mt-0.5 size-4 rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
+                  [checked]="gd.autoSync"
+                  [disabled]="gdriveOccupe()"
+                  (change)="basculerAutoSyncDrive($any($event.target).checked)"
+                />
+                <span>
+                  <span class="block text-sm font-medium text-zinc-900">Synchronisation automatique après les sauvegardes automatiques</span>
+                  <span class="mt-0.5 block text-xs text-zinc-500">
+                    Envoie aussi la copie sur Google Drive (délai court à la fermeture pour ne jamais bloquer l'arrêt hors ligne).
+                  </span>
+                </span>
+              </label>
+            </div>
+            <div>
+              <label class="label" for="gdrive-conserver">Conservées sur Drive</label>
+              <input
+                id="gdrive-conserver"
+                type="number"
+                min="1"
+                max="50"
+                class="input"
+                [value]="gd.conserver"
+                [disabled]="gdriveOccupe()"
+                (change)="changerConserverDrive($any($event.target).value)"
+              />
+              <p class="champ-aide">De 1 à 50 copies (rotation auto).</p>
+            </div>
+          </div>
+
+          <!-- Liste des sauvegardes sur Google Drive -->
+          <div class="p-6">
+            <h3 class="mb-3 text-sm font-semibold text-zinc-900">Sauvegardes présentes sur Google Drive</h3>
+            @if (gdriveErreurListe(); as err) {
+              <div class="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                {{ err }}
+              </div>
+            } @else if (sauvegardesDrive().length === 0) {
+              <p class="rounded-lg border border-dashed border-zinc-200 bg-zinc-50/70 px-4 py-6 text-center text-sm text-zinc-500">
+                Aucune sauvegarde dans « {{ gd.dossierNom }} » pour le moment.
+              </p>
+            } @else {
+              <div class="overflow-x-auto rounded-lg border border-zinc-200">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Fichier</th>
+                      <th>Taille</th>
+                      <th class="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (s of sauvegardesDrive(); track s.id) {
+                      <tr>
+                        <td>{{ s.date ? (s.date | date: "d MMM y, HH:mm") : "—" }}</td>
+                        <td class="font-mono text-xs text-zinc-800">{{ s.nom }}</td>
+                        <td>{{ tailleLisible(s.taille) }}</td>
+                        <td class="text-right">
+                          <div class="flex justify-end gap-1.5">
+                            <button
+                              type="button"
+                              class="btn btn-secondary px-2.5 py-1 text-xs"
+                              [disabled]="gdriveOccupe() || occupe()"
+                              (click)="restaurerDrive(s)"
+                            >
+                              Restaurer
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-icon p-1.5 text-zinc-400 hover:text-rose-600"
+                              aria-label="Supprimer cette sauvegarde de Google Drive"
+                              [disabled]="gdriveOccupe()"
+                              (click)="supprimerDrive(s)"
+                            >
+                              <app-icon name="trash" class="size-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- Non connecté -->
+          <div class="flex flex-wrap items-center justify-between gap-4 p-6">
+            <div class="flex items-start gap-3">
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <app-icon name="cloud" class="size-5" />
+              </span>
+              <div class="space-y-1">
+                <p class="text-sm font-semibold text-zinc-900">Aucun compte Google Drive connecté</p>
+                <p class="max-w-xl text-xs leading-relaxed text-zinc-500">
+                  Autorisez uniquement le dossier <strong>{{ gd.dossierNom }}</strong> (périmètre minimal
+                  <code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px] text-zinc-700">drive.file</code>) :
+                  anvaya ne peut jamais lire vos autres fichiers Google Drive.
+                </p>
+                @if (gd.clientIdMasque) {
+                  <p class="text-xs text-zinc-500">
+                    Identifiant OAuth prêt :
+                    <span class="font-mono text-zinc-700">{{ gd.clientIdMasque }}</span>
+                  </p>
+                }
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-gdrive="connecter"
+              [disabled]="!gd.configure || gdriveOccupe()"
+              (click)="connecterDrive()"
+            >
+              <app-icon name="cloud-upload" class="size-4" />
+              {{ gdriveOccupe() ? "Autorisation dans le navigateur…" : "Connecter Google Drive" }}
+            </button>
+          </div>
+        }
+
+        <!-- Configuration OAuth Google Cloud (ouverte automatiquement si aucun Client ID n'est encore défini) -->
+        <details class="p-6" [open]="!gd.configure">
+          <summary class="cursor-pointer text-xs font-semibold tracking-wide text-zinc-600 uppercase select-none hover:text-zinc-900">
+            Configuration Google Cloud OAuth (Application de bureau)
+          </summary>
+          <div class="mt-4 space-y-4">
+            <p class="text-xs leading-relaxed text-zinc-500">
+              Pour connecter anvaya sans serveur intermédiaire : dans <strong>Google Cloud Console</strong>, activez
+              l'<strong>API Google Drive</strong>, créez un identifiant <strong>ID client OAuth 2.0</strong> de type
+              <em>Application de bureau</em>, puis collez les identifiants ci-dessous (le secret est stocké uniquement
+              dans le coffre Windows).
+            </p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="label" for="gdrive-client-id">Client ID</label>
+                <input
+                  id="gdrive-client-id"
+                  type="text"
+                  class="input font-mono text-xs"
+                  autocomplete="off"
+                  placeholder="1234567890-xxxx.apps.googleusercontent.com"
+                  [ngModel]="clientIdSaisie()"
+                  (ngModelChange)="clientIdSaisie.set($event)"
+                />
+              </div>
+              <div>
+                <label class="label" for="gdrive-client-secret">Client Secret (recommandé par Google)</label>
+                <input
+                  id="gdrive-client-secret"
+                  type="password"
+                  class="input font-mono text-xs"
+                  autocomplete="off"
+                  placeholder="GOCSPX-…"
+                  [ngModel]="clientSecretSaisie()"
+                  (ngModelChange)="clientSecretSaisie.set($event)"
+                />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="gdriveOccupe() || !clientIdSaisie().trim()"
+                (click)="enregistrerConfigDrive()"
+              >
+                Enregistrer les identifiants
+              </button>
+              @if (gd.configure && !gd.utiliseClientIntegre) {
+                <button
+                  type="button"
+                  class="btn btn-secondary text-rose-700 hover:bg-rose-50"
+                  [disabled]="gdriveOccupe()"
+                  (click)="effacerConfigDrive()"
+                >
+                  Effacer la configuration
+                </button>
+              }
+            </div>
+          </div>
+        </details>
+      } @else {
+        <p class="p-6 text-sm text-zinc-500">Chargement de l'état Google Drive…</p>
+      }
+    </div>
+  </app-section-formulaire>
+</div>

@@ -1,0 +1,524 @@
+{
+  "_commentaire": "Catalogue de départ Électricité : prix indicatifs, à adapter. Montants en euros, quantités et coefficients écrits à la française (virgule). Main-d'œuvre et ouvrages à 10 % (rénovation d'un logement de plus de 2 ans), à adapter au chantier.",
+  "proprietes": [
+    {
+      "code": "section_mm2",
+      "nom": "Section (mm²)",
+      "groupe": "Électricité",
+      "type": "nombre",
+      "min": "0,5",
+      "max": "240",
+      "filtrable": true
+    },
+    {
+      "code": "calibre_a",
+      "nom": "Calibre (A)",
+      "groupe": "Électricité",
+      "type": "nombre",
+      "min": "1",
+      "max": "125",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-LUM",
+      "libelle": "Luminaire (indicatif)",
+      "montant": "0,30"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-LED",
+      "libelle": "Lampe ou spot LED (indicatif)",
+      "montant": "0,12"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-DET",
+      "libelle": "Détecteur de fumée (indicatif)",
+      "montant": "0,05"
+    }
+  ],
+  "familles": [
+    {
+      "code": "ELEC",
+      "chemin": "Électricité",
+      "coefficient": "1,5",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_APP",
+      "chemin": "Électricité/Appareillage",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_CAB",
+      "chemin": "Électricité/Câbles et conduits",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "section_mm2"
+      ]
+    },
+    {
+      "code": "ELEC_TAB",
+      "chemin": "Électricité/Tableau et protection",
+      "coefficient": "1,45",
+      "tva": "20",
+      "proprietes": [
+        "calibre_a"
+      ]
+    },
+    {
+      "code": "ELEC_ECL",
+      "chemin": "Électricité/Éclairage et sécurité",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_MO",
+      "chemin": "Électricité/Main d'œuvre",
+      "tva": "10"
+    },
+    {
+      "code": "ELEC_OUV",
+      "chemin": "Électricité/Ouvrages",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "ELEC-PC16",
+      "designation": "Prise de courant 2P+T 16 A à puits, blanche (mécanisme et plaque)",
+      "nature": "fourniture",
+      "famille": "Électricité/Appareillage",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-PC16-DBL",
+      "designation": "Prise double 2P+T 16 A, blanche",
+      "nature": "fourniture",
+      "famille": "Électricité/Appareillage",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,8",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-INT-VV",
+      "designation": "Interrupteur va-et-vient 10 A, blanc (mécanisme et plaque)",
+      "nature": "fourniture",
+      "famille": "Électricité/Appareillage",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,3",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-BOI-67",
+      "designation": "Boîte d'encastrement Ø 67 mm, profondeur 40 mm, pour cloison sèche",
+      "nature": "fourniture",
+      "famille": "Électricité/Appareillage",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,55",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-BOI-DCL",
+      "designation": "Boîte de centre DCL pour plafond, avec couvercle",
+      "nature": "fourniture",
+      "famille": "Électricité/Appareillage",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-DCL",
+      "designation": "Douille DCL E27 avec fiche",
+      "nature": "fourniture",
+      "famille": "Électricité/Appareillage",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,2",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-ICTA-20",
+      "designation": "Gaine ICTA Ø 20 mm, nue (au mètre)",
+      "nature": "fourniture",
+      "famille": "Électricité/Câbles et conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,32",
+      "coefficient": "1,5",
+      "perte": "5"
+    },
+    {
+      "code": "ELEC-ICTA-PF15",
+      "designation": "Gaine ICTA Ø 20 mm préfilée 3G1,5 mm² (au mètre)",
+      "nature": "fourniture",
+      "famille": "Électricité/Câbles et conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,05",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "1,5"
+      }
+    },
+    {
+      "code": "ELEC-ICTA-PF25",
+      "designation": "Gaine ICTA Ø 20 mm préfilée 3G2,5 mm² (au mètre)",
+      "nature": "fourniture",
+      "famille": "Électricité/Câbles et conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,48",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "2,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G15",
+      "designation": "Câble R2V 3G1,5 mm² (au mètre)",
+      "nature": "fourniture",
+      "famille": "Électricité/Câbles et conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,95",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "1,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G25",
+      "designation": "Câble R2V 3G2,5 mm² (au mètre)",
+      "nature": "fourniture",
+      "famille": "Électricité/Câbles et conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,45",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "2,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G6",
+      "designation": "Câble R2V 3G6 mm² pour plaque de cuisson (au mètre)",
+      "nature": "fourniture",
+      "famille": "Électricité/Câbles et conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "3,8",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "6"
+      }
+    },
+    {
+      "code": "ELEC-TAB-2R",
+      "designation": "Tableau électrique 2 rangées, 26 modules, avec porte",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "46",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "ELEC-DIS-10",
+      "designation": "Disjoncteur phase + neutre 10 A, courbe C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "10"
+      }
+    },
+    {
+      "code": "ELEC-DIS-16",
+      "designation": "Disjoncteur phase + neutre 16 A, courbe C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "16"
+      }
+    },
+    {
+      "code": "ELEC-DIS-20",
+      "designation": "Disjoncteur phase + neutre 20 A, courbe C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,5",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "20"
+      }
+    },
+    {
+      "code": "ELEC-DIS-32",
+      "designation": "Disjoncteur phase + neutre 32 A, courbe C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "9,4",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "32"
+      }
+    },
+    {
+      "code": "ELEC-ID40-A",
+      "designation": "Interrupteur différentiel 40 A 30 mA type A",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "54",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "40"
+      }
+    },
+    {
+      "code": "ELEC-ID40-AC",
+      "designation": "Interrupteur différentiel 40 A 30 mA type AC",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "27",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "40"
+      }
+    },
+    {
+      "code": "ELEC-PEIGNE",
+      "designation": "Peigne d'alimentation phase + neutre, 13 modules",
+      "nature": "fourniture",
+      "famille": "Électricité/Tableau et protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,8",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "ELEC-SPOT-LED",
+      "designation": "Spot LED encastré orientable 6 W, 3000 K, IP20",
+      "nature": "fourniture",
+      "famille": "Électricité/Éclairage et sécurité",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "9,5",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-LED"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-PLAF-LED",
+      "designation": "Plafonnier LED 18 W, Ø 300 mm, 4000 K",
+      "nature": "fourniture",
+      "famille": "Électricité/Éclairage et sécurité",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-LUM"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-DAAF",
+      "designation": "Détecteur de fumée autonome (DAAF) NF EN 14604, pile 10 ans",
+      "nature": "fourniture",
+      "famille": "Électricité/Éclairage et sécurité",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,5",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-DET"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-MO",
+      "designation": "Main-d'œuvre électricien",
+      "description": "TVA 10 % : travaux dans un logement achevé depuis plus de 2 ans ; 20 % pour un local professionnel ou un logement neuf.",
+      "nature": "main_oeuvre",
+      "famille": "Électricité/Main d'œuvre",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "36",
+      "prixVente": "55"
+    },
+    {
+      "code": "ELEC-DEP",
+      "designation": "Déplacement (zone 1)",
+      "nature": "prestation",
+      "famille": "Électricité/Main d'œuvre",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "ELEC-DEPAN",
+      "designation": "Dépannage : déplacement et première heure",
+      "description": "Déplacement, diagnostic et première heure d'intervention. Pièces en plus ; heures suivantes au taux horaire.",
+      "nature": "prestation",
+      "famille": "Électricité/Main d'œuvre",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "45",
+      "prixVente": "95"
+    },
+    {
+      "code": "ELEC-OUV-PC16",
+      "designation": "Prise 16 A fournie et posée",
+      "nature": "ouvrage",
+      "famille": "Électricité/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'une prise de courant 2P+T 16 A encastrée en cloison sèche, alimentée en gaine ICTA préfilée 3G2,5 mm² (8 m en moyenne). Raccordement et essais compris.",
+      "composants": [
+        {
+          "code": "ELEC-PC16",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-67",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ICTA-PF25",
+          "quantite": "8",
+          "perte": "5"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "0,75"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-OUV-PL",
+      "designation": "Point lumineux simple allumage",
+      "nature": "ouvrage",
+      "famille": "Électricité/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture et pose d'un point lumineux en plafond commandé par un interrupteur : boîte et douille DCL, interrupteur encastré en cloison sèche, gaine ICTA préfilée 3G1,5 mm² (10 m en moyenne). Luminaire non compris.",
+      "composants": [
+        {
+          "code": "ELEC-INT-VV",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-67",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-DCL",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-DCL",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ICTA-PF15",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-OUV-TAB",
+      "designation": "Tableau électrique 2 rangées équipé (logement T3)",
+      "nature": "ouvrage",
+      "famille": "Électricité/Ouvrages",
+      "unite": "u",
+      "tva": "10",
+      "description": "Fourniture, pose et raccordement d'un tableau 2 rangées : interrupteurs différentiels 40 A 30 mA type A et type AC, 11 disjoncteurs (3 × 10 A, 5 × 16 A, 2 × 20 A, 1 × 32 A), peignes. Repérage et essais compris ; dépose de l'ancien tableau non comprise.",
+      "composants": [
+        {
+          "code": "ELEC-TAB-2R",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ID40-A",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ID40-AC",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-DIS-10",
+          "quantite": "3"
+        },
+        {
+          "code": "ELEC-DIS-16",
+          "quantite": "5"
+        },
+        {
+          "code": "ELEC-DIS-20",
+          "quantite": "2"
+        },
+        {
+          "code": "ELEC-DIS-32",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-PEIGNE",
+          "quantite": "2"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "6"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

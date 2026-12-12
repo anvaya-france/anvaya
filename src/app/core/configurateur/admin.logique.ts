@@ -1,0 +1,93 @@
+import { UsageExpression } from "../expressions/expression.model";
+import { ActionRegle, DessinReponse, ElementModele, SaisieReponse } from "./admin.model";
+import { Visuel } from "./configurateur.model";
+
+export function dessinVide(): DessinReponse {
+  return {
+    ouverture: null,
+    vantaux: null,
+    couleur: null,
+    cibleCouleur: null,
+    remplissage: null,
+    poignee: null,
+    croisillonsH: null,
+    croisillonsV: null,
+    imposteOuverture: null,
+  };
+}
+
+/** Visuel de la vignette d'une réponse (comme le serveur : image, ouverture, vantaux, couleur). */
+export function visuelDeReponse(r: Pick<SaisieReponse, "mediaId" | "dessin">): Visuel | null {
+  if (r.mediaId) return { genre: "image", mediaId: r.mediaId };
+  if (r.dessin.ouverture) return { genre: "ouverture", ouverture: r.dessin.ouverture };
+  if (r.dessin.vantaux && r.dessin.vantaux >= 1 && r.dessin.vantaux <= 8) return { genre: "vantaux", nombre: r.dessin.vantaux };
+  if (r.dessin.couleur && /^#[0-9a-fA-F]{6}$/.test(r.dessin.couleur)) return { genre: "couleur", couleur: r.dessin.couleur };
+  return null;
+}
+
+/** Ce qu'une action de règle demande : la cible, l'usage de la valeur, un message. */
+export function champsDeLAction(action: ActionRegle): {
+  cible: "question" | "article" | null;
+  valeur: UsageExpression | null;
+  libelleValeur: string;
+  message: boolean;
+} {
+  switch (action) {
+    case "fixer_reponse":
+      return { cible: "question", valeur: "valeur", libelleValeur: "Réponse fixée (ex. 'cle')", message: false };
+    case "visibilite":
+      return { cible: "question", valeur: "condition", libelleValeur: "Visible si (vide : masquée)", message: false };
+    case "ajouter_article":
+      return { cible: "article", valeur: "nombre", libelleValeur: "Quantité (vide : 1)", message: false };
+    case "retirer_article":
+      return { cible: "article", valeur: null, libelleValeur: "", message: false };
+    default:
+      return { cible: null, valeur: null, libelleValeur: "", message: true };
+  }
+}
+
+/** Déplace un élément d'une liste (copie). */
+export function deplacer<T>(liste: readonly T[], de: number, vers: number): T[] {
+  const copie = [...liste];
+  const [x] = copie.splice(de, 1);
+  copie.splice(Math.max(0, Math.min(vers, copie.length)), 0, x);
+  return copie;
+}
+
+/**
+ * Déplace une question d'une étape à une autre (ou dans la même), aux rangs donnés par le
+ * glisser-déposer ; les emplacements de sous-produits ne prennent pas de question.
+ */
+export function deplacerQuestion(elements: readonly ElementModele[], deEtape: number, deRang: number, versEtape: number, versRang: number): ElementModele[] {
+  const copie = elements.map((e) => (e.genre === "etape" ? { ...e, questions: [...e.questions] } : e));
+  const source = copie[deEtape];
+  const cible = copie[versEtape];
+  if (source?.genre !== "etape" || cible?.genre !== "etape") return copie;
+  const [q] = source.questions.splice(deRang, 1);
+  if (q === undefined) return copie;
+  cible.questions.splice(Math.max(0, Math.min(versRang, cible.questions.length)), 0, q);
+  return copie;
+}
+
+/** Parties `{…}` d'un modèle de texte (aperçu : les formules à part du texte). */
+export function partiesModele(texte: string): { texte: string; formule: boolean }[] {
+  const parties: { texte: string; formule: boolean }[] = [];
+  const re = /\{\{|\}\}|\{([^{}]*)\}/g;
+  let dernier = 0;
+  let m: RegExpExecArray | null;
+  let courant = "";
+  while ((m = re.exec(texte))) {
+    courant += texte.slice(dernier, m.index);
+    if (m[0] === "{{" || m[0] === "}}") {
+      courant += m[0][0];
+    } else {
+      if (courant) parties.push({ texte: courant, formule: false });
+      courant = "";
+      parties.push({ texte: m[1], formule: true });
+    }
+    dernier = m.index + m[0].length;
+  }
+  courant += texte.slice(dernier);
+  if (courant) parties.push({ texte: courant, formule: false });
+  return parties;
+}

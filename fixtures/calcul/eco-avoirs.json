@@ -1,0 +1,58 @@
+[
+  {
+    "description": "Retour de 2 m² sur 3 au prix facturé : éco de 2 m²",
+    "ancre": { "quantite": "2", "prix": "180", "remise": "0" },
+    "source": { "quantite": "3", "prix": "180", "remise": "0", "total": "540.00" },
+    "offertes": "0",
+    "eco": { "prix": "0.5", "total": "1.50", "forfait": false, "restant": "1.50" },
+    "attendu": { "quantite": "2", "prix": "0.5" }
+  },
+  {
+    "description": "Retour de 12 boîtes et de l'unité offerte : éco sur 13",
+    "ancre": { "quantite": "12", "prix": "12", "remise": "10" },
+    "source": { "quantite": "12", "prix": "12", "remise": "10", "total": "129.60" },
+    "offertes": "1",
+    "eco": { "prix": "0.2", "total": "2.60", "forfait": false, "restant": "2.60" },
+    "attendu": { "quantite": "13", "prix": "0.2" }
+  },
+  {
+    "description": "Unités offertes détachées (ligne à 0 €) : éco sur leur quantité",
+    "ancre": { "quantite": "1", "prix": "0", "remise": "0" },
+    "source": { "quantite": "1", "prix": "0", "remise": "0", "total": "0.00" },
+    "offertes": "0",
+    "eco": { "prix": "0.2", "total": "0.20", "forfait": false, "restant": "0.20" },
+    "attendu": { "quantite": "1", "prix": "0.2" }
+  },
+  {
+    "description": "Ligne déjà en partie créditée, reprise en 1 × 100 € sur 120 € (12 × 10 €) : équivalent de 10 unités",
+    "ancre": { "quantite": "1", "prix": "100", "remise": "0" },
+    "source": { "quantite": "12", "prix": "10", "remise": "0", "total": "120.00" },
+    "offertes": "0",
+    "eco": { "prix": "0.5", "total": "6.00", "forfait": false, "restant": "5.00" },
+    "attendu": { "quantite": "10", "prix": "0.5" }
+  },
+  {
+    "description": "Geste de 10 % (prix baissé) gardant l'éco : équivalent de 0,3 m² sur 3",
+    "ancre": { "quantite": "3", "prix": "18", "remise": "0" },
+    "source": { "quantite": "3", "prix": "180", "remise": "0", "total": "540.00" },
+    "offertes": "0",
+    "eco": { "prix": "0.5", "total": "1.50", "forfait": false, "restant": "1.50" },
+    "attendu": { "quantite": "0.3", "prix": "0.5" }
+  },
+  {
+    "description": "Situation (montants imposés) : 100 € crédités sur 270 € facturés, éco de 0,75 € → 0,28 €",
+    "ancre": { "quantite": "1", "prix": "100", "remise": "0" },
+    "source": { "quantite": "3", "prix": "180", "remise": "0", "total": "270.00" },
+    "offertes": "0",
+    "eco": { "prix": "0.5", "total": "0.75", "forfait": true, "restant": "0.75" },
+    "attendu": { "quantite": "1", "prix": "0.28" }
+  },
+  {
+    "description": "Plafond : il ne reste que 0,40 € d'éco à créditer",
+    "ancre": { "quantite": "3", "prix": "180", "remise": "0" },
+    "source": { "quantite": "3", "prix": "180", "remise": "0", "total": "540.00" },
+    "offertes": "0",
+    "eco": { "prix": "0.5", "total": "1.50", "forfait": false, "restant": "0.40" },
+    "attendu": { "quantite": "1", "prix": "0.4" }
+  }
+]
