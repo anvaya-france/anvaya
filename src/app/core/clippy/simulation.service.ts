@@ -340,7 +340,24 @@ export class ClippySimulationService {
       if (estElementMutation(el)) {
         return;
       }
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+        el.checked = el.type === "radio" ? true : !el.checked;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        this.aSaisiDonnees.set(true);
+        return;
+      }
       el.click();
+      return;
+    }
+
+    if (action.type === "choisir" && el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+      const v = (action.valeur ?? "true").trim().toLowerCase();
+      const souhait = !["false", "0", "non", "off", "decocher"].includes(v);
+      el.checked = el.type === "radio" ? true : souhait;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      this.aSaisiDonnees.set(true);
       return;
     }
 

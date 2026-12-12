@@ -22,6 +22,18 @@
         @if (libelleNature(d.nature, d.situationNumero); as nature) {
           <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800" data-document="nature">{{ nature }}</span>
         }
+        @if (derniereTransmissionPdp(); as tp) {
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset"
+            [class]="classesStatutPdp(tp.statutCategorie)"
+            [attr.data-document-pdp]="tp.statutCode"
+            (click)="onglet.set('fichiers')"
+          >
+            <app-icon name="cloud-upload" class="size-3" />
+            PDP : {{ tp.statutLibelle }}
+          </button>
+        }
         @if (d.livraison; as l) {
           <span
             class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset"
@@ -54,6 +66,12 @@
         <button type="button" class="btn btn-secondary" data-action="envoyer_email" (click)="envoiEmail.set(true)">
           <app-icon name="mail" class="size-4" />
           Envoyer par email
+        </button>
+      }
+      @if (a("envoyer_pdp")) {
+        <button type="button" class="btn btn-secondary" data-action="envoyer_pdp" (click)="envoiPdp.set(true)">
+          <app-icon name="cloud-upload" class="size-4" />
+          Envoyer via PDP
         </button>
       }
       @if (a("supprimer")) {
@@ -560,6 +578,13 @@
     @case ("fichiers") {
       <div class="space-y-6">
         <app-fichiers-document [documentId]="d.id" [version]="versionFichiers() + version()" />
+        @if (d.type === "facture" || d.type === "avoir") {
+          <app-transmissions-pdp-document
+            [documentId]="d.id"
+            [version]="versionFichiers() + version()"
+            (misAJour)="derniereTransmissionPdp.set($event)"
+          />
+        }
         <app-envois-document [documentId]="d.id" [version]="versionFichiers() + version()" />
       </div>
     }
@@ -583,4 +608,8 @@
 
 @if (envoiEmail() && doc(); as d) {
   <app-envoi-email [documentId]="d.id" (fermer)="envoiEmail.set(false)" (envoye)="apresEnvoi($event)" />
+}
+
+@if (envoiPdp() && doc(); as d) {
+  <app-envoi-pdp [documentId]="d.id" (fermer)="envoiPdp.set(false)" (transmis)="apresEnvoiPdp($event)" />
 }

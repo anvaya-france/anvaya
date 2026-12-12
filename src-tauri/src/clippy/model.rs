@@ -1,7 +1,12 @@
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub const MODELE_DEFAUT: &str = "gemini-2.5-flash";
-pub const MODELES_AUTORISES: &[&str] = &["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"];
+pub const MODELES_AUTORISES: &[&str] = &[
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+];
 pub const VITESSES_AUTORISEES: &[&str] = &["normale", "rapide", "manuel"];
 
 /// Désérialise `null` comme `T::default()` (Gemini renvoie parfois `null` au lieu de `[]` ou `false`).
@@ -66,6 +71,15 @@ pub struct ElementEcran {
     pub mutation: bool,
     #[serde(default)]
     pub desactive: bool,
+    /// Pour les cases à cocher et boutons radio : état coché/décoché.
+    #[serde(default)]
+    pub coche: Option<bool>,
+    /// Pour un `<select>` : libellé de l'option actuellement sélectionnée (jamais de texte libre client).
+    #[serde(default)]
+    pub selection: Option<String>,
+    /// True si l'élément se trouve dans une boîte de dialogue `<dialog open>`.
+    #[serde(default)]
+    pub dans_modale: bool,
 }
 
 /// Photographie sémantique légère de l'écran actuellement affiché dans anvaya.
@@ -84,18 +98,28 @@ pub struct EtatEcran {
     pub elements: Vec<ElementEcran>,
 }
 
-/// Compteurs anonymisés lus côté Rust (aucune donnée client, aucun montant).
+/// Compteurs et indicateurs booléens anonymisés lus côté Rust (aucune donnée client, aucun montant, aucun secret).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ContexteBase {
     pub nb_clients: i64,
+    pub nb_fournisseurs: i64,
     pub nb_articles: i64,
     pub nb_devis: i64,
     pub nb_devis_acceptes: i64,
     pub nb_commandes_en_cours: i64,
     pub nb_factures: i64,
+    pub nb_factures_emises: i64,
+    pub nb_avoirs: i64,
     pub nb_catalogues_fournisseurs: i64,
     pub nb_modeles_configurateur: i64,
+    pub societe_siret_renseigne: bool,
+    /// `"aucun"`, `"smtp"` ou `"microsoft_graph"`.
+    pub email_mode: String,
+    pub pdp_configure: bool,
+    /// `"sandbox"` ou `"production"` si Super PDP a été vérifié.
+    pub pdp_environnement: Option<String>,
+    pub gdrive_configure: bool,
 }
 
 /// Requête de discussion ou de poursuite de démonstration envoyée à `clippy_discuter`.

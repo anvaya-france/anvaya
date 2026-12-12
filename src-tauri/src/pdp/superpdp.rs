@@ -1,0 +1,687 @@
+//! Client HTTP pour l'API Super PDP (`https://api.superpdp.tech`, OpenAPI `v1.42.0.beta`).
+//!
+//! - OAuth 2.1 `client_credentials` sur `/oauth2/token` (jeton mis en cache en mémoire uniquement)
+//! - Identité entreprise & environnement (`sandbox` / `production`) : `GET /v1.beta/companies/me`
+//! - Annuaire français : `GET /v1.beta/french_directory/entries?number=<SIREN>`
+//! - Pré-validation Factur-X : `POST /v1.beta/validation_reports` (`multipart/form-data`)
+//! - Émission Factur-X : `POST /v1.beta/invoices` (`Content-Type: application/pdf`)
+//! - Cycle de vie : `GET /v1.beta/invoice_events?invoice_id=<id>`
+
+use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use super::model::{
+    AnomalieValidationPdp, EntreeAnnuairePdp, EvenementPdp, InfosSocietePdp, RapportValidationPdp,
+    ResultatAnnuairePdp, info_statut,
+};
+use crate::commun::oauth::{agent_http, encoder_url, maintenant_unix};
+use crate::error::{AppError, Resultat};
+
+pub const BASE_URL_SUPERPDP: &str = "https://api.superpdp.tech";
+
+/// Points d'accès Super PDP (surchargeables en test unitaire ou via `ANVAYA_SUPERPDP_API_URL` en debug).
+#[derive(Debug, Clone)]
+pub struct PointsAccesSuperPdp {
+    pub base_url: String,
+}
+
+impl Default for PointsAccesSuperPdp {
+    fn default() -> Self {
+        Self {
+            base_url: BASE_URL_SUPERPDP.to_string(),
+        }
+    }
+}
+
+impl PointsAccesSuperPdp {
+    pub fn avec_base(base_url: impl Into<String>) -> Self {
+        Self {
+            base_url: base_url.into().trim_end_matches('/').to_string(),
+        }
+    }
+}
+
+/// Jeton Bearer temporaire mis en cache en mémoire uniquement (jamais persisté sur disque).
+#[derive(Debug, Clone)]
+pub struct JetonEnCache {
+    pub client_id: String,
+    pub access_token: String,
+    pub expire_le: u64,
+}
+
+#[derive(Default)]
+pub struct CacheJeton(Mutex<Option<JetonEnCache>>);
+
+impl CacheJeton {
+    pub fn lire_valide(&self, client_id: &str) -> Option<String> {
+        let garde = self.0.lock().ok()?;
+        let c = garde.as_ref()?;
+        if c.client_id == client_id && c.expire_le > maintenant_unix() + 60 {
+            Some(c.access_token.clone())
+        } else {
+            None
+        }
+    }
+
+    pub fn memoriser(&self, client_id: String, access_token: String, expires_in: u64) {
+        if let Ok(mut garde) = self.0.lock() {
+            *garde = Some(JetonEnCache {
+                client_id,
+                access_token,
+                expire_le: maintenant_unix() + expires_in,
+            });
+        }
+    }
+
+    pub fn invalider(&self) {
+        if let Ok(mut garde) = self.0.lock() {
+            *garde = None;
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct ReponseToken {
+    access_token: String,
+    expires_in: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReponseCompany {
+    id: i64,
+    env: String,
+    formal_name: String,
+    #[serde(default)]
+    trade_name: Option<String>,
+    number: String,
+    #[serde(default)]
+    number_scheme: Option<String>,
+    #[serde(default)]
+    country: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReponseAnnuaire {
+    #[serde(default)]
+    data: Vec<EntreeAnnuaireBrute>,
+}
+
+#[derive(Debug, Deserialize)]
+struct EntreeAnnuaireBrute {
+    identifier: String,
+    #[serde(default)]
+    is_active: bool,
+    #[serde(default)]
+    company: Option<SocieteAnnuaireBrute>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SocieteAnnuaireBrute {
+    #[serde(default)]
+    formal_name: Option<String>,
+    #[serde(default)]
+    post_code: Option<String>,
+    #[serde(default)]
+    city: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReponseValidation {
+    #[serde(default)]
+    data: Vec<RapportBrut>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RapportBrut {
+    is_valid: bool,
+    #[serde(default)]
+    format: String,
+    #[serde(default)]
+    conformance_level: String,
+    #[serde(default)]
+    duration: i64,
+    #[serde(default)]
+    error: Option<String>,
+    #[serde(default)]
+    subreports: Vec<SousRapportBrut>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SousRapportBrut {
+    #[serde(default)]
+    validator: String,
+    #[serde(default)]
+    checks_count: i64,
+    #[serde(default)]
+    failures: Vec<MessageValidationBrut>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MessageValidationBrut {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    code: Option<String>,
+    #[serde(default)]
+    text: Option<String>,
+    #[serde(default)]
+    message: Option<String>,
+    #[serde(default)]
+    location: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReponseInvoice {
+    id: i64,
+    #[serde(default)]
+    external_id: Option<String>,
+    #[serde(default)]
+    processing_rule: Option<String>,
+    #[serde(default)]
+    events: Vec<EventBrut>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReponseEvents {
+    #[serde(default)]
+    data: Vec<EventBrut>,
+    #[serde(default)]
+    has_more: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+struct EventBrut {
+    id: i64,
+    status_code: String,
+    #[serde(default)]
+    status_text: String,
+    created_at: String,
+    #[serde(default)]
+    details: Vec<EventDetailBrut>,
+}
+
+#[derive(Debug, Deserialize)]
+struct EventDetailBrut {
+    #[serde(default)]
+    reason: Option<String>,
+    #[serde(default)]
+    notes: Vec<EventNoteBrut>,
+}
+
+#[derive(Debug, Deserialize)]
+struct EventNoteBrut {
+    #[serde(default)]
+    text: Option<String>,
+    #[serde(default)]
+    content: Option<String>,
+}
+
+/// Résultat brut de `POST /v1.beta/invoices`.
+#[derive(Debug, Clone)]
+pub struct FactureCreeeSuperPdp {
+    pub id: i64,
+    pub external_id: Option<String>,
+    pub processing_rule: Option<String>,
+    pub evenements: Vec<EvenementPdp>,
+}
+
+fn extraire_message_erreur_api(texte: &str) -> Option<String> {
+    let v = serde_json::from_str::<Value>(texte).ok()?;
+    for cle in ["error_description", "message", "error", "detail"] {
+        if let Some(s) = v.get(cle).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) {
+            return Some(s.to_string());
+        }
+    }
+    if let Some(errs) = v.get("errors").and_then(Value::as_array) {
+        let msgs: Vec<String> = errs
+            .iter()
+            .filter_map(|e| e.as_str().or_else(|| e.get("message").and_then(Value::as_str)))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .collect();
+        if !msgs.is_empty() {
+            return Some(msgs.join(" ; "));
+        }
+    }
+    None
+}
+
+fn erreur_http(statut: u16, retry_after: Option<&str>, corps: &str, contexte: &str) -> AppError {
+    let detail = extraire_message_erreur_api(corps);
+    let message = match statut {
+        401 => "Identifiants Super PDP refusés ou session expirée (HTTP 401). Vérifiez votre Client ID et Client Secret.".to_string(),
+        403 => match detail {
+            Some(d) => format!("Accès refusé par Super PDP (HTTP 403) : {d}"),
+            None => "Accès refusé par Super PDP (HTTP 403). Vérifiez les droits de votre application.".to_string(),
+        },
+        412 => match detail {
+            Some(d) => format!("Pré-contrôle Super PDP échoué : {d}"),
+            None => "Pré-contrôle Super PDP échoué (HTTP 412) : l'adresse électronique du destinataire est introuvable ou n'accepte pas ce format.".to_string(),
+        },
+        429 => match retry_after {
+            Some(sec) => format!("Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans {sec} s."),
+            None => "Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans quelques secondes.".to_string(),
+        },
+        400 | 422 => match detail {
+            Some(d) => format!("{contexte} refusé par Super PDP : {d}"),
+            None => format!("{contexte} refusé par Super PDP (HTTP {statut})."),
+        },
+        500..=599 => match detail {
+            Some(d) => format!("Service Super PDP momentanément indisponible (HTTP {statut}) : {d}"),
+            None => format!("Service Super PDP momentanément indisponible (HTTP {statut})."),
+        },
+        _ => match detail {
+            Some(d) => format!("{contexte} — erreur Super PDP (HTTP {statut}) : {d}"),
+            None => format!("{contexte} — erreur Super PDP (HTTP {statut})."),
+        },
+    };
+    AppError::validation("pdp", message)
+}
+
+fn convertir_evenement(e: EventBrut) -> EvenementPdp {
+    let (libelle, categorie) = info_statut(&e.status_code);
+    let mut motif = None;
+    let mut notes = Vec::new();
+    for d in e.details {
+        if motif.is_none() {
+            motif = d.reason.filter(|s| !s.trim().is_empty());
+        }
+        for n in d.notes {
+            if let Some(t) = n.text.or(n.content).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+                notes.push(t);
+            }
+        }
+    }
+    EvenementPdp {
+        id: e.id,
+        code: e.status_code,
+        libelle: libelle.to_string(),
+        categorie: categorie.to_string(),
+        texte_brut: e.status_text,
+        date: e.created_at,
+        motif,
+        notes,
+    }
+}
+
+/// Obtient un jeton OAuth 2.1 `client_credentials` auprès de Super PDP.
+pub fn demander_jeton(
+    agent: &ureq::Agent,
+    points: &PointsAccesSuperPdp,
+    client_id: &str,
+    client_secret: &str,
+) -> Resultat<(String, u64)> {
+    let url = format!("{}/oauth2/token", points.base_url);
+    let corps = format!(
+        "grant_type=client_credentials&client_id={}&client_secret={}",
+        encoder_url(client_id),
+        encoder_url(client_secret),
+    );
+    let mut rep = agent
+        .post(&url)
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .header("Accept", "application/json")
+        .send(corps.as_bytes())
+        .map_err(|e| AppError::validation("pdp", format!("Impossible de joindre Super PDP : {e}")))?;
+
+    let statut = rep.status().as_u16();
+    let retry_after = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+    let texte = rep.body_mut().read_to_string().unwrap_or_default();
+    if !(200..300).contains(&statut) {
+        return Err(erreur_http(statut, retry_after.as_deref(), &texte, "Authentification"));
+    }
+
+    let parsed: ReponseToken = serde_json::from_str(&texte)
+        .map_err(|e| AppError::base(format!("Réponse OAuth Super PDP illisible : {e}")))?;
+    Ok((parsed.access_token, parsed.expires_in.unwrap_or(3600)))
+}
+
+/// Exécute une opération authentifiée en réutilisant le jeton en cache et en retentant une fois sur HTTP 401.
+fn avec_jeton<T, F>(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    op: F,
+) -> Resultat<T>
+where
+    F: Fn(&ureq::Agent, &str) -> Result<T, (u16, Option<String>, String)>,
+{
+    let agent = agent_http(45);
+    let mut jeton = match cache.lire_valide(client_id) {
+        Some(t) => t,
+        None => {
+            let (t, exp) = demander_jeton(&agent, points, client_id, client_secret)?;
+            cache.memoriser(client_id.to_string(), t.clone(), exp);
+            t
+        }
+    };
+
+    for tentative in 0..2 {
+        match op(&agent, &jeton) {
+            Ok(val) => return Ok(val),
+            Err((401, _, _)) if tentative == 0 => {
+                cache.invalider();
+                let (t, exp) = demander_jeton(&agent, points, client_id, client_secret)?;
+                cache.memoriser(client_id.to_string(), t.clone(), exp);
+                jeton = t;
+            }
+            Err((statut, retry, corps)) => {
+                return Err(erreur_http(statut, retry.as_deref(), &corps, "Requête Super PDP"));
+            }
+        }
+    }
+    Err(AppError::validation("pdp", "Authentification Super PDP refusée."))
+}
+
+fn horodatage_iso_utc() -> String {
+    // Timestamp Unix formaté en secondes ; la date exacte en base utilise SQLite `strftime`,
+    // ici on stocke un horodatage ISO-8601 UTC simple pour `verifie_le`.
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
+    // Conversion calendrier civil (algorithme de Howard Hinnant) sans dépendance externe.
+    let z = secs.div_euclid(86_400) + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let annee = y + if m <= 2 { 1 } else { 0 };
+    let reste = secs.rem_euclid(86_400);
+    let h = reste / 3600;
+    let min = (reste % 3600) / 60;
+    let s = reste % 60;
+    format!("{annee:04}-{m:02}-{d:02}T{h:02}:{min:02}:{s:02}Z")
+}
+
+/// `GET /v1.beta/companies/me` : vérifie la connexion et identifie la société + sandbox/production.
+pub fn societe_courante(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+) -> Resultat<InfosSocietePdp> {
+    let url = format!("{}/v1.beta/companies/me", points.base_url);
+    let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let mut rep = agent
+            .get(&url)
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Accept", "application/json")
+            .call()
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let corps = rep.body_mut().read_to_string().unwrap_or_default();
+        if (200..300).contains(&statut) {
+            Ok(corps)
+        } else {
+            Err((statut, retry, corps))
+        }
+    })?;
+
+    let c: ReponseCompany = serde_json::from_str(&texte)
+        .map_err(|e| AppError::base(format!("Réponse société Super PDP illisible : {e}")))?;
+    Ok(InfosSocietePdp {
+        id: c.id,
+        nom_legal: c.formal_name,
+        nom_commercial: c.trade_name.filter(|s| !s.trim().is_empty()),
+        siren: c.number,
+        referentiel: c.number_scheme.unwrap_or_default(),
+        environnement: if c.env == "production" { "production".to_string() } else { "sandbox".to_string() },
+        pays: c.country.unwrap_or_else(|| "FR".to_string()),
+        verifie_le: horodatage_iso_utc(),
+    })
+}
+
+/// `GET /v1.beta/french_directory/entries?number=<SIREN>` : vérifie si l'acheteur est inscrit à l'annuaire.
+pub fn rechercher_annuaire(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    siren: &str,
+) -> Resultat<ResultatAnnuairePdp> {
+    let url = format!(
+        "{}/v1.beta/french_directory/entries?number={}",
+        points.base_url,
+        encoder_url(siren)
+    );
+    let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let mut rep = agent
+            .get(&url)
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Accept", "application/json")
+            .call()
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let corps = rep.body_mut().read_to_string().unwrap_or_default();
+        if (200..300).contains(&statut) {
+            Ok(corps)
+        } else {
+            Err((statut, retry, corps))
+        }
+    })?;
+
+    let parsed: ReponseAnnuaire = serde_json::from_str(&texte)
+        .map_err(|e| AppError::base(format!("Réponse annuaire Super PDP illisible : {e}")))?;
+    let entrees: Vec<EntreeAnnuairePdp> = parsed
+        .data
+        .into_iter()
+        .map(|e| EntreeAnnuairePdp {
+            identifiant: e.identifier,
+            actif: e.is_active,
+            raison_sociale: e.company.as_ref().and_then(|c| c.formal_name.clone()),
+            code_postal: e.company.as_ref().and_then(|c| c.post_code.clone()),
+            ville: e.company.as_ref().and_then(|c| c.city.clone()),
+        })
+        .collect();
+    let trouve = !entrees.is_empty();
+    let actif = entrees.iter().any(|e| e.actif);
+    Ok(ResultatAnnuairePdp {
+        siren: siren.to_string(),
+        adresse_attendue: format!("0225:{siren}"),
+        trouve,
+        actif,
+        entrees,
+    })
+}
+
+fn construire_multipart_pdf(nom_fichier: &str, octets_pdf: &[u8]) -> (String, Vec<u8>) {
+    let mut alea = [0u8; 8];
+    let _ = getrandom::fill(&mut alea);
+    let hex: String = alea.iter().map(|b| format!("{b:02x}")).collect();
+    let boundary = format!("----AnvayaSuperPdp{hex}");
+    let nom_propre: String = nom_fichier
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ' ') { c } else { '_' })
+        .collect();
+    let mut corps = Vec::with_capacity(octets_pdf.len() + 256);
+    corps.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
+    corps.extend_from_slice(
+        format!(
+            "Content-Disposition: form-data; name=\"file\"; filename=\"{nom_propre}\"\r\nContent-Type: application/pdf\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    corps.extend_from_slice(octets_pdf);
+    corps.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    (format!("multipart/form-data; boundary={boundary}"), corps)
+}
+
+/// `POST /v1.beta/validation_reports` : valide le PDF Factur-X contre les schematrons en vigueur.
+pub fn valider_facturx(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    nom_fichier: &str,
+    octets_pdf: &[u8],
+) -> Resultat<RapportValidationPdp> {
+    let url = format!("{}/v1.beta/validation_reports", points.base_url);
+    let (content_type, corps) = construire_multipart_pdf(nom_fichier, octets_pdf);
+    let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let mut rep = agent
+            .post(&url)
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Content-Type", &content_type)
+            .header("Accept", "application/json")
+            .send(corps.as_slice())
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let corps_rep = rep.body_mut().read_to_string().unwrap_or_default();
+        if (200..300).contains(&statut) {
+            Ok(corps_rep)
+        } else {
+            Err((statut, retry, corps_rep))
+        }
+    })?;
+
+    let parsed: ReponseValidation = serde_json::from_str(&texte)
+        .map_err(|e| AppError::base(format!("Rapport de validation Super PDP illisible : {e}")))?;
+    let r = parsed
+        .data
+        .into_iter()
+        .next()
+        .ok_or_else(|| AppError::base("Super PDP n'a retourné aucun rapport de validation."))?;
+
+    let mut controles_effectues = 0i64;
+    let mut anomalies = Vec::new();
+    for s in r.subreports {
+        controles_effectues += s.checks_count;
+        for f in s.failures {
+            let msg = f
+                .text
+                .or(f.message)
+                .map(|m| m.trim().to_string())
+                .filter(|m| !m.is_empty())
+                .unwrap_or_else(|| "Règle de validation non satisfaite.".to_string());
+            anomalies.push(AnomalieValidationPdp {
+                validateur: s.validator.clone(),
+                code: f.code.or(f.id),
+                message: msg,
+                emplacement: f.location,
+            });
+        }
+    }
+
+    Ok(RapportValidationPdp {
+        valide: r.is_valid,
+        format: r.format,
+        profil: r.conformance_level,
+        duree_ms: r.duration,
+        controles_effectues,
+        erreur: r.error.filter(|s| !s.trim().is_empty()),
+        anomalies,
+    })
+}
+
+/// `POST /v1.beta/invoices` : transmet le fichier Factur-X PDF/A-3b brut (`Content-Type: application/pdf`).
+pub fn envoyer_facturx(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    octets_pdf: &[u8],
+    external_id: &str,
+    desactiver_precontrole: bool,
+) -> Resultat<FactureCreeeSuperPdp> {
+    let mut url = format!(
+        "{}/v1.beta/invoices?external_id={}",
+        points.base_url,
+        encoder_url(external_id)
+    );
+    if desactiver_precontrole {
+        url.push_str("&disable_pre_check=true");
+    }
+
+    let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let mut rep = agent
+            .post(&url)
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Content-Type", "application/pdf")
+            .header("Accept", "application/json")
+            .send(octets_pdf)
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let corps = rep.body_mut().read_to_string().unwrap_or_default();
+        if (200..300).contains(&statut) {
+            Ok(corps)
+        } else {
+            Err((statut, retry, corps))
+        }
+    })?;
+
+    let parsed: ReponseInvoice = serde_json::from_str(&texte)
+        .map_err(|e| AppError::base(format!("Réponse d'envoi Super PDP illisible : {e}")))?;
+    let mut evenements: Vec<EvenementPdp> = parsed.events.into_iter().map(convertir_evenement).collect();
+    evenements.sort_by_key(|e| e.id);
+    Ok(FactureCreeeSuperPdp {
+        id: parsed.id,
+        external_id: parsed.external_id,
+        processing_rule: parsed.processing_rule,
+        evenements,
+    })
+}
+
+/// `GET /v1.beta/invoice_events?invoice_id=<id>` : récupère la chronologie complète des statuts.
+pub fn lister_evenements(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    invoice_id: i64,
+) -> Resultat<Vec<EvenementPdp>> {
+    let mut tous = Vec::new();
+    let mut curseur: Option<i64> = None;
+
+    for _ in 0..10 {
+        let mut url = format!(
+            "{}/v1.beta/invoice_events?invoice_id={invoice_id}&limit=100",
+            points.base_url
+        );
+        if let Some(after) = curseur {
+            url.push_str(&format!("&starting_after_id={after}"));
+        }
+        let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+            let mut rep = agent
+                .get(&url)
+                .header("Authorization", &format!("Bearer {jeton}"))
+                .header("Accept", "application/json")
+                .call()
+                .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            let statut = rep.status().as_u16();
+            let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+            let corps = rep.body_mut().read_to_string().unwrap_or_default();
+            if (200..300).contains(&statut) {
+                Ok(corps)
+            } else {
+                Err((statut, retry, corps))
+            }
+        })?;
+
+        let parsed: ReponseEvents = serde_json::from_str(&texte)
+            .map_err(|e| AppError::base(format!("Réponse événements Super PDP illisible : {e}")))?;
+        let nb = parsed.data.len();
+        let dernier_id = parsed.data.last().map(|e| e.id);
+        tous.extend(parsed.data.into_iter().map(convertir_evenement));
+
+        let continuer = parsed.has_more.unwrap_or(nb >= 100);
+        if !continuer || dernier_id.is_none() || dernier_id == curseur {
+            break;
+        }
+        curseur = dernier_id;
+    }
+
+    tous.sort_by_key(|e| e.id);
+    tous.dedup_by_key(|e| e.id);
+    Ok(tous)
+}

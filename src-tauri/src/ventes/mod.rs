@@ -246,4 +246,6 @@ pub enum Action {
     CreerAvoir,
     /// Envoyer le document et son PDF par email (devis envoyé, commande, bon validé, facture ou avoir émis).
     EnvoyerEmail,
+    /// Transmettre la facture ou l'avoir électronique Factur-X via une Plateforme Agréée (PDP).
+    EnvoyerPdp,
 }

@@ -196,6 +196,9 @@ fn discuter_agent_envoie_ecran_observe_et_gere_erreurs_http() {
                 invalide: false,
                 mutation: false,
                 desactive: false,
+                coche: Some(false),
+                selection: None,
+                dans_modale: true,
             }],
         },
         mode_suite: false,
@@ -205,16 +208,22 @@ fn discuter_agent_envoie_ecran_observe_et_gere_erreurs_http() {
     let ctx = ContexteBase {
         nb_clients: 3,
         nb_devis_acceptes: 1,
+        pdp_configure: true,
+        pdp_environnement: Some("sandbox".to_string()),
+        email_mode: "microsoft_graph".to_string(),
         ..ContexteBase::default()
     };
     let corps = construire_corps(&req, &ctx);
     let texte_envoye = corps["contents"][1]["parts"][0]["text"].as_str().unwrap();
     assert!(texte_envoye.contains("[e2] <button type=button> \"Acompte…\""));
+    assert!(texte_envoye.contains("[MODALE]"));
     assert!(texte_envoye.contains("SIRET : 14 chiffres attendus."));
-    assert!(corps["systemInstruction"]["parts"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("3 client(s)"));
+    let sys = corps["systemInstruction"]["parts"][0]["text"].as_str().unwrap();
+    assert!(sys.contains("3 client(s)"));
+    assert!(sys.contains("Super PDP configuré (bac à sable)"));
+    assert!(sys.contains("Outlook / Microsoft Graph configuré"));
+    assert!(sys.contains("/parametres/pdp"));
+    assert_eq!(corps["generationConfig"]["responseSchema"]["type"], "OBJECT");
 
     let res = discuter(Some(&url), "gemini-2.5-flash", "AIzaFakeKey123456", &req, &ctx).unwrap();
     let raw_req = handle.join().unwrap();
@@ -236,7 +245,9 @@ fn discuter_agent_envoie_ecran_observe_et_gere_erreurs_http() {
     // Vérifie que la lecture anonymisée des compteurs fonctionne sur une base fraîche
     let mut conn = rusqlite::Connection::open_in_memory().unwrap();
     db::migrer(&mut conn).unwrap();
-    let compteurs = contexte::lire(&conn);
+    let compteurs = contexte::lire(&conn, Path::new("C:\\tmp\\clippy-test-ctx\\anvaya.db"));
     assert_eq!(compteurs.nb_clients, 0);
     assert_eq!(compteurs.nb_devis_acceptes, 0);
+    assert!(!compteurs.pdp_configure);
+    assert_eq!(compteurs.email_mode, "aucun");
 }

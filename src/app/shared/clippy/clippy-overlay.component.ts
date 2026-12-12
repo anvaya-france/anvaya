@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/c
 
 import { ClippySimulationService } from "../../core/clippy/simulation.service";
 import { ClippyAvatarComponent, HumeurClippy } from "./clippy-avatar.component";
+import { ClippyMarkdownPipe } from "./format-markdown.pipe";
 
 /**
  * Calque de démonstration agentique : spotlight, curseur virtuel, avatar Clippy expressif,
@@ -10,7 +11,7 @@ import { ClippyAvatarComponent, HumeurClippy } from "./clippy-avatar.component";
 @Component({
   selector: "app-clippy-overlay",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ClippyAvatarComponent],
+  imports: [ClippyAvatarComponent, ClippyMarkdownPipe],
   host: {
     "(window:keydown)": "raccourci($event)",
   },
@@ -121,7 +122,7 @@ import { ClippyAvatarComponent, HumeurClippy } from "./clippy-avatar.component";
                 </div>
               </div>
 
-              <p class="mt-2 text-sm leading-relaxed text-zinc-600">{{ action.explication }}</p>
+              <div class="mt-2 text-sm leading-relaxed text-zinc-600" [innerHTML]="action.explication | clippyMarkdown"></div>
 
               <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
                 <div class="flex items-center gap-1.5">

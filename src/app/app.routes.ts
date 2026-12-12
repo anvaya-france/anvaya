@@ -466,6 +466,12 @@ export const routes: Routes = [
             loadComponent: () => import("./pages/parametres/sections/email.component").then((m) => m.EmailComponent),
           },
           {
+            path: "pdp",
+            title: titre("Facture électronique (PDP)"),
+            canDeactivate: [quitterSansEnregistrer],
+            loadComponent: () => import("./pages/parametres/sections/pdp.component").then((m) => m.PdpParamComponent),
+          },
+          {
             path: "assistant",
             title: titre("Assistant (Clippy)"),
             canDeactivate: [quitterSansEnregistrer],

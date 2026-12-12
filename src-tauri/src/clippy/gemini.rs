@@ -14,27 +14,31 @@ const TYPES_ACTION_VALIDES: &[&str] = &["naviguer", "cliquer", "saisir", "choisi
 /// Carte complète des routes et flux métier réels d'anvaya pour que Clippy puisse guider
 /// n'importe quelle tâche sans scénario préenregistré.
 const CARTE_ANVAYA: &str = r#"Routes et écrans réels d'anvaya :
+- Menu latéral moderne (repliable en barre d'icônes) doté d'un filtre rapide en haut pour retrouver instantanément n'importe quelle entrée.
 - /tableau : Mon Tableau (indicateurs clés, devis récents, mentions société manquantes).
-- /clients et /clients/nouveau : liste et création d'un client (Particulier, Professionnel, Architecte, Collectivité, Syndic ; multi-adresses, SIRET/TVA, conditions de paiement).
+- /clients et /clients/nouveau : liste et création d'un client (Particulier, Entreprise, Collectivité, Association, Copropriété ; multi-adresses avec autocomplétion officielle des adresses de France BAN/IGN, SIRET/TVA, conditions de paiement).
 - /contacts : contacts clients.
-- /fournisseurs et /fournisseurs/nouveau : fournisseurs et contacts (/contacts-fournisseurs).
+- /fournisseurs et /fournisseurs/nouveau : fournisseurs (avec autocomplétion d'adresse BAN/IGN) et contacts (/contacts-fournisseurs).
 - /devis et /devis/nouveau : liste et saisie d'un devis (client, objet, grille de lignes, remises, TVA réduite, retenue de garantie). Un devis finalisé puis accepté peut être transformé en commande ou facturé.
 - /commandes et /commandes/nouveau : commandes clients ; /echeancier-commandes : échéancier de facturation.
 - /bons-livraison et /bons-livraison/nouveau (/bons-livraison/nouveau/libre) : bons de livraison et /elements-a-livrer.
-- /factures : liste des factures émises et brouillons (/factures-previsionnelles pour les prévisionnelles).
+- /factures et /factures/:id : liste et fiche d'une facture (PDF/A-3b Factur-X EN 16931 figé à l'émission ; sur une facture émise non annulée : boutons « Envoyer par email », « Envoyer via PDP » vers Super PDP, « Créer un avoir », et onglet « Fichiers » avec suivi des transmissions PDP et cycle de vie fr:200–fr:213). /factures-previsionnelles pour les prévisionnelles.
 - /factures/nouveau : écran « Nouvelle facture » ! C'est ICI qu'on crée :
   * une facture à partir de bons de livraison validés ;
   * une FACTURE D'ACOMPTE, une SITUATION DE TRAVAUX / FACTURE D'AVANCEMENT, un SOLDE ou une facture standard à partir d'un devis accepté ou d'une commande (bouton « Acompte… » qui ouvre le choix % ou € TTC puis « Créer la facture d'acompte ») ;
   * ou une facture libre (/factures/nouveau/libre).
   Note : on peut aussi déclencher un acompte ou une situation depuis la fiche d'un devis accepté (/devis/:id) ou d'une commande (/commandes/:id).
-- /avoirs et /avoirs/nouveau : créer un avoir sur une facture émise.
+- /avoirs, /avoirs/nouveau et /avoirs/:id : créer un avoir sur une facture émise (également transmissible via Super PDP et email une fois émis).
 - /bibliotheque et /bibliotheque/nouveau : articles simples et ouvrages composés (nature, code, unité, désignation, famille, description, TVA, prix d'achat, mode fixe/coefficient, calcul de marge en direct, éco-contribution, barèmes, médias).
 - /tarifs-promotions : listes de prix et barèmes.
 - /catalogues-fournisseurs : importer des fichiers tarifs Excel/CSV/FAB-DIS (2.3 & 3.0) jusqu'à 200 Mo avec remises par famille.
 - /configurateur et /configurateur/modeles/nouveau : produits configurables sur mesure (fenêtre bois avec dessin SVG, PC assemblé, vélo sur mesure, partage JSON).
 - /structure/familles-articles, /structure/unites, /structure/tarifs, /structure/regles-prix, /structure/eco-contributions, /structure/proprietes, /structure/modeles-email, /structure/banques, /structure/plan-comptable, /structure/journaux, /structure/categories-comptables, /structure/commerciaux, /structure/questions, /structure/variables.
-- /parametres/societe, /parametres/exercice, /parametres/numerotation, /parametres/tva, /parametres/reglements, /parametres/comptes, /parametres/documents, /parametres/email, /parametres/assistant : préférences société, Factur-X, email SMTP et Clippy.
-- /sauvegarde : sauvegarde et restauration de la base SQLite locale.
+- /parametres/societe (identité, SIRET, TVA, autocomplétion adresse BAN), /parametres/exercice, /parametres/numerotation, /parametres/tva, /parametres/reglements, /parametres/comptes, /parametres/documents.
+- /parametres/email : configuration des emails avec deux modes au choix : « Serveur SMTP » classique ou « Outlook / Microsoft 365 (Graph API) » en OAuth 2.0 PKCE (jetons et mots de passe dans le Coffre Windows).
+- /parametres/pdp : configuration de la facture électronique via Super PDP (Plateforme Agréée, OAuth 2.1 client_credentials, secret dans le Coffre Windows, bouton « Tester la connexion », détection automatique Bac à sable / Production, option pré-contrôle annuaire).
+- /parametres/assistant : réglages de Clippy (clé API Gemini dans le Coffre Windows, modèle, vitesse).
+- /sauvegarde : sauvegarde/restauration de la base SQLite locale ET sauvegarde hors site optionnelle sur Google Drive (OAuth 2.0 PKCE, dossier dédié « anvaya — Sauvegardes », rotation automatique et restauration en 1 clic).
 - /aide/formules : documentation des formules de calcul."#;
 
 fn formater_ecran(ecran: &EtatEcran) -> String {
@@ -67,6 +71,17 @@ fn formater_ecran(ecran: &EtatEcran) -> String {
             if !el.options.is_empty() {
                 desc.push_str(&format!(" [options: {}]", el.options.join(" | ")));
             }
+            if el.dans_modale {
+                desc.push_str(" [MODALE]");
+            }
+            if let Some(coche) = el.coche {
+                desc.push_str(if coche { " [coché]" } else { " [non coché]" });
+            }
+            if let Some(sel) = &el.selection {
+                if !sel.trim().is_empty() {
+                    desc.push_str(&format!(" [actuel: {sel}]"));
+                }
+            }
             if el.invalide {
                 desc.push_str(" [EN_ERREUR]");
             }
@@ -86,17 +101,82 @@ fn formater_ecran(ecran: &EtatEcran) -> String {
 }
 
 fn formater_contexte_base(ctx: &ContexteBase) -> String {
+    let email = match ctx.email_mode.as_str() {
+        "microsoft_graph" => "Outlook / Microsoft Graph configuré",
+        "smtp" => "SMTP configuré",
+        _ => "Email non configuré",
+    };
+    let pdp = if ctx.pdp_configure {
+        match ctx.pdp_environnement.as_deref() {
+            Some("production") => "Super PDP configuré (production)",
+            Some("sandbox") => "Super PDP configuré (bac à sable)",
+            _ => "Super PDP configuré (non encore testé)",
+        }
+    } else {
+        "Super PDP non configuré"
+    };
+    let gdrive = if ctx.gdrive_configure {
+        "Google Drive connecté"
+    } else {
+        "Google Drive non connecté"
+    };
+    let siret = if ctx.societe_siret_renseigne {
+        "SIRET société renseigné"
+    } else {
+        "SIRET société manquant"
+    };
     format!(
-        "État anonymisé de la base (compteurs uniquement, aucune donnée privée) : {} client(s), {} article(s), {} devis (dont {} accepté(s)), {} commande(s) en cours, {} facture(s), {} catalogue(s) fournisseur(s), {} modèle(s) de configurateur.",
+        "État anonymisé de la base (compteurs et statuts uniquement, aucune donnée privée) : {} client(s), {} fournisseur(s), {} article(s), {} devis (dont {} accepté(s)), {} commande(s) en cours, {} facture(s) (dont {} émise(s)), {} avoir(s), {} catalogue(s) fournisseur(s), {} modèle(s) de configurateur | Intégrations : {siret} ; {email} ; {pdp} ; {gdrive}.",
         ctx.nb_clients,
+        ctx.nb_fournisseurs,
         ctx.nb_articles,
         ctx.nb_devis,
         ctx.nb_devis_acceptes,
         ctx.nb_commandes_en_cours,
         ctx.nb_factures,
+        ctx.nb_factures_emises,
+        ctx.nb_avoirs,
         ctx.nb_catalogues_fournisseurs,
         ctx.nb_modeles_configurateur,
     )
+}
+
+/// Schéma JSON strict (OpenAPI 3.0 subset accepté par Gemini v1beta) pour garantir des plans valides.
+fn schema_reponse_gemini() -> Value {
+    json!({
+        "type": "OBJECT",
+        "required": ["reponse"],
+        "properties": {
+            "reponse": { "type": "STRING" },
+            "plan": {
+                "type": "OBJECT",
+                "nullable": true,
+                "required": ["titre", "actions", "continuerApres"],
+                "properties": {
+                    "titre": { "type": "STRING" },
+                    "continuerApres": { "type": "BOOLEAN" },
+                    "actions": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "required": ["type", "titre", "explication"],
+                            "properties": {
+                                "type": {
+                                    "type": "STRING",
+                                    "enum": ["naviguer", "cliquer", "saisir", "choisir", "surligner"]
+                                },
+                                "titre": { "type": "STRING" },
+                                "explication": { "type": "STRING" },
+                                "refId": { "type": "STRING", "nullable": true },
+                                "route": { "type": "STRING", "nullable": true },
+                                "valeur": { "type": "STRING", "nullable": true }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    })
 }
 
 fn prompt_systeme(activite: &str, ctx: &ContexteBase) -> String {
@@ -214,7 +294,8 @@ pub fn construire_corps(requete: &RequeteClippy, ctx: &ContexteBase) -> Value {
         "contents": contents,
         "generationConfig": {
             "temperature": 0.2,
-            "responseMimeType": "application/json"
+            "responseMimeType": "application/json",
+            "responseSchema": schema_reponse_gemini()
         }
     })
 }

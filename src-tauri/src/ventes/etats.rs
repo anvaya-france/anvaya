@@ -121,6 +121,15 @@ pub fn actions(type_document: TypeDocument, etat: Etat, c: &Contexte) -> Vec<Act
     if envoyable {
         actions.push(EnvoyerEmail);
     }
+    // Transmission électronique (PDP) : uniquement une facture émise non annulée ou un avoir émis.
+    let envoyable_pdp = match (type_document, etat) {
+        (TypeDocument::Facture, Etat::Emis) => !c.annulee,
+        (TypeDocument::Avoir, Etat::Emis) => true,
+        _ => false,
+    };
+    if envoyable_pdp {
+        actions.push(EnvoyerPdp);
+    }
     actions
 }
 
@@ -217,10 +226,11 @@ mod tests {
         use super::ResumeFacturation;
         let f = TypeDocument::Facture;
         assert_eq!(actions(f, Etat::Brouillon, &LIBRE), [Action::Modifier, Action::Emettre, Action::Supprimer]);
-        assert_eq!(actions(f, Etat::Emis, &Contexte { a_crediter: true, ..LIBRE }), [Action::CreerAvoir, Action::EnvoyerEmail]);
+        assert_eq!(actions(f, Etat::Emis, &Contexte { a_crediter: true, ..LIBRE }), [Action::CreerAvoir, Action::EnvoyerEmail, Action::EnvoyerPdp]);
         assert!(actions(f, Etat::Emis, &Contexte { a_crediter: true, annulee: true, ..LIBRE }).is_empty(), "facture annulée : ni avoir, ni envoi");
-        assert_eq!(actions(TypeDocument::Avoir, Etat::Emis, &LIBRE), [Action::EnvoyerEmail]);
+        assert_eq!(actions(TypeDocument::Avoir, Etat::Emis, &LIBRE), [Action::EnvoyerEmail, Action::EnvoyerPdp]);
         assert!(!actions(TypeDocument::Devis, Etat::EnCours, &LIBRE).contains(&Action::EnvoyerEmail), "devis à finaliser d'abord");
+        assert!(!actions(TypeDocument::Devis, Etat::Accepte, &LIBRE).contains(&Action::EnvoyerPdp), "un devis ne passe pas par le PDP");
         assert!(modifiable(f, Etat::Brouillon) && !modifiable(f, Etat::Emis));
 
         // Commande facturée à l'avancement : plus de facture aux quantités ; solde unique.

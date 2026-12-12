@@ -4,11 +4,11 @@ const ATTR_REF = "data-clippy-ref";
 
 /** Motifs de boutons susceptibles d'écrire, émettre, envoyer ou supprimer en base. */
 const MOTIF_MUTATION =
-  /\b(enregistrer|valider|émettre|emettre|supprimer|archiver|restaurer|envoyer|confirmer|importer|clôturer|cloturer|finaliser|sauvegarder|annuler la facture|facturer la sélection|créer la|creer la|créer le|creer le|dupliquer)\b/i;
+  /\b(enregistrer|valider|émettre|emettre|supprimer|archiver|restaurer|envoyer|transmettre|confirmer|importer|clôturer|cloturer|finaliser|sauvegarder|effacer|annuler la facture|facturer la sélection|créer la|creer la|créer le|creer le|dupliquer)\b/i;
 
-/** Boutons sûrs qui ouvrent seulement un formulaire/panneau/menu sans rien écrire en base. */
+/** Boutons sûrs qui ouvrent seulement un formulaire/panneau/modale/menu sans rien écrire en base. */
 const MOTIF_OUVERTURE_SURE =
-  /(…|\.\.\.|^nouveau\b|^nouvelle\b|^modifier\b|^essayer\b|^configurer\b|^aperçu|^apercu|^rejouer|^voir\b|^ajouter une ligne|^ajouter un titre|^sous-total)/i;
+  /(…|\.\.\.|^nouveau\b|^nouvelle\b|^modifier\b|^essayer\b|^configurer\b|^aperçu|^apercu|^rejouer|^voir\b|^ajouter une ligne|^ajouter un titre|^sous-total|^vérifier l'annuaire|^valider avant envoi|^actualiser)/i;
 
 const ACTIONS_MUTATION = new Set([
   "facturer",
@@ -22,7 +22,15 @@ const ACTIONS_MUTATION = new Set([
   "envoyer",
 ]);
 
-/** Détermine de façon stricte si un clic sur cet élément risquerait d'écrire en base SQLite. */
+/** Actions d'ouverture de boîte de dialogue sûres (n'envoient ni n'écrivent rien avant confirmation dans la modale). */
+const ACTIONS_OUVERTURE_SURE = new Set([
+  "facturer_acompte",
+  "envoyer_email",
+  "envoyer_pdp",
+  "apercu",
+]);
+
+/** Détermine de façon stricte si un clic sur cet élément risquerait d'écrire en base SQLite ou d'envoyer un flux réseau irréversible. */
 export function estElementMutation(el: HTMLElement): boolean {
   if (el.hasAttribute("data-groupe") || el.hasAttribute("data-menu")) {
     return false;
@@ -31,12 +39,22 @@ export function estElementMutation(el: HTMLElement): boolean {
     if (el.type === "submit") return true;
   }
 
-  const dataAction = el.getAttribute("data-action")?.toLowerCase().trim() ?? "";
-  if (dataAction && ACTIONS_MUTATION.has(dataAction)) {
+  // Boutons d'envoi définitif à l'intérieur des modales Email / Super PDP / Sauvegarde.
+  if (
+    el.getAttribute("data-envoi") === "envoyer" ||
+    el.getAttribute("data-envoi-pdp") === "envoyer" ||
+    el.getAttribute("data-pdp") === "effacer-secret" ||
+    el.getAttribute("data-confirmation") === "confirmer"
+  ) {
     return true;
   }
-  if (dataAction === "facturer_acompte") {
+
+  const dataAction = el.getAttribute("data-action")?.toLowerCase().trim() ?? "";
+  if (dataAction && ACTIONS_OUVERTURE_SURE.has(dataAction)) {
     return false;
+  }
+  if (dataAction && ACTIONS_MUTATION.has(dataAction)) {
+    return true;
   }
 
   const texte = nettoyerTexte(el.textContent || el.getAttribute("aria-label") || "");
@@ -61,13 +79,28 @@ export function trouverElementParRef(refId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[${ATTR_REF}="${propre}"]`);
 }
 
+/** Retourne la boîte de dialogue `<dialog open>` active hors Clippy, si elle existe. */
+export function modaleActive(): HTMLDialogElement | null {
+  if (typeof document === "undefined") return null;
+  const ouvertes = Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).filter(
+    (d) => !d.closest("[data-clippy]"),
+  );
+  return ouvertes.length ? ouvertes[ouvertes.length - 1] : null;
+}
+
 /**
  * Détecte les erreurs de validation, alertes et mentions obligatoires manquantes actuellement
- * visibles dans `<main>` (alimente le mode « Docteur des erreurs »).
+ * visibles dans la modale ouverte (prioritaire) ou dans `<main>` (alimente le « Docteur des erreurs »).
  */
 export function detecterErreursVisibles(): string[] {
   if (typeof document === "undefined") return [];
-  const racine = document.querySelector<HTMLElement>("main") ?? document.body;
+  const racines: HTMLElement[] = [];
+  const modale = modaleActive();
+  if (modale) racines.push(modale);
+  const main = document.querySelector<HTMLElement>("main");
+  if (main) racines.push(main);
+  if (!racines.length && document.body) racines.push(document.body);
+
   const trouvees: string[] = [];
   const vues = new Set<string>();
 
@@ -79,23 +112,40 @@ export function detecterErreursVisibles(): string[] {
     }
   };
 
-  racine
-    .querySelectorAll<HTMLElement>('.champ-erreur, [role="alert"], [data-formulaire="erreur"], [data-tableau="mentions"]')
-    .forEach((n) => {
-      if (!estVisible(n) || n.closest("[data-clippy]")) return;
-      const msg = nettoyerTexte(n.textContent || "");
-      if (!msg) return;
-      const champ = n.closest("app-champ");
-      const lib = champ?.querySelector("label")?.textContent;
-      ajouter(lib ? `${nettoyerTexte(lib)} : ${msg}` : msg);
-    });
+  for (const racine of racines) {
+    racine
+      .querySelectorAll<HTMLElement>(
+        '.champ-erreur, [role="alert"], [data-formulaire="erreur"], [data-tableau="mentions"]',
+      )
+      .forEach((n) => {
+        if (!estVisible(n) || n.closest("[data-clippy]")) return;
+        const msg = nettoyerTexte(n.textContent || "");
+        if (!msg) return;
+        const champ = n.closest("app-champ");
+        const lib = champ?.querySelector("label")?.textContent;
+        ajouter(lib ? `${nettoyerTexte(lib)} : ${msg}` : msg);
+      });
+  }
 
   return trouvees;
 }
 
+const SELECTEUR_INTERACTIFS = [
+  "button",
+  "a[href]",
+  "input:not([type='hidden'])",
+  "select",
+  "textarea",
+  "[data-formulaire='prix']",
+  "app-grille-lignes",
+  "app-choix-client",
+  "section[data-facture]",
+  "[data-transition]",
+].join(",");
+
 /**
- * Observe l'écran actuellement affiché dans `<main>` + le menu latéral visible (`<aside>`)
- * et produit une carte sémantique légère et anonymisée.
+ * Observe l'écran actuellement affiché : priorise un `<dialog open>` actif, inclut les overlays CDK
+ * (ex. autocomplétion d'adresses BAN), puis `<main>` et le menu latéral visible (`<aside>`).
  */
 export function observerEcran(route: string): EtatEcran {
   if (typeof document === "undefined") {
@@ -103,12 +153,16 @@ export function observerEcran(route: string): EtatEcran {
   }
 
   nettoyerReferences();
+  const modale = modaleActive();
   const racine = document.querySelector<HTMLElement>("main") ?? document.body;
-  const titrePage = nettoyerTexte(racine.querySelector("h1")?.textContent ?? document.title ?? "");
+  const titreModale = modale ? nettoyerTexte(modale.querySelector("h2, h1")?.textContent ?? "") : "";
+  const titreBase = nettoyerTexte(racine.querySelector("h1")?.textContent ?? document.title ?? "");
+  const titrePage = titreModale ? `${titreModale} (modale sur ${titreBase})` : titreBase;
   const erreursVisibles = detecterErreursVisibles();
 
   const morceauxResume: string[] = [];
-  racine.querySelectorAll<HTMLElement>("h2, [role='note'], p.text-center").forEach((n) => {
+  const sourceResume = modale ?? racine;
+  sourceResume.querySelectorAll<HTMLElement>("h2, [role='note'], p.text-center").forEach((n) => {
     if (!estVisible(n) || n.closest("[data-clippy]")) return;
     const t = nettoyerTexte(n.textContent || "");
     if (t && t.length <= 160 && morceauxResume.length < 8) {
@@ -116,36 +170,30 @@ export function observerEcran(route: string): EtatEcran {
     }
   });
 
-  const selecteurMain = [
-    "button",
-    "a[href]",
-    "input:not([type='hidden'])",
-    "select",
-    "textarea",
-    "[data-formulaire='prix']",
-    "app-grille-lignes",
-    "app-choix-client",
-    "section[data-facture]",
-    "[data-transition]",
-  ].join(",");
-
-  const noeudsMain = Array.from(racine.querySelectorAll<HTMLElement>(selecteurMain));
+  const noeudsModale = modale ? Array.from(modale.querySelectorAll<HTMLElement>(SELECTEUR_INTERACTIFS)) : [];
+  const noeudsOverlay = Array.from(
+    document.querySelectorAll<HTMLElement>(".cdk-overlay-container [role='option'], .cdk-overlay-container button"),
+  );
+  const noeudsMain = Array.from(racine.querySelectorAll<HTMLElement>(SELECTEUR_INTERACTIFS));
   const noeudsMenu = Array.from(
     document.querySelectorAll<HTMLElement>("aside [data-groupe], aside [data-menu]"),
   );
 
   const elements: ElementEcran[] = [];
+  const vus = new Set<HTMLElement>();
   let compteur = 0;
 
-  const ajouterElement = (el: HTMLElement, depuisMenu: boolean) => {
+  const ajouterElement = (el: HTMLElement, options: { depuisMenu?: boolean; dansModale?: boolean }) => {
     if (elements.length >= 85) return;
+    if (vus.has(el)) return;
     if (el.closest("[data-clippy]")) return;
     if (!estVisible(el)) return;
 
     const libelleBrut = libelleElement(el);
     if (!libelleBrut) return;
-    const libelle = depuisMenu ? `[menu] ${libelleBrut}` : libelleBrut;
+    const libelle = options.depuisMenu ? `[menu] ${libelleBrut}` : libelleBrut;
 
+    vus.add(el);
     compteur += 1;
     const refId = `e${compteur}`;
     el.setAttribute(ATTR_REF, refId);
@@ -154,7 +202,7 @@ export function observerEcran(route: string): EtatEcran {
     const typeChamp =
       el instanceof HTMLInputElement || el instanceof HTMLButtonElement ? el.type || null : null;
 
-    const options =
+    const listeOptions =
       el instanceof HTMLSelectElement
         ? Array.from(el.options)
             .slice(0, 12)
@@ -173,8 +221,21 @@ export function observerEcran(route: string): EtatEcran {
         el instanceof HTMLTextAreaElement) &&
       el.disabled;
 
+    const estCheckable =
+      el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio");
+    const coche = estCheckable ? el.checked : null;
+
+    const selection =
+      el instanceof HTMLSelectElement && el.selectedIndex >= 0
+        ? nettoyerTexte(el.options[el.selectedIndex]?.textContent || "") || null
+        : null;
+
     const rempli =
-      (el instanceof HTMLInputElement && el.type !== "password" && el.type !== "checkbox" && el.type !== "radio" && el.value.trim().length > 0) ||
+      (el instanceof HTMLInputElement &&
+        el.type !== "password" &&
+        el.type !== "checkbox" &&
+        el.type !== "radio" &&
+        el.value.trim().length > 0) ||
       (el instanceof HTMLTextAreaElement && el.value.trim().length > 0) ||
       (el instanceof HTMLSelectElement && el.value !== "" && el.value !== "0: null");
 
@@ -185,17 +246,25 @@ export function observerEcran(route: string): EtatEcran {
       balise,
       typeChamp,
       libelle: tronquer(libelle, 90),
-      options,
+      options: listeOptions,
       route: routeLien,
       rempli,
       invalide,
       mutation: estElementMutation(el),
       desactive,
+      coche,
+      selection: selection ? tronquer(selection, 60) : null,
+      dansModale: !!options.dansModale,
     });
   };
 
-  noeudsMain.forEach((el) => ajouterElement(el, false));
-  noeudsMenu.forEach((el) => ajouterElement(el, true));
+  // Ordre de priorité : modale ouverte -> overlays CDK (suggestions BAN) -> écran principal -> menu latéral.
+  noeudsModale.forEach((el) => ajouterElement(el, { dansModale: true }));
+  noeudsOverlay.forEach((el) => ajouterElement(el, { dansModale: !!modale }));
+  if (!modale) {
+    noeudsMain.forEach((el) => ajouterElement(el, {}));
+    noeudsMenu.forEach((el) => ajouterElement(el, { depuisMenu: true }));
+  }
 
   return {
     route,
@@ -221,10 +290,11 @@ function libelleElement(el: HTMLElement): string {
     if (lab?.textContent?.trim()) return nettoyerTexte(lab.textContent);
   }
 
-  if (el instanceof HTMLInputElement && el.type === "radio") {
+  if (el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")) {
     const parentLabel = el.closest("label");
     if (parentLabel?.textContent?.trim()) {
-      return `${nettoyerTexte(parentLabel.textContent)} (${el.value})`;
+      const txt = nettoyerTexte(parentLabel.textContent);
+      return el.type === "radio" ? `${txt} (${el.value})` : txt;
     }
   }
 

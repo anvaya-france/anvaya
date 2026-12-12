@@ -34,6 +34,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0020_lignes_configurees.sql"),
     include_str!("../migrations/0021_c7b.sql"),
     include_str!("../migrations/0022_metiers.sql"),
+    include_str!("../migrations/0023_pdp.sql"),
 ];
 
 /// Connexion partagée entre les commandes Tauri.

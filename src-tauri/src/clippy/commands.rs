@@ -82,7 +82,10 @@ pub async fn clippy_discuter(
 ) -> Resultat<ReponseClippy> {
     let (reg, ctx) = {
         let conn = db.connexion()?;
-        (parametres::lire(&conn, &etat.chemin_base)?, contexte::lire(&conn))
+        (
+            parametres::lire(&conn, &etat.chemin_base)?,
+            contexte::lire(&conn, &etat.chemin_base),
+        )
     };
     let cle = parametres::lire_cle_api(&etat.chemin_base)?
         .filter(|s| !s.trim().is_empty())

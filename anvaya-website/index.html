@@ -6,7 +6,7 @@
     <title>anvaya — Devis et gestion commerciale</title>
     <meta
       name="description"
-      content="Logiciel libre de bureau pour artisans et TPE : devis, facturation Factur-X EN 16931, ouvrages, catalogues fournisseurs et configurateur sur mesure. 100 % local."
+      content="Logiciel libre de bureau pour artisans et TPE : devis, facturation Factur-X EN 16931, envoi Super PDP, Outlook/SMTP, autocomplétion BAN, ouvrages, catalogues FAB-DIS et configurateur sur mesure. 100 % local."
     />
     <link rel="icon" type="image/png" href="./favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -84,8 +84,9 @@
             </h1>
             <p class="hero-lead">
               <strong>anvaya</strong> est une application de bureau pour artisans et petites entreprises :
-              devis, situations de travaux, factures <strong>Factur-X EN 16931</strong>, ouvrages chiffrés et
-              configurateur sur mesure — dans une base SQLite sur votre poste, sans loyer mensuel ni cloud indiscret.
+              devis, situations de travaux, factures <strong>Factur-X EN 16931</strong> avec envoi direct
+              <strong>Super PDP</strong>, ouvrages chiffrés et configurateur sur mesure — dans une base SQLite sur votre
+              poste, sans loyer mensuel ni cloud indiscret.
             </p>
             <div class="hero-actions">
               <a href="#configurateur" class="btn btn-dark">Essayer le configurateur</a>
@@ -107,7 +108,7 @@
                   Ouvrages &amp; FAB-DIS
                 </button>
                 <button type="button" class="preview-tab" role="tab" aria-selected="false" data-screen="envoi">
-                  PDF &amp; Email
+                  PDF, Email &amp; PDP
                 </button>
               </div>
               <span class="preview-file mono">anvaya.db · SQLite local</span>
@@ -123,7 +124,7 @@
                   <button type="button" class="rail-link is-active" data-screen="tableau">Mon Tableau</button>
                   <button type="button" class="rail-link" data-screen="ventes">Devis &amp; Factures</button>
                   <button type="button" class="rail-link" data-screen="catalogue">Bibliothèque</button>
-                  <button type="button" class="rail-link" data-screen="envoi">Documents &amp; Email</button>
+                  <button type="button" class="rail-link" data-screen="envoi">PDF, Email &amp; PDP</button>
                 </div>
                 <div class="rail-foot">
                   <span>Atelier Bois SARL</span>
@@ -331,30 +332,30 @@
                   </div>
                 </div>
 
-                <!-- Panel 4: PDF & Email -->
+                <!-- Panel 4: PDF, Email & PDP -->
                 <div class="stage-panel" data-screen-panel="envoi">
                   <div class="stage-header">
                     <div>
-                      <h2>Rendu PDF/A-3b &amp; envoi SMTP intégré</h2>
-                      <p>Compilé sur le poste via Typst · Archivé par empreinte SHA-256</p>
+                      <h2>PDF/A-3b, Outlook / SMTP &amp; Super PDP</h2>
+                      <p>Compilé sur le poste via Typst · Archivé SHA-256 · Prêt pour l’envoi PDP</p>
                     </div>
-                    <span class="dot-status ok">Original figé</span>
+                    <span class="dot-status ok">PDP : Approuvée (fr:205)</span>
                   </div>
 
                   <div class="mail-preview">
                     <div class="mail-meta">
-                      <div><span>Destinataire</span><strong>c.moreau@sci-tilleuls.exemple.fr</strong></div>
+                      <div><span>Canaux d’envoi</span><strong>Super PDP (0225:842190315) · Outlook (Microsoft Graph) · SMTP</strong></div>
                       <div><span>Objet</span><strong>Facture FAC-2026-0089 — Atelier Bois SARL</strong></div>
                       <div><span>Pièce jointe</span><strong class="mono">Facture_FAC-2026-0089.pdf (PDF/A-3b + factur-x.xml)</strong></div>
                     </div>
                     <p class="mail-text">
-                      Bonjour Madame Moreau, veuillez trouver ci-joint votre facture FAC-2026-0089 d’un montant de
-                      7 700,00 € TTC (échéance le 12/01/2027). Le fichier intègre la norme Factur-X EN 16931.
+                      Transmission directe du Factur-X EN 16931 vers Super PDP (vérification annuaire français et
+                      pré-validation Schematron incluses), ou envoi par email via Microsoft Graph (Outlook / M365) et SMTP.
                     </p>
                     <div class="mail-notes">
-                      <span>Mot de passe dans le Coffre Windows</span>
+                      <span>Secrets dans le Coffre Windows</span>
+                      <span>Suivi cycle de vie fr:200–fr:213</span>
                       <span>Copie classée dans Documents\anvaya</span>
-                      <span>Journal d’envoi sur la fiche</span>
                     </div>
                   </div>
                 </div>
@@ -373,8 +374,8 @@
               <span>Calculs en entiers (dix-millièmes d’euro), zéro erreur d’arrondi.</span>
             </div>
             <div>
-              <strong>Factur-X natif</strong>
-              <span>PDF/A-3b et XML EN 16931 générés et vérifiés à l’émission.</span>
+              <strong>Factur-X &amp; Super PDP</strong>
+              <span>PDF/A-3b EN 16931 généré, pré-validé et transmis directement au PDP.</span>
             </div>
             <div>
               <strong>Logiciel libre</strong>
@@ -441,8 +442,8 @@
               </svg>
               <h3>Clients, fournisseurs &amp; contacts</h3>
               <p>
-                Multi-adresses (siège, facturation, chantier/livraison), validation SIRET / TVA / RNA, délais conformes
-                art. L441-10, comptes auxiliaires 411/401 et historique d’audit.
+                Multi-adresses avec <strong>autocomplétion officielle des adresses de France (BAN / IGN)</strong>,
+                validation SIRET / TVA / RNA, délais art. L441-10, comptes auxiliaires 411/401 et historique d’audit.
               </p>
             </article>
 
@@ -451,10 +452,11 @@
                 <rect width="20" height="16" x="2" y="4" rx="2" />
                 <path d="m22 7-10 6L2 7" />
               </svg>
-              <h3>PDF Typst &amp; envoi SMTP</h3>
+              <h3>PDF Typst, Outlook / SMTP &amp; Super PDP</h3>
               <p>
-                Rendu PDF/A-3b instantané sans logiciel externe, adresse calée pour enveloppe à fenêtre, modèles d’email
-                à variables et identifiants sécurisés dans le Coffre Windows.
+                Rendu PDF/A-3b sans logiciel externe, envoi email par <strong>SMTP</strong> ou
+                <strong>Outlook / Microsoft 365 (Graph API OAuth 2.0)</strong>, et transmission directe vers
+                <strong>Super PDP</strong> — tous les secrets isolés dans le Coffre Windows.
               </p>
             </article>
 
@@ -1068,18 +1070,18 @@
         <div class="container">
           <div class="split">
             <div class="split-text">
-              <p class="kicker">Conformité 2026–2027</p>
-              <h2>Factur-X EN 16931 natif à chaque émission.</h2>
+              <p class="kicker">Conformité 2026–2027 · Super PDP intégré</p>
+              <h2>Factur-X EN 16931 natif &amp; envoi direct vers votre PDP.</h2>
               <p class="split-lead">
                 Chaque facture et chaque avoir émis produit un véritable <strong>PDF/A-3b</strong> contenant son fichier
-                structuré <code>factur-x.xml</code> (UN/CEFACT CII), vérifié dans la même transaction que la
-                numérotation.
+                structuré <code>factur-x.xml</code> (UN/CEFACT CII), prêt à être validé puis transmis en un clic vers
+                <strong>Super PDP</strong> (Plateforme Agréée).
               </p>
               <ul class="quiet-list">
                 <li><strong>Blocage préventif :</strong> une règle EN 16931 manquante empêche l’émission sans consommer de numéro.</li>
                 <li><strong>Tous les régimes français :</strong> TVA normale/réduite, autoliquidation BTP (<code>AE</code>), UE (<code>K</code>), export (<code>G</code>), franchise art. 293 B.</li>
-                <li><strong>Règles DGFiP :</strong> acomptes <code>386</code> déduits en lignes négatives, avoirs <code>381</code>, unités UN/ECE et sous-lignes éco-contribution.</li>
-                <li><strong>Échéance 1er septembre 2027 :</strong> socle prêt pour la connexion aux plateformes agréées (validé par Mustang-CLI).</li>
+                <li><strong>Règles DGFiP :</strong> acomptes <code>386</code> déduits en lignes négatives, avoirs <code>381</code>, adressage Peppol France <code>0225:SIREN</code> et unités UN/ECE.</li>
+                <li><strong>Connecteur Super PDP intégré :</strong> OAuth 2.1 (secret dans le Coffre Windows), vérification de l’annuaire français, pré-validation Schematron, détection Bac à sable / Production et suivi du cycle de vie (<code>fr:200</code>–<code>fr:213</code>).</li>
               </ul>
             </div>
 
@@ -1091,6 +1093,9 @@
                   </button>
                   <button type="button" class="seg-btn" role="tab" aria-selected="false" data-fx="xml">
                     factur-x.xml
+                  </button>
+                  <button type="button" class="seg-btn" role="tab" aria-selected="false" data-fx="pdp">
+                    Super PDP
                   </button>
                 </div>
                 <div class="inspector-right">
@@ -1182,6 +1187,54 @@
     &lt;/ram:ApplicableHeaderTradeSettlement&gt;
   &lt;/rsm:SupplyChainTradeTransaction&gt;
 &lt;/rsm:CrossIndustryInvoice&gt;</code></pre>
+              </div>
+
+              <div class="fx-pane" data-fx-panel="pdp">
+                <div class="pdp-flow-card">
+                  <div class="pdp-flow-top">
+                    <div>
+                      <strong>Transmission Super PDP <span class="mono">#4201</span></strong>
+                      <p class="mono muted-cell">POST /v1.beta/invoices · application/pdf</p>
+                    </div>
+                    <span class="dot-status ok">Approuvée (fr:205)</span>
+                  </div>
+                  <div class="pdp-checks">
+                    <div>
+                      <span>Annuaire français</span>
+                      <strong class="mono">0225:842190315 · Actif</strong>
+                    </div>
+                    <div>
+                      <span>Pré-validation Schematron</span>
+                      <strong>Conforme (55 contrôles · 0 erreur)</strong>
+                    </div>
+                  </div>
+                  <ol class="pdp-timeline">
+                    <li>
+                      <span class="mono">api:uploaded</span>
+                      <strong>Déposée sur Super PDP</strong>
+                      <small>12/12 10:00</small>
+                    </li>
+                    <li>
+                      <span class="mono">fr:200</span>
+                      <strong>Déposée · flux B2B_FR</strong>
+                      <small>12/12 10:00</small>
+                    </li>
+                    <li>
+                      <span class="mono">fr:201</span>
+                      <strong>Émise vers la plateforme destinataire</strong>
+                      <small>12/12 10:01</small>
+                    </li>
+                    <li class="is-done">
+                      <span class="mono">fr:205</span>
+                      <strong>Approuvée par l’acheteur</strong>
+                      <small>12/12 10:05</small>
+                    </li>
+                  </ol>
+                  <p class="pdp-flow-foot">
+                    Garde anti-doublon · Journal <code>transmissions_pdp</code> archivé dans <code>anvaya.db</code> ·
+                    Secret OAuth 2.1 dans le Coffre Windows.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -1306,15 +1359,15 @@
                   <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Saisie à la main<small>Idéal pour muscler les doigts sur 15 000 références</small></div></td>
                 </tr>
                 <tr>
-                  <th scope="row">Factur-X &amp; confidentialité</th>
-                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>PDF/A-3b &amp; EN 16931 en local</strong><small>Typst intégré, secrets SMTP dans le Coffre Windows</small></div></td>
+                  <th scope="row">Factur-X, PDP &amp; confidentialité</th>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>PDF/A-3b, EN 16931 &amp; Super PDP en direct</strong><small>Typst local, secrets SMTP / Outlook Graph / Super PDP dans le Coffre Windows</small></div></td>
                   <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Généré sur serveurs distants<small>Vos factures font un petit road-trip cloud avant d’arriver</small></div></td>
                   <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Usine à gaz propriétaire<small>Lourd et payant, mais livré avec une superbe brochure</small></div></td>
                   <td><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Suite bureautique en coulisses<small>Parfait si vous aimez attendre qu’un tableur externe s’ouvre</small></div></td>
                 </tr>
                 <tr>
                   <th scope="row">Formation &amp; prise en main</th>
-                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Agent IA Clippy intégré (<code>F1</code>)</strong><small>Vous guide sur le vrai écran en 0,5 s — 0 € de formation, vos deux reins restent en place</small></div></td>
+                  <td class="col-anvaya"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Agent IA Clippy intégré (<code>F1</code>)</strong><small>Mode hors-ligne intégré sans clé API + Gemini optionnel — 0 € de formation, vos deux reins restent en place</small></div></td>
                   <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Webinaire &amp; 47 vidéos YouTube<small>Débrouillez-vous entre deux chantiers ou ouvrez un ticket</small></div></td>
                   <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>DLC Formation à ~800 € HT / jour<small>2 à 6 jours + 2 mois d’attente pour savoir où est le bouton « Nouveau client »</small></div></td>
                   <td><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Consultant sur facture salée<small>Le logiciel est « libre », le formateur coûte le prix d’une camionnette</small></div></td>
@@ -1462,8 +1515,8 @@
                 </svg>
               </div>
               <div>
-                <strong>Clippy · Agent autonome</strong>
-                <span>Prêt en 0,5 s · <code>F1</code> ou <code>Ctrl+Shift+C</code></span>
+                <strong>Clippy · Agent autonome &amp; hors-ligne</strong>
+                <span>Prêt dès l’installation · <code>F1</code> ou <code>Ctrl+Shift+C</code></span>
               </div>
             </div>
           </div>
@@ -1472,8 +1525,8 @@
           <div class="clippy-showcase">
             <div class="clippy-chat-pane">
               <div class="clippy-pane-head">
-                <span class="dot-status ok">Connecté à votre écran réel</span>
-                <span class="mono muted-cell">0 scénario figé</span>
+                <span class="dot-status ok">Écran, modales &amp; alertes en temps réel</span>
+                <span class="mono muted-cell">Hors-ligne + Gemini</span>
               </div>
 
               <div class="clippy-prompts" role="tablist" aria-label="Exemples de démonstrations Clippy">
@@ -1650,11 +1703,11 @@
                   <strong class="mono">0,5 seconde</strong>
                 </li>
                 <li>
-                  <span>Fonctionnement : observe votre écran réel &amp; guide le curseur en direct</span>
-                  <strong class="mono">Illimité</strong>
+                  <span>Mode hors-ligne intégré (sans clé API) : guides, navigation &amp; diagnostic d’erreurs</span>
+                  <strong class="mono">0 € · 100 % local</strong>
                 </li>
                 <li>
-                  <span>Coût API Gemini (votre propre clé, niveau gratuit disponible, Coffre Windows)</span>
+                  <span>Pilotage Gemini optionnel (schéma strict, niveau gratuit, Coffre Windows)</span>
                   <strong class="mono">0 € à qq centimes</strong>
                 </li>
                 <li>
@@ -1667,8 +1720,9 @@
                 </li>
               </ul>
               <p class="duel-foot">
-                Et avec le mode <strong>« Garder la saisie »</strong>, Clippy ne se contente pas de réciter un
-                diaporama : il pré-remplit le vrai écran sous vos yeux et vous laisse le dernier clic.
+                Suggestions adaptées à chaque écran, pastille d’alerte temps réel sur la mascotte, lecture des modales
+                (Super PDP, Email) et mode <strong>« Garder la saisie »</strong> : Clippy pré-remplit le vrai écran et
+                vous laisse toujours le dernier clic.
               </p>
             </article>
           </div>
@@ -1684,8 +1738,8 @@
             <p>
               Conçu avec <strong>Tauri 2</strong>, <strong>Rust</strong>, <strong>SQLite</strong> et
               <strong>Angular 22</strong>, sous licence <strong>GNU GPL v3</strong>. Inspiré par la richesse métier
-              d’OpenConcerto, chaque jalon est validé par plus de <strong>252 tests Rust</strong>,
-              <strong>189 tests frontend</strong> et <strong>754 vérifications E2E</strong>.
+              d’OpenConcerto, chaque jalon est validé par <strong>258 tests Rust</strong>,
+              <strong>207 tests frontend</strong> et <strong>754 vérifications E2E</strong>.
             </p>
           </div>
 
@@ -1698,12 +1752,13 @@
               <ul>
                 <li>Société, activité, exercice, TVA, PCG, numérotation et menu latéral moderne avec filtre rapide</li>
                 <li>Sauvegardes SQLite automatiques + <strong>sauvegarde hors site Google Drive</strong> (OAuth PKCE, Coffre Windows)</li>
-                <li>Clients, fournisseurs, contacts, commerciaux, multi-adresses et contrôles SIRET/TVA</li>
+                <li>Clients, fournisseurs, contacts, commerciaux, multi-adresses avec <strong>autocomplétion France (BAN / IGN)</strong> et contrôles SIRET/TVA</li>
                 <li>Devis, commandes, bons de livraison, acomptes, situations, soldes et avoirs</li>
-                <li>PDF/A-3b Typst, <strong>Factur-X EN 16931</strong> et envoi SMTP intégré</li>
+                <li>PDF/A-3b Typst, <strong>Factur-X EN 16931</strong>, envoi <strong>SMTP &amp; Outlook (Microsoft Graph API)</strong></li>
+                <li><strong>Connexion Super PDP (Plateforme Agréée)</strong> : annuaire français, pré-validation Schematron, émission et suivi <code>fr:200</code>–<code>fr:213</code></li>
                 <li>Ouvrages multi-niveaux, barèmes, règles de prix, éco-contributions et import FAB-DIS</li>
                 <li>Configurateur universel, dessin menuiserie à l’échelle et modèles JSON</li>
-                <li><strong>Agent IA Clippy</strong> (<code>F1</code>) : mascotte animée, guidage sur l’écran réel, Docteur des erreurs et prise en main</li>
+                <li><strong>Agent IA Clippy v3</strong> (<code>F1</code>) : <strong>mode hors-ligne sans clé API</strong>, suggestions contextuelles par écran, veille temps réel des erreurs, observation des modales (Super PDP / Email), Markdown clair et pilotage Gemini strict</li>
               </ul>
             </div>
 
@@ -1728,7 +1783,7 @@
               </div>
               <ul>
                 <li>Comptabilité générale, rapprochement bancaire et export FEC DGFiP (Phases 10–11)</li>
-                <li>Connexion plateforme agréée Factur-X avant le 1er septembre 2027 (Phase 12)</li>
+                <li>Réception de factures entrantes &amp; e-reporting PDP B2C / B2BInt (Phase 12b)</li>
                 <li>Statistiques détaillées et tableaux de bord réels (Phase 13)</li>
                 <li>Utilisateurs et droits, GED, imports CSV et multi-sociétés (Phase 14)</li>
               </ul>
@@ -1763,21 +1818,25 @@
               <details class="faq-item">
                 <summary>Comment fonctionne Clippy, l’agent IA intégré ? Mes données clients partent-elles dans le cloud ?</summary>
                 <p>
-                  <strong>Clippy</strong> est 100 % optionnel et s’active avec votre propre clé API Google Gemini
-                  (niveau gratuit disponible, stockée uniquement dans le <strong>Coffre Windows</strong>, jamais dans
-                  <code>anvaya.db</code>). Il reçoit uniquement la structure de l’écran actif et des compteurs anonymes
-                  (ex. nombre de devis acceptés) — jamais vos noms de clients, prix d’achat ou factures — et ne clique
-                  jamais sur « Enregistrer » à votre place.
+                  <strong>Clippy</strong> fonctionne dès l’installation en <strong>mode hors-ligne</strong> (sans clé API
+                  ni connexion Internet) pour vous guider vers chaque écran et diagnostiquer les erreurs visibles. Pour
+                  activer le pilotage autonome multi-écrans et le pré-remplissage intelligent, vous pouvez ajouter votre
+                  propre clé API <strong>Google Gemini</strong> (niveau gratuit disponible, stockée uniquement dans le
+                  <strong>Coffre Windows</strong>, jamais dans <code>anvaya.db</code>) : il ne reçoit que la structure
+                  de l’écran actif et des compteurs/statuts anonymisés — jamais vos noms de clients, SIRET, prix ou
+                  factures — et ne clique jamais sur « Enregistrer » ou « Envoyer » à votre place.
                 </p>
               </details>
 
               <details class="faq-item">
                 <summary>Mes factures sont-elles prêtes pour la réforme Factur-X 2026–2027 ?</summary>
                 <p>
-                  Oui : chaque facture et chaque avoir émis est déjà un véritable <strong>PDF/A-3b</strong> embarquant
-                  <code>factur-x.xml</code> au profil <strong>EN 16931</strong>, validé dans la même transaction que la
-                  numérotation et contrôlé par Mustang-CLI. La connexion aux plateformes agréées (obligatoire en
-                  émission pour les TPE/PME au 1er septembre 2027) est prévue en phase 12 sur ce socle.
+                  Oui : chaque facture et chaque avoir émis est un véritable <strong>PDF/A-3b</strong> embarquant
+                  <code>factur-x.xml</code> au profil <strong>EN 16931</strong> (adressage Peppol France
+                  <code>0225:SIREN</code> inclus), validé dans la même transaction que la numérotation. L’émission
+                  directe vers une Plateforme Agréée (<strong>Super PDP</strong>) est déjà intégrée : vérification dans
+                  l’annuaire français, pré-validation Schematron, envoi en bac à sable ou en production et suivi des
+                  statuts officiels <code>fr:200</code> à <code>fr:213</code>.
                 </p>
               </details>
 
@@ -1875,13 +1934,15 @@
               <div class="start-pane" data-start-panel="sources">
                 <div class="cmd-wrap">
                   <button type="button" class="copy-btn dark" data-copy-target="start-cmd">Copier</button>
-                  <pre class="mono"><code id="start-cmd">npm install
+                  <pre class="mono"><code id="start-cmd">git clone https://github.com/anvaya-france/anvaya.git
+cd anvaya
+npm install
 npm run tauri dev</code></pre>
                 </div>
                 <div class="cmd-meta">
                   <span>Node.js 22+ &amp; Rust stable</span>
                   <span>WebView2 inclus Windows</span>
-                  <span>19 migrations SQLite</span>
+                  <span>23 migrations SQLite</span>
                 </div>
               </div>
             </div>
@@ -1899,6 +1960,7 @@ npm run tauri dev</code></pre>
         </div>
         <div class="footer-links">
           <a href="#top">Haut de page ↑</a>
+          <a href="https://github.com/anvaya-france/anvaya" target="_blank" rel="noreferrer">GitHub</a>
           <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noreferrer">GPL v3</a>
           <a href="https://www.openconcerto.org" target="_blank" rel="noreferrer">OpenConcerto</a>
           <a href="https://tauri.app" target="_blank" rel="noreferrer">Tauri</a>

@@ -44,6 +44,7 @@ export class ParametresComponent {
     { route: "comptes", libelle: "Comptes par défaut" },
     { route: "documents", libelle: "Documents commerciaux" },
     { route: "email", libelle: "Email" },
+    { route: "pdp", libelle: "Facture électronique" },
     { route: "assistant", libelle: "Assistant (Clippy)" },
   ];
 }

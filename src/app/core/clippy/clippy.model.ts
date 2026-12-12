@@ -21,6 +21,7 @@ export interface MessageClippy {
   plan?: PlanAgent | null;
   questionOrigine?: string;
   erreur?: boolean;
+  horsLigne?: boolean;
 }
 
 export interface ElementEcran {
@@ -34,6 +35,9 @@ export interface ElementEcran {
   invalide: boolean;
   mutation: boolean;
   desactive: boolean;
+  coche?: boolean | null;
+  selection?: string | null;
+  dansModale?: boolean;
 }
 
 export interface EtatEcran {
@@ -84,6 +88,7 @@ export interface RectangleCible {
 
 export const MODELES_GEMINI: readonly { valeur: string; libelle: string; detail: string }[] = [
   { valeur: "gemini-2.5-flash", libelle: "Gemini 2.5 Flash (recommandé)", detail: "Rapide, précis et économique." },
+  { valeur: "gemini-2.5-flash-lite", libelle: "Gemini 2.5 Flash-Lite", detail: "Ultra-rapide et très léger en quota." },
   { valeur: "gemini-2.5-pro", libelle: "Gemini 2.5 Pro", detail: "Raisonnement approfondi pour les questions complexes." },
   { valeur: "gemini-2.0-flash", libelle: "Gemini 2.0 Flash", detail: "Alternative rapide." },
 ];

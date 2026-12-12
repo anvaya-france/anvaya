@@ -23,11 +23,15 @@ import {
   libelleNature,
 } from "../../core/ventes/ventes.model";
 import { ParametresService } from "../../core/parametres/parametres.service";
+import { TransmissionPdp, classesBadgeStatutPdp } from "../../core/pdp/pdp.model";
+import { PdpService } from "../../core/pdp/pdp.service";
 import { VentesService } from "../../core/ventes/ventes.service";
 import { libelleTotalTva } from "../../shared/grille-lignes/grille-lignes.component";
 import { IconComponent } from "../../shared/icon.component";
 import { EnvoiEmailComponent } from "../../shared/email/envoi-email";
 import { EnvoisDocumentComponent } from "../../shared/email/envois-document";
+import { EnvoiPdpComponent } from "../../shared/pdp/envoi-pdp";
+import { TransmissionsPdpDocumentComponent } from "../../shared/pdp/transmissions-pdp-document";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { ConfigurationLigneComponent } from "../../shared/configurateur/configuration-ligne";
 import { FichiersDocumentComponent } from "../../shared/impression/fichiers-document";
@@ -54,6 +58,8 @@ const aujourdHui = () => {
     ApercuPdfComponent,
     EnvoiEmailComponent,
     EnvoisDocumentComponent,
+    EnvoiPdpComponent,
+    TransmissionsPdpDocumentComponent,
     FichiersDocumentComponent,
     CurrencyPipe,
     DatePipe,
@@ -73,6 +79,7 @@ export class FicheDocumentComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(VentesService);
+  private readonly pdp = inject(PdpService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly notifications = inject(NotificationService);
   /** Vocabulaire de l'activité : travaux, livraison ou intervention (étape G2). */
@@ -91,6 +98,11 @@ export class FicheDocumentComponent {
   protected readonly versionFichiers = signal(0);
   /** Boîte d'envoi par email ouverte. */
   protected readonly envoiEmail = signal(false);
+  /** Boîte d'envoi électronique (PDP / Super PDP) ouverte. */
+  protected readonly envoiPdp = signal(false);
+  /** Dernière transmission PDP de la facture ou de l'avoir, pour le badge d'en-tête. */
+  protected readonly derniereTransmissionPdp = signal<TransmissionPdp | null>(null);
+  protected readonly classesStatutPdp = classesBadgeStatutPdp;
   /** Ligne configurée dont la configuration est affichée (étape C7a). */
   protected readonly configurationVue = signal<LigneVente | null>(null);
 
@@ -98,6 +110,14 @@ export class FicheDocumentComponent {
   protected apresEnvoi(d: DocumentDetail): void {
     this.envoiEmail.set(false);
     this.doc.set(d);
+    this.version.update((v) => v + 1);
+    this.versionFichiers.update((v) => v + 1);
+  }
+
+  /** Facture ou avoir transmis via PDP : rafraîchit le badge et le journal des transmissions. */
+  protected apresEnvoiPdp(t: TransmissionPdp): void {
+    this.envoiPdp.set(false);
+    this.derniereTransmissionPdp.set(t);
     this.version.update((v) => v + 1);
     this.versionFichiers.update((v) => v + 1);
   }
@@ -180,10 +200,22 @@ export class FicheDocumentComponent {
 
   private async charger(id: number): Promise<void> {
     try {
-      this.doc.set(await this.service.lire(id));
+      const d = await this.service.lire(id);
+      this.doc.set(d);
       this.erreur.set(null);
+      if ((d.type === "facture" || d.type === "avoir") && d.etat === "emis" && this.pdp.disponible) {
+        try {
+          const liste = await this.pdp.listerTransmissions(id);
+          this.derniereTransmissionPdp.set(liste[0] ?? null);
+        } catch {
+          this.derniereTransmissionPdp.set(null);
+        }
+      } else {
+        this.derniereTransmissionPdp.set(null);
+      }
     } catch (e) {
       this.doc.set(null);
+      this.derniereTransmissionPdp.set(null);
       this.erreur.set(versErreurApp(e).message);
     }
   }

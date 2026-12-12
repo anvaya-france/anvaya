@@ -13,6 +13,7 @@ mod expression;
 mod fournisseurs;
 mod impression;
 mod parametres;
+mod pdp;
 mod sauvegarde;
 mod tiers;
 mod ventes;
@@ -90,6 +91,12 @@ pub fn run() {
                 eprintln!("Coffre des mots de passe indisponible : {e}");
             }
             app.manage(email::commands::EtatEmail { chemin_base: chemin_base.clone() });
+            let url_superpdp_override = if cfg!(debug_assertions) {
+                std::env::var("ANVAYA_SUPERPDP_API_URL").ok().filter(|s| !s.trim().is_empty())
+            } else {
+                None
+            };
+            app.manage(pdp::commands::EtatPdp::nouveau(chemin_base.clone(), url_superpdp_override));
             let url_api_override = if cfg!(debug_assertions) {
                 std::env::var("ANVAYA_CLIPPY_API_URL").ok().filter(|s| !s.trim().is_empty())
             } else {
@@ -311,6 +318,16 @@ pub fn run() {
             sauvegarde::gdrive::commands::gdrive_lister,
             sauvegarde::gdrive::commands::gdrive_restaurer,
             sauvegarde::gdrive::commands::gdrive_supprimer,
+            pdp::commands::lire_parametres_pdp,
+            pdp::commands::enregistrer_parametres_pdp,
+            pdp::commands::effacer_secret_pdp,
+            pdp::commands::tester_connexion_pdp,
+            pdp::commands::preparer_envoi_pdp,
+            pdp::commands::verifier_annuaire_pdp,
+            pdp::commands::valider_facturx_pdp,
+            pdp::commands::envoyer_document_pdp,
+            pdp::commands::actualiser_statut_pdp,
+            pdp::commands::lister_transmissions_pdp,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

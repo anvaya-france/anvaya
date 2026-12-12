@@ -33,7 +33,8 @@ export type Action =
   | "facturer_situation"
   | "facturer_solde"
   | "creer_avoir"
-  | "envoyer_email";
+  | "envoyer_email"
+  | "envoyer_pdp";
 export type NatureAvoir = "annulation" | "partiel";
 /** Avancement des livraisons d'une commande. */
 export type EtatLivraison = "aucune" | "partielle" | "complete" | "sans_objet";
