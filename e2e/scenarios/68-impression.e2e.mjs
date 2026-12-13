@@ -155,12 +155,12 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
     (e) => verifier("unités : code UN/ECE (h → HUR)", false, e.message),
   );
   await page.aller("/parametres/tva");
-  await page.attendre(`[...document.querySelectorAll('app-liste tbody tr')].some(tr => tr.textContent.includes('AE — Autoliquidation'))`, { delai: 8000 }).then(
+  await page.attendre(`[...document.querySelectorAll('app-liste tbody tr')].some(tr => tr.textContent.includes('AE - Autoliquidation'))`, { delai: 8000 }).then(
     () => verifier("taux de TVA : catégorie AE de l'autoliquidation", true),
     (e) => verifier("taux de TVA : catégorie AE de l'autoliquidation", false, e.message),
   );
   await page.aller("/structure/categories-comptables");
-  await page.attendre(`[...document.querySelectorAll('app-liste tbody tr')].some(tr => tr.textContent.includes('K — Livraison intracommunautaire'))`, { delai: 8000 }).then(
+  await page.attendre(`[...document.querySelectorAll('app-liste tbody tr')].some(tr => tr.textContent.includes('K - Livraison intracommunautaire'))`, { delai: 8000 }).then(
     () => verifier("catégories : livraison intracommunautaire (K)", true),
     (e) => verifier("catégories : livraison intracommunautaire (K)", false, e.message),
   );

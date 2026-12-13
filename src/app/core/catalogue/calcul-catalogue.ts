@@ -86,10 +86,10 @@ export const enEuros = (prix: number) => prix / 10_000;
 
 /** Pourcentage en centièmes → « 42,01 % ». */
 export function pourcent(centiemes: number | null): string {
-  if (centiemes === null) return "—";
+  if (centiemes === null) return "-";
   return `${(centiemes / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 }
 
 /** Coefficient en millièmes → « 1,35 ». */
 export const coefficientLisible = (c: number | null) =>
-  c === null ? "—" : (c / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  c === null ? "-" : (c / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });

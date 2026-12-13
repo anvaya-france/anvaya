@@ -1,4 +1,4 @@
--- 0010 : facture électronique (Factur-X EN 16931) — codes normalisés des unités, des taux de
+-- 0010 : facture électronique (Factur-X EN 16931) - codes normalisés des unités, des taux de
 -- TVA et des catégories comptables.
 
 -- Unité de mesure UN/ECE (recommandation 20) de chaque unité de vente.

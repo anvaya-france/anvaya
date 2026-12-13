@@ -72,7 +72,7 @@ describe("calcul des documents", () => {
   }
 
   for (const s of situations) {
-    it(`situation — ${s.description}`, () => {
+    it(`situation - ${s.description}`, () => {
       const marche = centimes(s.marche)!;
       let deja = 0;
       for (const etape of s.etapes) {
@@ -85,7 +85,7 @@ describe("calcul des documents", () => {
   }
 
   for (const c of ecoAvoirs) {
-    it(`éco d'un avoir — ${c.description}`, () => {
+    it(`éco d'un avoir - ${c.description}`, () => {
       const n = (v: string, d: number) => nombre(v, d);
       expect(
         ecoCreditee({
@@ -107,7 +107,7 @@ describe("calcul des documents", () => {
   }
 
   for (const a of acomptes) {
-    it(`acompte — ${a.description}`, () => {
+    it(`acompte - ${a.description}`, () => {
       const taux = a.taux.map((t) => ({ ttc: centimes(t.netHt)! + centimes(t.tva)!, taux: nombre(t.tauxTva, 2) }));
       expect(htsAcompte(centimes(a.montantTtc)!, taux)).toEqual(a.attendu.map((x) => centimes(x)));
     });

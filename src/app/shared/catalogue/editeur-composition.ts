@@ -49,8 +49,8 @@ import { ComposantForm, creerComposant, lignesDeCalcul } from "./composition";
               <td>
                 <input [id]="'comp-perte-' + i" class="input text-right" formControlName="perte" inputmode="decimal" placeholder="0" [attr.aria-label]="'Perte ' + (i + 1)" />
               </td>
-              <td class="text-right tabular-nums">{{ calcul()[i] ? (enEuros(calcul()[i]!.cout) | currency: "EUR" : "symbol" : "1.2-4") : "—" }}</td>
-              <td class="text-right tabular-nums">{{ calcul()[i] ? (enEuros(calcul()[i]!.prix) | currency: "EUR" : "symbol" : "1.2-4") : "—" }}</td>
+              <td class="text-right tabular-nums">{{ calcul()[i] ? (enEuros(calcul()[i]!.cout) | currency: "EUR" : "symbol" : "1.2-4") : "-" }}</td>
+              <td class="text-right tabular-nums">{{ calcul()[i] ? (enEuros(calcul()[i]!.prix) | currency: "EUR" : "symbol" : "1.2-4") : "-" }}</td>
               <td>
                 <button type="button" class="btn-icon" [attr.aria-label]="'Retirer le composant ' + (i + 1)" (click)="retirer(i)">
                   <app-icon name="trash" class="size-4" />

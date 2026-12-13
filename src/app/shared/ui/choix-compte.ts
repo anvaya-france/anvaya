@@ -56,7 +56,7 @@ let compteur = 0;
     @if (saisie()) {
       <datalist [id]="idListe">
         @for (c of comptesActifs(); track c.numero) {
-          <option [value]="c.numero">{{ c.numero }} — {{ c.libelle }}</option>
+          <option [value]="c.numero">{{ c.numero }} - {{ c.libelle }}</option>
         }
       </datalist>
     }

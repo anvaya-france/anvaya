@@ -202,7 +202,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
   protected readonly adresses = computed(() =>
     (this.infos()?.adresses ?? []).map((a) => ({
       id: a.id,
-      libelle: `${a.libelle ?? LIBELLES_ADRESSE[a.type]} — ${a.texte.split("\n").join(", ")}`,
+      libelle: `${a.libelle ?? LIBELLES_ADRESSE[a.type]} - ${a.texte.split("\n").join(", ")}`,
     })),
   );
 

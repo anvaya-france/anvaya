@@ -1223,7 +1223,7 @@ mod sous_lignes {
         assert_eq!(
             structure(&b2),
             vec![
-                (format!("{vis} — 1 offert"), None, None),
+                (format!("{vis} - 1 offert"), None, None),
                 (b1.lignes[1].designation.clone(), Some(Rattachement::EcoContribution), Some(0)),
                 (b1.lignes[2].designation.clone(), None, None),
                 (b1.lignes[3].designation.clone(), Some(Rattachement::EcoContribution), Some(2)),
@@ -1308,7 +1308,7 @@ mod sous_lignes {
         let g = transferts::facturer(&mut conn, c.id, demande(NatureFacture::Standard)).unwrap();
         assert_eq!(g.lignes.len(), 2);
         assert_eq!((g.lignes[0].rattachement, g.lignes[0].prix_unitaire, g.lignes[1].quantite), (None, 0, 1_000));
-        assert!(g.lignes[0].designation.ends_with("— 1 offert"));
+        assert!(g.lignes[0].designation.ends_with("- 1 offert"));
         assert_eq!((g.totaux.remise_ht, g.totaux.total_ht), (0, 10));
         emettre(&mut conn, g.id).unwrap();
         assert!(!repo::lire(&conn, c.id).unwrap().actions.contains(&Action::Facturer));

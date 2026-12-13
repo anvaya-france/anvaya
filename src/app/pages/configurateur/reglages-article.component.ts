@@ -45,21 +45,21 @@ import { NotificationService } from "../../shared/ui/notifications";
                     <div class="grid gap-3 sm:grid-cols-3">
                       <label class="block text-sm">
                         <span class="text-zinc-600">Minimum{{ q.unite ? " (" + q.unite + ")" : "" }}</span>
-                        <input [id]="'reglage-min-' + q.code" class="input mt-1 text-right" inputmode="decimal" [placeholder]="q.minQuestion ?? '—'" [ngModel]="q.minTexte" (ngModelChange)="majQuestion(i, { minTexte: $event })" />
+                        <input [id]="'reglage-min-' + q.code" class="input mt-1 text-right" inputmode="decimal" [placeholder]="q.minQuestion ?? '-'" [ngModel]="q.minTexte" (ngModelChange)="majQuestion(i, { minTexte: $event })" />
                         @if (erreur("questions." + i + ".min"); as e) {
                           <span class="champ-erreur" [attr.data-erreur]="'questions.' + i + '.min'">{{ e }}</span>
                         }
                       </label>
                       <label class="block text-sm">
                         <span class="text-zinc-600">Maximum{{ q.unite ? " (" + q.unite + ")" : "" }}</span>
-                        <input [id]="'reglage-max-' + q.code" class="input mt-1 text-right" inputmode="decimal" [placeholder]="q.maxQuestion ?? '—'" [ngModel]="q.maxTexte" (ngModelChange)="majQuestion(i, { maxTexte: $event })" />
+                        <input [id]="'reglage-max-' + q.code" class="input mt-1 text-right" inputmode="decimal" [placeholder]="q.maxQuestion ?? '-'" [ngModel]="q.maxTexte" (ngModelChange)="majQuestion(i, { maxTexte: $event })" />
                         @if (erreur("questions." + i + ".max"); as e) {
                           <span class="champ-erreur" [attr.data-erreur]="'questions.' + i + '.max'">{{ e }}</span>
                         }
                       </label>
                       <label class="block text-sm">
                         <span class="text-zinc-600">Par défaut</span>
-                        <input [id]="'reglage-defaut-' + q.code" class="input mt-1 text-right" inputmode="decimal" [placeholder]="q.defautQuestion ?? '—'" [ngModel]="q.defaut ?? ''" (ngModelChange)="majQuestion(i, { defaut: $event || null })" />
+                        <input [id]="'reglage-defaut-' + q.code" class="input mt-1 text-right" inputmode="decimal" [placeholder]="q.defautQuestion ?? '-'" [ngModel]="q.defaut ?? ''" (ngModelChange)="majQuestion(i, { defaut: $event || null })" />
                         @if (erreur("questions." + i + ".defaut"); as e) {
                           <span class="champ-erreur" [attr.data-erreur]="'questions.' + i + '.defaut'">{{ e }}</span>
                         }
@@ -163,7 +163,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                   } @else {
                     <label class="block max-w-md text-sm">
                       <span class="text-zinc-600">Par défaut</span>
-                      <input [id]="'reglage-defaut-' + q.code" class="input mt-1" [placeholder]="q.defautQuestion ?? '—'" [ngModel]="q.defaut ?? ''" (ngModelChange)="majQuestion(i, { defaut: $event || null })" />
+                      <input [id]="'reglage-defaut-' + q.code" class="input mt-1" [placeholder]="q.defautQuestion ?? '-'" [ngModel]="q.defaut ?? ''" (ngModelChange)="majQuestion(i, { defaut: $event || null })" />
                     </label>
                   }
                 </div>
@@ -180,7 +180,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                 <label class="block text-sm">
                   <span class="font-mono text-zinc-700">{{ v.code }}</span>
                   <span class="ml-1 text-xs text-zinc-400">{{ v.type }}{{ v.dessin ? " · dessin" : "" }}</span>
-                  <input [id]="'reglage-variable-' + v.code" class="input mt-1" [placeholder]="v.defaut ?? '—'" [ngModel]="v.valeur ?? ''" (ngModelChange)="majVariable(k, $event)" />
+                  <input [id]="'reglage-variable-' + v.code" class="input mt-1" [placeholder]="v.defaut ?? '-'" [ngModel]="v.valeur ?? ''" (ngModelChange)="majVariable(k, $event)" />
                   @if (erreur("variables." + k + ".valeur"); as e) {
                     <span class="champ-erreur" [attr.data-erreur]="'variables.' + k + '.valeur'">{{ e }}</span>
                   }

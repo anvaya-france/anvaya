@@ -60,7 +60,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
         @if (p.debut || p.fin) {
           <span [class]="p.enCours ? 'text-emerald-700' : 'text-zinc-500'">{{ periode(p) }}</span>
         } @else {
-          <span class="text-zinc-400">—</span>
+          <span class="text-zinc-400">-</span>
         }
       </ng-template>
       <ng-template appListeVide>

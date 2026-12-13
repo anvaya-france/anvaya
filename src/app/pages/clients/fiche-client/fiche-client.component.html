@@ -66,7 +66,7 @@
     </div>
     <div class="card p-4">
       <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Paiement</dt>
-      <dd class="mt-1 text-sm text-zinc-900">{{ f.libelles.conditionPaiement ?? "—" }}</dd>
+      <dd class="mt-1 text-sm text-zinc-900">{{ f.libelles.conditionPaiement ?? "-" }}</dd>
     </div>
     <div class="card p-4">
       <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Plafond d'encours</dt>
@@ -127,7 +127,7 @@
               @if (f.email) {
                 <app-lien-contact type="email" [valeur]="f.email" />
               } @else {
-                <span class="text-zinc-400">—</span>
+                <span class="text-zinc-400">-</span>
               }
             </dd>
             <dt class="text-zinc-500">Téléphone</dt>
@@ -135,7 +135,7 @@
               @if (f.telephone) {
                 <app-lien-contact type="tel" [valeur]="f.telephone" />
               } @else {
-                <span class="text-zinc-400">—</span>
+                <span class="text-zinc-400">-</span>
               }
             </dd>
             @if (f.mobile) {
@@ -159,7 +159,7 @@
             <dt class="text-zinc-500">Tarif</dt>
             <dd class="text-zinc-900" data-fiche="tarif">{{ f.libelles.tarif ?? "Tarif de base" }}</dd>
             <dt class="text-zinc-500">Commercial</dt>
-            <dd class="text-zinc-900" data-fiche="commercial">{{ f.libelles.commercial ?? "—" }}</dd>
+            <dd class="text-zinc-900" data-fiche="commercial">{{ f.libelles.commercial ?? "-" }}</dd>
           </dl>
         </section>
 
@@ -170,7 +170,7 @@
             <dd class="text-zinc-900">
               <span class="font-mono">{{ f.compteCollectif }}</span>
               @if (f.libelles.compteCollectif) {
-                — {{ f.libelles.compteCollectif }}
+                - {{ f.libelles.compteCollectif }}
               }
             </dd>
             <dt class="text-zinc-500">Compte auxiliaire</dt>

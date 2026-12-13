@@ -105,7 +105,7 @@ export default async function (page, { verifier, capture }) {
   await page.attendre(`document.querySelector('#designation')`);
   verifier("code automatique proposé", (await page.js(`document.querySelector('#code').placeholder`)) === "Automatique");
   await page.saisir("#designation", "Tasseau sapin 27 × 40");
-  await page.choisir("#uniteId", "ml —");
+  await page.choisir("#uniteId", "ml -");
   await page.choisir("#familleId", "Résineux");
   await pause(200);
   // La famille donne son mode et son coefficient (hérités) : le champ reste vide, la valeur de la famille s'affiche.

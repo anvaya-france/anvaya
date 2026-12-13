@@ -76,9 +76,9 @@ const reel = (t: string): number | null => {
           @case ("nombre") {
             <app-champ class="sm:col-span-2" libelle="Unité">
               <select id="prop-unite" class="input" formControlName="uniteId">
-                <option [ngValue]="null">—</option>
+                <option [ngValue]="null">-</option>
                 @for (u of catalogue.unitesActives(); track u.id) {
-                  <option [ngValue]="u.id">{{ u.code }} — {{ u.libelle }}</option>
+                  <option [ngValue]="u.id">{{ u.code }} - {{ u.libelle }}</option>
                 }
               </select>
             </app-champ>

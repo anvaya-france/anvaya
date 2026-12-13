@@ -1,4 +1,4 @@
--- 0006 : catalogue (phase 3) — unités, familles, articles et ouvrages, prix particuliers
+-- 0006 : catalogue (phase 3) - unités, familles, articles et ouvrages, prix particuliers
 -- (listes de prix, quantités, promotions), prix fournisseurs et remises clients.
 --
 -- Unités de prix : 1/10 000 € (comme le moteur de calcul) ; quantités et coefficients en

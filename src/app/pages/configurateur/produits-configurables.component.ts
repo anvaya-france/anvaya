@@ -192,7 +192,7 @@ export class ProduitsConfigurablesComponent {
   }
 
   protected nomsArticles(m: ModeleResume): string {
-    return m.articles.map((a) => a.designation).join(", ") || "—";
+    return m.articles.map((a) => a.designation).join(", ") || "-";
   }
 
   protected async activer(m: ModeleResume): Promise<void> {

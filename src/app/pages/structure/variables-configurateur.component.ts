@@ -66,9 +66,9 @@ const TYPES: [VariableConfigurateur["type"], string][] = [
         </app-champ>
         <app-champ class="sm:col-span-2" libelle="Unité">
           <select id="var-unite" class="input" formControlName="uniteId">
-            <option [ngValue]="null">—</option>
+            <option [ngValue]="null">-</option>
             @for (u of catalogue.unitesActives(); track u.id) {
-              <option [ngValue]="u.id">{{ u.code }} — {{ u.libelle }}</option>
+              <option [ngValue]="u.id">{{ u.code }} - {{ u.libelle }}</option>
             }
           </select>
         </app-champ>

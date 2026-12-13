@@ -285,7 +285,7 @@ pub fn calculer_facture(c: &Contexte<'_>, f: &ContexteFacture) -> MentionsCalcul
             NatureFacture::Situation => {
                 if let Some((n, avancement)) = f.situation {
                     let contrat = f.contrat.as_deref().map(|x| format!(" ({x})")).unwrap_or_default();
-                    entete.push(("situation", format!("{} n° {n}{contrat} — avancement cumulé {}.", titre_situation(c.societe), pourcent_fr(avancement))));
+                    entete.push(("situation", format!("{} n° {n}{contrat} - avancement cumulé {}.", titre_situation(c.societe), pourcent_fr(avancement))));
                 }
             }
             NatureFacture::Solde => {
@@ -433,10 +433,10 @@ fn devis(c: &Contexte<'_>) -> MentionsCalculees {
             texte.push_str(&format!(", {}", une_ligne(adresse)));
         }
         if let Some(police) = non_vide(s.assurance_police.as_deref()) {
-            texte.push_str(&format!(" — contrat n° {police}"));
+            texte.push_str(&format!(" - contrat n° {police}"));
         }
         if let Some(zone) = non_vide(s.assurance_zone.as_deref()) {
-            texte.push_str(&format!(" — couverture géographique : {zone}"));
+            texte.push_str(&format!(" - couverture géographique : {zone}"));
         }
         texte.push('.');
         ajouter("assurance", Zone::Pied, texte);
@@ -571,7 +571,7 @@ mod tests {
         assert_eq!(texte("validite"), "Devis valable jusqu'au 31/12/2026.");
         assert_eq!(texte("chantier"), "Lieu d'exécution des travaux : 12 rue des Lilas, 69007 Lyon.");
         assert_eq!(texte("acompte"), "Acompte de 30 % à la commande, soit 396,00 € TTC.");
-        assert!(texte("assurance").contains("MAAF Pro — contrat n° DEC-42 — couverture géographique : France métropolitaine"));
+        assert!(texte("assurance").contains("MAAF Pro - contrat n° DEC-42 - couverture géographique : France métropolitaine"));
         assert!(texte("certification_tva_10").starts_with("Je soussigné(e)"));
         assert_eq!(m.mentions.iter().find(|x| x.code == "certification_tva_10").unwrap().zone, Zone::Signature);
     }
@@ -645,7 +645,7 @@ mod tests {
         };
         let m = calculer_facture(&c, &f);
         let texte = |code: &str| m.mentions.iter().find(|x| x.code == code).map(|x| x.texte.clone()).unwrap_or_default();
-        assert_eq!(texte("situation"), "Situation de travaux n° 2 (commande C2026-0001) — avancement cumulé 50 %.");
+        assert_eq!(texte("situation"), "Situation de travaux n° 2 (commande C2026-0001) - avancement cumulé 50 %.");
         assert_eq!(texte("siren_client"), "SIREN du client : 732829320.");
         assert_eq!(texte("echeance"), "Date d'échéance : 10/01/2027.");
         assert!(texte("indemnite").contains("40 €"));

@@ -60,19 +60,19 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
 | 5 | Printing, PDF and email | 51 templates, PDF, sending | L |
 | C | Catalogue v2: complex articles and configurable products (steps C1–C7) | Merged schema `openbd_fusion.dbml` | XL |
 | 6 | Customer payments and reminders | Paiement > Clients | L |
-| — | **Milestone A: daily sales run fully in anvaya** | | |
+| - | **Milestone A: daily sales run fully in anvaya** | | |
 | 7 | Purchasing and suppliers | Saisie/Gestion > Fournisseurs, Paiement > Fournisseurs | L |
 | 8 | Stock | Articles > stocks, movements, inventory | M |
 | 9 | Jobs, sites and time (affaires, chantiers) | Modules Project, Operation, Time Tracking | L |
 | 10 | General accounting | Comptabilité menu, entry generation, FEC | XL |
 | 11 | Year-end closing and tax returns | Déclaration menu, VAT CA3, 2033, closing | L |
-| — | **Milestone B: complete gestion commerciale + accounting** | | |
+| - | **Milestone B: complete gestion commerciale + accounting** | | |
 | 12 | Electronic invoicing (**deadline 1 Sept 2027**) | Factur-X, accredited platform | L |
 | 13 | Statistics, history screens and dashboard | Statistiques menu, historiques | M |
 | 14 | Platform features | Users/rights, attachments, tasks, CSV import/export, multi-company | M |
 | 15 | Additional modules | Lead, Subscription, Expense, Support, Label, currencies, analytics, SEPA | L |
-| 16 | *Optional* — Payroll | Paye menu, DSN | XL |
-| 17 | *Optional* — POS / till | Vente comptoir, Caisse | L |
+| 16 | *Optional* - Payroll | Paye menu, DSN | XL |
+| 17 | *Optional* - POS / till | Vente comptoir, Caisse | L |
 
 ### 0. Technical foundation
 - GPL setup (see Principles).
@@ -259,7 +259,7 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
   - Until C4b-2: a document with sub-lines cannot become a delivery note or an invoice (clear message).
   - Checks: 173 Rust tests, 128 frontend tests, e2e 540/540 (new scenario `72-sous-lignes`); phase-5 update test unchanged.
 - **C4b-2 done (2026-12-11).** No migration (schema stays v15).
-  - User decisions: free units are goods you enter (proposed with what remains, capped; leftovers go out detached as « <article> — N offert(s) » at 0 €); the éco-contribution always follows the delivered/invoiced articles + free units; partial credit notes: eco follows quantities (returns), pro rata for progress invoices, deleted from the credit note for a commercial gesture; eco posted to its line's sales account.
+  - User decisions: free units are goods you enter (proposed with what remains, capped; leftovers go out detached as « <article> - N offert(s) » at 0 €); the éco-contribution always follows the delivered/invoiced articles + free units; partial credit notes: eco follows quantities (returns), pro rata for progress invoices, deleted from the credit note for a commercial gesture; eco posted to its line's sales account.
   - Shared builder `rattachement::reprendre` (+ `concatener`) used by every transfer (delivery note, invoice by quantities, from delivery notes, progress/balance, billing schedule, both credit notes); detached sub-lines; eco on delivery notes in data only (hidden on the printed note, out of delivery tracking).
   - Invoicing: eco lines "derived" (never left to invoice alone); 0 € lines don't keep a contract unfinished (deposits deducted on the last priced invoice); contract amount discount pro rata of the discountable base (docs/calculs.md rule 13); deductions removed with positions kept; credit-note eco `eco_creditee` (Rust + TS + shared fixtures `fixtures/calcul/eco-avoirs.json`, rule 14); 0 € lines capped in quantity on credit notes.
   - Issue: eco ignored in the operation category, posted to its parent's account. Factur-X: BT-93 without eco, BT-127 notes on sub-lines; Mustang samples 14-eco-remise and 15-avoir-eco valid (12/12).

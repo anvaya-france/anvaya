@@ -420,7 +420,7 @@ const DELAI_EVALUATION = 150;
               @case ("couleur") {
                 <div class="flex items-center gap-3">
                   <input type="color" [id]="'q-' + q.chemin" class="h-10 w-14 rounded border border-zinc-300" [attr.data-question]="q.chemin" [value]="q.valeur ?? '#ffffff'" (change)="repondre(q.chemin, $any($event.target).value)" />
-                  <span class="font-mono text-sm text-zinc-600">{{ q.valeur ?? "—" }}</span>
+                  <span class="font-mono text-sm text-zinc-600">{{ q.valeur ?? "-" }}</span>
                 </div>
               }
               @case ("fichier") {

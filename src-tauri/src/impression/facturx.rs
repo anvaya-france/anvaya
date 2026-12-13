@@ -299,7 +299,7 @@ fn ligne_facture(cx: &Contexte, franchise: bool, d: &DocumentDetail, l: &Ligne, 
     if let (Some(r), Some(p)) = (l.rattachement, parent) {
         let note = note_rattachement(r, p);
         ligne.note = Some(match ligne.note.take() {
-            Some(autre) => format!("{note} — {autre}"),
+            Some(autre) => format!("{note} - {autre}"),
             None => note,
         });
     }
@@ -349,7 +349,7 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
         .into_iter()
         .flatten()
         .collect();
-    vendeur.additional_legal_information = (!legal.is_empty()).then(|| legal.join(" — "));
+    vendeur.additional_legal_information = (!legal.is_empty()).then(|| legal.join(" - "));
     if let Some(v) = &siren_vendeur {
         vendeur.electronic_address = Identifier::eas(v.clone(), "0225").ok();
     }
@@ -568,7 +568,7 @@ pub fn incorporer(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, pdf: 
     let facture = modele(conn, d, e)?;
     let preuve = valider(facture).map_err(|m| AppError::validation("facturx", format!("Facture électronique incomplète : {}.", m.join(" ; "))))?;
     let options = EmbedOptions {
-        metadata: Some(Metadata { title: titre.to_string(), subject: format!("{titre} — {}", d.client_nom), author: e.nom_legal.clone() }),
+        metadata: Some(Metadata { title: titre.to_string(), subject: format!("{titre} - {}", d.client_nom), author: e.nom_legal.clone() }),
         ..EmbedOptions::default()
     };
     zugferd::embed(pdf, &preuve, &options).map_err(|err| AppError::base(format!("Factur-X : {err}")))

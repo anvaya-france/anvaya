@@ -42,7 +42,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     reponse:
       "Dans **Fichier › Sauvegarde**, vous maîtrisez 100 % de vos données (`anvaya.db`) :\n" +
       "- **Sauvegardes locales** automatiques (au démarrage, à la fermeture, avant chaque migration ou import) et manuelles vers clé USB / NAS.\n" +
-      "- **Sauvegarde hors site Google Drive** (optionnelle, OAuth 2.0 PKCE) : copie directe dans votre propre dossier `anvaya — Sauvegardes` sans serveur intermédiaire.\n" +
+      "- **Sauvegarde hors site Google Drive** (optionnelle, OAuth 2.0 PKCE) : copie directe dans votre propre dossier `anvaya - Sauvegardes` sans serveur intermédiaire.\n" +
       "- Aucun secret (SMTP, Outlook, Super PDP, Gemini) n'est inclus dans le fichier sauvegardé.",
     explicationNavigation: "Voici l'écran Sauvegarde : sauvegardes locales en haut, sauvegarde hors site Google Drive juste en dessous.",
   },

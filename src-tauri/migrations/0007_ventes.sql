@@ -1,4 +1,4 @@
--- 0007 : documents de vente — devis, commandes clients, bons de livraison, factures, avoirs.
+-- 0007 : documents de vente - devis, commandes clients, bons de livraison, factures, avoirs.
 --
 -- Une seule paire de tables pour les cinq types : transformer un document en un autre
 -- (devis → commande → bon de livraison → facture) revient à copier ses lignes, en gardant

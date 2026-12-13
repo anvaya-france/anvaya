@@ -1,6 +1,6 @@
 //! Configurateur (étape C6) : un article configurable a un modèle (étapes, questions,
 //! réponses, sous-produits, variables, règles) ; `evaluer` calcule toute la configuration à
-//! chaque changement — valeurs, visibilité, erreurs, prix, délai, textes, nomenclature et
+//! chaque changement - valeurs, visibilité, erreurs, prix, délai, textes, nomenclature et
 //! dessin. L'écran affiche ce qu'il reçoit, sans refaire une seule règle.
 //! Règles : docs/configurateur.md.
 

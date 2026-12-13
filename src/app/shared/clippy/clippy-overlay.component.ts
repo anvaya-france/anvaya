@@ -25,7 +25,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
             @if (sim.enObservation()) {
               Clippy observe le nouvel écran…
             } @else {
-              Mode simulation ({{ sim.titre() }}) — rien n'est enregistré sans votre clic
+              Mode simulation ({{ sim.titre() }}) - rien n'est enregistré sans votre clic
             }
           </span>
           @if (sim.aSaisiDonnees() && !sim.enObservation()) {

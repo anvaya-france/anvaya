@@ -65,7 +65,7 @@ export const ibanLisible = (iban: string | null) => (iban ?? "").replace(/(.{4})
         <app-champ class="sm:col-span-3" libelle="Journal">
           <select id="banque-journal" class="input" formControlName="journal">
             @for (j of journauxBanque(); track j.code) {
-              <option [value]="j.code">{{ j.code }} — {{ j.libelle }}</option>
+              <option [value]="j.code">{{ j.code }} - {{ j.libelle }}</option>
             }
           </select>
         </app-champ>

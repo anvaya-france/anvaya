@@ -86,7 +86,7 @@ describe("affichage", () => {
     expect(valeurLisible(choix)).toBe("CLE");
     expect(valeurLisible(question({ type: "nombre", valeur: 1200, unite: "mm" }))).toBe("1 200 mm");
     expect(valeurLisible(question({ type: "booleen", valeur: true }))).toBe("oui");
-    expect(valeurLisible(question({ valeur: null }))).toBe("—");
+    expect(valeurLisible(question({ valeur: null }))).toBe("-");
     const etapes: EtapeEtat[] = [
       { code: "dimensions", libelle: "Dimensions", description: null, facultative: false, complete: true, questions: [], emplacement: null },
       {

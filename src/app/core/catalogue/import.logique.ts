@@ -90,6 +90,6 @@ export function libelleSeparateur(s: string | null | undefined): string {
     case "|":
       return "Barre verticale ( | )";
     default:
-      return s ? `« ${s} »` : "—";
+      return s ? `« ${s} »` : "-";
   }
 }

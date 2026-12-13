@@ -114,7 +114,7 @@ export class FicheArticleComponent {
     if (b.paliers.length) {
       return b.paliers.map((p) => ({ quand: `dès ${this.qte(p.quantiteMin)} ${unite ?? ""}`.trim(), prix: p.prix, remise: p.remise, formule: null }));
     }
-    return [{ quand: "—", prix: b.prix, remise: b.remise, formule: null }];
+    return [{ quand: "-", prix: b.prix, remise: b.remise, formule: null }];
   }
 
   protected readonly info = computed(() => {

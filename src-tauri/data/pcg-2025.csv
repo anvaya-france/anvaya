@@ -1,11 +1,11 @@
-# Plan comptable général (PCG) — version du 1er janvier 2025
+# Plan comptable général (PCG) - version du 1er janvier 2025
 # Règlement ANC n° 2014-03 modifié, notamment par le règlement n° 2022-06 (modernisation des états financiers).
 # Source : Autorité des normes comptables, « Recueil des normes comptables françaises », version du 1er janvier 2025,
 #   https://www.anc.gouv.fr/files/anc/files/1_Normes_fran%C3%A7aises/Reglements/Recueils/PCG_Janvier2025/Recueil-NF-Janvier-2025.pdf
 # Classes 1 à 7 : Livre IV, Titre XI, Chapitre II « Plan de comptes » (art. 1121-1), extraits automatiquement.
 # Classe 8 : Titre XII, Chapitre III « Comptes spéciaux » (art. 1231-80 à 1231-89), transcrits.
 # Comptes imprimés en italique dans le recueil (« d'utilisation facultative ») inclus.
-# Format : numero;libelle — utilisé par scripts/pcg-vers-sql.mjs pour produire migrations/0004_plan_comptable.sql.
+# Format : numero;libelle - utilisé par scripts/pcg-vers-sql.mjs pour produire migrations/0004_plan_comptable.sql.
 10;Capital et réserves
 101;Capital
 1011;Capital souscrit - non appelé

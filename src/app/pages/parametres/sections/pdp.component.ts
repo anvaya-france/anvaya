@@ -109,7 +109,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
                   autocomplete="new-password"
                   [placeholder]="
                     etat()?.secretEnregistre
-                      ? '•••••••••••• (enregistré dans le coffre Windows — laisser vide pour conserver)'
+                      ? '•••••••••••• (enregistré dans le coffre Windows - laisser vide pour conserver)'
                       : 'Collez votre Client Secret'
                   "
                   data-pdp="client-secret"

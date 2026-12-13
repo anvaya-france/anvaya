@@ -230,7 +230,7 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
                   <label class="block text-sm sm:col-span-2">
                     <span class="font-medium text-zinc-700">Modèle de chaque sous-produit</span>
                     <select [id]="'sp-modele-' + i" class="input mt-1" [ngModel]="el.modeleEnfantId" (ngModelChange)="majElement(i, { modeleEnfantId: $event })">
-                      <option [ngValue]="null">—</option>
+                      <option [ngValue]="null">-</option>
                       @for (x of autresModeles(); track x.id) {
                         <option [ngValue]="x.id">{{ x.nom }}</option>
                       }
@@ -321,7 +321,7 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
                 <label class="block text-sm sm:col-span-2">
                   <span class="font-medium text-zinc-700">Question</span>
                   <select [id]="'regle-cible-' + i" class="input mt-1" [ngModel]="r.cible" (ngModelChange)="majRegle(i, { cible: $event })">
-                    <option [ngValue]="null">—</option>
+                    <option [ngValue]="null">-</option>
                     @for (q of questionsPlacees(); track q.id) {
                       <option [ngValue]="q.code">{{ q.libelle }} ({{ q.code }})</option>
                     }

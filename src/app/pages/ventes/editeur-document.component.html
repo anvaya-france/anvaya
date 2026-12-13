@@ -59,7 +59,7 @@
         @if (infos(); as c) {
           <app-champ class="sm:col-span-3" libelle="Adresse de facturation">
             <select id="adresseFacturationId" class="input" formControlName="adresseFacturationId">
-              <option [ngValue]="null">— Par défaut —</option>
+              <option [ngValue]="null">- Par défaut -</option>
               @for (a of adresses(); track a.id) {
                 <option [ngValue]="a.id">{{ a.libelle }}</option>
               }
@@ -67,7 +67,7 @@
           </app-champ>
           <app-champ class="sm:col-span-3" [libelle]="libelleLieu()">
             <select id="adresseChantierId" class="input" formControlName="adresseChantierId">
-              <option [ngValue]="null">— Par défaut —</option>
+              <option [ngValue]="null">- Par défaut -</option>
               @for (a of adresses(); track a.id) {
                 <option [ngValue]="a.id">{{ a.libelle }}</option>
               }
@@ -76,7 +76,7 @@
           @if (c.contacts.length) {
             <app-champ class="sm:col-span-3" libelle="Contact">
               <select id="contactId" class="input" formControlName="contactId">
-                <option [ngValue]="null">— Aucun —</option>
+                <option [ngValue]="null">- Aucun -</option>
                 @for (ct of c.contacts; track ct.id) {
                   <option [ngValue]="ct.id">{{ ct.nom }}{{ ct.principal ? " (principal)" : "" }}</option>
                 }
@@ -158,7 +158,7 @@
         @if (champs.conditions) {
           <app-champ class="sm:col-span-2" libelle="Conditions de paiement">
             <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
-              <option [ngValue]="null">— Aucune —</option>
+              <option [ngValue]="null">- Aucune -</option>
               @for (c of conditions(); track c.id) {
                 <option [ngValue]="c.id">{{ c.libelle }}</option>
               }
@@ -167,7 +167,7 @@
         }
         <app-champ class="sm:col-span-3" libelle="Commercial">
           <select id="commercialId" class="input" formControlName="commercialId">
-            <option [ngValue]="null">— Aucun —</option>
+            <option [ngValue]="null">- Aucun -</option>
             @for (c of commerciaux(); track c.id) {
               <option [ngValue]="c.id">{{ c.prenom ? c.prenom + " " : "" }}{{ c.nom }}</option>
             }
@@ -175,7 +175,7 @@
         </app-champ>
         <app-champ class="sm:col-span-3" libelle="Liste de prix" aide="Prix proposés pour les nouvelles lignes.">
           <select id="tarifId" class="input" formControlName="tarifId">
-            <option [ngValue]="null">— Prix de base —</option>
+            <option [ngValue]="null">- Prix de base -</option>
             @for (t of tarifs(); track t.id) {
               <option [ngValue]="t.id">{{ t.nom }}</option>
             }

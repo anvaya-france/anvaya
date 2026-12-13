@@ -164,7 +164,7 @@ import { NotificationService } from "../ui/notifications";
                         <li class="flex flex-wrap items-center gap-2">
                           <span class="font-mono font-medium">{{ e.identifiant }}</span>
                           @if (e.raisonSociale) {
-                            <span>— {{ e.raisonSociale }}</span>
+                            <span>- {{ e.raisonSociale }}</span>
                           }
                           <span class="rounded-full px-1.5 py-0.5 text-[11px]" [class]="e.actif ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-700'">
                             {{ e.actif ? "Actif" : "Inactif" }}
@@ -320,7 +320,7 @@ export class EnvoiPdpComponent {
         desactiverPrecontrole: this.desactiverPrecontrole,
       });
       this.notifications.succes(
-        `Document transmis à Super PDP${t.identifiantPdp ? ` (#${t.identifiantPdp})` : ""} — ${t.statutLibelle}.`,
+        `Document transmis à Super PDP${t.identifiantPdp ? ` (#${t.identifiantPdp})` : ""} - ${t.statutLibelle}.`,
       );
       this.transmis.emit(t);
     } catch (e) {

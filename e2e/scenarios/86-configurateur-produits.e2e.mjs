@@ -72,7 +72,7 @@ export default async function (page, { verifier, capture }) {
   await page.attendre(`document.querySelector('#designation') && document.querySelector('#familleId option + option')`, { delai: 8000 });
   await page.saisir("#designation", "Processeur AMD Ryzen 9 9900X");
   await page.choisir("#familleId", "Processeurs");
-  await page.choisir("#uniteId", "u — ");
+  await page.choisir("#uniteId", "u - ");
   await page.choisir("#tauxTvaId", "TVA 20 %");
   await page.saisir("#modePrix", "fixe");
   await pause(200);

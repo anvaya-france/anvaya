@@ -95,7 +95,7 @@ fn classeur_fabdis(chemin: &Path, feuille_commerce: &str) {
     c.add_worksheet().set_name("00_CARTOUCHE").unwrap().write_string(0, 0, "FAB-DIS").unwrap();
     let f = c.add_worksheet();
     f.set_name(feuille_commerce).unwrap();
-    f.write_string(0, 0, "Fichier FAB-DIS 2.3 — Quincaillerie de l'Ain").unwrap();
+    f.write_string(0, 0, "Fichier FAB-DIS 2.3 - Quincaillerie de l'Ain").unwrap();
     f.write_string(1, 0, "Onglet commerce").unwrap();
     let entetes = [
         "MARQUE", "REFCIALE", "LIBELLE30", "LIBELLE80", "LIBELLE240", "TARIF", "QT", "UB", "GTIN13", "TVA", "FAM1", "FAM1L", "FAM2", "FAM2L", "DATETARIF", "STA",

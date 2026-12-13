@@ -10,6 +10,7 @@ use crate::commun::preferences;
 use crate::email::coffre;
 use crate::error::{AppError, Resultat};
 use crate::impression::fichiers::empreinte;
+use crate::sauvegarde::chiffrement;
 
 const CLE_PREFERENCE: &str = "sauvegarde.gdrive";
 
@@ -26,6 +27,8 @@ pub struct PrefGdrive {
     #[serde(default = "conserver_defaut")]
     pub conserver: usize,
     pub derniere_synchro: Option<String>,
+    #[serde(default)]
+    pub chiffrement_actif: bool,
 }
 
 fn conserver_defaut() -> usize {
@@ -42,6 +45,7 @@ impl Default for PrefGdrive {
             auto_sync: false,
             conserver: CONSERVER_DRIVE_DEFAUT,
             derniere_synchro: None,
+            chiffrement_actif: false,
         }
     }
 }
@@ -55,6 +59,8 @@ pub struct SecretsGdrive {
     /// Timestamp UNIX (secondes) d'expiration du jeton d'accès.
     pub expire_le: Option<u64>,
     pub client_secret: Option<String>,
+    /// Phrase secrète / clé de récupération pour le chiffrement `age` des sauvegardes Drive.
+    pub phrase_chiffrement: Option<String>,
 }
 
 /// Clé de coffre isolée par base (comme SMTP et Clippy).
@@ -88,7 +94,8 @@ pub fn lire_secrets(chemin_base: &Path) -> Resultat<SecretsGdrive> {
 pub fn ecrire_secrets(chemin_base: &Path, secrets: &SecretsGdrive) -> Resultat<()> {
     let vide = secrets.refresh_token.is_none()
         && secrets.access_token.is_none()
-        && secrets.client_secret.is_none();
+        && secrets.client_secret.is_none()
+        && secrets.phrase_chiffrement.is_none();
     let cle = cle_coffre(chemin_base);
     if vide {
         coffre::effacer(&cle)
@@ -139,6 +146,11 @@ pub fn construire_etat(pref: &PrefGdrive, secrets: &SecretsGdrive) -> EtatGoogle
         .as_deref()
         .map(|s| !s.trim().is_empty())
         .unwrap_or(false);
+    let cle_chiffrement_enregistree = secrets
+        .phrase_chiffrement
+        .as_deref()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
     EtatGoogleDrive {
         configure: client.is_some(),
         connecte,
@@ -150,6 +162,8 @@ pub fn construire_etat(pref: &PrefGdrive, secrets: &SecretsGdrive) -> EtatGoogle
         derniere_synchro: pref.derniere_synchro.clone(),
         client_id_masque: client.as_ref().map(|(id, _, _)| masquer_client_id(id)),
         utilise_client_integre: client.as_ref().map(|(_, _, i)| *i).unwrap_or(false),
+        chiffrement_actif: pref.chiffrement_actif && cle_chiffrement_enregistree,
+        cle_chiffrement_enregistree,
     }
 }
 
@@ -179,6 +193,7 @@ pub fn enregistrer_config(
         pref.folder_id = None;
         pref.compte_nom = None;
         pref.compte_email = None;
+        pref.chiffrement_actif = false;
         secrets = SecretsGdrive::default();
     } else {
         if let Some(id) = saisie.client_id.as_deref().map(str::trim) {
@@ -206,6 +221,25 @@ pub fn enregistrer_config(
             if !secret.is_empty() {
                 secrets.client_secret = Some(secret.to_string());
             }
+        }
+        if saisie.effacer_phrase_chiffrement {
+            secrets.phrase_chiffrement = None;
+            pref.chiffrement_actif = false;
+        }
+        if let Some(phrase) = saisie.phrase_chiffrement.as_deref().map(str::trim) {
+            if !phrase.is_empty() {
+                let valide = chiffrement::valider_phrase(phrase)?;
+                secrets.phrase_chiffrement = Some(valide);
+            }
+        }
+        if let Some(actif) = saisie.chiffrement_actif {
+            if actif && secrets.phrase_chiffrement.as_deref().map(str::trim).unwrap_or("").is_empty() {
+                return Err(AppError::validation(
+                    "chiffrement",
+                    "Saisissez ou générez d'abord une phrase secrète pour activer le chiffrement Google Drive.",
+                ));
+            }
+            pref.chiffrement_actif = actif;
         }
     }
 

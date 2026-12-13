@@ -32,6 +32,8 @@ export interface EtatGoogleDrive {
   derniereSynchro: string | null;
   clientIdMasque: string | null;
   utiliseClientIntegre: boolean;
+  chiffrementActif: boolean;
+  cleChiffrementEnregistree: boolean;
 }
 
 export interface ConfigGoogleDriveSaisie {
@@ -40,6 +42,9 @@ export interface ConfigGoogleDriveSaisie {
   effacerConfig?: boolean;
   autoSync?: boolean;
   conserver?: number;
+  chiffrementActif?: boolean;
+  phraseChiffrement?: string | null;
+  effacerPhraseChiffrement?: boolean;
 }
 
 export interface SauvegardeDrive {
@@ -47,6 +52,7 @@ export interface SauvegardeDrive {
   nom: string;
   taille: number;
   date: string | null;
+  chiffree: boolean;
 }
 
 @Injectable({ providedIn: "root" })
@@ -100,12 +106,16 @@ export class SauvegardeService {
     return appeler("gdrive_lister");
   }
 
-  restaurerDepuisGoogleDrive(fileId: string): Promise<string> {
-    return appeler("gdrive_restaurer", { fileId });
+  restaurerDepuisGoogleDrive(fileId: string, phraseSecrete?: string): Promise<string> {
+    return appeler("gdrive_restaurer", { fileId, phraseSecrete: phraseSecrete?.trim() || null });
   }
 
   supprimerGoogleDrive(fileId: string): Promise<void> {
     return appeler("gdrive_supprimer", { fileId });
+  }
+
+  genererCleChiffrement(): Promise<string> {
+    return appeler("gdrive_generer_cle_chiffrement");
   }
 }
 

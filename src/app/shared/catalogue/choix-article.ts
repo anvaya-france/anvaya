@@ -124,7 +124,7 @@ export class ChoixArticleComponent implements ControlValueAccessor, Validator {
   protected readonly desactive = signal(false);
 
   private readonly article = computed(() => this.catalogue.articlesEtFournisseurs().find((a) => a.id === this.valeur()) ?? null);
-  protected readonly texte = computed(() => this.saisie() ?? (this.article() ? `${this.article()!.code} — ${this.article()!.designation}` : ""));
+  protected readonly texte = computed(() => this.saisie() ?? (this.article() ? `${this.article()!.code} - ${this.article()!.designation}` : ""));
   protected readonly resultats = computed(() => {
     const saisie = this.saisie() ?? "";
     const natures = this.natures();

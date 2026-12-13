@@ -239,16 +239,16 @@
                 } @else {
                   @switch (typeDe(c)) {
                     @case ("montant") {
-                      {{ c.valeur(ligne) === null || c.valeur(ligne) === undefined ? "—" : ($any(c.valeur(ligne)) | currency: "EUR" : "symbol" : formatMontant(c)) }}
+                      {{ c.valeur(ligne) === null || c.valeur(ligne) === undefined ? "-" : ($any(c.valeur(ligne)) | currency: "EUR" : "symbol" : formatMontant(c)) }}
                     }
                     @case ("nombre") {
-                      {{ c.valeur(ligne) === null || c.valeur(ligne) === undefined ? "—" : ($any(c.valeur(ligne)) | number) }}
+                      {{ c.valeur(ligne) === null || c.valeur(ligne) === undefined ? "-" : ($any(c.valeur(ligne)) | number) }}
                     }
                     @case ("date") {
-                      {{ c.valeur(ligne) ? ($any(c.valeur(ligne)) | date: "d MMM y") : "—" }}
+                      {{ c.valeur(ligne) ? ($any(c.valeur(ligne)) | date: "d MMM y") : "-" }}
                     }
                     @default {
-                      {{ texteCellule(c, ligne) || "—" }}
+                      {{ texteCellule(c, ligne) || "-" }}
                     }
                   }
                 }

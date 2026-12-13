@@ -29,7 +29,7 @@ export interface Vocabulaire {
 
 /**
  * `intervention` : métier du bâtiment d'intervention (électricité, plomberie, chauffage,
- * multi-services — étape G3) : l'adresse est celle de l'intervention à l'écran ; la mention
+ * multi-services - étape G3) : l'adresse est celle de l'intervention à l'écran ; la mention
  * imprimée reste « Lieu d'exécution des travaux ».
  */
 export function vocabulaire(activite: Activite | string | null | undefined, intervention = false): Vocabulaire {

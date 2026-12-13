@@ -33,7 +33,7 @@ import { ChampComponent } from "../ui/champ";
                       @case ("liste") {
                         <app-champ class="flex-1" [libelle]="def.nom" [requis]="obligatoire(def.id)" [aide]="aide(def)">
                           <select [id]="'prop-' + def.code" class="input" formControlName="valeur">
-                            <option value="">—</option>
+                            <option value="">-</option>
                             @for (v of def.valeurs; track v.id) {
                               <option [value]="'' + v.id">{{ v.libelle }}</option>
                             }
@@ -43,7 +43,7 @@ import { ChampComponent } from "../ui/champ";
                       @case ("booleen") {
                         <app-champ class="flex-1" [libelle]="def.nom" [requis]="obligatoire(def.id)" [aide]="aide(def)">
                           <select [id]="'prop-' + def.code" class="input" formControlName="valeur">
-                            <option value="">—</option>
+                            <option value="">-</option>
                             <option value="true">Oui</option>
                             <option value="false">Non</option>
                           </select>

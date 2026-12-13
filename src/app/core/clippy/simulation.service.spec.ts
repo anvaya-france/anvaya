@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { detecterErreursVisibles, estElementMutation, nettoyerReferences, observerEcran } from "./observateur";
 import { ClippySimulationService, FournisseurSuite } from "./simulation.service";
 
-describe("Clippy agentique — observateur DOM, docteur d'erreurs & prise en main", () => {
+describe("Clippy agentique - observateur DOM, docteur d'erreurs & prise en main", () => {
   it("observe les éléments, le menu latéral, les erreurs visibles et distingue ouverture vs mutation", () => {
     const aside = document.createElement("aside");
     aside.innerHTML = `<button type="button" data-groupe="menu.create">Saisie</button>`;

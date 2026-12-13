@@ -1,4 +1,4 @@
--- 0008 : facturation — contrat facturé, acomptes en montant, échéancier de facturation.
+-- 0008 : facturation - contrat facturé, acomptes en montant, échéancier de facturation.
 --
 -- Pas de reconstruction de table : les déclencheurs d'inaltérabilité de 0007 restent en place.
 -- Tout ce qu'écrit l'émission d'une facture l'est tant qu'elle est encore en brouillon.

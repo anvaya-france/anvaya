@@ -1,6 +1,6 @@
 //! Émission d'une facture ou d'un avoir : numéro définitif sans trou, date contrôlée, échéances,
 //! comptes de vente, mentions et identité de l'émetteur figées, puis passage à l'état « émis »
-//! — dernière écriture de la transaction : les déclencheurs de la migration 0007 rendent ensuite
+//! - dernière écriture de la transaction : les déclencheurs de la migration 0007 rendent ensuite
 //! le document inaltérable (art. 242 nonies A, annexe II du CGI). Une correction passe par un avoir.
 
 use chrono::{Datelike, NaiveDate};

@@ -62,7 +62,7 @@ import { nombreValidator } from "../../../shared/grille-lignes/lignes";
           <select id="tva-categorie" class="input" formControlName="categorieTva">
             <option value="">Selon le taux</option>
             @for (c of categories; track c[0]) {
-              <option [value]="c[0]">{{ c[0] }} — {{ c[1] }}</option>
+              <option [value]="c[0]">{{ c[0] }} - {{ c[1] }}</option>
             }
           </select>
         </app-champ>
@@ -133,7 +133,7 @@ export class TvaComponent {
     { id: "collecte", libelle: "TVA collectée", valeur: (t) => t.compteCollecte },
     { id: "deductible", libelle: "TVA déductible", valeur: (t) => t.compteDeductible },
     { id: "mention", libelle: "Mention", valeur: (t) => t.mention, visible: false },
-    { id: "categorie", libelle: "Catégorie (facture électronique)", valeur: (t) => `${t.categorieTva} — ${CATEGORIES_TVA[t.categorieTva] ?? ""}` },
+    { id: "categorie", libelle: "Catégorie (facture électronique)", valeur: (t) => `${t.categorieTva} - ${CATEGORIES_TVA[t.categorieTva] ?? ""}` },
     { id: "motif", libelle: "Motif d'exonération", valeur: (t) => t.codeExoneration ?? "", visible: false },
   ];
   protected readonly categories = Object.entries(CATEGORIES_TVA);

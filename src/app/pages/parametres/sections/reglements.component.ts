@@ -110,7 +110,7 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
             }
             <app-champ class="sm:col-span-3" libelle="Moyen de paiement">
               <select id="cond-moyen" class="input" formControlName="moyen">
-                <option value="">—</option>
+                <option value="">-</option>
                 @for (m of moyens(); track m.code) {
                   <option [value]="m.code">{{ m.libelle }}</option>
                 }

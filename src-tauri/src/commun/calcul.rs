@@ -8,7 +8,7 @@
 //!
 //! Règles (voir docs/calculs.md) :
 //! - total HT d'une ligne = quantité × prix × (1 − remise), arrondi au centime,
-//!   la moitié s'arrondissant en s'éloignant de zéro — sauf montant HT imposé
+//!   la moitié s'arrondissant en s'éloignant de zéro - sauf montant HT imposé
 //!   (situation, acompte) ;
 //! - les lignes sont regroupées par taux de TVA (identifiant + pourcentage) ;
 //! - la remise globale est répartie sur chaque taux au prorata (sans perdre de centime) ;

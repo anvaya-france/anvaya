@@ -84,7 +84,7 @@ interface Ligne extends Sequence {
                 @if (l.erreur) {
                   <span class="font-sans text-xs whitespace-normal text-rose-600" data-sequence-erreur>{{ l.erreur }}</span>
                 } @else {
-                  {{ l.apercu ?? "—" }}
+                  {{ l.apercu ?? "-" }}
                 }
               </td>
               <td class="w-0 text-right">

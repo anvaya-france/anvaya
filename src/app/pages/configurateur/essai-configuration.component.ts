@@ -31,7 +31,7 @@ import { IconComponent } from "../../shared/icon.component";
         <label class="block text-sm">
           <span class="font-medium text-zinc-700">Client</span>
           <select id="essai-client" class="input mt-1 w-56" (change)="clientId.set(+$any($event.target).value || null)">
-            <option value="">— Sans client —</option>
+            <option value="">- Sans client -</option>
             @for (c of clients.clients(); track c.id) {
               <option [value]="c.id">{{ c.nomAffiche }}</option>
             }

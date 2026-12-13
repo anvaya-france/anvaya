@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub const DOSSIER_DRIVE_DEFAUT: &str = "anvaya — Sauvegardes";
+pub const DOSSIER_DRIVE_DEFAUT: &str = "anvaya - Sauvegardes";
 pub const CONSERVER_DRIVE_DEFAUT: usize = 10;
 pub const SCOPE_DRIVE_FILE: &str = "https://www.googleapis.com/auth/drive.file";
 
@@ -18,6 +18,8 @@ pub struct EtatGoogleDrive {
     pub derniere_synchro: Option<String>,
     pub client_id_masque: Option<String>,
     pub utilise_client_integre: bool,
+    pub chiffrement_actif: bool,
+    pub cle_chiffrement_enregistree: bool,
 }
 
 /// Paramètres enregistrés depuis l'écran Sauvegarde.
@@ -30,6 +32,10 @@ pub struct ConfigGoogleDriveSaisie {
     pub effacer_config: bool,
     pub auto_sync: Option<bool>,
     pub conserver: Option<usize>,
+    pub chiffrement_actif: Option<bool>,
+    pub phrase_chiffrement: Option<String>,
+    #[serde(default)]
+    pub effacer_phrase_chiffrement: bool,
 }
 
 /// Sauvegarde distante listée dans le dossier Google Drive d'anvaya.
@@ -40,6 +46,8 @@ pub struct SauvegardeDrive {
     pub nom: String,
     pub taille: u64,
     pub date: Option<String>,
+    #[serde(default)]
+    pub chiffree: bool,
 }
 
 /// Points d'accès Google (surchargeables pour les tests unitaires hors ligne).

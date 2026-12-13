@@ -86,7 +86,7 @@ export function chemin(familles: readonly FamilleArbre[], id: number | null): st
 
 /**
  * Options d'une liste déroulante, dans l'ordre de l'arbre, avec un retrait par niveau
- * (« — Chêne »). `exclure` retire une famille et ses sous-familles (choix d'un parent).
+ * (« - Chêne »). `exclure` retire une famille et ses sous-familles (choix d'un parent).
  */
 export function optionsIndentees(familles: readonly FamilleArbre[], exclure: number | null = null): { id: number; libelle: string }[] {
   const exclues = exclure === null ? new Set<number>() : descendants(familles, exclure);
@@ -94,7 +94,7 @@ export function optionsIndentees(familles: readonly FamilleArbre[], exclure: num
   const parcourir = (noeuds: NoeudFamille<FamilleArbre>[]) => {
     for (const n of noeuds) {
       if (exclues.has(n.id)) continue;
-      options.push({ id: n.id, libelle: `${"— ".repeat(n.niveau)}${n.famille.nom}` });
+      options.push({ id: n.id, libelle: `${"- ".repeat(n.niveau)}${n.famille.nom}` });
       parcourir(n.enfants);
     }
   };

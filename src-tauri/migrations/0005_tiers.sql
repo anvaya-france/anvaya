@@ -1,4 +1,4 @@
--- 0005 : tiers (phase 2) — clients complets, fournisseurs, adresses, contacts,
+-- 0005 : tiers (phase 2) - clients complets, fournisseurs, adresses, contacts,
 -- catégories comptables, tarifs et commerciaux.
 --
 -- Exécutée avec les clés étrangères désactivées (voir db.rs) : les tables `clients`

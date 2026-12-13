@@ -279,7 +279,7 @@ pub fn mettre_a_jour_evenements(
                 parties.push(format!("Motif : {m}"));
             }
             if !e.notes.is_empty() {
-                parties.push(e.notes.join(" — "));
+                parties.push(e.notes.join(" - "));
             }
             if parties.is_empty() {
                 e.libelle.clone()

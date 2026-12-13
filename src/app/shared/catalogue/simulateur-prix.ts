@@ -32,7 +32,7 @@ export function aujourdhui(): string {
         <label class="block">
           <span class="label">Client</span>
           <select id="simu-client" class="input" (change)="client.set(+$any($event.target).value || null)">
-            <option value="">— Sans client —</option>
+            <option value="">- Sans client -</option>
             @for (c of clients.clients(); track c.id) {
               <option [value]="c.id">{{ c.nomAffiche }}</option>
             }
@@ -57,7 +57,7 @@ export function aujourdhui(): string {
           </div>
           <div>
             <dt class="text-xs text-zinc-500">Remise</dt>
-            <dd class="font-medium text-zinc-900 tabular-nums" data-simulateur="remise">{{ r.remise ? pourcent(r.remise) : "—" }}</dd>
+            <dd class="font-medium text-zinc-900 tabular-nums" data-simulateur="remise">{{ r.remise ? pourcent(r.remise) : "-" }}</dd>
           </div>
           <div>
             <dt class="text-xs text-zinc-500">Prix net HT</dt>

@@ -82,7 +82,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                 </td>
                 <td><a [routerLink]="['/fournisseurs', c.fournisseurId]" class="text-zinc-700 hover:text-brand-700 hover:underline">{{ c.fournisseurNom }}</a></td>
                 <td class="text-right tabular-nums">{{ c.articles.toLocaleString("fr-FR") }}</td>
-                <td class="text-right tabular-nums">{{ c.remise === null ? "—" : pourcent(c.remise) }}</td>
+                <td class="text-right tabular-nums">{{ c.remise === null ? "-" : pourcent(c.remise) }}</td>
                 <td class="text-sm text-zinc-600">
                   @if (c.dernierImport; as i) {
                     {{ i.date | date: "d MMM y, HH:mm" }} · <span class="text-zinc-500">{{ i.fichier }}</span>

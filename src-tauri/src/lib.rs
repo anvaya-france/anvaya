@@ -318,6 +318,7 @@ pub fn run() {
             sauvegarde::gdrive::commands::gdrive_lister,
             sauvegarde::gdrive::commands::gdrive_restaurer,
             sauvegarde::gdrive::commands::gdrive_supprimer,
+            sauvegarde::gdrive::commands::gdrive_generer_cle_chiffrement,
             pdp::commands::lire_parametres_pdp,
             pdp::commands::enregistrer_parametres_pdp,
             pdp::commands::effacer_secret_pdp,

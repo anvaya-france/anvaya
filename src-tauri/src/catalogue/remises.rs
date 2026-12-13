@@ -16,7 +16,7 @@ pub struct RemiseClient {
     pub famille_id: Option<i64>,
     /// Centièmes de % (10 % → 1000).
     pub remise: i64,
-    /// « Code — désignation » ou chemin de la famille (lecture seule).
+    /// « Code - désignation » ou chemin de la famille (lecture seule).
     #[serde(default, skip_deserializing)]
     pub libelle: Option<String>,
 }
@@ -73,7 +73,7 @@ pub fn enregistrer(tx: &Transaction<'_>, client_id: i64, remises: &[RemiseClient
 /// Remises d'un client, dans l'ordre de saisie.
 pub fn lire(conn: &Connection, client_id: i64) -> Resultat<Vec<RemiseClient>> {
     let mut stmt = conn.prepare(
-        "SELECT r.article_id, r.famille_id, r.remise, a.code || ' — ' || a.designation
+        "SELECT r.article_id, r.famille_id, r.remise, a.code || ' - ' || a.designation
            FROM remises_clients r LEFT JOIN articles a ON a.id = r.article_id
           WHERE r.client_id = ?1 ORDER BY r.id",
     )?;

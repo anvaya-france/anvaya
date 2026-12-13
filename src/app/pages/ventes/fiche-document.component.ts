@@ -234,7 +234,7 @@ export class FicheDocumentComponent {
   }
 
   protected taux(l: LigneVente): string {
-    return l.tauxTvaId === null ? "—" : `${depuisUnites(l.tauxTva, DECIMALES.pourcentage)} %`;
+    return l.tauxTvaId === null ? "-" : `${depuisUnites(l.tauxTva, DECIMALES.pourcentage)} %`;
   }
 
   protected lienDocument(type: TypeDocument, id: number): unknown[] {

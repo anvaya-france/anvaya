@@ -82,7 +82,7 @@
     </div>
     <div class="card p-4">
       <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">TVA</dt>
-      <dd class="mt-1 text-lg font-semibold text-zinc-900" data-fiche="tva">{{ f.libelles.tauxTva ?? "—" }}</dd>
+      <dd class="mt-1 text-lg font-semibold text-zinc-900" data-fiche="tva">{{ f.libelles.tauxTva ?? "-" }}</dd>
       @if (f.reglages.tauxHerite) {
         <dd class="text-xs text-zinc-500">de la famille</dd>
       }
@@ -100,7 +100,7 @@
             <dt class="text-zinc-500">Nature</dt>
             <dd class="text-zinc-900">{{ info()!.libelle }}</dd>
             <dt class="text-zinc-500">Famille</dt>
-            <dd class="text-zinc-900">{{ f.libelles.famille ?? "—" }}</dd>
+            <dd class="text-zinc-900">{{ f.libelles.famille ?? "-" }}</dd>
             <dt class="text-zinc-500">Unité</dt>
             <dd class="text-zinc-900">{{ f.libelles.unite }}</dd>
             @if (f.nature !== "ouvrage") {
@@ -137,7 +137,7 @@
                 <span class="font-mono text-zinc-900">{{ c.numero }}</span><span class="ml-1.5 text-zinc-700">{{ c.libelle }}</span>
                 <span class="block text-xs text-zinc-500">{{ origineCompte(c.origine, c.source) }}</span>
               } @else {
-                —
+                -
               }
             </dd>
             <dt class="text-zinc-500">Compte d'achat</dt>
@@ -146,7 +146,7 @@
                 <span class="font-mono text-zinc-900">{{ c.numero }}</span><span class="ml-1.5 text-zinc-700">{{ c.libelle }}</span>
                 <span class="block text-xs text-zinc-500">{{ origineCompte(c.origine, c.source) }}</span>
               } @else {
-                <span class="text-zinc-400">—</span>
+                <span class="text-zinc-400">-</span>
               }
             </dd>
           </dl>
@@ -214,7 +214,7 @@
                 </td>
                 <td class="text-right tabular-nums">{{ qte(c.quantite) }}</td>
                 <td class="text-zinc-500">{{ c.unite }}</td>
-                <td class="text-right tabular-nums">{{ c.perte ? pct(c.perte) + " %" : "—" }}</td>
+                <td class="text-right tabular-nums">{{ c.perte ? pct(c.perte) + " %" : "-" }}</td>
                 <td class="text-right tabular-nums">{{ enEuros(c.cout) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
                 <td class="text-right tabular-nums">{{ enEuros(c.prix) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
               </tr>
@@ -276,7 +276,7 @@
                           @if (b.debut || b.fin) {
                             {{ b.debut ? (b.debut | date: "d MMM y") : "…" }} → {{ b.fin ? (b.fin | date: "d MMM y") : "…" }}
                           } @else {
-                            <span class="text-zinc-400">—</span>
+                            <span class="text-zinc-400">-</span>
                           }
                         </td>
                       </tr>
@@ -304,7 +304,7 @@
                 @for (p of f.prixParticuliers; track $index) {
                   <tr>
                     <td>{{ "Tarif " + p.tarif + (p.tarifActif ? "" : " (inactif)") }}</td>
-                    <td class="text-right tabular-nums">{{ p.quantiteMin ? qte(p.quantiteMin) : "—" }}</td>
+                    <td class="text-right tabular-nums">{{ p.quantiteMin ? qte(p.quantiteMin) : "-" }}</td>
                     <td class="text-right tabular-nums">
                       {{ p.prix !== null ? (enEuros(p.prix) | currency: "EUR" : "symbol" : "1.2-4") : "− " + pct(p.remise ?? 0) + " %" }}
                     </td>
@@ -312,7 +312,7 @@
                       @if (p.debut || p.fin) {
                         {{ p.debut ? (p.debut | date: "d MMM y") : "…" }} → {{ p.fin ? (p.fin | date: "d MMM y") : "…" }}
                       } @else {
-                        <span class="text-zinc-400">—</span>
+                        <span class="text-zinc-400">-</span>
                       }
                     </td>
                     <td>{{ p.libelle ?? "" }}</td>
@@ -352,7 +352,7 @@
                       }
                     </td>
                     <td class="text-right tabular-nums">
-                      {{ f.ecoMontants[i] !== null ? (enEuros(f.ecoMontants[i]!) | currency: "EUR" : "symbol" : "1.2-4") : "—" }}
+                      {{ f.ecoMontants[i] !== null ? (enEuros(f.ecoMontants[i]!) | currency: "EUR" : "symbol" : "1.2-4") : "-" }}
                     </td>
                   </tr>
                 }
@@ -388,11 +388,11 @@
                         <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Principal</span>
                       }
                     </td>
-                    <td class="font-mono text-xs">{{ s.reference ?? "—" }}</td>
+                    <td class="font-mono text-xs">{{ s.reference ?? "-" }}</td>
                     <td class="text-right tabular-nums">{{ enEuros(s.prixAchat) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
-                    <td class="text-right tabular-nums">{{ s.remise ? pct(s.remise) + " %" : "—" }}</td>
+                    <td class="text-right tabular-nums">{{ s.remise ? pct(s.remise) + " %" : "-" }}</td>
                     <td class="text-right tabular-nums">{{ enEuros(s.prixNet) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
-                    <td>{{ s.datePrix ? (s.datePrix | date: "d MMM y") : "—" }}</td>
+                    <td>{{ s.datePrix ? (s.datePrix | date: "d MMM y") : "-" }}</td>
                   </tr>
                 }
               </tbody>

@@ -52,6 +52,7 @@ fn coffre_isole_les_jetons_de_la_base() {
             effacer_config: false,
             auto_sync: Some(true),
             conserver: Some(7),
+            ..Default::default()
         },
     )
     .unwrap();
@@ -310,6 +311,7 @@ fn cycle_complet_upload_liste_rotation_restauration_et_erreurs() {
         access_token: None,
         expire_le: None,
         client_secret: Some("sec-test".into()),
+        phrase_chiffrement: None,
     };
 
     // 1er upload : rafraîchit le jeton, crée le dossier et téléverse la base
@@ -350,4 +352,94 @@ fn cycle_complet_upload_liste_rotation_restauration_et_erreurs() {
     etat_mock.lock().unwrap().forcer_401 = true;
     let err = api::lister_sauvegardes(&agent, &points, "tok-frais", &folder_id).unwrap_err();
     assert!(err.to_string().contains("expirée"), "{err}");
+}
+
+#[test]
+fn cycle_chiffrement_google_drive_zero_connaissance() {
+    coffre_global::pour_les_tests();
+    let (points, etat_mock) = demarrer_mock_drive();
+    let d = DossierTemp::new("chiffrement-drive");
+    let chemin_base = d.0.join("base.db");
+    let mut conn = db::ouvrir(&chemin_base).unwrap();
+    conn.execute(
+        "INSERT INTO clients (code, type, nom, compte_collectif) VALUES ('C1', 'particulier', 'Client Secret Drive', '411')",
+        [],
+    )
+    .unwrap();
+
+    // Impossible d'activer le chiffrement sans phrase secrète
+    let err_sans_cle = coffre::enregistrer_config(
+        &conn,
+        &chemin_base,
+        &ConfigGoogleDriveSaisie {
+            chiffrement_actif: Some(true),
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(err_sans_cle.to_string().contains("phrase secrète"), "{err_sans_cle}");
+
+    // Enregistrement de la phrase dans le coffre uniquement (jamais dans SQLite)
+    let cle = crate::sauvegarde::chiffrement::generer_cle_recuperation().unwrap();
+    let etat = coffre::enregistrer_config(
+        &conn,
+        &chemin_base,
+        &ConfigGoogleDriveSaisie {
+            client_id: Some("123456789012-enc.apps.googleusercontent.com".into()),
+            chiffrement_actif: Some(true),
+            phrase_chiffrement: Some(cle.clone()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(etat.chiffrement_actif);
+    assert!(etat.cle_chiffrement_enregistree);
+
+    let pref_brut: String = conn
+        .query_row("SELECT valeur FROM preferences WHERE cle = 'sauvegarde.gdrive'", [], |r| r.get(0))
+        .unwrap();
+    assert!(!pref_brut.contains(&cle), "la phrase secrète ne doit jamais être stockée dans SQLite");
+
+    let copie = d.0.join("snap.sqlite");
+    sauvegarder_vers(&conn, &copie).unwrap();
+
+    let pref = coffre::lire_pref(&conn).unwrap();
+    let mut secrets = coffre::lire_secrets(&chemin_base).unwrap();
+    secrets.refresh_token = Some("refresh-valide".into());
+
+    let (envoyee, folder_id, _) =
+        envoyer_copie_vers_drive(&points, &pref, &secrets, &copie, "anvaya-2026-12-13.sqlite", 10).unwrap();
+    assert_eq!(envoyee.nom, "anvaya-2026-12-13.sqlite.age");
+    assert!(envoyee.chiffree);
+
+    // Vérifier que les octets stockés sur le serveur mock Drive sont bien chiffrés (0 fuite en clair)
+    {
+        let st = etat_mock.lock().unwrap();
+        let (_, octets_drive) = st.fichiers.get(&envoyee.id).expect("fichier sur Drive");
+        assert!(octets_drive.starts_with(b"age-encryption.org/v1\n"));
+        assert!(!octets_drive.windows(15).any(|w| w == b"SQLite format 3"));
+        assert!(!octets_drive.windows(19).any(|w| w == b"Client Secret Drive"));
+    }
+
+    // Listing Drive signale chiffree = true
+    let agent = oauth::agent_http(10);
+    let liste = api::lister_sauvegardes(&agent, &points, "tok-frais", &folder_id).unwrap();
+    assert_eq!(liste.len(), 1);
+    assert!(liste[0].chiffree);
+
+    // Téléchargement + déchiffrement + restauration
+    conn.execute(
+        "INSERT INTO clients (code, type, nom, compte_collectif) VALUES ('C2', 'particulier', 'Client Ajouté', '411')",
+        [],
+    )
+    .unwrap();
+    let dl = d.0.join("dl.sqlite.age");
+    let plain = d.0.join("dl.sqlite");
+    api::telecharger_sauvegarde(&agent, &points, "tok-frais", &envoyee.id, &dl).unwrap();
+    assert!(crate::sauvegarde::chiffrement::est_fichier_chiffre(&dl).unwrap());
+    crate::sauvegarde::chiffrement::dechiffrer_fichier(&dl, &plain, &cle).unwrap();
+    restaurer_depuis(&mut conn, &plain, &d.0.join("Sauvegardes")).unwrap();
+
+    let nb: i64 = conn.query_row("SELECT COUNT(*) FROM clients", [], |r| r.get(0)).unwrap();
+    assert_eq!(nb, 1);
 }

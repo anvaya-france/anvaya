@@ -25,7 +25,7 @@ Code : `src-tauri/src/impression/facturx.rs`.
 | BT-72 | Date de livraison, sinon date du document |
 | Lignes (BG-25) | Articles et lignes libres : quantité, unité UN/ECE, prix net, remise de ligne (BG-27) ; montant imposé (acompte, situation) : 1 × montant ; **acompte déduit : quantité −1** au prix de l'acompte |
 | BG-20 | Remise globale : une remise de document par groupe de TVA ; pour un pourcentage, la base (BT-93) est celle du taux **sans l'éco-contribution**, jamais remisée |
-| BT-127 | Sous-lignes (étape C4b) : « Éco-contribution de la ligne N », « Unités offertes de la ligne N », « Article obligatoire de la ligne N », « Article ajouté par la configuration de la ligne N » (étape C7a) (N = BT-126 de la ligne), jointe à la note d'avancement par « — » |
+| BT-127 | Sous-lignes (étape C4b) : « Éco-contribution de la ligne N », « Unités offertes de la ligne N », « Article obligatoire de la ligne N », « Article ajouté par la configuration de la ligne N » (étape C7a) (N = BT-126 de la ligne), jointe à la note d'avancement par « - » |
 | BT-153 / BT-154 | Nom : première ligne de la désignation (le texte d'un produit configuré) ; description : la description de la ligne (les réponses d'un produit configuré) |
 | BG-23 | Récapitulatif de TVA du document, regroupé par (catégorie, taux, motif) |
 | BG-22 | Totaux du document ; BT-113 = 0 ; BT-115 = TTC |
@@ -50,7 +50,7 @@ est en C62.
 ## Choix français
 
 - **Acomptes** : facture d'acompte en 386 ; la facture finale les déduit en lignes négatives
-  (quantité −1), avec leurs références en BG-3 — forme préférée par la DGFiP.
+  (quantité −1), avec leurs références en BG-3 - forme préférée par la DGFiP.
 - **Situations de travaux** : factures ordinaires (380) ; les codes 875–877 sont refusés en
   France.
 - **Retenue de garantie** : pas de champ dédié dans EN 16931 ; elle figure en note et dans les

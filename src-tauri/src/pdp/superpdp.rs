@@ -275,8 +275,8 @@ fn erreur_http(statut: u16, retry_after: Option<&str>, corps: &str, contexte: &s
             None => format!("Service Super PDP momentanément indisponible (HTTP {statut})."),
         },
         _ => match detail {
-            Some(d) => format!("{contexte} — erreur Super PDP (HTTP {statut}) : {d}"),
-            None => format!("{contexte} — erreur Super PDP (HTTP {statut})."),
+            Some(d) => format!("{contexte} - erreur Super PDP (HTTP {statut}) : {d}"),
+            None => format!("{contexte} - erreur Super PDP (HTTP {statut})."),
         },
     };
     AppError::validation("pdp", message)

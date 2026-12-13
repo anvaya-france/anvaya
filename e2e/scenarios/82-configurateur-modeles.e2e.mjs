@@ -126,7 +126,7 @@ export default async function (page, { verifier, capture }) {
   await page.aller("/bibliotheque/nouveau");
   await page.attendre(`document.querySelector('#designation') && document.querySelector('#modeleConfigurationId option + option')`, { delai: 8000 });
   await page.saisir("#designation", "Volet battant bois");
-  await page.choisir("#uniteId", "u — ");
+  await page.choisir("#uniteId", "u - ");
   await page.choisir("#tauxTvaId", "TVA 20 %");
   await page.saisir("#modePrix", "fixe");
   await pause(200);

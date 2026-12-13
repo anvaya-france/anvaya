@@ -316,7 +316,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
           (click)="clippy.basculer()"
           [attr.aria-expanded]="clippy.ouvert()"
           [attr.aria-label]="clippy.ouvert() ? 'Fermer Clippy' : 'Ouvrir Clippy (F1 ou Ctrl+Shift+C)'"
-          title="Clippy — Besoin d'aide ? (F1 ou Ctrl+Shift+C)"
+          title="Clippy - Besoin d'aide ? (F1 ou Ctrl+Shift+C)"
           data-clippy="bouton"
         >
           <!-- Petite bulle moderne au survol / focus -->

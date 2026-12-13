@@ -73,6 +73,14 @@ export class SauvegardeComponent {
   protected readonly clientIdSaisie = signal("");
   protected readonly clientSecretSaisie = signal("");
 
+  // --- Chiffrement Google Drive (Zéro-Connaissance age) ---
+  protected readonly phraseChiffrementSaisie = signal("");
+  protected readonly afficherPhraseChiffrement = signal(false);
+  protected readonly confirmationCleSauvee = signal(false);
+  protected readonly restaurationChiffree = signal<SauvegardeDrive | null>(null);
+  protected readonly phraseRestaurationSaisie = signal("");
+  protected readonly erreurRestaurationChiffree = signal<string | null>(null);
+
   protected readonly cle = (s: InfoSauvegarde) => s.chemin;
   protected readonly colonnes: ColonneListe<InfoSauvegarde>[] = [
     { id: "date", libelle: "Date", type: "date", valeur: (s) => s.date },
@@ -321,6 +329,15 @@ export class SauvegardeComponent {
   }
 
   protected async restaurerDrive(s: SauvegardeDrive): Promise<void> {
+    this.erreurRestaurationChiffree.set(null);
+    // Si la sauvegarde est chiffrée et qu'aucune clé n'est présente dans le coffre Windows (ex. nouveau PC),
+    // demander directement la phrase secrète à l'utilisateur.
+    if (s.chiffree && !this.gdrive()?.cleChiffrementEnregistree) {
+      this.restaurationChiffree.set(s);
+      this.phraseRestaurationSaisie.set("");
+      return;
+    }
+
     const ok = await this.confirmation.confirmer({
       titre: "Restaurer cette sauvegarde Google Drive ?",
       message: `Toutes les données actuelles seront remplacées par « ${s.nom} » téléchargée depuis Google Drive. Une copie de sécurité locale de la base actuelle est créée juste avant.`,
@@ -328,10 +345,177 @@ export class SauvegardeComponent {
       danger: true,
     });
     if (!ok) return;
-    await this.executerDrive(async () => {
+
+    this.gdriveOccupe.set(true);
+    try {
       const securite = await this.service.restaurerDepuisGoogleDrive(s.id);
       sessionStorage.setItem(CLE_RESTAURATION, securite);
       location.reload();
+    } catch (e) {
+      const err = versErreurApp(e);
+      if (s.chiffree && err.champ === "chiffrement") {
+        // La clé du coffre ne correspond pas à cette archive (ancienne clé) : proposer une saisie manuelle.
+        this.restaurationChiffree.set(s);
+        this.phraseRestaurationSaisie.set("");
+        this.erreurRestaurationChiffree.set(
+          "La clé actuelle du coffre Windows ne correspond pas à cette sauvegarde. Saisissez la phrase secrète utilisée lors de sa création.",
+        );
+      } else {
+        this.notifications.erreur(err.message);
+      }
+    } finally {
+      this.gdriveOccupe.set(false);
+    }
+  }
+
+  protected async confirmerRestaurationChiffree(): Promise<void> {
+    const s = this.restaurationChiffree();
+    const phrase = this.phraseRestaurationSaisie().trim();
+    if (!s) return;
+    if (!phrase) {
+      this.erreurRestaurationChiffree.set("Saisissez votre phrase secrète ou clé de récupération.");
+      return;
+    }
+    const ok = await this.confirmation.confirmer({
+      titre: "Déchiffrer et restaurer cette sauvegarde ?",
+      message: `Toutes les données actuelles seront remplacées par « ${s.nom} ». Une copie de sécurité locale de la base actuelle est créée juste avant.`,
+      libelleConfirmer: "Déchiffrer et restaurer",
+      danger: true,
+    });
+    if (!ok) return;
+
+    this.erreurRestaurationChiffree.set(null);
+    this.gdriveOccupe.set(true);
+    try {
+      const securite = await this.service.restaurerDepuisGoogleDrive(s.id, phrase);
+      this.restaurationChiffree.set(null);
+      this.phraseRestaurationSaisie.set("");
+      sessionStorage.setItem(CLE_RESTAURATION, securite);
+      location.reload();
+    } catch (e) {
+      const err = versErreurApp(e);
+      if (err.champ === "chiffrement") {
+        this.erreurRestaurationChiffree.set(err.message);
+      } else {
+        this.notifications.erreur(err.message);
+      }
+    } finally {
+      this.gdriveOccupe.set(false);
+    }
+  }
+
+  protected annulerRestaurationChiffree(): void {
+    this.restaurationChiffree.set(null);
+    this.phraseRestaurationSaisie.set("");
+    this.erreurRestaurationChiffree.set(null);
+  }
+
+  protected async genererCleChiffrementDrive(): Promise<void> {
+    if (!baseDisponible) {
+      this.notifications.erreur(MESSAGE_HORS_TAURI);
+      return;
+    }
+    try {
+      const cle = await this.service.genererCleChiffrement();
+      this.phraseChiffrementSaisie.set(cle);
+      this.afficherPhraseChiffrement.set(true);
+      this.confirmationCleSauvee.set(false);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected async copierPhraseChiffrement(): Promise<void> {
+    const phrase = this.phraseChiffrementSaisie().trim();
+    if (!phrase) return;
+    try {
+      await navigator.clipboard.writeText(phrase);
+      this.notifications.succes("Phrase secrète copiée dans le presse-papiers.");
+    } catch {
+      this.notifications.erreur("Impossible de copier automatiquement dans le presse-papiers.");
+    }
+  }
+
+  protected telechargerFicheSecours(): void {
+    const phrase = this.phraseChiffrementSaisie().trim();
+    if (!phrase) return;
+    const date = new Date().toLocaleDateString("fr-FR");
+    const contenu = [
+      `ANVAYA® - FICHE DE SECOURS (CHIFFREMENT GOOGLE DRIVE)`,
+      `Date : ${date}`,
+      `Format : age (age-encryption.org/v1 · fichiers .sqlite.age)`,
+      ``,
+      `CLÉ / PHRASE SECRÈTE :`,
+      phrase,
+      ``,
+      `IMPORTANT :`,
+      `- Conservez cette fiche hors de cet ordinateur (gestionnaire de mots de passe, coffre ou copie papier).`,
+      `- Sans cette clé, personne (ni Google, ni l'équipe anvaya) ne peut déchiffrer vos sauvegardes .sqlite.age.`,
+      `- En dehors d'anvaya, vous pouvez aussi déchiffrer un fichier .sqlite.age avec l'outil libre "age" (age -d).`,
+    ].join("\r\n");
+    const blob = new Blob([contenu], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "anvaya-cle-recuperation-gdrive.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.notifications.succes("Fiche de secours téléchargée : rangez-la hors de cet ordinateur.");
+  }
+
+  protected activerOuMajChiffrementDrive(): Promise<void> {
+    const phrase = this.phraseChiffrementSaisie().trim();
+    const dejaCle = !!this.gdrive()?.cleChiffrementEnregistree;
+    if (!phrase && !dejaCle) {
+      this.notifications.erreur("Saisissez une phrase secrète (12 caractères minimum) ou générez une clé de récupération.");
+      return Promise.resolve();
+    }
+    if (phrase && phrase.length < 12) {
+      this.notifications.erreur("La phrase secrète doit contenir au moins 12 caractères.");
+      return Promise.resolve();
+    }
+    if (phrase && !this.confirmationCleSauvee()) {
+      this.notifications.erreur("Confirmez d'abord avoir conservé votre phrase secrète hors de cet ordinateur.");
+      return Promise.resolve();
+    }
+    return this.executerDrive(async () => {
+      const etat = await this.service.enregistrerConfigGoogleDrive({
+        chiffrementActif: true,
+        phraseChiffrement: phrase || undefined,
+      });
+      this.gdrive.set(etat);
+      this.phraseChiffrementSaisie.set("");
+      this.afficherPhraseChiffrement.set(false);
+      this.confirmationCleSauvee.set(false);
+      this.notifications.succes(
+        "Chiffrement Google Drive activé : vos prochaines sauvegardes seront chiffrées (.sqlite.age) avant l'envoi.",
+      );
+    });
+  }
+
+  protected desactiverChiffrementDrive(): Promise<void> {
+    return this.executerDrive(async () => {
+      const etat = await this.service.enregistrerConfigGoogleDrive({ chiffrementActif: false });
+      this.gdrive.set(etat);
+      this.notifications.info(
+        "Chiffrement désactivé pour les prochains envois. La clé reste dans le coffre Windows pour restaurer vos anciennes copies chiffrées.",
+      );
+    });
+  }
+
+  protected async effacerCleChiffrementDrive(): Promise<void> {
+    const ok = await this.confirmation.confirmer({
+      titre: "Effacer la clé de chiffrement du coffre Windows ?",
+      message:
+        "Le chiffrement sera désactivé et la clé sera retirée de ce poste. Assurez-vous d'avoir conservé votre phrase secrète si vous souhaitez restaurer vos sauvegardes .sqlite.age déjà présentes sur Google Drive.",
+      libelleConfirmer: "Effacer la clé",
+      danger: true,
+    });
+    if (!ok) return;
+    await this.executerDrive(async () => {
+      const etat = await this.service.enregistrerConfigGoogleDrive({ effacerPhraseChiffrement: true });
+      this.gdrive.set(etat);
+      this.notifications.succes("Clé de chiffrement retirée du coffre Windows.");
     });
   }
 

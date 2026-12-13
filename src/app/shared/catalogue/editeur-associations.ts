@@ -34,7 +34,7 @@ import { ChoixArticleComponent } from "./choix-article";
               <input [id]="'lie-qte-' + i" class="input text-right" formControlName="quantite" inputmode="decimal" />
             </app-champ>
             <div class="flex justify-end">
-              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l’article lié ' + (i + 1)" (click)="retirer(i)">
+              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l'article lié ' + (i + 1)" (click)="retirer(i)">
                 <app-icon name="trash" class="size-4" />
               </button>
             </div>

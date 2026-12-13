@@ -60,7 +60,7 @@ function suivre(form: () => FormulaireSociete) {
       @if (travaux()) {
         <app-champ class="sm:col-span-2" libelle="Métier principal" aide="Propose le code APE, le catalogue de départ et le texte de gestion des déchets.">
           <select id="metier" class="input" formControlName="metier">
-            <option value="">— À choisir —</option>
+            <option value="">- À choisir -</option>
             @for (m of metiers(); track m.code) {
               <option [value]="m.code">{{ m.libelle }}</option>
             }

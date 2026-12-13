@@ -83,7 +83,7 @@ import { NotificationService } from "../../shared/ui/notifications";
           <select id="categorie-categorie-tva" class="input" formControlName="categorieTva">
             <option value="">Selon le taux</option>
             @for (c of categoriesTva; track c[0]) {
-              <option [value]="c[0]">{{ c[0] }} — {{ c[1] }}</option>
+              <option [value]="c[0]">{{ c[0] }} - {{ c[1] }}</option>
             }
           </select>
         </app-champ>
@@ -151,7 +151,7 @@ export class CategoriesComptablesComponent {
     { id: "tauxVente", libelle: "TVA ventes", valeur: (k) => this.libelleTaux(k.tauxTvaVenteId) ?? "Habituelle" },
     { id: "compteVente", libelle: "Compte de vente", valeur: (k) => k.compteVente, visible: false },
     { id: "mention", libelle: "Mention", valeur: (k) => k.mention },
-    { id: "categorieTva", libelle: "Facture électronique", valeur: (k) => (k.categorieTva ? `${k.categorieTva} — ${CATEGORIES_TVA[k.categorieTva] ?? ""}` : "Selon le taux") },
+    { id: "categorieTva", libelle: "Facture électronique", valeur: (k) => (k.categorieTva ? `${k.categorieTva} - ${CATEGORIES_TVA[k.categorieTva] ?? ""}` : "Selon le taux") },
     { id: "actif", libelle: "Statut", type: "statut", valeur: (k) => (k.actif ? "Active" : "Inactive") },
   ];
 

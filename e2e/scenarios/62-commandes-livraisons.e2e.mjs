@@ -134,7 +134,7 @@ export default async function (page, { verifier, capture }) {
   await ouvrir(page, `/commandes/${commande2}`);
   verifier("commande « Livraison partielle »", await page.js(`!!document.querySelector('[data-livraison="partielle"]')`));
   const restes = await page.textes('[data-document="lignes"] [data-colonne="reste"]');
-  verifier("reste par ligne : 1 porte, 0 paumelle, pose non suivie", JSON.stringify(restes) === JSON.stringify(["1", "0", "—"]), restes.join(", "));
+  verifier("reste par ligne : 1 porte, 0 paumelle, pose non suivie", JSON.stringify(restes) === JSON.stringify(["1", "0", "-"]), restes.join(", "));
 
   // 4. Éléments en attente de livraison : 1 porte pour C…-0002
   await page.aller("/elements-a-livrer");

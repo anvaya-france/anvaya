@@ -1,4 +1,4 @@
--- 0009 : impression — fichiers PDF produits (archive et historique des versions), adresses
+-- 0009 : impression - fichiers PDF produits (archive et historique des versions), adresses
 -- structurées sur les documents (facture électronique), options d'impression.
 
 -- Fichiers produits pour un document de vente.

@@ -184,7 +184,7 @@ export function lignesAdresse(a: Adresse | null): string[] {
 
 /** Montant en centimes → euros affichés (« 5 000 € »). */
 export function euros(centimes: number | null): string {
-  if (centimes === null) return "—";
+  if (centimes === null) return "-";
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(
     centimes / 100,
   );

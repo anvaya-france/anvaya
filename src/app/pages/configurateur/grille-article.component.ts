@@ -133,7 +133,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                           [attr.data-case]="j + '-' + i"
                           class="input w-24 text-right"
                           inputmode="decimal"
-                          placeholder="—"
+                          placeholder="-"
                           [ngModel]="s.prix[j][i]"
                           (ngModelChange)="majPrix(j, i, $event)"
                           (paste)="coller($event, j, i)"

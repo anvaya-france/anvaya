@@ -174,13 +174,13 @@
         {
           "code": "tv",
           "libelle": "Triple vitrage 4/12/4/12/4",
-          "description": "Ug 0,6 W/m².K — 95 € le m²",
+          "description": "Ug 0,6 W/m².K - 95 € le m²",
           "formule": "95 * largeur * hauteur / 1000000"
         },
         {
           "code": "securite",
           "libelle": "Double vitrage feuilleté de sécurité",
-          "description": "44.2/16/4 — 70 € le m²",
+          "description": "44.2/16/4 - 70 € le m²",
           "formule": "70 * largeur * hauteur / 1000000"
         },
         {

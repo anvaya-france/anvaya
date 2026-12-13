@@ -25,7 +25,7 @@ import { ChampComponent } from "../ui/champ";
           <div class="grid items-start gap-3 rounded-lg border border-zinc-200 p-4 sm:grid-cols-12" [formGroupName]="i" [attr.data-eco]="i">
             <app-champ class="sm:col-span-4" libelle="Filière">
               <select [id]="'eco-filiere-' + i" class="input" formControlName="filiere">
-                <option [ngValue]="null">—</option>
+                <option [ngValue]="null">-</option>
                 @for (f of filieres; track f[0]) {
                   <option [ngValue]="f[0]">{{ f[1] }}</option>
                 }
@@ -42,9 +42,9 @@ import { ChampComponent } from "../ui/champ";
               @case ("bareme") {
                 <app-champ class="sm:col-span-4" libelle="Ligne du barème">
                   <select [id]="'eco-bareme-' + i" class="input" formControlName="ecoContributionId">
-                    <option [ngValue]="null">—</option>
+                    <option [ngValue]="null">-</option>
                     @for (l of lignesDe(e.controls.filiere.value, e.controls.ecoContributionId.value); track l.id) {
-                      <option [ngValue]="l.id">{{ l.code }} · {{ l.libelle }} ({{ enEuros(l.montant) | currency: "EUR" : "symbol" : "1.2-4" }}){{ l.actif ? "" : " — désactivée" }}</option>
+                      <option [ngValue]="l.id">{{ l.code }} · {{ l.libelle }} ({{ enEuros(l.montant) | currency: "EUR" : "symbol" : "1.2-4" }}){{ l.actif ? "" : " - désactivée" }}</option>
                     }
                   </select>
                 </app-champ>
@@ -61,7 +61,7 @@ import { ChampComponent } from "../ui/champ";
               }
             }
             <div class="flex justify-end pt-7">
-              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l’éco-contribution ' + (i + 1)" (click)="retirer(i)">
+              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l'éco-contribution ' + (i + 1)" (click)="retirer(i)">
                 <app-icon name="trash" class="size-4" />
               </button>
             </div>

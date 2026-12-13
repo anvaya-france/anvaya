@@ -42,6 +42,7 @@ const PAGES = {
   backup: ["/sauvegarde", "Sauvegarde"],
   preferences: ["/parametres/societe", "Préférences"],
   formulas: ["/aide/formules", "Formules de calcul"],
+  support: ["/aide/support", "Support"],
   information: ["/a-propos", "Informations"],
 };
 

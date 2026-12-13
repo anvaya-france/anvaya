@@ -70,7 +70,7 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
         </app-champ>
         <app-champ class="sm:col-span-6" libelle="Famille parente">
           <select id="famille-parent" class="input" formControlName="parentId">
-            <option [ngValue]="null">— Aucune (famille principale) —</option>
+            <option [ngValue]="null">- Aucune (famille principale) -</option>
             @for (o of parents(); track o.id) {
               <option [ngValue]="o.id">{{ o.libelle }}</option>
             }
@@ -112,7 +112,7 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
             <p class="text-sm text-zinc-600" data-famille="heritees">
               Héritées :
               @for (h of heritees(); track h.proprieteId; let dernier = $last) {
-                {{ nomPropriete(h.proprieteId) }}{{ h.obligatoire ? " (obligatoire)" : "" }} — {{ h.famille }}{{ dernier ? "" : " · " }}
+                {{ nomPropriete(h.proprieteId) }}{{ h.obligatoire ? " (obligatoire)" : "" }} - {{ h.famille }}{{ dernier ? "" : " · " }}
               }
             </p>
           }
@@ -121,7 +121,7 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
               <div class="flex items-center gap-3" [formGroupName]="i" [attr.data-attendue]="i">
                 <app-champ class="flex-1" libelle="Propriété">
                   <select [id]="'famille-prop-' + i" class="input" formControlName="proprieteId">
-                    <option [ngValue]="null">—</option>
+                    <option [ngValue]="null">-</option>
                     @for (p of service.proprietes(); track p.id) {
                       <option [ngValue]="p.id">{{ p.nom }}</option>
                     }

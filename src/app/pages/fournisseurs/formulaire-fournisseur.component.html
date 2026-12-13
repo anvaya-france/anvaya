@@ -33,7 +33,7 @@
       </app-champ>
       <app-champ libelle="Forme juridique">
         <select id="formeJuridique" class="input" formControlName="formeJuridique">
-          <option value="">—</option>
+          <option value="">-</option>
           @for (f of formesJuridiques; track f) {
             <option [value]="f">{{ f }}</option>
           }
@@ -132,7 +132,7 @@
     <div class="card grid gap-5 p-6 sm:grid-cols-2">
       <app-champ libelle="Conditions de paiement">
         <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
-          <option [ngValue]="null">—</option>
+          <option [ngValue]="null">-</option>
           @for (c of conditions(); track c.id) {
             <option [ngValue]="c.id">{{ c.libelle }}{{ c.actif ? "" : " (inactive)" }}</option>
           }

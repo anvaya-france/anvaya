@@ -163,9 +163,9 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
           @if (type() === "nombre") {
             <app-champ class="sm:col-span-2" libelle="Unité">
               <select id="q-unite" class="input" formControlName="uniteId">
-                <option [ngValue]="null">—</option>
+                <option [ngValue]="null">-</option>
                 @for (u of catalogue.unitesActives(); track u.id) {
-                  <option [ngValue]="u.id">{{ u.code }} — {{ u.libelle }}</option>
+                  <option [ngValue]="u.id">{{ u.code }} - {{ u.libelle }}</option>
                 }
               </select>
             </app-champ>
@@ -329,7 +329,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                   <div class="mt-3 grid gap-4 sm:grid-cols-6">
                     <app-champ class="sm:col-span-3" libelle="Ouverture">
                       <select [id]="'rep-ouverture-' + i" class="input" formControlName="ouverture">
-                        <option [ngValue]="null">—</option>
+                        <option [ngValue]="null">-</option>
                         @for (o of ouvertures; track o.code) {
                           <option [ngValue]="o.code">{{ o.libelle }}</option>
                         }
@@ -340,7 +340,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                     </app-champ>
                     <app-champ class="sm:col-span-2" libelle="Remplissage">
                       <select [id]="'rep-remplissage-' + i" class="input" formControlName="remplissage">
-                        <option [ngValue]="null">—</option>
+                        <option [ngValue]="null">-</option>
                         @for (o of remplissages; track o.code) {
                           <option [ngValue]="o.code">{{ o.libelle }}</option>
                         }
@@ -356,7 +356,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                     </app-champ>
                     <app-champ class="sm:col-span-2" libelle="Poignée">
                       <select [id]="'rep-poignee-' + i" class="input" formControlName="poignee">
-                        <option [ngValue]="null">—</option>
+                        <option [ngValue]="null">-</option>
                         <option ngValue="standard">Standard</option>
                         <option ngValue="cle">À clé</option>
                         <option ngValue="aucune">Aucune</option>
@@ -370,7 +370,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                     </app-champ>
                     <app-champ class="sm:col-span-2" libelle="Ouverture de l'imposte">
                       <select [id]="'rep-imposte-' + i" class="input" formControlName="imposteOuverture">
-                        <option [ngValue]="null">—</option>
+                        <option [ngValue]="null">-</option>
                         @for (o of ouvertures; track o.code) {
                           <option [ngValue]="o.code">{{ o.libelle }}</option>
                         }
@@ -383,7 +383,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                     <div class="mb-2 grid items-start gap-3 sm:grid-cols-6" [formGroupName]="k">
                       <app-champ class="sm:col-span-3" libelle="Variable">
                         <select [id]="'rep-' + i + '-var-' + k" class="input" formControlName="variableId">
-                          <option [ngValue]="null">—</option>
+                          <option [ngValue]="null">-</option>
                           @for (x of autresVariables(); track x.id) {
                             <option [ngValue]="x.id">{{ x.code }}</option>
                           }

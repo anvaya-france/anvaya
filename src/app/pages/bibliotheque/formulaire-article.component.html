@@ -43,7 +43,7 @@
       <app-champ class="sm:col-span-2" libelle="Unité" requis>
         <select id="uniteId" class="input" formControlName="uniteId">
           @for (u of unitesProposees(); track u.id) {
-            <option [ngValue]="u.id">{{ u.code }} — {{ u.libelle }}</option>
+            <option [ngValue]="u.id">{{ u.code }} - {{ u.libelle }}</option>
           }
         </select>
       </app-champ>
@@ -52,7 +52,7 @@
       </app-champ>
       <app-champ class="sm:col-span-6" libelle="Famille">
         <select id="familleId" class="input" formControlName="familleId">
-          <option [ngValue]="null">— Aucune —</option>
+          <option [ngValue]="null">- Aucune -</option>
           @for (f of optionsFamilles(); track f.id) {
             <option [ngValue]="f.id">{{ f.libelle }}</option>
           }
@@ -63,7 +63,7 @@
       </app-champ>
       <app-champ class="sm:col-span-6" libelle="Modèle de configuration" aide="Renseigné : l'article se chiffre par le configurateur (questions, dessin, options).">
         <select id="modeleConfigurationId" class="input" formControlName="modeleConfigurationId">
-          <option [ngValue]="null">— Aucun : article ordinaire —</option>
+          <option [ngValue]="null">- Aucun : article ordinaire -</option>
           @for (m of modelesConfiguration(); track m.id) {
             @if (m.actif || m.id === form.controls.modeleConfigurationId.value) {
               <option [ngValue]="m.id">{{ m.nom }}{{ m.actif ? "" : " (désactivé)" }}</option>
@@ -95,7 +95,7 @@
       <div class="card grid gap-5 p-6 sm:grid-cols-6">
         <app-champ class="sm:col-span-3" libelle="TVA" [requis]="!tauxHerite()">
           <select id="tauxTvaId" class="input" formControlName="tauxTvaId">
-            <option [ngValue]="null">{{ tauxHerite() ? "Héritée de la famille (" + tauxHerite() + ")" : "— Choisir —" }}</option>
+            <option [ngValue]="null">{{ tauxHerite() ? "Héritée de la famille (" + tauxHerite() + ")" : "- Choisir -" }}</option>
             @for (t of tauxProposes(); track t.id) {
               <option [ngValue]="t.id">{{ t.libelle }}{{ t.actif ? "" : " (inactif)" }}</option>
             }
@@ -200,7 +200,7 @@
           <div class="card grid gap-4 p-5 sm:grid-cols-6" [formGroupName]="i" [attr.data-fournisseur]="i">
             <app-champ class="sm:col-span-3" libelle="Fournisseur" requis>
               <select [id]="'four-' + i" class="input" formControlName="fournisseurId">
-                <option [ngValue]="null">—</option>
+                <option [ngValue]="null">-</option>
                 @for (s of fournisseursProposes(); track s.id) {
                   <option [ngValue]="s.id">{{ s.raisonSociale }} ({{ s.code }})</option>
                 }
@@ -218,7 +218,7 @@
             <div class="sm:col-span-1">
               <p class="label">Prix net</p>
               <p class="py-2 text-sm text-zinc-700 tabular-nums">
-                {{ netFournisseur(i) === null ? "—" : (enEuros(netFournisseur(i)!) | currency: "EUR" : "symbol" : "1.2-4") }}
+                {{ netFournisseur(i) === null ? "-" : (enEuros(netFournisseur(i)!) | currency: "EUR" : "symbol" : "1.2-4") }}
               </p>
             </div>
             <app-champ class="sm:col-span-2" libelle="Date du prix">
@@ -269,7 +269,7 @@
         <div class="card grid gap-4 p-5 sm:grid-cols-6" [formGroupName]="i" [attr.data-prix-particulier]="i">
           <app-champ class="sm:col-span-2" libelle="Liste de prix" requis>
             <select [id]="'prix-tarif-' + i" class="input" formControlName="tarifId">
-              <option [ngValue]="null">— Choisir —</option>
+              <option [ngValue]="null">- Choisir -</option>
               @for (t of tarifsProposes(); track t.id) {
                 <option [ngValue]="t.id">Tarif {{ t.nom }}{{ t.actif ? "" : " (inactif)" }}</option>
               }

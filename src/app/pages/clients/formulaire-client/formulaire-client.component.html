@@ -67,7 +67,7 @@
         <div class="grid gap-5 sm:col-span-2 sm:grid-cols-[9rem_1fr_1fr]">
           <app-champ libelle="Civilité">
             <select id="civilite" class="input" formControlName="civilite">
-              <option value="">—</option>
+              <option value="">-</option>
               <option value="M.">M.</option>
               <option value="Mme">Mme</option>
               <option value="M. et Mme">M. et Mme</option>
@@ -100,7 +100,7 @@
         @if (actif("formeJuridique")) {
           <app-champ [libelle]="type() === 'collectivite' ? 'Type de collectivité' : 'Forme juridique'">
             <select id="formeJuridique" class="input" formControlName="formeJuridique">
-              <option value="">—</option>
+              <option value="">-</option>
               @for (f of type() === "collectivite" ? typesCollectivite : formesJuridiques; track f) {
                 <option [value]="f">{{ f }}</option>
               }
@@ -306,7 +306,7 @@
       </app-champ>
       <app-champ libelle="Conditions de paiement" aide="Préférences › Règlements.">
         <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
-          <option [ngValue]="null">—</option>
+          <option [ngValue]="null">-</option>
           @for (c of conditions(); track c.id) {
             <option [ngValue]="c.id">{{ c.libelle }}{{ c.actif ? "" : " (inactive)" }}</option>
           }
@@ -333,7 +333,7 @@
       </app-champ>
       <app-champ libelle="Commercial">
         <select id="commercialId" class="input" formControlName="commercialId">
-          <option [ngValue]="null">—</option>
+          <option [ngValue]="null">-</option>
           @for (m of commerciaux(); track m.id) {
             <option [ngValue]="m.id">{{ nomCommercial(m) }}{{ m.actif ? "" : " (inactif)" }}</option>
           }

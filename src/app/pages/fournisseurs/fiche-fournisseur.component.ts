@@ -82,7 +82,7 @@ import { ibanLisible } from "../structure/banques.component";
         </div>
         <div class="card p-4">
           <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Paiement</dt>
-          <dd class="mt-1 text-sm text-zinc-900">{{ f.libelles.conditionPaiement ?? "—" }}</dd>
+          <dd class="mt-1 text-sm text-zinc-900">{{ f.libelles.conditionPaiement ?? "-" }}</dd>
         </div>
         <div class="card p-4">
           <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Compte de charge</dt>
@@ -90,7 +90,7 @@ import { ibanLisible } from "../structure/banques.component";
             @if (f.compteCharge) {
               <span class="font-mono">{{ f.compteCharge }}</span> {{ f.libelles.compteCharge }}
             } @else {
-              —
+              -
             }
           </dd>
         </div>
@@ -121,7 +121,7 @@ import { ibanLisible } from "../structure/banques.component";
                   @if (f.email) {
                     <app-lien-contact type="email" [valeur]="f.email" />
                   } @else {
-                    <span class="text-zinc-400">—</span>
+                    <span class="text-zinc-400">-</span>
                   }
                 </dd>
                 <dt class="text-zinc-500">Téléphone</dt>
@@ -129,7 +129,7 @@ import { ibanLisible } from "../structure/banques.component";
                   @if (f.telephone) {
                     <app-lien-contact type="tel" [valeur]="f.telephone" />
                   } @else {
-                    <span class="text-zinc-400">—</span>
+                    <span class="text-zinc-400">-</span>
                   }
                 </dd>
                 @if (f.siteWeb) {
@@ -144,9 +144,9 @@ import { ibanLisible } from "../structure/banques.component";
                 <dt class="text-zinc-500">Catégorie comptable</dt>
                 <dd class="text-zinc-900">{{ f.libelles.categorieComptable ?? "TVA française" }}</dd>
                 <dt class="text-zinc-500">Notre n° client</dt>
-                <dd class="text-zinc-900" data-fiche="notre-numero">{{ f.notreNumeroClient ?? "—" }}</dd>
+                <dd class="text-zinc-900" data-fiche="notre-numero">{{ f.notreNumeroClient ?? "-" }}</dd>
                 <dt class="text-zinc-500">Conditions de port</dt>
-                <dd class="text-zinc-900">{{ f.conditionsPort ?? "—" }}</dd>
+                <dd class="text-zinc-900">{{ f.conditionsPort ?? "-" }}</dd>
                 <dt class="text-zinc-500">Compte collectif</dt>
                 <dd class="text-zinc-900"><span class="font-mono">{{ f.compteCollectif }}</span> {{ f.libelles.compteCollectif }}</dd>
                 @if (f.iban) {
@@ -222,10 +222,10 @@ import { ibanLisible } from "../structure/banques.component";
                             <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Principal</span>
                           }
                         </td>
-                        <td class="font-mono text-xs">{{ a.reference ?? "—" }}</td>
+                        <td class="font-mono text-xs">{{ a.reference ?? "-" }}</td>
                         <td class="text-right tabular-nums">{{ enEuros(a.prixAchat) | currency: "EUR" : "symbol" : "1.2-4" }} / {{ a.unite }}</td>
                         <td class="text-right tabular-nums">{{ enEuros(a.prixNet) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
-                        <td>{{ a.datePrix ? (a.datePrix | date: "d MMM y") : "—" }}</td>
+                        <td>{{ a.datePrix ? (a.datePrix | date: "d MMM y") : "-" }}</td>
                       </tr>
                     }
                   </tbody>

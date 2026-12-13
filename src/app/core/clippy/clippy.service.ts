@@ -219,7 +219,7 @@ export class ClippyService {
         const secours = repondreHorsLigne(propre, ecran);
         this.ajouter({
           role: "model",
-          texte: `*(Connexion Gemini indisponible — réponse locale de secours)*\n\n${secours.reponse}`,
+          texte: `*(Connexion Gemini indisponible - réponse locale de secours)*\n\n${secours.reponse}`,
           plan: secours.plan,
           questionOrigine: propre,
           horsLigne: true,

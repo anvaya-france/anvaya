@@ -49,7 +49,7 @@ for (const fichier of scenarios) {
     dossierDonnees,
     verifier(libelle, ok, detail = "") {
       resultats.push({ scenario: nom, libelle, ok });
-      console.log(`  ${ok ? "✔" : "✘"} ${libelle}${!ok && detail ? ` — ${detail}` : ""}`);
+      console.log(`  ${ok ? "✔" : "✘"} ${libelle}${!ok && detail ? ` - ${detail}` : ""}`);
     },
     capture: (suffixe) => page.capture(`${nom}-${suffixe}`),
   };
@@ -73,7 +73,7 @@ for (const verification of apresArret) {
     await verification();
   } catch (e) {
     resultats.push({ scenario: "après arrêt", libelle: e.message, ok: false });
-    console.log(`  ✘ après arrêt — ${e.message}`);
+    console.log(`  ✘ après arrêt - ${e.message}`);
   }
 }
 if (!garder) {

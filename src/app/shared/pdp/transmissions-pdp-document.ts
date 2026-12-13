@@ -97,7 +97,7 @@ import { NotificationService } from "../ui/notifications";
                         <span class="text-rose-700">· {{ ev.motif }}</span>
                       }
                       @if (ev.notes.length) {
-                        <span class="text-zinc-600">— {{ ev.notes.join(" ; ") }}</span>
+                        <span class="text-zinc-600">- {{ ev.notes.join(" ; ") }}</span>
                       }
                     </li>
                   }

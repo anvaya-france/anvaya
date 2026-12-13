@@ -75,12 +75,12 @@ import { ArbreFamillesComponent, SelectionFamille } from "./arbre-familles";
                       <span class="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Fin de vie</span>
                     }
                   </td>
-                  <td class="text-xs text-zinc-600">{{ a.famille ?? "—" }}</td>
+                  <td class="text-xs text-zinc-600">{{ a.famille ?? "-" }}</td>
                   <td class="text-zinc-600">{{ a.unite }}</td>
                   <td class="text-right tabular-nums" data-colonne="prix-public">
                     {{ a.prix.prixPublic === null ? "Sur demande" : (enEuros(a.prix.prixPublic) | currency: "EUR" : "symbol" : "1.2-4") }}
                   </td>
-                  <td class="text-right text-zinc-600 tabular-nums">{{ a.prix.remise ? pourcent(a.prix.remise) : "—" }}</td>
+                  <td class="text-right text-zinc-600 tabular-nums">{{ a.prix.remise ? pourcent(a.prix.remise) : "-" }}</td>
                   <td class="text-right tabular-nums" data-colonne="cout">{{ enEuros(a.prix.cout) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
                   <td class="text-right font-medium tabular-nums" data-colonne="prix-vente" [title]="libelleCalcul(a.prix)">
                     {{ a.prix.surDemande ? "Sur demande" : (enEuros(a.prix.prixVente) | currency: "EUR" : "symbol" : "1.2-4") }}

@@ -77,7 +77,7 @@ export function nombreLisible(n: number): string {
 /** Valeur d'une question écrite pour le récapitulatif. */
 export function valeurLisible(q: QuestionEtat): string {
   const v = q.valeur;
-  if (v === null || v === undefined || (Array.isArray(v) && v.length === 0)) return "—";
+  if (v === null || v === undefined || (Array.isArray(v) && v.length === 0)) return "-";
   if (q.type === "choix_unique" || q.type === "choix_multiple") {
     const codes = Array.isArray(v) ? v : [String(v)];
     return codes.map((c) => q.reponses.find((r) => r.code === c)?.libelle ?? c).join(", ");

@@ -11,6 +11,7 @@ use super::model::{ConfigGoogleDriveSaisie, EtatGoogleDrive, PointsAcces, Sauveg
 use super::oauth;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
+use crate::sauvegarde::chiffrement;
 use crate::sauvegarde::{EtatSauvegarde, dossier_sauvegardes, horodatage, restaurer_depuis, sauvegarder_vers};
 
 fn fichier_temp(dossier_donnees: &Path, etiquette: &str) -> PathBuf {
@@ -22,7 +23,19 @@ fn horodatage_iso_now() -> String {
     chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
 }
 
+fn nom_distant_effectif(nom_base: &str, chiffrement_actif: bool) -> String {
+    if !chiffrement_actif || chiffrement::est_nom_chiffre(nom_base) {
+        return nom_base.to_string();
+    }
+    if let Some(sans_ext) = nom_base.strip_suffix(".sqlite") {
+        format!("{sans_ext}{}", chiffrement::EXTENSION_CHIFFREE)
+    } else {
+        format!("{nom_base}.age")
+    }
+}
+
 /// Envoie un fichier SQLite déjà généré sur Google Drive (utilisé par la commande manuelle et l'auto-sync).
+/// Si le chiffrement Zéro-Connaissance est activé, le fichier est chiffré localement au format `age` avant l'envoi.
 pub fn envoyer_copie_vers_drive(
     points: &PointsAcces,
     pref: &PrefGdrive,
@@ -37,12 +50,45 @@ pub fn envoyer_copie_vers_drive(
             "Configurez d'abord vos identifiants Google Cloud OAuth dans la section Google Drive.",
         )
     })?;
-    let agent = oauth::agent_http(delai_sec);
-    let (token, secrets_maj) = oauth::obtenir_access_token_valide(&agent, points, &client_id, secrets)?;
-    let folder_id = api::assurer_dossier(&agent, points, &token, pref.folder_id.as_deref())?;
-    let creee = api::televerser_sauvegarde(&agent, points, &token, &folder_id, chemin_local, nom_distant)?;
-    let _ = api::appliquer_rotation(&agent, points, &token, &folder_id, pref.conserver);
-    Ok((creee, folder_id, secrets_maj))
+
+    let (chemin_a_envoyer, nom_final, tmp_chiffre) = if pref.chiffrement_actif {
+        let phrase = secrets
+            .phrase_chiffrement
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                AppError::validation(
+                    "chiffrement",
+                    "Le chiffrement Google Drive est activé mais aucune phrase secrète n'est enregistrée dans le coffre Windows.",
+                )
+            })?;
+        let parent = chemin_local.parent().unwrap_or_else(|| Path::new("."));
+        let tmp_enc = parent.join(format!(
+            ".gdrive-enc-{}-{}.sqlite.age",
+            std::process::id(),
+            oauth::maintenant_unix()
+        ));
+        chiffrement::chiffrer_fichier(chemin_local, &tmp_enc, phrase)?;
+        let nom_enc = nom_distant_effectif(nom_distant, true);
+        (tmp_enc.clone(), nom_enc, Some(tmp_enc))
+    } else {
+        (chemin_local.to_path_buf(), nom_distant.to_string(), None)
+    };
+
+    let resultat = (|| {
+        let agent = oauth::agent_http(delai_sec);
+        let (token, secrets_maj) = oauth::obtenir_access_token_valide(&agent, points, &client_id, secrets)?;
+        let folder_id = api::assurer_dossier(&agent, points, &token, pref.folder_id.as_deref())?;
+        let creee = api::televerser_sauvegarde(&agent, points, &token, &folder_id, &chemin_a_envoyer, &nom_final)?;
+        let _ = api::appliquer_rotation(&agent, points, &token, &folder_id, pref.conserver);
+        Ok((creee, folder_id, secrets_maj))
+    })();
+
+    if let Some(tmp_enc) = tmp_chiffre {
+        let _ = fs::remove_file(&tmp_enc);
+    }
+    resultat
 }
 
 /// Synchronisation best-effort après une sauvegarde automatique (ex. fermeture avec délai court).
@@ -293,10 +339,16 @@ pub async fn gdrive_lister(
 }
 
 #[tauri::command]
+pub fn gdrive_generer_cle_chiffrement() -> Resultat<String> {
+    chiffrement::generer_cle_recuperation()
+}
+
+#[tauri::command]
 pub async fn gdrive_restaurer(
     db: State<'_, Db>,
     etat: State<'_, EtatSauvegarde>,
     file_id: String,
+    phrase_secrete: Option<String>,
 ) -> Resultat<String> {
     let (pref, secrets) = {
         let conn = db.connexion()?;
@@ -305,6 +357,7 @@ pub async fn gdrive_restaurer(
     let (client_id, _, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
         AppError::validation("googleDrive", "Compte Google Drive non configuré.")
     })?;
+    let phrase_coffre = secrets.phrase_chiffrement.clone();
 
     let tmp = fichier_temp(&etat.dossier_donnees, "restore");
     let tmp_bg = tmp.clone();
@@ -326,12 +379,56 @@ pub async fn gdrive_restaurer(
         coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
     }
 
+    let est_chiffre = match chiffrement::est_fichier_chiffre(&tmp) {
+        Ok(b) => b,
+        Err(e) => {
+            let _ = fs::remove_file(&tmp);
+            return Err(e);
+        }
+    };
+
+    let (chemin_a_restaurer, tmp_dechiffre) = if est_chiffre {
+        let phrase = phrase_secrete
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| phrase_coffre.as_deref().map(str::trim).filter(|s| !s.is_empty()));
+        let Some(phrase) = phrase else {
+            let _ = fs::remove_file(&tmp);
+            return Err(AppError::validation(
+                "chiffrement",
+                "Cette sauvegarde est chiffrée : saisissez votre phrase secrète ou clé de récupération pour la restaurer.",
+            ));
+        };
+        let plain = fichier_temp(&etat.dossier_donnees, "restore-plain");
+        let tmp_in = tmp.clone();
+        let plain_bg = plain.clone();
+        let phrase_bg = phrase.to_string();
+        let res_dec = tauri::async_runtime::spawn_blocking(move || {
+            chiffrement::dechiffrer_fichier(&tmp_in, &plain_bg, &phrase_bg)
+        })
+        .await
+        .map_err(|e| AppError::base(format!("Déchiffrement interrompu : {e}")));
+
+        if let Err(e) = res_dec.and_then(|r| r) {
+            let _ = fs::remove_file(&tmp);
+            let _ = fs::remove_file(&plain);
+            return Err(e);
+        }
+        (plain.clone(), Some(plain))
+    } else {
+        (tmp.clone(), None)
+    };
+
     let resultat = {
         let mut conn = db.connexion()?;
         let dossier = dossier_sauvegardes(&conn, &etat.dossier_donnees);
-        restaurer_depuis(&mut conn, &tmp, &dossier)
+        restaurer_depuis(&mut conn, &chemin_a_restaurer, &dossier)
     };
     let _ = fs::remove_file(&tmp);
+    if let Some(plain) = tmp_dechiffre {
+        let _ = fs::remove_file(&plain);
+    }
     Ok(resultat?.to_string_lossy().into_owned())
 }
 

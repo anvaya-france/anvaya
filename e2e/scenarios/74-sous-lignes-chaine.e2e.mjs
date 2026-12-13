@@ -126,7 +126,7 @@ export default async function (page, { verifier, capture }) {
   await page.attendre(`/^\\/bons-livraison\\/\\d+\\/modifier$/.test(location.pathname) && document.querySelector('${cellule(0, "quantite")}')`, { delai: 8000 });
   const bl2 = idDe(await page.js("location.pathname"));
   l = await lignes(page);
-  verifier("second bon : « … — 1 offert » sur sa propre ligne", !l[0].r && l[0].designation.endsWith("— 1 offert"), await resume(page));
+  verifier("second bon : « … - 1 offert » sur sa propre ligne", !l[0].r && l[0].designation.endsWith("- 1 offert"), await resume(page));
   verifier("second bon : tablette 1 et son éco 1", l.some((x, i) => x.code === "TAB-CHE-SM" && x.quantite === "1" && l[i + 1]?.r === "eco_contribution" && l[i + 1].quantite === "1"), await resume(page));
   verifier("second bon : 3 lambourdes, détachées", l.some((x) => x.code === "LAM-MEL-45" && !x.r && x.quantite === "3"), await resume(page));
   r = await enregistrer(page);

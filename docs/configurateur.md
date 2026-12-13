@@ -116,7 +116,7 @@ The wizard re-asks after each change. It waits 150 ms after typing and keeps onl
    - On a document line it becomes a sub-line `ajout_configuration`, at the client's price for that article, with its own eco-contribution and sales account.
    - The same article from several rules or sub-products is one entry, quantities summed.
    - « Essayer » lists it under « Ajouté en lignes séparées », at its catalogue price, then « Total HT, ajouts compris ».
-4. **Sub-products.** Each instance adds its slot article's price, if any, then its own answers' surcharges. Lines are prefixed « Vantail 2 — ».
+4. **Sub-products.** Each instance adds its slot article's price, if any, then its own answers' surcharges. Lines are prefixed « Vantail 2 - ».
 
 **Cost** follows the same composition:
 - the purchase barème in context (a formula on the dimensions) or purchase price;

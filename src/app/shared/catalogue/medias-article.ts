@@ -123,7 +123,7 @@ export function tailleLisible(octets: number): string {
                   <td class="font-medium text-zinc-900">{{ m.nomFichier }}</td>
                   <td>{{ libellesRole[m.role] }}</td>
                   <td class="text-zinc-500">{{ m.url ? "Lien" : m.typeMime }}</td>
-                  <td class="text-right tabular-nums">{{ m.url ? "—" : taille(m.taille) }}</td>
+                  <td class="text-right tabular-nums">{{ m.url ? "-" : taille(m.taille) }}</td>
                   <td>{{ m.creeLe | date: "d MMM y" }}</td>
                   <td><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: m }" /></td>
                 </tr>

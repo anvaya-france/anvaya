@@ -38,7 +38,7 @@ describe("arborescence des familles", () => {
   });
 
   it("propose des options indentées, sans la famille modifiée ni ses sous-familles", () => {
-    expect(optionsIndentees(familles).map((o) => o.libelle)).toEqual(["Bois massif", "— Chêne", "— — Rouvre", "— Hêtre", "Panneaux"]);
+    expect(optionsIndentees(familles).map((o) => o.libelle)).toEqual(["Bois massif", "- Chêne", "- - Rouvre", "- Hêtre", "Panneaux"]);
     expect(optionsIndentees(familles, 2).map((o) => o.id)).toEqual([1, 5, 4]);
   });
 

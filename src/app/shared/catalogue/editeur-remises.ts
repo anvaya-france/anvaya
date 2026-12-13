@@ -68,7 +68,7 @@ export function traduireRemise(chemin: string, index: number[], valeurs: RemiseF
             @if (r.controls.cible.value === "famille") {
               <app-champ class="sm:col-span-6" libelle="Famille">
                 <select [id]="'rem-famille-' + i" class="input" formControlName="familleId">
-                  <option [ngValue]="null">—</option>
+                  <option [ngValue]="null">-</option>
                   @for (f of familles(); track f.id) {
                     <option [ngValue]="f.id">{{ f.libelle }}</option>
                   }

@@ -41,7 +41,7 @@ import { ContactForm, creerContact } from "./saisie-tiers";
             <div class="grid gap-4 sm:grid-cols-6">
               <app-champ class="sm:col-span-1" libelle="Civilité">
                 <select [id]="'ct-civ-' + i" class="input px-2" formControlName="civilite">
-                  <option value="">—</option>
+                  <option value="">-</option>
                   <option value="M.">M.</option>
                   <option value="Mme">Mme</option>
                 </select>

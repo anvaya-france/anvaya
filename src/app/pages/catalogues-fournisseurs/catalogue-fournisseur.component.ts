@@ -99,16 +99,16 @@ interface LigneFamille {
                       <td class="text-right tabular-nums">{{ l.famille ? l.famille.articles : c.articles }}</td>
                       <td class="text-right tabular-nums" data-colonne="remise">
                         @if (l.famille; as f) {
-                          <span [class.text-zinc-400]="f.remise === null" [title]="libelleOrigineRemise(f.origineRemise)">{{ f.remiseEffective ? pourcent(f.remiseEffective) : "—" }}</span>
+                          <span [class.text-zinc-400]="f.remise === null" [title]="libelleOrigineRemise(f.origineRemise)">{{ f.remiseEffective ? pourcent(f.remiseEffective) : "-" }}</span>
                         } @else {
-                          {{ c.remise === null ? "—" : pourcent(c.remise) }}
+                          {{ c.remise === null ? "-" : pourcent(c.remise) }}
                         }
                       </td>
                       <td class="text-sm" data-colonne="famille-liee">
                         @if (l.famille; as f) {
-                          <span [class.text-zinc-400]="f.familleLieeId === null">{{ f.familleLiee?.chemin ?? "—" }}</span>
+                          <span [class.text-zinc-400]="f.familleLieeId === null">{{ f.familleLiee?.chemin ?? "-" }}</span>
                         } @else {
-                          {{ c.familleLiee?.chemin ?? "—" }}
+                          {{ c.familleLiee?.chemin ?? "-" }}
                         }
                       </td>
                     </tr>

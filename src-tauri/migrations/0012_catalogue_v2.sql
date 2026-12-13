@@ -1,4 +1,4 @@
--- 0012 : catalogue v2 (étape C1) — structure du schéma fusionné openbd_fusion.dbml.
+-- 0012 : catalogue v2 (étape C1) - structure du schéma fusionné openbd_fusion.dbml.
 --
 -- Catalogues (le catalogue propre « Mes articles » et, plus tard, des catalogues
 -- fournisseurs), articles avec statut, type (simple / composé), pas de quantité et délai,
@@ -19,7 +19,7 @@
 
 -- ---------------------------------------------------------------------------
 -- Catalogues : un seul catalogue propre ; un catalogue fournisseur est rattaché à un
--- fournisseur (importé, en lecture seule — étape C5).
+-- fournisseur (importé, en lecture seule - étape C5).
 -- ---------------------------------------------------------------------------
 CREATE TABLE catalogues (
     id             INTEGER PRIMARY KEY,
@@ -53,7 +53,7 @@ CREATE TABLE medias (
 );
 CREATE UNIQUE INDEX medias_code ON medias (catalogue_id, code);
 
--- Modèle de configuration d'un produit (étapes, questions, sous-produits — étape C6).
+-- Modèle de configuration d'un produit (étapes, questions, sous-produits - étape C6).
 -- texte_devis : désignation de ligne avec des {expressions} ; vide = texte par défaut.
 CREATE TABLE modeles_configuration (
     id           INTEGER PRIMARY KEY,
@@ -68,7 +68,7 @@ CREATE UNIQUE INDEX modeles_configuration_code ON modeles_configuration (catalog
 -- ---------------------------------------------------------------------------
 -- Familles d'articles (reconstruction) : un catalogue, un code, le mode de prix, la
 -- famille liée (famille d'un catalogue fournisseur rattachée à une famille du catalogue
--- propre, dont elle reprend comptes, TVA, mode et coefficient — étape C5) et une image.
+-- propre, dont elle reprend comptes, TVA, mode et coefficient - étape C5) et une image.
 -- ---------------------------------------------------------------------------
 CREATE TABLE familles_articles_nouveau (
     id              INTEGER PRIMARY KEY,
@@ -586,7 +586,7 @@ CREATE INDEX questions_reponses_variables_article ON questions_reponses_variable
 
 -- ---------------------------------------------------------------------------
 -- Lignes de documents : copie de la configuration (étape C7) et sous-lignes rattachées
--- (éco-contribution, quantité offerte — étape C4). Colonnes ajoutées : les verrous des
+-- (éco-contribution, quantité offerte - étape C4). Colonnes ajoutées : les verrous des
 -- documents émis ne changent pas.
 -- ---------------------------------------------------------------------------
 ALTER TABLE documents_vente_lignes ADD COLUMN configuration TEXT;

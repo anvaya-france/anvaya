@@ -1,4 +1,4 @@
--- 0011 : envoi des documents par email (SMTP) — réglages du serveur, modèles de message,
+-- 0011 : envoi des documents par email (SMTP) - réglages du serveur, modèles de message,
 -- journal des envois. Le mot de passe SMTP n'est jamais dans la base : il est rangé dans le
 -- gestionnaire d'identifiants de Windows.
 

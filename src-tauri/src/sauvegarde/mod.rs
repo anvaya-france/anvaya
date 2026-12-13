@@ -6,6 +6,7 @@
 //! - Sauvegardes automatiques : à la fermeture si des données ont changé, et au
 //!   démarrage si la dernière date de plus de 7 jours ; seules les N dernières sont gardées.
 
+pub mod chiffrement;
 pub mod gdrive;
 
 use std::fs;

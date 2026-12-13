@@ -63,8 +63,8 @@ import { NotificationService } from "../../../shared/ui/notifications";
 
           <app-champ class="sm:col-span-3" libelle="Rythme des simulations guidées">
             <select id="clippy-vitesse" class="input" formControlName="vitesse">
-              <option value="normale">Automatique — rythme normal</option>
-              <option value="rapide">Automatique — rapide</option>
+              <option value="normale">Automatique - rythme normal</option>
+              <option value="rapide">Automatique - rapide</option>
               <option value="manuel">Pas à pas manuel (clic « Suivant »)</option>
             </select>
           </app-champ>

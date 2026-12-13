@@ -17,7 +17,7 @@ export function correspond(recherche: string, ...champs: (string | null | undefi
 const MOTS_VIDES = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "et", "en", "au", "aux", "sur", "ei"]);
 
 export function initiales(nom: string): string {
-  const mots = nom.split(/[\s'’-]+/).filter((mot) => /^\p{L}/u.test(mot));
+  const mots = nom.split(/[\s''-]+/).filter((mot) => /^\p{L}/u.test(mot));
   const utiles = mots.filter((mot) => !MOTS_VIDES.has(mot.toLowerCase()));
   return (utiles.length ? utiles : mots)
     .slice(0, 2)

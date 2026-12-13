@@ -16,7 +16,7 @@
     <a
       routerLink="/tableau"
       class="group flex min-w-0 flex-col justify-center rounded-lg py-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-      [title]="estCompact() ? 'ANVAYA® — Mon Tableau' : ''"
+      [title]="estCompact() ? 'ANVAYA® - Mon Tableau' : ''"
       (click)="apresClicLien()"
     >
       <app-anvaya-logo [compact]="estCompact()" />
@@ -161,7 +161,7 @@
       routerLink="/parametres/societe"
       class="group flex items-center rounded-xl border border-zinc-200/80 bg-white shadow-2xs transition-all hover:border-blue-200 hover:bg-blue-50/35"
       [class]="estCompact() ? 'justify-center p-1.5' : 'gap-2.5 p-2.5'"
-      [title]="estCompact() ? nomEntreprise() + ' — Fiche entreprise' : ''"
+      [title]="estCompact() ? nomEntreprise() + ' - Fiche entreprise' : ''"
       data-sidebar="entreprise"
       (click)="apresClicLien()"
     >

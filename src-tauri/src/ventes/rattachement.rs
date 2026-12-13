@@ -136,13 +136,13 @@ pub fn designation_offerte(quantite: i64) -> String {
     format!("dont {}", offerts(quantite))
 }
 
-/// Unités offertes détachées de leur ligne : « Vis inox 5×50 (boîte) — 1 offert ».
+/// Unités offertes détachées de leur ligne : « Vis inox 5×50 (boîte) - 1 offert ».
 pub fn designation_offerte_detachee(article: &str, quantite: i64) -> String {
     let article = article.lines().next().unwrap_or("").trim();
     if article.is_empty() {
-        format!("Unités offertes — {}", offerts(quantite))
+        format!("Unités offertes - {}", offerts(quantite))
     } else {
-        format!("{article} — {}", offerts(quantite))
+        format!("{article} - {}", offerts(quantite))
     }
 }
 
@@ -234,7 +234,7 @@ pub enum Titres {
 ///   elle est laissée ;
 /// - des **unités offertes**, un **article obligatoire** ou **ajouté par la configuration** dont
 ///   la ligne est laissée sont détachés (lignes ordinaires) ; les unités offertes restent à 0 € sous une désignation
-///   « article — N offert(s) ».
+///   « article - N offert(s) ».
 ///
 /// Chaque ligne de premier niveau est suivie de ses sous-lignes gardées, dans l'ordre d'origine.
 pub fn reprendre(sources: &[Ligne], titres: Titres, mut choix: impl FnMut(&Ligne) -> Option<SaisieLigne>) -> Vec<SaisieLigne> {
@@ -448,7 +448,7 @@ mod tests {
             resume(&sans_p),
             vec![
                 ("Fournitures".into(), None, None),
-                ("Vis inox 5×50 (boîte) — 1 offert".into(), None, None),
+                ("Vis inox 5×50 (boîte) - 1 offert".into(), None, None),
                 ("dont éco-contribution ameublement".into(), Some(EcoContribution), Some(1)),
                 ("Lambourde".into(), None, None),
                 ("dont éco-contribution PMCB".into(), Some(EcoContribution), Some(3)),
@@ -474,7 +474,7 @@ mod tests {
         assert_eq!(deux.len(), 13);
         assert_eq!(deux[9].rattachee_a, Some(8));
         assert!(verifier(&deux).is_ok());
-        assert_eq!(designation_offerte_detachee("", 2000), "Unités offertes — 2 offerts");
+        assert_eq!(designation_offerte_detachee("", 2000), "Unités offertes - 2 offerts");
     }
 
     #[test]

@@ -143,7 +143,7 @@ export class RecapitulatifConfigurationComponent {
   protected readonly sousProduits = computed(() => lignesSousProduits(this.configuration().sousProduits ?? []));
   protected readonly dateLisible = computed(() => {
     const [a, m, j] = (this.configuration().date ?? "").split("-");
-    return a && m && j ? `${j}/${m}/${a}` : "—";
+    return a && m && j ? `${j}/${m}/${a}` : "-";
   });
 
   protected readonly montant = montant;

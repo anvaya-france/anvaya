@@ -515,7 +515,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
             if let Some(b) = ce.base {
                 c.options.push(LigneOption { libelle: e.libelle.clone(), montant: b });
             }
-            c.options.extend(ce.options.into_iter().map(|o| LigneOption { libelle: format!("{} — {}", e.libelle, o.libelle), montant: o.montant }));
+            c.options.extend(ce.options.into_iter().map(|o| LigneOption { libelle: format!("{} - {}", e.libelle, o.libelle), montant: o.montant }));
             c.nomenclature.extend(ce.nomenclature.into_iter().map(|l| LigneNomenclature { origine: format!("{} · {}", e.libelle, l.origine), ..l }));
             c.retires.extend(ce.retires);
             c.surcouts.extend(ce.surcouts);

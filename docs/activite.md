@@ -46,21 +46,21 @@ Migration `0022_metiers.sql` (schema v22): `societe.metier` (NULL = not chosen),
 | Code | Trade | Suggested APE | Starter catalogue | Wording |
 |---|---|---|---|---|
 | `maconnerie` | Maçonnerie, gros œuvre | 43.99C | Maçonnerie | chantier |
-| `charpente` | Charpente | 43.91A | — | chantier |
-| `couverture` | Couverture, zinguerie | 43.91B | — | chantier |
-| `etancheite` | Étanchéité | 43.99A | — | chantier |
+| `charpente` | Charpente | 43.91A | - | chantier |
+| `couverture` | Couverture, zinguerie | 43.91B | - | chantier |
+| `etancheite` | Étanchéité | 43.99A | - | chantier |
 | `menuiserie` | Menuiserie, agencement | 43.32A | Menuiserie | chantier |
-| `serrurerie` | Serrurerie, métallerie | 43.32B | — | chantier |
+| `serrurerie` | Serrurerie, métallerie | 43.32B | - | chantier |
 | `electricite` | Électricité | 43.21A | Électricité | intervention |
 | `plomberie` | Plomberie, sanitaire | 43.22A | Plomberie | intervention |
 | `chauffage` | Chauffage, climatisation, ventilation | 43.22B | Chauffage | intervention |
 | `platrerie` | Plâtrerie, isolation | 43.31Z | Plâtrerie-peinture | chantier |
-| `carrelage` | Carrelage, revêtements de sols | 43.33Z | — | chantier |
+| `carrelage` | Carrelage, revêtements de sols | 43.33Z | - | chantier |
 | `peinture` | Peinture, vitrerie | 43.34Z | Plâtrerie-peinture | chantier |
-| `facade` | Façade, ravalement | 43.99D | — | chantier |
-| `terrassement` | Terrassement, VRD | 43.12A | — | chantier |
-| `paysagisme` | Paysagisme, aménagements extérieurs | 81.30Z | — | chantier |
-| `multi_services` | Tous corps d'état, multi-services | — | — | intervention |
+| `facade` | Façade, ravalement | 43.99D | - | chantier |
+| `terrassement` | Terrassement, VRD | 43.12A | - | chantier |
+| `paysagisme` | Paysagisme, aménagements extérieurs | 81.30Z | - | chantier |
+| `multi_services` | Tous corps d'état, multi-services | - | - | intervention |
 
 - **Code:**
   - Rust: `parametres/metiers.rs`, `Societe.{metier, autres_metiers}`, `EtatConfiguration.{metier, intervention}`, `assistant::terminer` (waste text);

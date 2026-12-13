@@ -1,7 +1,7 @@
 {
   "name": "anvaya",
   "version": "0.1.0",
-  "description": "Gestion commerciale et devis pour artisans menuisiers (Tauri + Angular + SQLite), inspirée d’OpenConcerto",
+  "description": "Gestion commerciale et devis pour artisans menuisiers (Tauri + Angular + SQLite), inspirée d'OpenConcerto",
   "license": "GPL-3.0-only",
   "private": true,
   "scripts": {
@@ -12,7 +12,8 @@
     "e2e": "node e2e/run.mjs",
     "tauri": "tauri",
     "ng": "ng",
-    "verifier:facturx": "node scripts/verifier-facturx.mjs"
+    "verifier:facturx": "node scripts/verifier-facturx.mjs",
+    "stats:telechargements": "node scripts/stats-telechargements.mjs"
   },
   "dependencies": {
     "@angular/cdk": "^22.3.3",

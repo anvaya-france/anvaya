@@ -63,7 +63,7 @@ import { IconComponent } from "../../shared/icon.component";
             }
             <div class="flex justify-between gap-4">
               <dt class="text-zinc-600">Remise fournisseur</dt>
-              <dd class="tabular-nums" data-prix="remise">{{ a.prix.remise ? pourcent(a.prix.remise) : "—" }} <span class="text-xs text-zinc-500">({{ libelleOrigineRemise(a.prix.origineRemise) }})</span></dd>
+              <dd class="tabular-nums" data-prix="remise">{{ a.prix.remise ? pourcent(a.prix.remise) : "-" }} <span class="text-xs text-zinc-500">({{ libelleOrigineRemise(a.prix.origineRemise) }})</span></dd>
             </div>
             <div class="flex justify-between gap-4">
               <dt class="text-zinc-600">Coût</dt>
@@ -87,7 +87,7 @@ import { IconComponent } from "../../shared/icon.component";
           <h2 class="mb-3 font-medium text-zinc-900">Fiche</h2>
           <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-sm">
             <dt class="text-zinc-600">Famille</dt>
-            <dd>{{ a.famille ?? "—" }}</dd>
+            <dd>{{ a.famille ?? "-" }}</dd>
             <dt class="text-zinc-600">Famille liée</dt>
             <dd data-article-fiche="famille-liee">
               @if (a.prix.familleLiee; as l) {
@@ -103,7 +103,7 @@ import { IconComponent } from "../../shared/icon.component";
             </dd>
             <dt class="text-zinc-600">Comptes</dt>
             <dd>
-              {{ a.compteVente ?? "—" }} / {{ a.compteAchat ?? "—" }}
+              {{ a.compteVente ?? "-" }} / {{ a.compteAchat ?? "-" }}
               @if (a.origineComptes) {
                 <span class="text-xs text-zinc-500">({{ a.origineComptes }})</span>
               }

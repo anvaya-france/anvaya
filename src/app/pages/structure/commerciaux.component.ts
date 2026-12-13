@@ -43,7 +43,7 @@ import { NotificationService } from "../../shared/ui/notifications";
       <form class="card mb-6 grid gap-5 p-6 sm:grid-cols-6" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate data-commercial="formulaire">
         <app-champ class="sm:col-span-1" libelle="Civilité">
           <select id="commercial-civilite" class="input px-2" formControlName="civilite">
-            <option value="">—</option>
+            <option value="">-</option>
             <option value="M.">M.</option>
             <option value="Mme">Mme</option>
           </select>

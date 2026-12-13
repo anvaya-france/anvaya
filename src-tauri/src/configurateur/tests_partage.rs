@@ -335,7 +335,7 @@ fn export_et_import_d_un_modele() {
     let avant = (compte(&c, "questions"), compte(&c, "articles"), compte(&c, "variables"));
     let (_, m) = champ(importer(&mut c, &f));
     for attendu in ["essence : réponse « pin » absente ici", "essence : réponse « meleze » absente ici", "essence : réponse « noyer » absente du fichier", "largeur : type texte ici, nombre dans le fichier"] {
-        assert!(m.contains(attendu), "{attendu} — {m}");
+        assert!(m.contains(attendu), "{attendu} - {m}");
     }
     assert_eq!((compte(&c, "questions"), compte(&c, "articles"), compte(&c, "variables")), avant);
 

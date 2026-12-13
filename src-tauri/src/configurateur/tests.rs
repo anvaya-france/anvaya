@@ -101,7 +101,7 @@ fn fenetre_bois_de_l_exemple() {
         }),
     );
     assert_eq!(e.prix.prix_unitaire, eur(870.0 + 165.3 + 15.0 + 65.0 - 30.0 + 45.0));
-    assert!(e.prix.options.iter().any(|o| o.libelle == "Vantail 1 — Ouverture : Fixe (au lieu de Oscillo-battant, paumelles à gauche)" && o.montant == eur(-30.0)), "{:?}", e.prix.options);
+    assert!(e.prix.options.iter().any(|o| o.libelle == "Vantail 1 - Ouverture : Fixe (au lieu de Oscillo-battant, paumelles à gauche)" && o.montant == eur(-30.0)), "{:?}", e.prix.options);
     assert_eq!(e.delai_jours, 35, "RAL : une semaine de plus");
     let d = e.dessin.as_ref().unwrap();
     assert_eq!((d.couleur_exterieure.as_str(), d.couleur_interieure.as_str(), d.poignee.as_str()), ("#383e42", "#b5814a", "cle"));

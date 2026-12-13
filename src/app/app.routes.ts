@@ -493,6 +493,11 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/aide/formules.component").then((m) => m.FormulesComponent),
       },
       {
+        path: "aide/support",
+        title: titre("Support"),
+        loadComponent: () => import("./pages/aide/support.component").then((m) => m.SupportComponent),
+      },
+      {
         path: "a-propos",
         title: titre("Informations"),
         loadComponent: () => import("./pages/a-propos/a-propos.component").then((m) => m.AProposComponent),

@@ -33,7 +33,7 @@ import { ChampComponent } from "../ui/champ";
             }
             <div class="grid gap-4 sm:grid-cols-6">
               <app-champ class="sm:col-span-2" libelle="Nom">
-                <input [id]="prefixe() + '-nom-' + i" class="input" formControlName="nom" [placeholder]="sorte() === 'achat' ? 'Prix d’achat' : 'Prix pour tous'" />
+                <input [id]="prefixe() + '-nom-' + i" class="input" formControlName="nom" [placeholder]="sorte() === 'achat' ? 'Prix d'achat' : 'Prix pour tous'" />
               </app-champ>
               @if (sorte() === "vente") {
                 <app-champ class="sm:col-span-1" libelle="Type">
@@ -47,7 +47,7 @@ import { ChampComponent } from "../ui/champ";
               <app-champ class="sm:col-span-1" libelle="Calcul">
                 <select [id]="prefixe() + '-calcul-' + i" class="input" formControlName="calcul">
                   <option value="prix">Prix (€)</option>
-                  <option value="remise">{{ sorte() === "achat" ? "Remise sur le prix d’achat (%)" : "Remise sur le prix de base (%)" }}</option>
+                  <option value="remise">{{ sorte() === "achat" ? "Remise sur le prix d'achat (%)" : "Remise sur le prix de base (%)" }}</option>
                   <option value="paliers">Par quantité</option>
                   <option value="grille">Grille à conditions</option>
                 </select>
@@ -198,7 +198,7 @@ import { ChampComponent } from "../ui/champ";
         }
         <button type="button" class="btn btn-secondary" [attr.data-baremes]="prefixe()" (click)="ajouter()">
           <app-icon name="plus" class="size-4" />
-          {{ sorte() === "achat" ? "Ajouter un barème d’achat" : "Ajouter un prix pour tous" }}
+          {{ sorte() === "achat" ? "Ajouter un barème d'achat" : "Ajouter un prix pour tous" }}
         </button>
       </div>
     </div>

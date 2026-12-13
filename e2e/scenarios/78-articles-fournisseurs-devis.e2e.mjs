@@ -107,7 +107,7 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
   await pause(200);
   await page.saisir("#code", "ESC-CHENE");
   await page.saisir("#designation", "Escalier chêne posé");
-  await page.choisir("#uniteId", "u — ");
+  await page.choisir("#uniteId", "u - ");
   await page.choisir("#tauxTvaId", "TVA 20 %");
   await page.cliquer('[data-composition="ajouter"]');
   await pause(200);

@@ -38,7 +38,7 @@ const CARTE_ANVAYA: &str = r#"Routes et écrans réels d'anvaya :
 - /parametres/email : configuration des emails avec deux modes au choix : « Serveur SMTP » classique ou « Outlook / Microsoft 365 (Graph API) » en OAuth 2.0 PKCE (jetons et mots de passe dans le Coffre Windows).
 - /parametres/pdp : configuration de la facture électronique via Super PDP (Plateforme Agréée, OAuth 2.1 client_credentials, secret dans le Coffre Windows, bouton « Tester la connexion », détection automatique Bac à sable / Production, option pré-contrôle annuaire).
 - /parametres/assistant : réglages de Clippy (clé API Gemini dans le Coffre Windows, modèle, vitesse).
-- /sauvegarde : sauvegarde/restauration de la base SQLite locale ET sauvegarde hors site optionnelle sur Google Drive (OAuth 2.0 PKCE, dossier dédié « anvaya — Sauvegardes », rotation automatique et restauration en 1 clic).
+- /sauvegarde : sauvegarde/restauration de la base SQLite locale ET sauvegarde hors site optionnelle sur Google Drive (OAuth 2.0 PKCE, dossier dédié « anvaya - Sauvegardes », rotation automatique et restauration en 1 clic).
 - /aide/formules : documentation des formules de calcul."#;
 
 fn formater_ecran(ecran: &EtatEcran) -> String {
@@ -224,7 +224,7 @@ ou, quand l'utilisateur veut voir/simuler une action, diagnostiquer une erreur, 
 
 Capacités spéciales :
 - **Docteur des erreurs** : si ALERTES / ERREURS DE VALIDATION ou des champs `[EN_ERREUR]` sont présents et que l'utilisateur demande « Pourquoi ça bloque ? », explique la règle métier française (Factur-X EN 16931, mentions société, SIRET/TVA, délai L441-10, formule…) et surligne précisément les champs `[EN_ERREUR]` à corriger.
-- **Pré-remplissage intelligent** : si l'utilisateur te donne des informations concrètes (ex. coordonnées d'un client, désignation/prix d'un article, objet d'un devis), navigue vers le bon formulaire et remplis exactement ses vraies valeurs — puis termine en surlignant le bouton Enregistrer (sans cliquer) pour qu'il puisse cliquer « Garder la saisie » et enregistrer lui-même !
+- **Pré-remplissage intelligent** : si l'utilisateur te donne des informations concrètes (ex. coordonnées d'un client, désignation/prix d'un article, objet d'un devis), navigue vers le bon formulaire et remplis exactement ses vraies valeurs - puis termine en surlignant le bouton Enregistrer (sans cliquer) pour qu'il puisse cliquer « Garder la saisie » et enregistrer lui-même !
 - **Conscience des prérequis** : grâce aux compteurs anonymisés, si l'utilisateur demande un acompte alors qu'il y a 0 devis accepté et 0 commande en cours, préviens-le dès ta réponse tout en lui montrant l'écran `/factures/nouveau` (ou propose-lui de commencer par `/devis/nouveau`).
 - **Menu latéral** : pour « Où trouver… ? », tu peux cliquer un groupe de menu latéral (`[menu]`) puis surligner l'entrée exacte afin qu'il sache où cliquer lui-même.
 

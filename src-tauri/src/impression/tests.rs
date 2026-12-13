@@ -55,7 +55,7 @@ fn contient(t: &str, attendus: &[&str]) {
 fn polices_couvrent_le_francais() {
     let polices = monde::polices();
     assert_eq!(polices.len(), 4);
-    for c in ['\u{202f}', '\u{a0}', '€', '’', '«', '»', 'œ', 'É', '²', '³', '…', '×', '—', '↳'] {
+    for c in ['\u{202f}', '\u{a0}', '€', ''', '«', '»', 'œ', 'É', '²', '³', '…', '×', '-', '↳'] {
         assert!(polices.iter().all(|p| p.info().coverage.contains(c as u32)), "caractère {c:?} absent");
     }
 }

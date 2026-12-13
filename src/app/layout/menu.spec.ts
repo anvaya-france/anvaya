@@ -44,6 +44,7 @@ describe("menu", () => {
       "Sauvegarde",
       "Préférences",
       "Formules de calcul",
+      "Support",
       "Informations",
     ]);
   });
@@ -87,6 +88,7 @@ describe("menu", () => {
     expect(elementActif(visible, "/factures-previsionnelles")).toBe("customer.invoice.future.list");
     expect(elementActif(visible, "/factures/nouveau/libre")).toBe("customer.invoice.create");
     expect(elementActif(visible, "/factures/7")).toBe("customer.invoice.list");
+    expect(elementActif(visible, "/aide/support")).toBe("support");
   });
 
   it("filtre le menu sans tenir compte des accents ni de la casse", () => {

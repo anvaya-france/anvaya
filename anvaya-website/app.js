@@ -64,7 +64,7 @@
   });
 
   /* =========================================================
-   * 3. Configurator Model Switcher (1. Ordinateur, 2. Menuiserie, 3. Vélo)
+   * 3. Configurator Model Switcher (1. Ordinateur, 2. BTP, 3. Vélo)
    * ======================================================= */
   const cfgModelTabs = document.querySelectorAll("[data-cfg-model]");
   const cfgModelPanels = document.querySelectorAll("[data-cfg-panel]");
@@ -181,7 +181,7 @@
     // 3. Filter GPU (integrated only if CPU has iGPU)
     const gpuValid = (id) => id !== "integre" || cpu.igpu;
     if (!gpuValid(pcState.gpu)) {
-      notices.push(`${cpu.label} n’a pas de circuit graphique intégré : RTX 4060 sélectionnée.`);
+      notices.push(`${cpu.label} n'a pas de circuit graphique intégré : RTX 4060 sélectionnée.`);
       pcState.gpu = "gpu-4060";
     }
     const gpu = PC_DATA.gpu[pcState.gpu];
@@ -356,7 +356,7 @@
   evaluatePc();
 
   /* =========================================================
-   * 5. CONFIGURATOR #2: BTP — MENUISERIE (Model FEN-BOIS)
+   * 5. CONFIGURATOR #2: BTP (Model FEN-BOIS)
    * ======================================================= */
   const PRICE_GRID_W = [800, 1200, 1800, 2400];
   const PRICE_GRID_H = [900, 1400, 1800, 2250];
@@ -593,7 +593,7 @@
       );
     }
 
-    elSvgStage.innerHTML = `<svg viewBox="${vbX} ${vbY} ${vbW} ${vbH}" role="img" aria-label="Menuiserie ${W} par ${H} mm, ${count} vantaux, vue ${fenState.vue}">${parts.join("")}</svg>`;
+    elSvgStage.innerHTML = `<svg viewBox="${vbX} ${vbY} ${vbW} ${vbH}" role="img" aria-label="Élément BTP ${W} par ${H} mm, ${count} vantaux, vue ${fenState.vue}">${parts.join("")}</svg>`;
   }
 
   function evaluateJoinery() {
@@ -955,14 +955,14 @@
     const traValid = (id) => VELO_DATA.transmission[id].usage === veloState.usage;
     if (!traValid(veloState.transmission)) {
       const next = Object.keys(VELO_DATA.transmission).find(traValid);
-      notices.push(`Transmission adaptée à l’usage ${VELO_DATA.usage[veloState.usage].label}.`);
+      notices.push(`Transmission adaptée à l'usage ${VELO_DATA.usage[veloState.usage].label}.`);
       veloState.transmission = next;
     }
 
     const rouesValid = (id) => VELO_DATA.roues[id].usage === veloState.usage;
     if (!rouesValid(veloState.roues)) {
       const next = Object.keys(VELO_DATA.roues).find(rouesValid);
-      notices.push(`Roues adaptées à l’usage ${VELO_DATA.usage[veloState.usage].label}.`);
+      notices.push(`Roues adaptées à l'usage ${VELO_DATA.usage[veloState.usage].label}.`);
       veloState.roues = next;
     }
 
@@ -1002,13 +1002,13 @@
     if (veloState.cadre === "carbone" && veloState.accessoires.has("acc-porte")) {
       alerts.push({
         type: "is-block",
-        text: "Un cadre carbone ne reçoit pas de porte-bagages : retirez-le ou choisissez l’aluminium.",
+        text: "Un cadre carbone ne reçoit pas de porte-bagages : retirez-le ou choisissez l'aluminium.",
       });
     }
     if (veloState.usage === "ville" && !veloState.accessoires.has("acc-eclairage")) {
       alerts.push({
         type: "is-warn",
-        text: "Un vélo de ville roule souvent de nuit : proposez l’éclairage avant et arrière.",
+        text: "Un vélo de ville roule souvent de nuit : proposez l'éclairage avant et arrière.",
       });
     }
     notices.forEach((n) => alerts.push({ type: "is-info", text: n }));
@@ -1096,56 +1096,56 @@
   evaluateVelo();
 
   /* =========================================================
-   * 7. Company Activity Switcher (Step G2 - docs/activite.md)
+   * 7. Company Activity Switcher (du général vers le spécifique BTP)
    * ======================================================= */
   const ACTIVITIES = {
-    travaux: {
+    services: {
       specs: [
-        ["Section de l’éditeur", "Client et chantier"],
-        ["Adresse secondaire", "Lieu d’exécution des travaux"],
-        ["Facture d’avancement", "Situation de travaux n°"],
-        ["Assurance", "Assurance professionnelle (garantie décennale)"],
-        ["Retenue de garantie", "Proposée sur les devis et factures"],
+        ["Section de l'éditeur", "Client et prestation"],
+        ["Adresse secondaire", "Lieu d'intervention (si renseigné)"],
+        ["Facture d'avancement", "Facture d'avancement n°"],
+        ["TVA & régime", "TVA normale ou franchise micro-entreprise (art. 293 B)"],
+        ["Retenue de garantie", "Masquée (non applicable)"],
       ],
       mentions: [
-        "Date de début et durée des travaux (alerte automatique si absente)",
-        "Mention obligatoire sur la gestion des déchets de chantier",
-        "Attestation de TVA réduite logement (10 % et 5,5 %) sur devis et factures",
-        "Contrôle de la garantie décennale dans les mentions société",
+        "Vocabulaire adapté aux petites entreprises, micro-entrepreneurs, forfaits et heures de prestation",
+        "Gestion native de la franchise en base de TVA (art. 293 B du CGI) pour micro-entrepreneurs",
+        "Échéancier de facturation sur commande (acomptes et factures intermédiaires)",
+        "Conditions de paiement conformes art. L441-10, envoi Outlook / SMTP et Factur-X",
       ],
-      starter: "Menuiserie — articles, ouvrages composés et fenêtre bois configurable",
+      starter: "Catalogue vide prêt pour vos prestations, forfaits et missions",
     },
     fabrication_vente: {
       specs: [
-        ["Section de l’éditeur", "Client et livraison"],
+        ["Section de l'éditeur", "Client et livraison"],
         ["Adresse secondaire", "Lieu de livraison (si renseigné)"],
-        ["Facture d’avancement", "Facture d’avancement n°"],
+        ["Facture d'avancement", "Facture d'avancement n°"],
         ["Assurance", "Assurance professionnelle (facultative)"],
         ["Retenue de garantie", "Masquée (non applicable)"],
       ],
       mentions: [
-        "Documents épurés sans mentions chantier, déchets ni décennale",
+        "Documents épurés pour le commerce, la fabrication et la vente de produits",
         "Éco-contributions (PMCB, DEEE, ameublement) en sous-lignes dédiées",
         "Catalogues fournisseurs FAB-DIS avec remises héritées par famille",
         "Produits configurables multi-critères (PC assemblé, vélo sur mesure…)",
       ],
       starter: "Informatique (PC assemblé), Cycles (Vélo sur mesure) ou catalogue vide",
     },
-    services: {
+    btp: {
       specs: [
-        ["Section de l’éditeur", "Client et intervention"],
-        ["Adresse secondaire", "Lieu d’intervention (si renseigné)"],
-        ["Facture d’avancement", "Facture d’avancement n°"],
-        ["Assurance", "Assurance professionnelle (facultative)"],
-        ["Retenue de garantie", "Masquée (non applicable)"],
+        ["Section de l'éditeur", "Client et lieu BTP"],
+        ["Adresse secondaire", "Adresse du site d'intervention BTP"],
+        ["Facture d'avancement", "Situation BTP n°"],
+        ["Assurance", "Assurance professionnelle (garantie décennale)"],
+        ["Retenue de garantie", "Proposée sur les devis et factures BTP"],
       ],
       mentions: [
-        "Vocabulaire adapté aux interventions, forfaits et heures de prestation",
-        "Échéancier de facturation sur commande (acomptes et avancements)",
-        "Conditions de paiement conformes art. L441-10 et mentions B2B/B2C",
-        "Envoi SMTP intégré avec modèles personnalisables et Factur-X",
+        "Date de début et durée d'intervention BTP (alerte automatique si absente)",
+        "Mentions réglementaires BTP, autoliquidation de TVA (code AE) et TVA réduite 10 % / 5,5 %",
+        "Suivi des acomptes et factures d'avancement cumulées jusqu'au solde",
+        "Contrôle de la garantie décennale dans les mentions société",
       ],
-      starter: "Catalogue vide prêt pour vos prestations et forfaits",
+      starter: "BTP - articles, ouvrages composés et modèle BTP configurable",
     },
   };
 
@@ -1175,7 +1175,7 @@
   activityTabs.forEach((tab) => {
     tab.addEventListener("click", () => renderActivity(tab.dataset.activity));
   });
-  renderActivity("travaux");
+  renderActivity("services");
 
   /* =========================================================
    * 8. Factur-X Inspector Tabs + Copy XML button visibility
@@ -1306,222 +1306,6 @@
       }
     }
   }
-  /* =========================================================
-   * 12. Interactive Subscription + Training Cost Calculator
-   * ======================================================= */
-  const elCalcSeats = document.getElementById("calc-seats");
-  const elCalcPrice = document.getElementById("calc-price");
-  const elCalcTraining = document.getElementById("calc-training");
-  const elCalcSeatsOut = document.getElementById("calc-seats-out");
-  const elCalcPriceOut = document.getElementById("calc-price-out");
-  const elCalcTrainingOut = document.getElementById("calc-training-out");
-  const elCalc1y = document.getElementById("calc-1y");
-  const elCalc3y = document.getElementById("calc-3y");
-  const elCalc5y = document.getElementById("calc-5y");
-  const elCalcPunch = document.getElementById("calc-punchline");
-
-  function updateCalculator() {
-    if (!elCalcSeats || !elCalcPrice) return;
-    const seats = Number(elCalcSeats.value);
-    const monthly = Number(elCalcPrice.value);
-    const trainingDays = elCalcTraining ? Number(elCalcTraining.value) : 0;
-    const trainingCost = trainingDays * 800;
-    const rent1y = seats * monthly * 12;
-    const y1 = rent1y + trainingCost;
-    const y3 = rent1y * 3 + trainingCost;
-    const y5 = rent1y * 5 + trainingCost;
-
-    if (elCalcSeatsOut) elCalcSeatsOut.textContent = `${seats} ${seats > 1 ? "postes" : "poste"}`;
-    if (elCalcPriceOut) elCalcPriceOut.textContent = `${monthly} € / mois`;
-    if (elCalcTrainingOut) {
-      elCalcTrainingOut.textContent =
-        trainingDays === 0
-          ? "0 j · 0 €"
-          : `${trainingDays} j · ${fmtInt(trainingCost)} €`;
-    }
-    if (elCalc1y) elCalc1y.textContent = `${fmtInt(y1)} €`;
-    if (elCalc3y) elCalc3y.textContent = `${fmtInt(y3)} €`;
-    if (elCalc5y) elCalc5y.textContent = `${fmtInt(y5)} €`;
-
-    if (elCalcPunch) {
-      if (trainingDays >= 4 && y5 < 15000) {
-        elCalcPunch.textContent =
-          "Rien que la formation coûte plus cher qu’un PC neuf — alors qu’avec Clippy (F1), vous gardez vos deux reins.";
-      } else if (y5 < 5000) {
-        elCalcPunch.textContent =
-          "De quoi renouveler votre parc informatique plutôt que louer le droit de relire vos devis.";
-      } else if (y5 < 15000) {
-        elCalcPunch.textContent =
-          "De quoi financer un bel outillage d’atelier — ou un utilitaire d’occasion — au lieu d’un loyer éternel et d’un stage pour trouver le bouton Devis.";
-      } else if (y5 < 40000) {
-        elCalcPunch.textContent =
-          "À ce prix-là, vous financez un fourgon neuf à l’éditeur pendant que vos factures dorment sur son serveur.";
-      } else {
-        elCalcPunch.textContent =
-          "Félicitations : vous financez officiellement le leasing de la voiture de direction de votre fournisseur SaaS (et sa salle de formation).";
-      }
-    }
-  }
-
-  if (elCalcSeats && elCalcPrice) {
-    elCalcSeats.addEventListener("input", updateCalculator);
-    elCalcPrice.addEventListener("input", updateCalculator);
-    if (elCalcTraining) elCalcTraining.addEventListener("input", updateCalculator);
-    updateCalculator();
-  }
-
-  /* =========================================================
-   * 12b. Interactive Clippy Live Demo Showcase
-   * ======================================================= */
-  const CLIPPY_DEMOS = {
-    article: {
-      reply:
-        "J’ouvre le formulaire d’article, je saisis un exemple de fenêtre en chêne et je laisse le calcul de marge tourner. Cliquez sur « Garder la saisie » pour reprendre la main sans rien retaper.",
-      steps: [
-        {
-          stepLabel: "Étape 1 / 3",
-          progress: 34,
-          tooltip: "Curseur guidé : saisie en direct de la désignation dans le formulaire réel…",
-          typed: { "clippy-f-designation": "Fenêtre bois Chêne 2 vantaux" },
-        },
-        {
-          stepLabel: "Étape 2 / 3",
-          progress: 68,
-          tooltip: "Saisie du prix d’achat (275 €) et du prix de vente HT (450 €) : la marge se recalcule toute seule.",
-          typed: { "clippy-f-achat": "275,00 €", "clippy-f-vente": "450,00 €" },
-        },
-        {
-          stepLabel: "Étape 3 / 3",
-          progress: 100,
-          tooltip: "Terminé ! Clippy s’arrête avant « Enregistrer » : cliquez sur « Garder la saisie » ou « Quitter ».",
-        },
-      ],
-    },
-    acompte: {
-      reply:
-        "Je vois 2 devis acceptés dans votre base (sans jamais lire vos noms clients). Je vous montre le chemin vers la commande puis l’échéancier pour sortir une facture d’acompte 386 conforme Factur-X.",
-      steps: [
-        {
-          stepLabel: "Étape 1 / 3",
-          progress: 34,
-          tooltip: "Lecture des compteurs SQLite anonymisés : 2 devis acceptés prêts à être facturés.",
-        },
-        {
-          stepLabel: "Étape 2 / 3",
-          progress: 68,
-          tooltip: "Mise en surbrillance de l’action « Transformer en commande → Échéancier 30 / 40 / 30 ».",
-        },
-        {
-          stepLabel: "Étape 3 / 3",
-          progress: 100,
-          tooltip: "Votre facture d’acompte 386 est prête — 0 stage à 800 € HT/j, 0 dossier OPCO à poster.",
-        },
-      ],
-    },
-    docteur: {
-      reply:
-        "J’ai détecté une erreur bloquante affichée à l’écran : sur une facture B2B, le SIRET du client est requis par la norme Factur-X EN 16931. Votre numérotation reste intacte tant que ce champ n’est pas corrigé.",
-      steps: [
-        {
-          stepLabel: "Étape 1 / 3",
-          progress: 34,
-          tooltip: "Docteur des erreurs : alerte rouge repérée automatiquement dans le formulaire actif.",
-        },
-        {
-          stepLabel: "Étape 2 / 3",
-          progress: 68,
-          tooltip: "Traduction en français clair : le SIRET 14 chiffres du client professionnel manque.",
-        },
-        {
-          stepLabel: "Étape 3 / 3",
-          progress: 100,
-          tooltip: "Raccourci proposé vers la fiche client — aucun numéro de facture perdu.",
-        },
-      ],
-    },
-  };
-
-  const clippyPromptBtns = document.querySelectorAll("[data-clippy-demo]");
-  const clippyScenes = document.querySelectorAll("[data-clippy-scene]");
-  const elClippyStep = document.getElementById("clippy-demo-step");
-  const elClippyReply = document.getElementById("clippy-demo-reply");
-  const elClippyProgress = document.getElementById("clippy-demo-progress");
-  const elClippyTooltip = document.getElementById("clippy-demo-tooltip");
-  const elClippyReplay = document.getElementById("clippy-demo-replay");
-
-  let activeClippyDemo = "article";
-  let clippyTimers = [];
-
-  function clearClippyTimers() {
-    clippyTimers.forEach((id) => clearTimeout(id));
-    clippyTimers = [];
-  }
-
-  function applyClippyStep(demoKey, stepIdx) {
-    const cfg = CLIPPY_DEMOS[demoKey];
-    if (!cfg) return;
-    const step = cfg.steps[stepIdx];
-    if (!step) return;
-
-    if (elClippyStep) elClippyStep.textContent = step.stepLabel;
-    if (elClippyProgress) elClippyProgress.style.width = `${step.progress}%`;
-    if (elClippyTooltip) elClippyTooltip.textContent = step.tooltip;
-
-    const scene = document.querySelector(`[data-clippy-scene="${demoKey}"]`);
-    if (scene) {
-      scene.querySelectorAll(".mock-field").forEach((field) => {
-        field.classList.toggle("is-spotlight", Number(field.dataset.step) === stepIdx);
-      });
-    }
-
-    if (step.typed) {
-      Object.entries(step.typed).forEach(([id, text]) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = text;
-      });
-    }
-  }
-
-  function runClippyDemo(demoKey) {
-    const cfg = CLIPPY_DEMOS[demoKey];
-    if (!cfg) return;
-    clearClippyTimers();
-    activeClippyDemo = demoKey;
-
-    clippyPromptBtns.forEach((btn) => {
-      const match = btn.dataset.clippyDemo === demoKey;
-      btn.classList.toggle("is-active", match);
-      btn.setAttribute("aria-selected", String(match));
-    });
-    clippyScenes.forEach((sc) => {
-      sc.classList.toggle("is-active", sc.dataset.clippyScene === demoKey);
-    });
-
-    if (elClippyReply) elClippyReply.textContent = cfg.reply;
-
-    if (demoKey === "article") {
-      const d = document.getElementById("clippy-f-designation");
-      const a = document.getElementById("clippy-f-achat");
-      const v = document.getElementById("clippy-f-vente");
-      if (d) d.textContent = "…";
-      if (a) a.textContent = "—";
-      if (v) v.textContent = "—";
-    }
-
-    applyClippyStep(demoKey, 0);
-    clippyTimers.push(setTimeout(() => applyClippyStep(demoKey, 1), 1150));
-    clippyTimers.push(setTimeout(() => applyClippyStep(demoKey, 2), 2350));
-  }
-
-  if (clippyPromptBtns.length > 0) {
-    clippyPromptBtns.forEach((btn) => {
-      btn.addEventListener("click", () => runClippyDemo(btn.dataset.clippyDemo));
-    });
-    if (elClippyReplay) {
-      elClippyReplay.addEventListener("click", () => runClippyDemo(activeClippyDemo));
-    }
-    runClippyDemo("article");
-  }
 
   /* =========================================================
    * 13. Subtle Reading Progress Bar
@@ -1546,5 +1330,318 @@
       { passive: true },
     );
     renderProgress();
+  }
+  /* =========================================================
+   * 0. Light / Dark Theme Toggle (xdiagram style)
+   * ======================================================= */
+  const themeBtn = document.querySelector("[data-theme-toggle]");
+  const resolveTheme = () => {
+    const saved = document.documentElement.dataset.theme;
+    if (saved === "light" || saved === "dark") return saved;
+    try {
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+    } catch {
+      // ignore
+    }
+    return "light";
+  };
+  const syncThemeBtn = () => {
+    if (!themeBtn) return;
+    const mode = resolveTheme();
+    themeBtn.dataset.mode = mode;
+    themeBtn.setAttribute("aria-label", mode === "dark" ? "Passer en thème clair" : "Passer en thème sombre");
+  };
+  syncThemeBtn();
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const next = resolveTheme() === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem("anvaya-site-theme", next);
+      } catch {
+        // ignore
+      }
+      syncThemeBtn();
+    });
+  }
+
+  /* =========================================================
+   * 13. Contact Page Form (mailto + copy message, 100% static)
+   * ======================================================= */
+  const contactForm = document.getElementById("contact-form");
+  if (contactForm) {
+    const elNom = document.getElementById("contact-nom");
+    const elEmail = document.getElementById("contact-email");
+    const elActivite = document.getElementById("contact-activite");
+    const elSujet = document.getElementById("contact-sujet");
+    const elMsg = document.getElementById("contact-message");
+    const elErr = document.getElementById("contact-error");
+    const elRes = document.getElementById("contact-result");
+    const elMailto = document.getElementById("contact-mailto-link");
+    const btnCopy1 = document.getElementById("contact-copy-msg");
+    const btnCopy2 = document.getElementById("contact-copy-ready");
+
+    // Pré-remplissage depuis support.html (?sujet=...&detail=...)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qSujet = params.get("sujet");
+      const qDetail = params.get("detail");
+      if (qSujet && elSujet) {
+        const match = Array.from(elSujet.options).find((o) => o.value === qSujet);
+        if (match) elSujet.value = match.value;
+      }
+      if (qDetail && elMsg && !elMsg.value) {
+        elMsg.value = `Bonjour,\n\nJe souhaite des informations concernant : ${qDetail}.\n\n`;
+      }
+    } catch {
+      // Ignorer si URLSearchParams indisponible
+    }
+
+    const buildContactPayload = () => {
+      const nom = (elNom?.value || "").trim();
+      const email = (elEmail?.value || "").trim();
+      const activite = (elActivite?.value || "").trim();
+      const sujet = (elSujet?.value || "Question générale").trim();
+      const message = (elMsg?.value || "").trim();
+
+      if (!nom) return { error: "Merci d'indiquer votre nom ou celui de votre entreprise." };
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return { error: "Merci d'indiquer une adresse email valide." };
+      }
+      if (message.length < 10) {
+        return { error: "Merci de préciser votre message (au moins quelques mots)." };
+      }
+
+      const subject = `[anvaya] ${sujet} - ${nom}`;
+      const body = [
+        `Nom / Entreprise : ${nom}`,
+        `Email : ${email}`,
+        `Activité : ${activite}`,
+        `Sujet : ${sujet}`,
+        "",
+        message,
+      ].join("\n");
+      const href = `mailto:contact@anvaya.fr?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return { subject, body, href };
+    };
+
+    const showErr = (msg) => {
+      if (!elErr) return;
+      elErr.textContent = msg || "";
+      elErr.hidden = !msg;
+    };
+
+    const copyPayload = async (btn) => {
+      const p = buildContactPayload();
+      if (p.error) {
+        showErr(p.error);
+        if (elRes) elRes.hidden = true;
+        return;
+      }
+      showErr("");
+      try {
+        await navigator.clipboard.writeText(`Destinataire : contact@anvaya.fr\nObjet : ${p.subject}\n\n${p.body}`);
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = "Message copié ✓";
+          setTimeout(() => {
+            btn.textContent = orig;
+          }, 1800);
+        }
+      } catch {
+        // Fallback: open mailto confirmation panel
+      }
+      if (elMailto) elMailto.setAttribute("href", p.href);
+      if (elRes) elRes.hidden = false;
+    };
+
+    contactForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const p = buildContactPayload();
+      if (p.error) {
+        showErr(p.error);
+        if (elRes) elRes.hidden = true;
+        return;
+      }
+      showErr("");
+      if (elMailto) elMailto.setAttribute("href", p.href);
+      if (elRes) elRes.hidden = false;
+      try {
+        window.location.href = p.href;
+      } catch {
+        // Ignore in headless environments
+      }
+    });
+
+    if (btnCopy1) btnCopy1.addEventListener("click", () => void copyPayload(btnCopy1));
+    if (btnCopy2) btnCopy2.addEventListener("click", () => void copyPayload(btnCopy2));
+  }
+
+  /* =========================================================
+   * 14. Artistic Margin Composition (Pourquoi anvaya existe)
+   *     Randomly arranges coronavirus illustration + Bernhard Riemann
+   *     + LaTeX/MathML Riemann zeta formulas in disjoint safe slots
+   *     with bounding-box collision checking (0 overlap).
+   * ======================================================= */
+  const manifestoArt = document.getElementById("manifesto-art");
+  if (manifestoArt) {
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    const FORMULES_ZETA = [
+      // ζ(s) = Σ_{n=1}^∞ 1 / n^s (vedette)
+      `<math display="block"><mi>&zeta;</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><munderover><mo>&sum;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mo>&infin;</mo></munderover><mfrac><mn>1</mn><msup><mi>n</mi><mi>s</mi></msup></mfrac></math>`,
+      // ζ(s) = Π_p 1 / (1 - p^{-s})
+      `<math display="block"><mi>&zeta;</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><munder><mo>&prod;</mo><mrow><mi>p</mi><mtext>&#x2009;premier</mtext></mrow></munder><mfrac><mn>1</mn><mrow><mn>1</mn><mo>&minus;</mo><msup><mi>p</mi><mrow><mo>&minus;</mo><mi>s</mi></mrow></msup></mrow></mfrac></math>`,
+      // ζ(1/2 + it) = 0
+      `<math display="block"><mi>&zeta;</mi><mo>(</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>+</mo><mi>i</mi><mi>t</mi><mo>)</mo><mo>=</mo><mn>0</mn></math>`,
+      // Re(s) = 1/2
+      `<math display="block"><mi mathvariant="normal">Re</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></math>`,
+    ];
+
+    const secondaires = FORMULES_ZETA.slice(1).sort(() => Math.random() - 0.5);
+
+    // 5 créneaux strictement disjoints :
+    // haut-droit (2020), haut-intérieur (coronavirus), milieu-droit (ζ), bas-droit (Riemann), bas-intérieur (formule)
+    const SLOTS = [
+      {
+        kind: "portrait",
+        src: "./guerre-2020.png",
+        top: [3, 7],
+        right: [2.5, 6.5],
+        size: [110, 126],
+        rot: [-5, 5],
+        opacity: [0.38, 0.5],
+      },
+      {
+        kind: "portrait",
+        src: "./riemann.png",
+        bottom: [2, 6],
+        right: [2.5, 6.5],
+        size: [112, 128],
+        rot: [-5, 5],
+        opacity: [0.38, 0.5],
+      },
+      {
+        kind: "math",
+        html: FORMULES_ZETA[0],
+        top: [41, 46],
+        right: [4, 10],
+        size: [1.3, 1.52],
+        rot: [-4, 4],
+        opacity: [0.36, 0.5],
+        warm: false,
+      },
+      {
+        kind: "virus",
+        src: "./covid-2020.webp",
+        top: [10, 17],
+        right: [17, 21],
+        size: [66, 82],
+        rot: [-22, 22],
+        opacity: [0.3, 0.42],
+        blur: 0,
+        secondary: true,
+      },
+      {
+        kind: "math",
+        html: secondaires[0],
+        bottom: [14, 22],
+        right: [17, 22],
+        size: [0.95, 1.15],
+        rot: [-4, 4],
+        opacity: [0.22, 0.34],
+        warm: true,
+        secondary: true,
+      },
+    ];
+
+    const MARGE_PX = 16;
+    const chevauche = (a, b) =>
+      !(
+        a.right + MARGE_PX <= b.left ||
+        a.left >= b.right + MARGE_PX ||
+        a.bottom + MARGE_PX <= b.top ||
+        a.top >= b.bottom + MARGE_PX
+      );
+
+    manifestoArt.replaceChildren();
+    const places = [];
+
+    const placerPosition = (el, slot, fixe) => {
+      if (slot.top) {
+        const t = fixe ? (slot.top[0] + slot.top[1]) / 2 : rand(slot.top[0], slot.top[1]);
+        el.style.top = `${t.toFixed(1)}%`;
+      }
+      if (slot.bottom) {
+        const b = fixe ? (slot.bottom[0] + slot.bottom[1]) / 2 : rand(slot.bottom[0], slot.bottom[1]);
+        el.style.bottom = `${b.toFixed(1)}%`;
+      }
+      const r = fixe ? (slot.right[0] + slot.right[1]) / 2 : rand(slot.right[0], slot.right[1]);
+      el.style.right = `${r.toFixed(1)}%`;
+    };
+
+    const verifierEtPlacer = () => {
+      const containerRect = manifestoArt.getBoundingClientRect();
+      const hasLayout = containerRect.width > 0 && containerRect.height > 0;
+      const rects = [];
+
+      for (const { el, slot } of places) {
+        el.hidden = false;
+        let ok = true;
+        if (hasLayout) {
+          ok = false;
+          for (let essai = 0; essai < 20; essai++) {
+            placerPosition(el, slot, essai === 19);
+            const rect = el.getBoundingClientRect();
+            if (!rects.some((r) => chevauche(rect, r))) {
+              rects.push(rect);
+              ok = true;
+              break;
+            }
+          }
+          if (!ok && slot.secondary) {
+            el.hidden = true;
+          } else if (ok === false) {
+            rects.push(el.getBoundingClientRect());
+          }
+        }
+      }
+    };
+
+    for (const slot of SLOTS) {
+      let el;
+      if (slot.kind === "virus" || slot.kind === "portrait") {
+        el = document.createElement("img");
+        el.src = slot.src;
+        el.alt = "";
+        el.className = slot.kind === "portrait" ? "art-riemann" : "art-virus";
+        el.style.width = `${Math.round(rand(slot.size[0], slot.size[1]))}px`;
+        if (slot.blur > 0) {
+          el.style.filter = `saturate(0.82) blur(${slot.blur}px)`;
+        }
+        el.addEventListener("load", verifierEtPlacer, { once: true });
+      } else {
+        el = document.createElement("div");
+        el.className = slot.warm ? "art-math is-warm" : "art-math";
+        el.innerHTML = slot.html;
+        el.style.setProperty("--math-size", `${rand(slot.size[0], slot.size[1]).toFixed(2)}rem`);
+      }
+
+      const rot = Math.round(rand(slot.rot[0], slot.rot[1]));
+      el.style.opacity = rand(slot.opacity[0], slot.opacity[1]).toFixed(2);
+      el.style.setProperty("--rot", `${rot}deg`);
+      el.style.setProperty("--drot", `${pick([-2, 2])}deg`);
+      el.style.setProperty("--dx", `${Math.round(rand(-4, 4))}px`);
+      el.style.setProperty("--dy", `${Math.round(rand(-4, 4))}px`);
+      el.style.setProperty("--drift-dur", `${Math.round(rand(18, 28))}s`);
+
+      placerPosition(el, slot, false);
+      manifestoArt.appendChild(el);
+      places.push({ el, slot });
+    }
+
+    verifierEtPlacer();
+    window.addEventListener("resize", verifierEtPlacer, { passive: true });
   }
 })();

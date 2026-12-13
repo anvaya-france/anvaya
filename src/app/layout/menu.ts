@@ -376,6 +376,7 @@ export const MENU: readonly MenuGroupe[] = [
       {
         elements: [
           e("formulas", "Formules de calcul", "/aide/formules"),
+          e("support", "Support", "/aide/support"),
           e("information", "Informations", "/a-propos"),
           e("tips", "Astuces"),
         ],

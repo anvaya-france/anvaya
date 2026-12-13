@@ -8,9 +8,11 @@ use serde_json::json;
 use super::model::{DOSSIER_DRIVE_DEFAUT, PointsAcces, SauvegardeDrive};
 use super::oauth::encoder_url;
 use crate::error::{AppError, Resultat};
+use crate::sauvegarde::chiffrement::est_nom_chiffre;
 
 const MIME_DOSSIER: &str = "application/vnd.google-apps.folder";
 const MIME_SQLITE: &str = "application/x-sqlite3";
+const MIME_CHIFFRE: &str = "application/octet-stream";
 
 fn erreur_http(statut: u16, contexte: &str) -> AppError {
     match statut {
@@ -89,7 +91,7 @@ struct ListeFichiersMeta {
     files: Vec<FichierMeta>,
 }
 
-/// Retourne l'ID du dossier dédié `anvaya — Sauvegardes` sur Google Drive (le crée si absent ou mis à la corbeille).
+/// Retourne l'ID du dossier dédié `anvaya - Sauvegardes` sur Google Drive (le crée si absent ou mis à la corbeille).
 pub fn assurer_dossier(
     agent: &ureq::Agent,
     points: &PointsAcces,
@@ -171,11 +173,13 @@ struct DriveFileItem {
 
 impl From<DriveFileItem> for SauvegardeDrive {
     fn from(f: DriveFileItem) -> Self {
+        let chiffree = est_nom_chiffre(&f.name);
         Self {
             id: f.id,
             nom: f.name,
             taille: f.size.and_then(|s| s.parse::<u64>().ok()).unwrap_or(0),
             date: f.modified_time,
+            chiffree,
         }
     }
 }
@@ -198,6 +202,7 @@ pub fn televerser_sauvegarde(
     let octets = fs::read(chemin_local)
         .map_err(|e| AppError::base(format!("Lecture de la copie locale impossible : {e}")))?;
     let longueur = octets.len().to_string();
+    let mime = if est_nom_chiffre(nom_distant) { MIME_CHIFFRE } else { MIME_SQLITE };
 
     // Étape 1 : initier la session resumable
     let url_init = format!(
@@ -211,7 +216,7 @@ pub fn televerser_sauvegarde(
     let rep_init = agent
         .post(&url_init)
         .header("Authorization", &format!("Bearer {token}"))
-        .header("X-Upload-Content-Type", MIME_SQLITE)
+        .header("X-Upload-Content-Type", mime)
         .header("X-Upload-Content-Length", &longueur)
         .send_json(&meta)
         .map_err(|e| erreur_reseau("Initialisation de l'envoi Google Drive", e))?;
@@ -228,10 +233,10 @@ pub fn televerser_sauvegarde(
             AppError::base("Google Drive n'a pas renvoyé d'URL de téléversement (en-tête Location absent).")
         })?;
 
-    // Étape 2 : envoyer le contenu binaire SQLite
+    // Étape 2 : envoyer le contenu binaire (SQLite ou chiffré age)
     let mut rep_put = agent
         .put(&location)
-        .header("Content-Type", MIME_SQLITE)
+        .header("Content-Type", mime)
         .send(&octets[..])
         .map_err(|e| erreur_reseau("Téléversement vers Google Drive", e))?;
     let statut_put = rep_put.status().as_u16();

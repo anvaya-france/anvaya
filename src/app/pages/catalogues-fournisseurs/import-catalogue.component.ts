@@ -141,7 +141,7 @@ const ENCODAGES: { id: Encodage; libelle: string }[] = [
                       <td class="font-medium whitespace-nowrap text-zinc-900">{{ c.libelle }}@if (c.obligatoire) {<span class="text-red-600"> *</span>}</td>
                       <td>
                         <select class="input min-w-48" [attr.data-colonne-champ]="c.champ" [ngModel]="colonne(c.champ)" (ngModelChange)="choisirColonne(c.champ, $event)">
-                          <option [ngValue]="null">—</option>
+                          <option [ngValue]="null">-</option>
                           @for (i of f.intitules; track i) {
                             <option [ngValue]="i">{{ i }}</option>
                           }
@@ -289,7 +289,7 @@ const ENCODAGES: { id: Encodage; libelle: string }[] = [
                         <td class="font-mono text-xs">{{ x.reference }}</td>
                         <td>{{ x.designation }}</td>
                         <td class="text-xs text-zinc-500">{{ libelleAction[x.action] }}</td>
-                        <td class="text-right tabular-nums">{{ x.ancienPrix === null ? "—" : (enEuros(x.ancienPrix) | currency: "EUR" : "symbol" : "1.2-4") }}</td>
+                        <td class="text-right tabular-nums">{{ x.ancienPrix === null ? "-" : (enEuros(x.ancienPrix) | currency: "EUR" : "symbol" : "1.2-4") }}</td>
                         <td class="text-right tabular-nums">{{ x.nouveauPrix === null ? "Sur demande" : (enEuros(x.nouveauPrix) | currency: "EUR" : "symbol" : "1.2-4") }}</td>
                       </tr>
                     }
