@@ -118,7 +118,7 @@ fn parser_reponse_tolere_champs_null_et_filtre_actions_invalides() {
           {
             "type": "naviguer",
             "titre": "Ouvrir Nouvelle facture",
-            "explication": "On passe par Saisie > Facture.",
+            "explication": "On passe par « + Nouveau › Facture ».",
             "refId": null,
             "route": "/factures/nouveau",
             "valeur": null

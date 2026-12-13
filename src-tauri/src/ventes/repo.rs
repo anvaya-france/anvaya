@@ -29,6 +29,7 @@ use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
 use crate::impression::{self, emetteur, facturx, fichiers, fichiers::Origine};
 use crate::parametres::{documents, societe};
+use crate::reglements;
 use crate::tiers::adresses::{self, Adresse, TypeAdresse};
 use crate::tiers::contacts::Contact;
 use crate::tiers::{self, Referentiel};
@@ -64,7 +65,48 @@ fn json_err(e: serde_json::Error) -> AppError {
 }
 
 pub fn aujourd_hui() -> String {
+    #[cfg(debug_assertions)]
+    if let Some(jour) = horloge_de_test::jour() {
+        return jour;
+    }
     Local::now().date_naive().format("%Y-%m-%d").to_string()
+}
+
+/// Horloge des tests de bout en bout (développement seulement, base de test `ANVAYA_DATA_DIR`) :
+/// un scénario avance « aujourd'hui » pour que des factures émises le jour même soient en retard
+/// (relances, phase 6C), puis la remet à l'heure.
+#[cfg(debug_assertions)]
+pub mod horloge_de_test {
+    use std::sync::Mutex;
+
+    static JOUR: Mutex<Option<String>> = Mutex::new(None);
+
+    pub fn jour() -> Option<String> {
+        JOUR.lock().ok().and_then(|j| j.clone())
+    }
+
+    pub fn definir(jour: Option<String>) {
+        if let Ok(mut j) = JOUR.lock() {
+            *j = jour;
+        }
+    }
+}
+
+/// Avance (ou remet à l'heure, `None`) la date du jour du serveur : tests de bout en bout seulement.
+#[tauri::command]
+pub async fn definir_date_du_jour_de_test(jour: Option<String>) -> Resultat<String> {
+    #[cfg(debug_assertions)]
+    if std::env::var_os("ANVAYA_DATA_DIR").is_some() {
+        if let Some(j) = &jour {
+            if NaiveDate::parse_from_str(j, "%Y-%m-%d").is_err() {
+                return Err(AppError::validation("jour", "Date invalide."));
+            }
+        }
+        horloge_de_test::definir(jour);
+        return Ok(aujourd_hui());
+    }
+    let _ = jour;
+    Err(AppError::validation("jour", "Réservé aux tests de bout en bout."))
 }
 
 fn plus_jours(date: &str, jours: i64) -> Option<String> {
@@ -1179,6 +1221,9 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
                         tarif: r.get("lib_tarif")?,
                         categorie_comptable: r.get("lib_categorie")?,
                     },
+                    paiement: None,
+                    credit: None,
+                    acomptes_recus: Vec::new(),
                     emis_le: r.get("emis_le")?,
                     cree_le: r.get("cree_le")?,
                     modifie_le: r.get("modifie_le")?,
@@ -1253,7 +1298,15 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
             [id],
             |r| r.get::<_, bool>(0),
         )?;
+    // Phase 6 : paiement d'une facture émise, crédit d'un avoir, acomptes reçus sur un contrat.
+    match (d.type_document, d.etat) {
+        (TypeDocument::Facture, Etat::Emis) if !d.annulee => d.paiement = Some(reglements::statut::paiement_facture(conn, id)?),
+        (TypeDocument::Avoir, Etat::Emis) => d.credit = Some(reglements::statut::credit_avoir(conn, id)?),
+        (TypeDocument::Devis | TypeDocument::CommandeClient, _) => d.acomptes_recus = reglements::statut::acomptes_recus(conn, id)?,
+        _ => {}
+    }
     let contexte = Contexte {
+        a_encaisser: d.paiement.as_ref().is_some_and(|p| p.reste > 0),
         a_des_suites: d.liens.iter().any(|l| l.sens == "suite"),
         suites_actives: d.liens.iter().any(suite_active),
         commande_active: d
@@ -1488,10 +1541,10 @@ pub(super) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
             let encours_max: Option<i64> =
                 conn.query_row("SELECT encours_max FROM clients WHERE id = ?1", [d.client_id], |r| r.get(0)).optional()?.flatten();
             if let Some(max) = encours_max {
-                let encours = facturation::encours_client(conn, d.client_id)? + d.totaux.net_a_payer;
+                let encours = reglements::statut::encours(conn, d.client_id)? + d.totaux.total_ttc;
                 if encours > max {
                     calculees.avertissements.push(format!(
-                        "Encours du client après cette facture : {} pour un plafond de {} (règlements non déduits avant la phase 6).",
+                        "Encours du client après cette facture : {} pour un plafond de {}.",
                         mentions::euros_fr(encours),
                         mentions::euros_fr(max)
                     ));
@@ -1528,6 +1581,7 @@ pub fn lister(conn: &Connection, type_document: TypeDocument) -> Resultat<Vec<Do
     } else {
         HashMap::new()
     };
+    let paiements = if type_document == TypeDocument::Facture { reglements::statut::paiements_factures(conn)? } else { HashMap::new() };
     let sql = format!(
         "SELECT d.id, d.type, d.nature, d.numero, d.date, d.etat, d.client_id, d.client_code, d.client_nom, d.objet,
                 trim(coalesce(m.prenom || ' ', '') || m.nom), d.date_validite, d.date_echeance,
@@ -1560,6 +1614,15 @@ pub fn lister(conn: &Connection, type_document: TypeDocument) -> Resultat<Vec<Do
                 origine: r.get(19)?,
                 situation_numero: r.get(20)?,
                 nature_avoir: r.get(21)?,
+                // Facture émise sans échéance (tout déduit) : payée.
+                paiement: (type_document == TypeDocument::Facture && etat == Etat::Emis && !annulee).then(|| {
+                    paiements.get(&id).cloned().unwrap_or(crate::reglements::model::PaiementResume {
+                        regle: 0,
+                        reste: 0,
+                        etat: crate::reglements::model::EtatPaiement::Payee,
+                        jours_retard: 0,
+                    })
+                }),
                 annulee,
                 previsionnelle: r.get(23)?,
                 modifiable: etats::modifiable(type_document, etat),

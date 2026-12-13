@@ -32,6 +32,13 @@ describe("repondreHorsLigne", () => {
     expect(r.plan?.actions[0].route).toBe("/sauvegarde");
   });
 
+  it("guide vers le relevé de compte pour la balance âgée ou une situation de compte", () => {
+    for (const q of ["Comment envoyer un relevé de compte à un client ?", "Où est la balance âgée ?", "Je veux la situation de compte de ce client"]) {
+      const r = repondreHorsLigne(q, ECRAN_VIDE);
+      expect(r.plan?.actions[0]).toMatchObject({ type: "naviguer", route: "/releve-client" });
+    }
+  });
+
   it("diagnostique localement les erreurs visibles et surligne les champs invalides", () => {
     const ecranErreur: EtatEcran = {
       route: "/clients/nouveau",

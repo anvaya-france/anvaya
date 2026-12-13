@@ -1,4 +1,4 @@
-//! Barème d'éco-contribution (Structure › Barème éco-contribution ; étape C4a, règles :
+//! Barème d'éco-contribution (Bibliothèque › Référentiel › Barème éco-contribution ; étape C4a, règles :
 //! docs/catalogue.md). Extension du schéma fusionné, décidée par l'utilisateur : les montants
 //! HT par unité publiés chaque année par les éco-organismes (Ecomaison, Valobat, ecosystem…)
 //! sont saisis une fois ; un article choisit une ligne par filière, ou indique son propre

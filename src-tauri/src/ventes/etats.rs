@@ -41,6 +41,8 @@ pub struct Contexte {
     pub annulee: bool,
     /// Facture émise sans avoir d'annulation : un avoir reste possible.
     pub a_crediter: bool,
+    /// Facture émise avec un reste à payer (phase 6).
+    pub a_encaisser: bool,
 }
 
 /// Actions « Facturer… » d'un contrat, selon son mode de facturation.
@@ -76,18 +78,24 @@ pub fn actions(type_document: TypeDocument, etat: Etat, c: &Contexte) -> Vec<Act
         (TypeDocument::Devis, Etat::EnAttente) => [
             vec![Some(Accepter), Some(Refuser), creer_commande],
             facturer_devis,
-            vec![Some(Modifier), sans_suite(Reouvrir), Some(Dupliquer), sans_suite(Supprimer)],
+            vec![Some(EncaisserAcompte), Some(Modifier), sans_suite(Reouvrir), Some(Dupliquer), sans_suite(Supprimer)],
         ]
         .concat(),
         (TypeDocument::Devis, Etat::Accepte) => {
-            [vec![creer_commande], facturer_devis, vec![Some(Dupliquer), sans_suite(Reouvrir)]].concat()
+            [vec![creer_commande], facturer_devis, vec![Some(EncaisserAcompte), Some(Dupliquer), sans_suite(Reouvrir)]].concat()
         }
         (TypeDocument::Devis, Etat::Refuse) => vec![sans_suite(Reouvrir), Some(Dupliquer), sans_suite(Supprimer)],
 
         (TypeDocument::CommandeClient, Etat::EnCours) => [
             vec![Some(Modifier), c.a_livrer.then_some(CreerLivraison)],
             facturer(c),
-            vec![Some(Cloturer), (!c.suites_actives).then_some(Annuler), Some(Dupliquer), sans_suite(Supprimer)],
+            vec![
+                Some(EncaisserAcompte),
+                Some(Cloturer),
+                (!c.suites_actives).then_some(Annuler),
+                Some(Dupliquer),
+                sans_suite(Supprimer),
+            ],
         ]
         .concat(),
         (TypeDocument::CommandeClient, Etat::Cloturee) => {
@@ -105,7 +113,9 @@ pub fn actions(type_document: TypeDocument, etat: Etat, c: &Contexte) -> Vec<Act
         }
 
         (TypeDocument::Facture | TypeDocument::Avoir, Etat::Brouillon) => vec![Some(Modifier), Some(Emettre), Some(Supprimer)],
-        (TypeDocument::Facture, Etat::Emis) => vec![(!c.annulee && c.a_crediter).then_some(CreerAvoir)],
+        (TypeDocument::Facture, Etat::Emis) => {
+            vec![(!c.annulee && c.a_encaisser).then_some(Encaisser), (!c.annulee && c.a_crediter).then_some(CreerAvoir)]
+        }
         _ => vec![],
     };
     // Envoi par email : un document remis au client (pas un brouillon, pas une facture annulée).
@@ -176,6 +186,7 @@ mod tests {
         facturation: None,
         annulee: false,
         a_crediter: false,
+        a_encaisser: false,
     };
 
     #[test]
@@ -204,10 +215,22 @@ mod tests {
         let a_livrer = Contexte { a_livrer: true, ..LIBRE };
         assert_eq!(
             actions(c, Etat::EnCours, &a_livrer),
-            [Action::Modifier, Action::CreerLivraison, Action::Cloturer, Action::Annuler, Action::Dupliquer, Action::Supprimer, Action::EnvoyerEmail]
+            [
+                Action::Modifier,
+                Action::CreerLivraison,
+                Action::EncaisserAcompte,
+                Action::Cloturer,
+                Action::Annuler,
+                Action::Dupliquer,
+                Action::Supprimer,
+                Action::EnvoyerEmail
+            ]
         );
         let livree = Contexte { a_des_suites: true, suites_actives: true, ..LIBRE };
-        assert_eq!(actions(c, Etat::EnCours, &livree), [Action::Modifier, Action::Cloturer, Action::Dupliquer, Action::EnvoyerEmail]);
+        assert_eq!(
+            actions(c, Etat::EnCours, &livree),
+            [Action::Modifier, Action::EncaisserAcompte, Action::Cloturer, Action::Dupliquer, Action::EnvoyerEmail]
+        );
         assert_eq!(actions(c, Etat::Cloturee, &livree), [Action::Reouvrir, Action::Dupliquer, Action::EnvoyerEmail], "rouvrir malgré les livraisons");
         assert_eq!(transition(c, Etat::Annulee, Action::Reouvrir), Some(Etat::EnCours));
         assert!(modifiable(c, Etat::EnCours) && !modifiable(c, Etat::Cloturee));
@@ -227,6 +250,17 @@ mod tests {
         let f = TypeDocument::Facture;
         assert_eq!(actions(f, Etat::Brouillon, &LIBRE), [Action::Modifier, Action::Emettre, Action::Supprimer]);
         assert_eq!(actions(f, Etat::Emis, &Contexte { a_crediter: true, ..LIBRE }), [Action::CreerAvoir, Action::EnvoyerEmail, Action::EnvoyerPdp]);
+        assert_eq!(
+            actions(f, Etat::Emis, &Contexte { a_crediter: true, a_encaisser: true, ..LIBRE }),
+            [Action::Encaisser, Action::CreerAvoir, Action::EnvoyerEmail, Action::EnvoyerPdp],
+            "reste à payer : encaisser"
+        );
+        assert!(
+            !actions(f, Etat::Emis, &Contexte { a_encaisser: true, annulee: true, ..LIBRE }).contains(&Action::Encaisser),
+            "facture annulée : rien à encaisser"
+        );
+        assert!(actions(TypeDocument::Devis, Etat::Accepte, &LIBRE).contains(&Action::EncaisserAcompte));
+        assert!(!actions(TypeDocument::Devis, Etat::EnCours, &LIBRE).contains(&Action::EncaisserAcompte), "devis à finaliser d'abord");
         assert!(actions(f, Etat::Emis, &Contexte { a_crediter: true, annulee: true, ..LIBRE }).is_empty(), "facture annulée : ni avoir, ni envoi");
         assert_eq!(actions(TypeDocument::Avoir, Etat::Emis, &LIBRE), [Action::EnvoyerEmail, Action::EnvoyerPdp]);
         assert!(!actions(TypeDocument::Devis, Etat::EnCours, &LIBRE).contains(&Action::EnvoyerEmail), "devis à finaliser d'abord");

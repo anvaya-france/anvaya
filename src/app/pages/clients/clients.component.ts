@@ -17,7 +17,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 
 type LigneClient = ClientResume & { initiales: string };
 
-/** Gestion › Liste des clients. */
+/** Clients › Clients. */
 @Component({
   selector: "app-clients",
   changeDetection: ChangeDetectionStrategy.OnPush,

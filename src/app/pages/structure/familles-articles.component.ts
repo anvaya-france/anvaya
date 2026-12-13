@@ -32,7 +32,7 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
   });
 }
 
-/** Structure › Familles d'articles : arborescence, comptes hérités, coefficient et TVA proposés. */
+/** Bibliothèque › Référentiel › Familles d'articles : arborescence, comptes hérités, coefficient et TVA proposés. */
 @Component({
   selector: "app-familles-articles",
   changeDetection: ChangeDetectionStrategy.OnPush,

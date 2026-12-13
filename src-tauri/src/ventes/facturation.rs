@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection};
 use serde::Serialize;
 
 use super::mentions::{date_fr, pourcent_fr};
@@ -742,7 +742,7 @@ pub fn actualiser_brouillons(tx: &rusqlite::Transaction<'_>, contrat_id: i64) ->
     Ok(())
 }
 
-/// Ce qui attend une facture (Saisie › Facture) : bons de livraison validés non facturés
+/// Ce qui attend une facture (« + Nouveau › Facture ») : bons de livraison validés non facturés
 /// (sauf si leur commande est déjà facturée par ailleurs) et devis ou commandes à facturer.
 pub fn a_facturer(conn: &Connection) -> Resultat<super::model::AFacturer> {
     use super::model::{AFacturer, BonAFacturer, ContratAFacturer};
@@ -830,19 +830,6 @@ pub fn a_facturer(conn: &Connection) -> Resultat<super::model::AFacturer> {
         });
     }
     Ok(AFacturer { bons, contrats })
-}
-
-/// Encours d'un client : factures émises − avoirs émis (TTC), hors règlements (phase 6).
-pub fn encours_client(conn: &Connection, client_id: i64) -> Resultat<i64> {
-    Ok(conn
-        .query_row(
-            "SELECT coalesce(sum(CASE type WHEN 'facture' THEN net_a_payer WHEN 'avoir' THEN -net_a_payer END), 0)
-               FROM documents_vente WHERE client_id = ?1 AND etat = 'emis'",
-            [client_id],
-            |r| r.get(0),
-        )
-        .optional()?
-        .unwrap_or(0))
 }
 
 #[cfg(test)]

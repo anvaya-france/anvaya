@@ -10,4 +10,4 @@ pub mod parametres;
 pub mod smtp;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

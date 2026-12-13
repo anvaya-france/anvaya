@@ -15,7 +15,7 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Structure › Modèles d'email : objet et message proposés à l'envoi de chaque type de document. */
+/** Paramètres › Modèles d'email : objet et message proposés à l'envoi de chaque type de document. */
 @Component({
   selector: "app-modeles-email",
   changeDetection: ChangeDetectionStrategy.OnPush,

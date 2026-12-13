@@ -19,9 +19,9 @@ let automatiquesAvantFermeture = 0;
 
 export default async function (page, { verifier, capture, dossierDonnees }) {
   await page.aller("/sauvegarde");
-  await page.attendre(`document.querySelector('[data-sauvegarde="version"]')?.textContent.trim() === '23'`).then(
-    () => verifier("informations de la base (schéma v23)", true),
-    (e) => verifier("informations de la base (schéma v23)", false, e.message),
+  await page.attendre(`document.querySelector('[data-sauvegarde="version"]')?.textContent.trim() === '26'`).then(
+    () => verifier("informations de la base (schéma v26)", true),
+    (e) => verifier("informations de la base (schéma v26)", false, e.message),
   );
 
   // Sauvegarde manuelle vers un fichier choisi

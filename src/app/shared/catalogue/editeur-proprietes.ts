@@ -91,7 +91,7 @@ import { ChampComponent } from "../ui/champ";
           </button>
         </div>
       } @else if (!lignes().length) {
-        <p class="text-sm text-zinc-500">Aucune propriété définie (Structure › Propriétés des articles).</p>
+        <p class="text-sm text-zinc-500">Aucune propriété définie (Bibliothèque › Référentiel › Propriétés des articles).</p>
       }
     </div>
   `,

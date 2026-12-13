@@ -14,6 +14,8 @@ The user interface and the domain vocabulary are in French. The roadmap is in [p
 | Migrations | `src-tauri/migrations/` | Plain SQL files, applied in order and tracked with `PRAGMA user_version` |
 | End-to-end tests | `e2e/` | Drive the real app window through the WebView2 DevTools protocol (Windows) |
 
+The sidebar groups screens by domain (Ventes, Clients, Trésorerie, Achats, Bibliothèque, Comptabilité, Paramètres, Aide), with a « + Nouveau » button to create from anywhere ([docs/menu.md](docs/menu.md)).
+
 Each business entity follows the same pattern:
 - Rust: `src-tauri/src/<entite>/{model,validation,repo,commands}.rs`
 - TypeScript: a mirror model and service in `src/app/core/<entite>/`

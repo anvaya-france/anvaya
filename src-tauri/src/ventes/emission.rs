@@ -17,7 +17,7 @@ use crate::commun::calcul::TypeLigne;
 use crate::commun::numerotation;
 use crate::error::{AppError, Resultat};
 use crate::impression::{self, emetteur, facturx, fichiers, fichiers::Origine};
-use crate::parametres::{reglements, societe};
+use crate::parametres::{exercices, reglements, societe};
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
@@ -110,14 +110,7 @@ fn verifier(tx: &Transaction<'_>, d: &DocumentDetail, date_emission: &str) -> Re
             format!("La numérotation doit rester chronologique : le dernier document émis est daté du {}.", super::mentions::date_fr(&derniere)),
         );
     }
-    let cloture: bool = tx.query_row(
-        "SELECT EXISTS (SELECT 1 FROM exercices WHERE cloture = 1 AND ?1 BETWEEN date_debut AND date_fin)",
-        [date_emission],
-        |r| r.get(0),
-    )?;
-    if cloture {
-        return erreur("date", "Cette date appartient à un exercice clôturé.");
-    }
+    exercices::verifier_ouvert(tx, "date", date_emission)?;
     if let Some(facture) = d.facture_origine_id {
         let (date_facture, annulee): (String, bool) = tx.query_row(
             &format!("SELECT d.date, NOT {} FROM documents_vente d WHERE d.id = ?1", facturation::non_annulee_sql("d")),
@@ -288,6 +281,12 @@ pub fn emettre(conn: &mut Connection, id: i64, date_choisie: Option<String>) -> 
         ActionAudit::Validation,
         Some(&json!({ "action": "emettre", "de": Etat::Brouillon, "vers": Etat::Emis, "numero": numero })),
     )?;
+    // Ce qui est dû (échéances), ou ce qu'un avoir solde : dans la même transaction (phase 6).
+    match d.type_document {
+        TypeDocument::Facture => crate::reglements::echeances::creer_pour_facture(&tx, id)?,
+        TypeDocument::Avoir => crate::reglements::echeances::imputer_avoir_emis(&tx, id)?,
+        _ => {}
+    }
     if let Some(contrat) = d.contrat_id {
         facturation::actualiser_brouillons(&tx, contrat)?;
     }

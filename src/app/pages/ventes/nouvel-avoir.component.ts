@@ -11,7 +11,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Saisie › Facture d'avoir : choisir la facture émise à annuler ou à créditer en partie. */
+/** « + Nouveau › Avoir » : choisir la facture émise à annuler ou à créditer en partie. */
 @Component({
   selector: "app-nouvel-avoir",
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -33,7 +33,7 @@ import { ChampComponent } from "../ui/champ";
             }
             <div class="grid gap-4 sm:grid-cols-6">
               <app-champ class="sm:col-span-2" libelle="Nom">
-                <input [id]="prefixe() + '-nom-' + i" class="input" formControlName="nom" [placeholder]="sorte() === 'achat' ? 'Prix d'achat' : 'Prix pour tous'" />
+                <input [id]="prefixe() + '-nom-' + i" class="input" formControlName="nom" [placeholder]="sorte() === 'achat' ? 'Prix d\\'achat' : 'Prix pour tous'" />
               </app-champ>
               @if (sorte() === "vente") {
                 <app-champ class="sm:col-span-1" libelle="Type">

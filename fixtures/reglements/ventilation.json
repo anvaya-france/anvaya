@@ -1,0 +1,35 @@
+[
+  {
+    "description": "Un seul taux à 20 % : moitié de la facture",
+    "taux": [{ "taux": 2000, "netHt": 100000, "tva": 20000 }],
+    "montant": 60000,
+    "attendu": [{ "taux": 2000, "ttc": 60000, "ht": 50000, "tva": 10000 }]
+  },
+  {
+    "description": "Deux taux : prorata du TTC, puis HT et TVA sans perdre de centime",
+    "taux": [
+      { "taux": 2000, "netHt": 10000, "tva": 2000 },
+      { "taux": 1000, "netHt": 10000, "tva": 1000 }
+    ],
+    "montant": 10000,
+    "attendu": [
+      { "taux": 2000, "ttc": 5217, "ht": 4348, "tva": 869 },
+      { "taux": 1000, "ttc": 4783, "ht": 4348, "tva": 435 }
+    ]
+  },
+  {
+    "description": "Taux au TTC négatif (acompte déduit à un autre taux) : il ne reçoit rien",
+    "taux": [
+      { "taux": 2000, "netHt": 50000, "tva": 10000 },
+      { "taux": 1000, "netHt": -1000, "tva": -100 }
+    ],
+    "montant": 30000,
+    "attendu": [{ "taux": 2000, "ttc": 30000, "ht": 25000, "tva": 5000 }]
+  },
+  {
+    "description": "Franchise en base (TVA non applicable) : tout en HT",
+    "taux": [{ "taux": 0, "netHt": 50000, "tva": 0 }],
+    "montant": 12345,
+    "attendu": [{ "taux": 0, "ttc": 12345, "ht": 12345, "tva": 0 }]
+  }
+]

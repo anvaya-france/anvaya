@@ -158,7 +158,11 @@ fn dossier_type(t: TypeDocument) -> &'static str {
 /// Nom de fichier sans caractère interdit par Windows : « Facture FA2026-0001 - Club de voile du Lac.pdf ».
 pub fn nom_fichier(d: &DocumentDetail) -> String {
     let numero = d.numero.clone().unwrap_or_else(|| "brouillon".into());
-    let brut = format!("{} {numero} - {}", type_fichier(d), d.client_nom);
+    nom_propre(&format!("{} {numero} - {}", type_fichier(d), d.client_nom))
+}
+
+/// Nom de fichier `<brut>.pdf` sans caractère interdit par Windows, 120 caractères au plus.
+pub fn nom_propre(brut: &str) -> String {
     let mut propre: String = brut
         .chars()
         .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '-' } else { c })
@@ -176,10 +180,14 @@ pub fn nom_fichier(d: &DocumentDetail) -> String {
 /// Copie le PDF dans `<racine>/<Type>/<année>/<nom>`. Un fichier différent du même nom est
 /// d'abord rangé dans `<année>/Historique/<nom> (vN).pdf`. Renvoie le chemin écrit.
 pub fn copier_vers_dossier(racine: &Path, d: &DocumentDetail, octets: &[u8]) -> Resultat<PathBuf> {
-    let annee = d.date.get(0..4).unwrap_or("0000");
-    let dossier = racine.join(dossier_type(d.type_document)).join(annee);
+    copier_dans(racine, dossier_type(d.type_document), d.date.get(0..4).unwrap_or("0000"), &nom_fichier(d), octets)
+}
+
+/// Copie `octets` dans `<racine>/<sous_dossier>/<annee>/<nom>` (même règle d'historique).
+pub fn copier_dans(racine: &Path, sous_dossier: &str, annee: &str, nom: &str, octets: &[u8]) -> Resultat<PathBuf> {
+    let dossier = racine.join(sous_dossier).join(annee);
     std::fs::create_dir_all(&dossier).map_err(|e| erreur_fichier(&dossier, e))?;
-    let chemin = dossier.join(nom_fichier(d));
+    let chemin = dossier.join(nom);
     if chemin.exists() {
         let actuel = std::fs::read(&chemin).map_err(|e| erreur_fichier(&chemin, e))?;
         if actuel == octets {

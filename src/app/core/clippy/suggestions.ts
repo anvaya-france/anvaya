@@ -5,10 +5,55 @@ export function suggestionsPourRoute(url: string): string[] {
 
   if (/^\/(factures|avoirs)\/\d+/.test(route)) {
     return [
+      "Comment enregistrer le règlement de cette facture ?",
       "Comment envoyer ce document via Super PDP ?",
       "Comment vérifier l'annuaire et valider le Factur-X ?",
-      "Comment envoyer ce document par email ?",
       "Comment créer un avoir sur cette facture ?",
+    ];
+  }
+
+  if (route.startsWith("/relances")) {
+    return [
+      "Comment relancer un client en retard ?",
+      "Comment sont calculées les pénalités de retard ?",
+      "Comment imprimer toutes les lettres de relance ?",
+      "Comment arrêter les relances d'un client ?",
+    ];
+  }
+
+  if (route.startsWith("/cheques") || route.startsWith("/remises-cheques")) {
+    return [
+      "Comment remettre mes chèques en banque ?",
+      "Comment imprimer le bordereau de remise ?",
+      "Que faire d'un chèque à encaissement différé ?",
+      "Que faire d'un chèque impayé ?",
+    ];
+  }
+
+  if (route.startsWith("/releve-client") || route.startsWith("/debiteurs") || route.startsWith("/balance-agee")) {
+    return [
+      "Comment envoyer un relevé de compte à un client ?",
+      "Quelle différence entre relevé et situation de compte ?",
+      "Comment voir ce que me devaient mes clients à une date passée ?",
+      "Comment lire la balance âgée ?",
+    ];
+  }
+
+  if (route.startsWith("/remboursements")) {
+    return [
+      "Comment rembourser un avoir à un client ?",
+      "Comment rendre un trop-perçu ?",
+      "Comment imputer un avoir sur une autre facture ?",
+      "Où voir les crédits de mes clients ?",
+    ];
+  }
+
+  if (route.startsWith("/encaissements") || route.startsWith("/factures-non-payees")) {
+    return [
+      "Comment enregistrer un règlement qui couvre plusieurs factures ?",
+      "Que faire d'un client qui a payé quelques centimes de moins ?",
+      "Comment enregistrer un acompte reçu avant la facture ?",
+      "Où voir ce qu'un client me doit encore ?",
     ];
   }
 

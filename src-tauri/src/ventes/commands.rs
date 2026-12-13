@@ -90,7 +90,7 @@ pub async fn transformer_document_vente(db: State<'_, Db>, id: i64, vers: TypeDo
     transferts::transformer(&mut *db.connexion()?, id, vers)
 }
 
-/// Gestion › Articles › Liste des éléments en attente de livraison.
+/// Ventes › Suivi › Éléments à livrer.
 #[tauri::command]
 pub async fn lister_elements_a_livrer(db: State<'_, Db>) -> Resultat<Vec<ElementALivrer>> {
     suivi::elements_a_livrer(&*db.connexion()?)
@@ -124,7 +124,7 @@ pub async fn emettre_document_vente(db: State<'_, Db>, etat: State<'_, EtatImpre
     Ok(d)
 }
 
-/// Saisie › Facture : bons de livraison et contrats à facturer.
+/// « + Nouveau › Facture » : bons de livraison et contrats à facturer.
 #[tauri::command]
 pub async fn lister_a_facturer(db: State<'_, Db>) -> Resultat<AFacturer> {
     facturation::a_facturer(&*db.connexion()?)
@@ -146,7 +146,7 @@ pub async fn generer_factures_previsionnelles(db: State<'_, Db>, document_id: i6
     echeancier::generer(&mut *db.connexion()?, document_id)
 }
 
-/// Gestion › Échéancier de commandes clients.
+/// Ventes › Suivi › Échéancier de facturation.
 #[tauri::command]
 pub async fn lister_echeances_facturation(db: State<'_, Db>) -> Resultat<Vec<EcheanceListe>> {
     echeancier::lister(&*db.connexion()?)

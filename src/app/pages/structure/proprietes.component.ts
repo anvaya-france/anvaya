@@ -33,7 +33,7 @@ const reel = (t: string): number | null => {
   return v === "" || Number.isNaN(Number(v)) ? null : Number(v);
 };
 
-/** Structure › Propriétés des articles : essence, classe d'emploi, poids… (étape C4a). */
+/** Bibliothèque › Référentiel › Propriétés des articles : essence, classe d'emploi, poids… (étape C4a). */
 @Component({
   selector: "app-proprietes",
   changeDetection: ChangeDetectionStrategy.OnPush,

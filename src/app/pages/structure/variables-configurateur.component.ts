@@ -24,7 +24,7 @@ const TYPES: [VariableConfigurateur["type"], string][] = [
   ["date", "Date"],
 ];
 
-/** Structure › Variables du configurateur (étape C6b) : valeurs données par les réponses, les articles ou une formule. */
+/** Bibliothèque › Configurateur › Variables (étape C6b) : valeurs données par les réponses, les articles ou une formule. */
 @Component({
   selector: "app-variables-configurateur",
   changeDetection: ChangeDetectionStrategy.OnPush,

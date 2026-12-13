@@ -15,7 +15,7 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Structure › Unités de vente. */
+/** Bibliothèque › Référentiel › Unités de vente. */
 @Component({
   selector: "app-unites",
   changeDetection: ChangeDetectionStrategy.OnPush,

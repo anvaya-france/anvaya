@@ -8,7 +8,7 @@ The screen shows a step-by-step wizard:
 - the price, cost and delay, live;
 - a summary.
 
-**C6a** delivers the engine, the wizard (Gestion › Articles › **Produits configurables**, then « Essayer ») and a sample. **C6b** adds the screens to build your own models. **C7a** puts configured products on document lines (see « On a document line »); **C7b** adds quote-validation rules, the drawing on the PDF and file answers.
+**C6a** delivers the engine, the wizard (Bibliothèque › Configurateur › **Produits configurables**, then « Essayer ») and a sample. **C6b** adds the screens to build your own models. **C7a** puts configured products on document lines (see « On a document line »); **C7b** adds quote-validation rules, the drawing on the PDF and file answers.
 
 **Code:**
 - Rust `src-tauri/src/configurateur/`:
@@ -245,9 +245,9 @@ Example: 1 200 × 1 450 mm, two sashes = 750 € + 120 € = 870 €. With tripl
 ## Building a model (step C6b-1)
 
 The screens are:
-- Structure › **Questions du configurateur** (`/structure/questions`);
-- Structure › **Variables du configurateur** (`/structure/variables`);
-- the model editor (`/configurateur/modeles/:id`, from Gestion › Articles › Produits configurables).
+- Bibliothèque › Configurateur › **Questions** (`/structure/questions`);
+- Bibliothèque › Configurateur › **Variables** (`/structure/variables`);
+- the model editor (`/configurateur/modeles/:id`, from Bibliothèque › Configurateur › Produits configurables).
 
 Code: Rust `configurateur/{questions,variables,modeles,usages,controles}.rs`; front `core/configurateur/admin.*`, `pages/structure/question*-configurateur`, `pages/configurateur/modele-configurateur`.
 
@@ -347,7 +347,7 @@ Tab « Prix » of the model editor. Code: Rust `configurateur/grille.rs`; front 
 
 ## Sharing models (step C6b-2)
 
-Gestion › Articles › Produits configurables. Code: Rust `configurateur/partage.rs`.
+Bibliothèque › Configurateur › Produits configurables. Code: Rust `configurateur/partage.rs`.
 
 - **« Dupliquer »** (copy icon): code `<CODE>_COPIE` (then `_COPIE_2`…), name « … (copie) », same steps, questions, slots (same child models) and rules (« … (copie) »). No article is linked to the copy.
 - **« Exporter… »** (download icon) writes `<CODE>.json`, readable JSON:

@@ -21,7 +21,7 @@ Code : `src-tauri/src/email/` (bibliothèque `lettre` ≥ 0.11.26, TLS de Window
   l'identification SMTP par mot de passe fin 2026 (l'administrateur peut la rétablir ; la
   connexion Microsoft viendra plus tard).
 
-## Modèles (Structure › Modèles d'email)
+## Modèles (Paramètres › Modèles d'email)
 
 Un modèle par type de document est livré et proposé par défaut. Variables, remplacées à l'envoi :
 
@@ -56,3 +56,22 @@ Un modèle par type de document est livré et proposé par défaut. Variables, r
 - `npm run e2e` (scénario `70-email`) : réglages, email de test, modèle, envoi d'une facture et
   d'un devis, échec quand le serveur est arrêté. Les essais utilisent un coffre en mémoire : le
   gestionnaire d'identifiants de Windows n'est jamais touché.
+
+## Relances et pièces jointes multiples (phase 6C)
+
+Un email peut porter plusieurs PDF : `envoi::construire_canal` (SMTP et Microsoft Graph) prend
+une liste de pièces jointes. Au-delà de 3 Mo, Graph crée un brouillon puis une session de
+téléversement par pièce. Une relance par email joint la lettre et, si son niveau le prévoit,
+les factures (leur original figé) ; l'envoi est inscrit au journal `envois_email` avec
+`document_type = 'relance'` (absent du journal d'un document de vente). Voir
+[relances.md](relances.md).
+
+## Relevé de compte (phase 6D)
+
+« Envoyer par email » sur le relevé d'un client ouvre la même boîte d'envoi (`app-envoi-email`
+avec une `source` fournie par l'écran). Destinataire proposé : le contact principal, sinon
+l'email du client. Objet et texte : Préférences › Relances. Le relevé (ou la situation) est joint
+en PDF. L'envoi est inscrit au journal avec `document_type = 'releve'` et l'identifiant du
+client ; envoyé, le PDF est archivé et rattaché au client. Voir
+[reglements.md](reglements.md#statements-and-reports-as-at-a-date-6d).
+

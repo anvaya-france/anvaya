@@ -1,4 +1,4 @@
-//! Tarifs (Structure › Liste des tarifs) : listes de prix attribuées aux clients.
+//! Tarifs (Bibliothèque › Référentiel › Listes de tarifs) : listes de prix attribuées aux clients.
 //! Les prix par article se saisissent dans les fiches articles (prix particuliers).
 
 use rusqlite::{named_params, Connection, OptionalExtension};

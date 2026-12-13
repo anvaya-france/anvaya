@@ -13,7 +13,7 @@ import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.d
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 
-/** Gestion › Articles › Tarifs et promotions : listes de prix et barèmes de vente de tout le catalogue. */
+/** Bibliothèque › Tarifs et promotions : listes de prix et barèmes de vente de tout le catalogue. */
 @Component({
   selector: "app-tarifs-promotions",
   changeDetection: ChangeDetectionStrategy.OnPush,

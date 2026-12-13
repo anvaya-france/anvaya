@@ -14,7 +14,7 @@ const TYPES_ACTION_VALIDES: &[&str] = &["naviguer", "cliquer", "saisir", "choisi
 /// Carte complète des routes et flux métier réels d'anvaya pour que Clippy puisse guider
 /// n'importe quelle tâche sans scénario préenregistré.
 const CARTE_ANVAYA: &str = r#"Routes et écrans réels d'anvaya :
-- Menu latéral moderne (repliable en barre d'icônes) doté d'un filtre rapide en haut pour retrouver instantanément n'importe quelle entrée.
+- Menu latéral (repliable en barre d'icônes), avec un filtre rapide en haut. En tête, le bouton « + Nouveau » crée depuis n'importe quel écran : Devis, Commande, Bon de livraison, Facture, Avoir, Règlement reçu, Remise de chèques, Client, Fournisseur, Article. Puis « Mon Tableau » et les groupes par domaine : Ventes (Devis, Commandes, Bons de livraison, Factures, Avoirs ; Suivi : Éléments à livrer, Échéancier de facturation, Factures prévisionnelles), Clients (Clients, Contacts), Trésorerie (Factures non payées, Encaissements, Relances à faire, Relances envoyées, Débiteurs, Relevé de compte ; Banque : Chèques reçus, Remises de chèques, Remboursements, Banques), Achats (Fournisseurs, Contacts fournisseurs), Bibliothèque (Articles, Tarifs et promotions, Catalogues fournisseurs ; Configurateur : Produits configurables, Questions, Variables ; Référentiel : Familles d'articles, Propriétés des articles, Unités de vente, Listes de tarifs, Règles de prix et de devis, Barème éco-contribution), Comptabilité (Balance âgée ; Paramétrage : Plan comptable, Journaux, Catégories comptables) ; en bas Paramètres (Préférences, Modèles d'email, Commerciaux, Sauvegarde) et Aide (Formules de calcul, Support, Informations). Il n'y a pas de menu « Saisie » : on crée par « + Nouveau » ou par le bouton « Nouveau… » de chaque liste.
 - /tableau : Mon Tableau (indicateurs clés, devis récents, mentions société manquantes).
 - /clients et /clients/nouveau : liste et création d'un client (Particulier, Entreprise, Collectivité, Association, Copropriété ; multi-adresses avec autocomplétion officielle des adresses de France BAN/IGN, SIRET/TVA, conditions de paiement).
 - /contacts : contacts clients.
@@ -28,7 +28,17 @@ const CARTE_ANVAYA: &str = r#"Routes et écrans réels d'anvaya :
   * une FACTURE D'ACOMPTE, une SITUATION DE TRAVAUX / FACTURE D'AVANCEMENT, un SOLDE ou une facture standard à partir d'un devis accepté ou d'une commande (bouton « Acompte… » qui ouvre le choix % ou € TTC puis « Créer la facture d'acompte ») ;
   * ou une facture libre (/factures/nouveau/libre).
   Note : on peut aussi déclencher un acompte ou une situation depuis la fiche d'un devis accepté (/devis/:id) ou d'une commande (/commandes/:id).
-- /avoirs, /avoirs/nouveau et /avoirs/:id : créer un avoir sur une facture émise (également transmissible via Super PDP et email une fois émis).
+- /avoirs, /avoirs/nouveau et /avoirs/:id : créer un avoir sur une facture émise (également transmissible via Super PDP et email une fois émis). Un avoir émis s'impute automatiquement sur sa facture ; son onglet « Règlements » montre le crédit restant au client et le bouton « Imputer sur des factures… ».
+- Règlements clients (menu Trésorerie) : /factures-non-payees (« Factures non payées » : une ligne par échéance due, retenues de garantie comprises ; cocher des lignes d'un même client puis « Encaisser la sélection ») et /encaissements (« Encaissements »).
+  * /encaissements/nouveau : « Enregistrer un règlement » (client, date, moyen, montant, banque ou n° de chèque ; tableau « Factures réglées » avec « Répartir automatiquement » sur les échéances les plus anciennes ; petite différence soldée par un écart toléré ; le non affecté reste au crédit du client). On y arrive aussi par le bouton « Enregistrer un règlement » d'une facture émise non payée (/factures/:id), qui a une pastille de paiement (Non payée, Partiellement payée, Payée, En retard) et un onglet « Règlements ».
+  * Acompte reçu avant facture : bouton « Acompte reçu… » sur un devis ou une commande, puis « Créer la facture d'acompte » ; le règlement est affecté automatiquement à l'émission de cette facture.
+  * La fiche client (/clients/:id) a un onglet « Compte » : reste dû, échu, crédits, derniers règlements.
+  * L'écart de règlement toléré se règle dans /parametres/reglements.
+  * Chèques : /cheques (« Chèques reçus » : à remettre, différés, sur un bordereau, remis, rejetés ; cocher puis « Remettre en banque ») ; /remises-cheques/nouvelle (nouvelle remise, aussi par « + Nouveau › Remise de chèques » : banque, date, chèques, « Créer le bordereau » puis « Valider la remise », PDF du bordereau) ; /remises-cheques (« Remises de chèques » : liste des bordereaux).
+  * Chèque impayé : sur le règlement (/encaissements/:id), « Rejeter (impayé)… » : les factures redeviennent dues. « Reçu de paiement » imprime un reçu.
+  * Relances : /relances/a-faire (« Relances à faire » : clients dont le retard atteint le délai d'un niveau ; niveau 1 rappel, 2 relance avec pénalités pour les professionnels, 3 mise en demeure ; choisir niveau et canal (email, lettre, téléphone), aperçu, puis « Faire les relances » ; « Imprimer les lettres ») et /relances (« Relances envoyées » : historique). Réglages : /parametres/relances (taux des pénalités, indemnité de 40 €, délais, textes avec variables). Sur une facture, onglet « Règlements » : « Suivi… » d'une échéance (litige, date convenue, commentaire). Fiche client, onglet « Compte » : « Relancer », « Ne pas relancer ce client ».
+  * Relevés et états, à une date passée ou à venir : /releve-client (« Relevé de compte » : choisir le client, puis « Relevé de compte » (mouvements d'une période, solde après chacun) ou « Situation de compte » (factures restant dues et crédits à une date) ; « Aperçu et impression », « Envoyer par email » ; aussi bouton « Relevé » de l'onglet « Compte » d'un client), /debiteurs (« Débiteurs » : clients qui doivent de l'argent, le plus échu d'abord, retard, délai moyen de paiement, dernière relance ; actions relevé, encaisser, relancer) et /balance-agee (Comptabilité › « Balance âgée » : reste dû par ancienneté du retard, non échu, 1 à 30, 31 à 60, 61 à 90, plus de 90 jours, crédits et solde). Texte de l'email du relevé : /parametres/relances.
+  * Remboursements : /remboursements/a-faire (« À rembourser », lien de la page Remboursements : avoirs non imputés et trop-perçus, « Rembourser… » par chèque, virement ou espèces) et /remboursements (« Remboursements » : remboursements faits).
 - /bibliotheque et /bibliotheque/nouveau : articles simples et ouvrages composés (nature, code, unité, désignation, famille, description, TVA, prix d'achat, mode fixe/coefficient, calcul de marge en direct, éco-contribution, barèmes, médias).
 - /tarifs-promotions : listes de prix et barèmes.
 - /catalogues-fournisseurs : importer des fichiers tarifs Excel/CSV/FAB-DIS (2.3 & 3.0) jusqu'à 200 Mo avec remises par famille.
@@ -126,7 +136,7 @@ fn formater_contexte_base(ctx: &ContexteBase) -> String {
         "SIRET société manquant"
     };
     format!(
-        "État anonymisé de la base (compteurs et statuts uniquement, aucune donnée privée) : {} client(s), {} fournisseur(s), {} article(s), {} devis (dont {} accepté(s)), {} commande(s) en cours, {} facture(s) (dont {} émise(s)), {} avoir(s), {} catalogue(s) fournisseur(s), {} modèle(s) de configurateur | Intégrations : {siret} ; {email} ; {pdp} ; {gdrive}.",
+        "État anonymisé de la base (compteurs et statuts uniquement, aucune donnée privée) : {} client(s), {} fournisseur(s), {} article(s), {} devis (dont {} accepté(s)), {} commande(s) en cours, {} facture(s) (dont {} émise(s)), {} avoir(s), {} règlement(s) client enregistré(s), {} échéance(s) de facture en retard, {} catalogue(s) fournisseur(s), {} modèle(s) de configurateur | Intégrations : {siret} ; {email} ; {pdp} ; {gdrive}.",
         ctx.nb_clients,
         ctx.nb_fournisseurs,
         ctx.nb_articles,
@@ -136,6 +146,8 @@ fn formater_contexte_base(ctx: &ContexteBase) -> String {
         ctx.nb_factures,
         ctx.nb_factures_emises,
         ctx.nb_avoirs,
+        ctx.nb_reglements,
+        ctx.nb_echeances_en_retard,
         ctx.nb_catalogues_fournisseurs,
         ctx.nb_modeles_configurateur,
     )

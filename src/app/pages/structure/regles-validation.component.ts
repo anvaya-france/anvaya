@@ -39,7 +39,7 @@ const EXEMPLES: { titre: string; action: ActionValidation; condition: string; me
 ];
 
 /**
- * Structure › Règles de prix et de devis, onglet « Validation des devis » (étape C7b) : avant la
+ * Bibliothèque › Référentiel › Règles de prix et de devis, onglet « Validation des devis » (étape C7b) : avant la
  * finalisation d'un devis, chaque règle active examine le devis ou chacune de ses lignes ;
  * « Bloquer » empêche la finalisation, « Avertir » ajoute un point d'attention.
  */

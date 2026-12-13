@@ -19,6 +19,8 @@ import { ConfirmationService } from "../../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../../shared/ui/erreurs";
 import { SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
+import { DECIMALES, depuisUnites, versUnites } from "../../../core/calcul/calcul";
+import { ReglementsService } from "../../../core/reglements/reglements.service";
 
 type Mode = "jours" | "fin_de_mois" | "jour_du_mois";
 
@@ -159,6 +161,23 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
           </label>
         </div>
       </app-section-formulaire>
+
+      <app-section-formulaire
+        titre="Écarts de règlement"
+        description="Petite différence entre le montant reçu et la facture, soldée sans avoir : en charge si le client a payé moins, en produit s'il a payé plus."
+      >
+        <form class="card flex flex-wrap items-end gap-4 p-6" data-parametres="ecart" (submit)="$event.preventDefault(); enregistrerEcart()">
+          <label class="block">
+            <span class="label">Écart toléré</span>
+            <span class="relative block">
+              <input class="input w-36 pr-8 text-right tabular-nums" inputmode="decimal" data-champ="ecart-max" [value]="ecartMax()" (input)="ecartMax.set($any($event.target).value)" />
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-zinc-500">€</span>
+            </span>
+          </label>
+          <button type="submit" class="btn btn-secondary">Enregistrer</button>
+          <p class="w-full text-xs text-zinc-500">Au-delà, la différence reste due (ou au crédit du client) : établissez un avoir pour l'abandonner.</p>
+        </form>
+      </app-section-formulaire>
     </div>
 
     <ng-template #menu let-c>
@@ -175,6 +194,9 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
 })
 export class ReglementsComponent {
   private readonly service = inject(ParametresService);
+  private readonly reglements = inject(ReglementsService);
+  /** Écart de règlement toléré, saisi en euros (phase 6). */
+  protected readonly ecartMax = signal("");
   private readonly notifications = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
 
@@ -221,6 +243,7 @@ export class ReglementsComponent {
       this.service.lireDocuments(),
     ]);
     for (const m of moyens) this.controleMoyen(m.code).setValue(m.compte);
+    this.ecartMax.set(depuisUnites((await this.reglements.lireParametres()).ecartMax, DECIMALES.montant));
     this.moyens.set(moyens);
     this.conditions.set(conditions);
     this.documents.set(documents);
@@ -298,6 +321,21 @@ export class ReglementsComponent {
     try {
       await this.service.supprimerCondition(c.id);
       this.conditions.set(await this.service.listerConditions());
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected async enregistrerEcart(): Promise<void> {
+    const ecartMax = versUnites(this.ecartMax(), DECIMALES.montant);
+    if (ecartMax === null || ecartMax < 0) {
+      this.notifications.erreur("Indiquez un montant en euros (ex. 1,00).");
+      return;
+    }
+    try {
+      const p = await this.reglements.enregistrerParametres({ ecartMax });
+      this.ecartMax.set(depuisUnites(p.ecartMax, DECIMALES.montant));
+      this.notifications.succes("Écart de règlement toléré enregistré.");
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }

@@ -22,13 +22,13 @@ use crate::ventes::tests::{commande_de_menuiseries, emettre, facture, societe_co
 use crate::ventes::repo;
 
 /// Message reçu par le serveur de test : destinataires de l'enveloppe et contenu brut.
-struct Recu {
-    rcpt: Vec<String>,
-    contenu: String,
+pub(crate) struct Recu {
+    pub(crate) rcpt: Vec<String>,
+    pub(crate) contenu: String,
 }
 
 /// Serveur SMTP minimal (sans chiffrement ni identification) sur 127.0.0.1.
-fn puits() -> (u16, Receiver<Recu>) {
+pub(crate) fn puits() -> (u16, Receiver<Recu>) {
     let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = ecoute.local_addr().unwrap().port();
     let (tx, rx) = mpsc::channel();
@@ -94,11 +94,11 @@ fn piece_jointe(contenu: &str) -> Vec<u8> {
     base64::engine::general_purpose::STANDARD.decode(b64).unwrap()
 }
 
-fn chemin(nom: &str) -> PathBuf {
+pub(crate) fn chemin(nom: &str) -> PathBuf {
     PathBuf::from(format!("C:/test/{nom}.db"))
 }
 
-fn regler(conn: &Connection, base: &Path, port: u16) {
+pub(crate) fn regler(conn: &Connection, base: &Path, port: u16) {
     parametres::enregistrer(
         conn,
         base,
@@ -396,7 +396,7 @@ fn microsoft_graph_coffre_envoi_sendmail_upload_session_et_erreurs() {
         repondre_a: Some("contact@atelier.fr".into()),
         objet: "Facture FA2026-0001".into(),
         corps: "Bonjour,\nVeuillez trouver votre facture.".into(),
-        piece_jointe: Some(("Facture_FA2026-0001.pdf".into(), pdf_octets.clone())),
+        pieces_jointes: vec![("Facture_FA2026-0001.pdf".into(), pdf_octets.clone())],
     };
     graph::envoyer_avec_rafraichissement(&points, &base, "common", "11111111-2222-3333-4444-555555555555", &secrets, &msg).unwrap();
 

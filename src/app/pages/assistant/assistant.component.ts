@@ -82,7 +82,7 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
             <div class="mt-6 flex flex-wrap items-center gap-4">
               <div class="flex size-16 items-center justify-center overflow-hidden rounded-lg border border-dashed border-zinc-300 bg-zinc-50">
                 @if (service.logo(); as logo) {
-                  <img [src]="logo" alt="Logo" class="max-h-full max-w-full object-contain" />
+                  <img [src]="logo" alt="Logo" class="max-h-full max-w-full object-contain" data-assistant="apercu-logo" />
                 } @else {
                   <app-icon name="building-2" class="size-6 text-zinc-300" />
                 }

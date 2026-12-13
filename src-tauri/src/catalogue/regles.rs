@@ -62,7 +62,7 @@ fn vrai() -> bool {
     true
 }
 
-/// Règle de prix (Structure › Règles de prix).
+/// Règle de prix (Bibliothèque › Référentiel › Règles de prix et de devis).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegleDePrix {
@@ -240,7 +240,7 @@ impl ActionValidation {
 }
 texte_sql!(ActionValidation);
 
-/// Règle de validation des devis (Structure › Règles de prix et de devis) : une condition sur
+/// Règle de validation des devis (Bibliothèque › Référentiel › Règles de prix et de devis) : une condition sur
 /// le devis ou sur ses lignes (`ligne.…`, `document.…`, article, client, réponses d'un produit
 /// configuré) et un message (avec des `{formules}`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

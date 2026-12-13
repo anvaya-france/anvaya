@@ -20,14 +20,25 @@ const ACTIONS_MUTATION = new Set([
   "emettre",
   "valider",
   "envoyer",
+  // Règlements (phase 6B) : bordereau validé, rejet d'un règlement.
+  "valider-remise",
+  "confirmer-rejet",
+  // Relances (phase 6C) : faire et envoyer les relances, suspendre celles d'un client.
+  "generer-relances",
+  "renvoyer-relance",
+  "suspendre-relances",
 ]);
 
 /** Actions d'ouverture de boîte de dialogue sûres (n'envoient ni n'écrivent rien avant confirmation dans la modale). */
 const ACTIONS_OUVERTURE_SURE = new Set([
   "facturer_acompte",
+  // Ouvre le formulaire d'acompte prérempli : rien n'est écrit avant « Créer la facture ».
+  "facturer_acompte_recu",
   "envoyer_email",
   "envoyer_pdp",
   "apercu",
+  // Ouvre la boîte d'envoi du relevé : rien ne part avant « Envoyer » (phase 6D).
+  "envoyer-releve",
 ]);
 
 /** Détermine de façon stricte si un clic sur cet élément risquerait d'écrire en base SQLite ou d'envoyer un flux réseau irréversible. */

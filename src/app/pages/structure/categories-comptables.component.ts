@@ -19,7 +19,7 @@ import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/e
 import { NotificationService } from "../../shared/ui/notifications";
 
 /**
- * Structure › Catégories comptables : régimes de TVA particuliers (autoliquidation,
+ * Comptabilité › Paramétrage › Catégories comptables : régimes de TVA particuliers (autoliquidation,
  * Union européenne, export) et comptes de vente / d'achat propres à certains tiers.
  */
 @Component({

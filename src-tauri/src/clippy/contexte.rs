@@ -58,6 +58,11 @@ pub fn lire(conn: &Connection, chemin_base: &Path) -> ContexteBase {
             "SELECT COUNT(*) FROM documents_vente WHERE type = 'facture' AND etat = 'emis'",
         ),
         nb_avoirs: compter(conn, "SELECT COUNT(*) FROM documents_vente WHERE type = 'avoir'"),
+        nb_reglements: compter(conn, "SELECT COUNT(*) FROM reglements_clients WHERE sens = 'encaissement'"),
+        nb_echeances_en_retard: compter(
+            conn,
+            "SELECT COUNT(*) FROM echeances_restes WHERE reste > 0 AND date_echeance < date('now', 'localtime')",
+        ),
         nb_catalogues_fournisseurs: compter(
             conn,
             "SELECT COUNT(*) FROM catalogues WHERE code <> 'MES_ARTICLES' AND actif = 1",

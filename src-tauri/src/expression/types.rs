@@ -194,7 +194,7 @@ impl Verificateur<'_> {
         }
         Err(match plus_proche(code, candidats) {
             Some(s) => ErreurExpression::new(etendue, format!("Propriété inconnue : « {code} ». Vouliez-vous dire « {s} » ?")),
-            None => ErreurExpression::new(etendue, format!("Propriété inconnue : « {code} » (Structure › Propriétés des articles).")),
+            None => ErreurExpression::new(etendue, format!("Propriété inconnue : « {code} » (Bibliothèque › Référentiel › Propriétés des articles).")),
         })
     }
 
@@ -220,7 +220,7 @@ impl Verificateur<'_> {
             ("client", ..) => erreur(etendue, "« client » s'utilise ainsi : client.code ou client.tarif (nom de sa liste de prix)."),
             ("ligne" | "document", None, Some(_)) if !self.dico.validation && !self.dico.ouvert => erreur(
                 etendue,
-                "ligne.… et document.… s'utilisent dans les règles de validation des devis (Structure › Règles de prix et de devis).",
+                "ligne.… et document.… s'utilisent dans les règles de validation des devis (Bibliothèque › Référentiel › Règles de prix et de devis).",
             ),
             ("ligne", None, Some((c, e))) => match c {
                 c if CHIFFRES_LIGNE.contains(&c) => Ok(TypeExpr::Nombre),

@@ -214,7 +214,7 @@ fn filigrane(d: &DocumentDetail) -> Option<&'static str> {
     }
 }
 
-fn emetteur_imprime(e: &EmetteurFige, logo: Option<String>) -> EmetteurImprime {
+pub(crate) fn emetteur_imprime(e: &EmetteurFige, logo: Option<String>) -> EmetteurImprime {
     let s = &e.societe;
     let mut l: Vec<String> = Vec::new();
     // Le nom commercial est affiché en titre : la raison sociale reste lisible dessous.
@@ -396,7 +396,7 @@ fn totaux(d: &DocumentDetail) -> Vec<Total> {
     lignes
 }
 
-fn iban_lisible(iban: &str) -> String {
+pub(crate) fn iban_lisible(iban: &str) -> String {
     let compact: String = iban.chars().filter(|c| !c.is_whitespace()).collect();
     compact.as_bytes().chunks(4).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join(" ")
 }

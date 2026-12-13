@@ -44,7 +44,7 @@ Code : `src-tauri/src/impression/facturx.rs`.
 ### Unités
 
 Chaque unité de vente porte son code UN/ECE (recommandation 20 : C62 unité, HUR heure, MTK m²,
-LM mètre linéaire, LS forfait…), dans Structure › Unités de vente. Une ligne sans unité connue
+LM mètre linéaire, LS forfait…), dans Bibliothèque › Référentiel › Unités de vente. Une ligne sans unité connue
 est en C62.
 
 ## Choix français

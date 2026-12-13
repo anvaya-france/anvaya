@@ -40,6 +40,8 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
 import { BadgeEtatComponent } from "../../shared/ventes/badge-etat";
+import { BadgePaiementComponent } from "../../shared/reglements/badge-paiement";
+import { ReglementsDocumentComponent } from "../../shared/reglements/reglements-document";
 import { EcheancierDocumentComponent } from "../../shared/ventes/echeancier-document";
 import { TotauxAffiches, TotauxDocumentComponent } from "../../shared/ventes/totaux-document";
 
@@ -69,6 +71,8 @@ const aujourdHui = () => {
     OngletsComponent,
     HistoriqueAuditComponent,
     BadgeEtatComponent,
+    BadgePaiementComponent,
+    ReglementsDocumentComponent,
     TotauxDocumentComponent,
     EcheancierDocumentComponent,
     ConfigurationLigneComponent,
@@ -147,6 +151,7 @@ export class FicheDocumentComponent {
     return [
       { id: "document", libelle: this.info.libelle, nombre: d.lignes.filter((l) => l.totalHt !== null && l.type !== "sous_total").length },
       ...(this.info.mentions ? [{ id: "mentions", libelle: "Mentions légales", nombre: d.mentions.length }] : []),
+      ...(d.paiement || d.credit ? [{ id: "reglements", libelle: "Règlements", nombre: d.paiement?.affectations.length ?? d.credit?.imputations.length }] : []),
       ...(d.type === "devis" || d.type === "commande_client" ? [{ id: "echeancier", libelle: "Échéancier" }] : []),
       { id: "fichiers", libelle: "Fichiers" },
       { id: "historique", libelle: "Historique" },
@@ -194,8 +199,25 @@ export class FicheDocumentComponent {
   protected readonly sources = computed(() => this.doc()?.liens.filter((l) => l.sens === "source") ?? []);
   protected readonly suites = computed(() => this.doc()?.liens.filter((l) => l.sens === "suite") ?? []);
 
+  /** Acomptes reçus sur ce devis ou cette commande, pas encore affectés à une facture. */
+  protected readonly acompteAFacturer = computed(() => this.doc()?.acomptesRecus.reduce((s, r) => s + r.libre, 0) ?? 0);
+
   constructor() {
     effect(() => void this.charger(this.id()));
+  }
+
+  /** Relit le document (imputations d'un avoir changées). */
+  protected recharger(): void {
+    void this.charger(this.id());
+    this.version.update((v) => v + 1);
+  }
+
+  /** « Créer la facture d'acompte » d'un acompte reçu : formulaire d'acompte prérempli du montant TTC. */
+  protected preparerFactureAcompte(): void {
+    this.acompteMode = "montant";
+    this.acompteValeur = depuisUnites(this.acompteAFacturer(), DECIMALES.montant);
+    this.transition.set("acompte");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   private async charger(id: number): Promise<void> {

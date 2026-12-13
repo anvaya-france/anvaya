@@ -7,6 +7,7 @@ import { RemiseGlobale, TypeLigne } from "../calcul/calcul";
 import { AssociationArticle, OriginePrix } from "../catalogue/catalogue.model";
 import { TypeClient } from "../clients/client.model";
 import { ConfigurationLigne, SaisieConfiguration } from "../configurateur/configurateur.model";
+import type { AcompteRecu, CreditAvoir, PaiementDocument, PaiementResume } from "../reglements/reglements.model";
 
 export type TypeDocument = "devis" | "commande_client" | "bon_livraison" | "facture" | "avoir";
 export type Etat = "en_cours" | "en_attente" | "accepte" | "refuse" | "cloturee" | "annulee" | "brouillon" | "valide" | "emis";
@@ -34,7 +35,9 @@ export type Action =
   | "facturer_solde"
   | "creer_avoir"
   | "envoyer_email"
-  | "envoyer_pdp";
+  | "envoyer_pdp"
+  | "encaisser"
+  | "encaisser_acompte";
 export type NatureAvoir = "annulation" | "partiel";
 /** Avancement des livraisons d'une commande. */
 export type EtatLivraison = "aucune" | "partielle" | "complete" | "sans_objet";
@@ -193,6 +196,8 @@ export interface DocumentResume {
   natureAvoir: NatureAvoir | null;
   annulee: boolean;
   previsionnelle: boolean;
+  /** Facture émise non annulée : réglé, reste, retard (phase 6). */
+  paiement: PaiementResume | null;
   modifiable: boolean;
   supprimable: boolean;
   dupliquable: boolean;
@@ -365,6 +370,12 @@ export interface DocumentDetail {
   livraison: EtatLivraison | null;
   facturation: SuiviFacture[];
   libelles: { commercial: string | null; tarif: string | null; categorieComptable: string | null };
+  /** Facture émise non annulée : échéances et règlements (phase 6). */
+  paiement: PaiementDocument | null;
+  /** Avoir émis : imputations et crédit restant au client. */
+  credit: CreditAvoir | null;
+  /** Devis ou commande : acomptes reçus avant facture. */
+  acomptesRecus: AcompteRecu[];
   emisLe: string | null;
   creeLe: string;
   modifieLe: string;

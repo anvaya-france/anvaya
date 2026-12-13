@@ -14,10 +14,12 @@ import { ActionsLigneDirective, CelluleDirective, ListeVideDirective } from "../
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { BadgeEtatComponent } from "../../shared/ventes/badge-etat";
+import { BadgePaiementComponent } from "../../shared/reglements/badge-paiement";
+import { infoPaiement } from "../../core/reglements/reglements.logique";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Gestion › Liste des devis (et, aux étapes suivantes, des commandes, factures…). */
+/** Ventes › Devis, Commandes, Bons de livraison, Factures, Avoirs : la liste de chaque type de document. */
 @Component({
   selector: "app-liste-documents",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +35,7 @@ import { NotificationService } from "../../shared/ui/notifications";
     ActionsLigneDirective,
     ListeVideDirective,
     BadgeEtatComponent,
+    BadgePaiementComponent,
   ],
   template: `
     <app-page-header [title]="previsionnelles() ? 'Factures prévisionnelles' : info().pluriel" [subtitle]="sousTitre()">
@@ -79,6 +82,11 @@ import { NotificationService } from "../../shared/ui/notifications";
       </ng-template>
       <ng-template appCellule="etat" let-d>
         <app-badge-etat [etat]="d.etatAffiche" [type]="d.type" />
+      </ng-template>
+      <ng-template appCellule="paiement" let-d>
+        @if (d.paiement) {
+          <app-badge-paiement [paiement]="d.paiement" />
+        }
       </ng-template>
       <ng-template appCellule="livraison" let-d>
         @if (livraison(d); as l) {
@@ -225,6 +233,28 @@ export class ListeDocumentsComponent {
       ? [{ id: "net", libelle: "Net à payer", type: "montant" as const, valeur: (d: DocumentResume) => euros(d.netAPayer), total: true, largeur: "w-32", visible: false }]
       : []),
     { id: "etat", libelle: "État", type: "statut", valeur: (d) => d.etatAffiche, texte: (d) => libelleEtat(d.etatAffiche, d.type), largeur: "w-32" },
+    ...(this.type() === "facture"
+      ? [
+          {
+            id: "paiement",
+            libelle: "Paiement",
+            type: "statut" as const,
+            valeur: (d: DocumentResume) => (d.paiement ? (d.paiement.joursRetard > 0 && d.paiement.reste > 0 ? "en_retard" : d.paiement.etat) : null),
+            texte: (d: DocumentResume) => (d.paiement ? infoPaiement(d.paiement).libelle : ""),
+            largeur: "w-44",
+          },
+          { id: "regle", libelle: "Réglé", type: "montant" as const, valeur: (d: DocumentResume) => (d.paiement ? euros(d.paiement.regle) : null), total: true, largeur: "w-32", visible: false },
+          { id: "reste", libelle: "Reste à payer", type: "montant" as const, valeur: (d: DocumentResume) => (d.paiement ? euros(d.paiement.reste) : null), total: true, largeur: "w-32" },
+          {
+            id: "retard",
+            libelle: "Retard (j)",
+            type: "nombre" as const,
+            valeur: (d: DocumentResume) => (d.paiement?.joursRetard && d.paiement.reste > 0 ? d.paiement.joursRetard : null),
+            largeur: "w-24",
+            visible: false,
+          },
+        ]
+      : []),
     ...(this.type() === "commande_client"
       ? [
           {
@@ -254,6 +284,13 @@ export class ListeDocumentsComponent {
       ? [
           { id: "brouillon", libelle: "Brouillon", filtre: (d: DocumentResume) => d.etat === "brouillon" },
           { id: "emis", libelle: "Émise", filtre: (d: DocumentResume) => d.etatAffiche === "emis" },
+          { id: "non_payees", libelle: "Non payées", filtre: (d: DocumentResume) => !!d.paiement && d.paiement.reste > 0 },
+          {
+            id: "en_retard",
+            libelle: "En retard",
+            filtre: (d: DocumentResume) => !!d.paiement && d.paiement.reste > 0 && d.paiement.joursRetard > 0,
+          },
+          { id: "payees", libelle: "Payées", filtre: (d: DocumentResume) => !!d.paiement && d.paiement.reste === 0 },
           { id: "annulee", libelle: "Annulée", filtre: (d: DocumentResume) => d.annulee },
         ]
       : this.info().etats.map((etat) => ({ id: etat, libelle: INFO_ETAT[etat].libelle, filtre: (d: DocumentResume) => d.etat === etat }))),

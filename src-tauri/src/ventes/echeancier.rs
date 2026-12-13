@@ -138,7 +138,7 @@ pub fn generer(conn: &mut Connection, document_id: i64) -> Resultat<Vec<Echeance
     lire(conn, document_id)
 }
 
-/// Toutes les échéances (Gestion › Échéancier de commandes clients).
+/// Toutes les échéances (Ventes › Suivi › Échéancier de facturation).
 pub fn lister(conn: &Connection) -> Resultat<Vec<EcheanceListe>> {
     let mut stmt = conn.prepare(&format!(
         "SELECT {COLONNES}, d.id, d.type, d.numero, d.client_nom

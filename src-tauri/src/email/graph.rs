@@ -117,7 +117,8 @@ pub struct MessageGraph {
     pub repondre_a: Option<String>,
     pub objet: String,
     pub corps: String,
-    pub piece_jointe: Option<(String, Vec<u8>)>,
+    /// PDF joints : (nom, octets).
+    pub pieces_jointes: Vec<(String, Vec<u8>)>,
 }
 
 pub fn cle_coffre(chemin_base: &Path) -> String {
@@ -477,15 +478,20 @@ fn construire_corps_message(m: &MessageGraph, inclure_piece_jointe: bool) -> Val
     if let Some(rep) = m.repondre_a.as_deref().filter(|s| !s.trim().is_empty()) {
         obj["replyTo"] = Value::Array(destinataires_json(&[rep.to_string()]));
     }
-    if inclure_piece_jointe {
-        if let Some((nom, octets)) = &m.piece_jointe {
-            obj["attachments"] = json!([{
-                "@odata.type": "#microsoft.graph.fileAttachment",
-                "name": nom,
-                "contentType": "application/pdf",
-                "contentBytes": BASE64.encode(octets),
-            }]);
-        }
+    if inclure_piece_jointe && !m.pieces_jointes.is_empty() {
+        obj["attachments"] = Value::Array(
+            m.pieces_jointes
+                .iter()
+                .map(|(nom, octets)| {
+                    json!({
+                        "@odata.type": "#microsoft.graph.fileAttachment",
+                        "name": nom,
+                        "contentType": "application/pdf",
+                        "contentBytes": BASE64.encode(octets),
+                    })
+                })
+                .collect(),
+        );
     }
     obj
 }
@@ -498,7 +504,7 @@ pub fn envoyer_mail(
     message: &MessageGraph,
     seuil_upload: usize,
 ) -> Result<(), String> {
-    let taille_pj = message.piece_jointe.as_ref().map(|(_, b)| b.len()).unwrap_or(0);
+    let taille_pj: usize = message.pieces_jointes.iter().map(|(_, b)| b.len()).sum();
     if taille_pj <= seuil_upload {
         let url = format!("{}/me/sendMail", points.graph_base);
         let payload = json!({
@@ -518,8 +524,7 @@ pub fn envoyer_mail(
         return Ok(());
     }
 
-    // Flux pièces jointes volumineuses (> 3 Mo) : brouillon → upload session → envoi
-    let (nom_pj, octets_pj) = message.piece_jointe.as_ref().unwrap();
+    // Flux pièces jointes volumineuses (> 3 Mo) : brouillon → une session d'upload par pièce → envoi
     let url_draft = format!("{}/me/messages", points.graph_base);
     let mut rep_draft = agent
         .post(&url_draft)
@@ -536,52 +541,54 @@ pub fn envoyer_mail(
         .and_then(|v| v["id"].as_str().map(str::to_string))
         .ok_or_else(|| "Identifiant de brouillon Microsoft Graph absent.".to_string())?;
 
-    let url_session = format!(
-        "{}/me/messages/{}/attachments/createUploadSession",
-        points.graph_base,
-        encoder_url(&msg_id)
-    );
-    let session_body = json!({
-        "AttachmentItem": {
-            "attachmentType": "file",
-            "name": nom_pj,
-            "size": octets_pj.len(),
-            "contentType": "application/pdf",
+    for (nom_pj, octets_pj) in &message.pieces_jointes {
+        let url_session = format!(
+            "{}/me/messages/{}/attachments/createUploadSession",
+            points.graph_base,
+            encoder_url(&msg_id)
+        );
+        let session_body = json!({
+            "AttachmentItem": {
+                "attachmentType": "file",
+                "name": nom_pj,
+                "size": octets_pj.len(),
+                "contentType": "application/pdf",
+            }
+        });
+        let mut rep_sess = agent
+            .post(&url_session)
+            .header("Authorization", &format!("Bearer {token}"))
+            .send_json(&session_body)
+            .map_err(|e| format!("Initialisation de l'envoi de pièce jointe Outlook impossible : {e}"))?;
+        let statut_sess = rep_sess.status().as_u16();
+        let texte_sess = rep_sess.body_mut().read_to_string().unwrap_or_default();
+        if !(200..300).contains(&statut_sess) {
+            return Err(erreur_graph_fr(statut_sess, &texte_sess));
         }
-    });
-    let mut rep_sess = agent
-        .post(&url_session)
-        .header("Authorization", &format!("Bearer {token}"))
-        .send_json(&session_body)
-        .map_err(|e| format!("Initialisation de l'envoi de pièce jointe Outlook impossible : {e}"))?;
-    let statut_sess = rep_sess.status().as_u16();
-    let texte_sess = rep_sess.body_mut().read_to_string().unwrap_or_default();
-    if !(200..300).contains(&statut_sess) {
-        return Err(erreur_graph_fr(statut_sess, &texte_sess));
-    }
-    let upload_url = serde_json::from_str::<Value>(&texte_sess)
-        .ok()
-        .and_then(|v| v["uploadUrl"].as_str().map(str::to_string))
-        .ok_or_else(|| "URL d'envoi de pièce jointe Microsoft Graph absente.".to_string())?;
+        let upload_url = serde_json::from_str::<Value>(&texte_sess)
+            .ok()
+            .and_then(|v| v["uploadUrl"].as_str().map(str::to_string))
+            .ok_or_else(|| "URL d'envoi de pièce jointe Microsoft Graph absente.".to_string())?;
 
-    let total = octets_pj.len();
-    let mut offset = 0usize;
-    while offset < total {
-        let fin = (offset + TAILLE_MORCEAU_UPLOAD).min(total);
-        let morceau = &octets_pj[offset..fin];
-        let range = format!("bytes {offset}-{}/{total}", fin - 1);
-        let mut rep_put = agent
-            .put(&upload_url)
-            .header("Content-Type", "application/octet-stream")
-            .header("Content-Range", &range)
-            .send(morceau)
-            .map_err(|e| format!("Téléversement de la pièce jointe vers Outlook impossible : {e}"))?;
-        let statut_put = rep_put.status().as_u16();
-        let texte_put = rep_put.body_mut().read_to_string().unwrap_or_default();
-        if !(200..300).contains(&statut_put) {
-            return Err(erreur_graph_fr(statut_put, &texte_put));
+        let total = octets_pj.len();
+        let mut offset = 0usize;
+        while offset < total {
+            let fin = (offset + TAILLE_MORCEAU_UPLOAD).min(total);
+            let morceau = &octets_pj[offset..fin];
+            let range = format!("bytes {offset}-{}/{total}", fin - 1);
+            let mut rep_put = agent
+                .put(&upload_url)
+                .header("Content-Type", "application/octet-stream")
+                .header("Content-Range", &range)
+                .send(morceau)
+                .map_err(|e| format!("Téléversement de la pièce jointe vers Outlook impossible : {e}"))?;
+            let statut_put = rep_put.status().as_u16();
+            let texte_put = rep_put.body_mut().read_to_string().unwrap_or_default();
+            if !(200..300).contains(&statut_put) {
+                return Err(erreur_graph_fr(statut_put, &texte_put));
+            }
+            offset = fin;
         }
-        offset = fin;
     }
 
     let url_send = format!("{}/me/messages/{}/send", points.graph_base, encoder_url(&msg_id));

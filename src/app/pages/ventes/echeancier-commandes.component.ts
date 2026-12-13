@@ -13,7 +13,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 
 const NATURES: Record<string, string> = { acompte: "Acompte", situation: "Situation", solde: "Solde" };
 
-/** Gestion › Échéancier de commandes clients : toutes les échéances de facturation prévues. */
+/** Ventes › Suivi › Échéancier de facturation : toutes les échéances de facturation prévues. */
 @Component({
   selector: "app-echeancier-commandes",
   changeDetection: ChangeDetectionStrategy.OnPush,

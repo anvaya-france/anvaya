@@ -1,5 +1,6 @@
 //! Données échangées avec l'écran : saisie, liste, document complet.
 
+use crate::reglements::model::{AcompteRecu, CreditAvoir, PaiementDocument, PaiementResume};
 use serde::{Deserialize, Serialize};
 
 use super::mentions::Mention;
@@ -295,6 +296,8 @@ pub struct DocumentResume {
     pub annulee: bool,
     /// Facture prévisionnelle : brouillon créé par l'échéancier.
     pub previsionnelle: bool,
+    /// Facture émise non annulée : réglé, reste, retard (phase 6).
+    pub paiement: Option<PaiementResume>,
     pub modifiable: bool,
     pub supprimable: bool,
     pub dupliquable: bool,
@@ -376,6 +379,12 @@ pub struct DocumentDetail {
     /// Facture, avoir : suivi de chaque ligne reprise (contrat facturé, facture créditée).
     pub facturation: Vec<SuiviFacture>,
     pub libelles: LibellesDocument,
+    /// Facture émise non annulée : échéances et règlements (phase 6).
+    pub paiement: Option<PaiementDocument>,
+    /// Avoir émis : imputations et crédit restant au client.
+    pub credit: Option<CreditAvoir>,
+    /// Devis ou commande : acomptes reçus avant facture.
+    pub acomptes_recus: Vec<AcompteRecu>,
     pub emis_le: Option<String>,
     pub cree_le: String,
     pub modifie_le: String,
@@ -463,7 +472,7 @@ pub struct DemandeFacture {
     pub condition_paiement_id: Option<i64>,
 }
 
-/// Bon de livraison validé à facturer (Saisie › Facture).
+/// Bon de livraison validé à facturer (« + Nouveau › Facture »).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BonAFacturer {

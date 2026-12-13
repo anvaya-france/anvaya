@@ -1,4 +1,4 @@
-//! Unités de vente (Structure › Unités de vente).
+//! Unités de vente (Bibliothèque › Référentiel › Unités de vente).
 
 use rusqlite::{named_params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};

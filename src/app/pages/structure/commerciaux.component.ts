@@ -16,7 +16,7 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Structure › Liste des commerciaux. */
+/** Paramètres › Commerciaux. */
 @Component({
   selector: "app-commerciaux",
   changeDetection: ChangeDetectionStrategy.OnPush,

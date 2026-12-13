@@ -1,4 +1,4 @@
-//! Commerciaux (Structure › Liste des commerciaux) : suivi des clients, puis des devis
+//! Commerciaux (Paramètres › Commerciaux) : suivi des clients, puis des devis
 //! et factures (phase 4). Les objectifs de vente viendront avec les statistiques (phase 13).
 
 use rusqlite::{named_params, Connection, OptionalExtension};

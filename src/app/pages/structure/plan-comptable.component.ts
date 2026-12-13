@@ -17,7 +17,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 
 const CLASSES = ["Capitaux", "Immobilisations", "Stocks", "Tiers", "Financiers", "Charges", "Produits", "Spéciaux"];
 
-/** Structure › Plan comptable de l'entreprise (PCG 2025 + comptes créés). */
+/** Comptabilité › Paramétrage › Plan comptable (PCG 2025 + comptes créés). */
 @Component({
   selector: "app-plan-comptable",
   changeDetection: ChangeDetectionStrategy.OnPush,

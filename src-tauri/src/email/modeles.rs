@@ -1,4 +1,4 @@
-//! Modèles d'email (Structure › Modèles d'email) et variables remplacées à l'envoi :
+//! Modèles d'email (Paramètres › Modèles d'email) et variables remplacées à l'envoi :
 //! « Facture {numero} – {entreprise} » → « Facture FA2026-0001 – Atelier du Chêne ».
 
 use std::collections::HashMap;
@@ -65,6 +65,11 @@ fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
 /// Découpe un texte en morceaux littéraux et variables ; refuse une variable inconnue ou une
 /// accolade non fermée.
 fn morceaux(texte: &str) -> Result<Vec<(bool, &str)>, String> {
+    morceaux_avec(texte, VARIABLES)
+}
+
+/// Comme `morceaux`, avec une autre liste de variables (relances, relevés : phase 6).
+fn morceaux_avec<'a>(texte: &'a str, variables: &[(&str, &str)]) -> Result<Vec<(bool, &'a str)>, String> {
     let mut sortie = Vec::new();
     let mut reste = texte;
     while let Some(debut) = reste.find('{') {
@@ -74,7 +79,7 @@ fn morceaux(texte: &str) -> Result<Vec<(bool, &str)>, String> {
             return Err("Accolade « { » non fermée.".into());
         };
         let nom = &apres[..fin];
-        if !VARIABLES.iter().any(|(v, _)| *v == nom) {
+        if !variables.iter().any(|(v, _)| *v == nom) {
             return Err(format!("Variable inconnue : {{{nom}}}."));
         }
         sortie.push((true, nom));
@@ -87,6 +92,19 @@ fn morceaux(texte: &str) -> Result<Vec<(bool, &str)>, String> {
 /// Vérifie qu'un texte n'utilise que des variables connues.
 pub fn verifier(texte: &str, champ: &str) -> Resultat<()> {
     morceaux(texte).map(|_| ()).map_err(|m| AppError::validation(champ, m))
+}
+
+/// Vérifie un texte qui utilise une autre liste de variables (relances, relevés).
+pub fn verifier_avec(texte: &str, champ: &str, variables: &[(&str, &str)]) -> Resultat<()> {
+    morceaux_avec(texte, variables).map(|_| ()).map_err(|m| AppError::validation(champ, m))
+}
+
+/// Remplace les variables d'une autre liste ; une variable sans valeur disparaît.
+pub fn resoudre_avec(texte: &str, valeurs: &HashMap<&str, String>, variables: &[(&str, &str)]) -> String {
+    match morceaux_avec(texte, variables) {
+        Ok(m) => m.into_iter().map(|(variable, t)| if variable { valeurs.get(t).cloned().unwrap_or_default() } else { t.to_string() }).collect(),
+        Err(_) => texte.to_string(),
+    }
 }
 
 /// Remplace les variables ; une variable sans valeur disparaît.

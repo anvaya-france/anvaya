@@ -64,6 +64,69 @@
     </div>
   }
 
+  <!-- « + Nouveau » : créer un devis, une facture, un client… depuis n'importe quel écran -->
+  <div
+    #blocNouveau
+    class="relative shrink-0"
+    [class]="estCompact() ? 'flex justify-center px-2.5 pt-3' : 'px-3 pt-3'"
+    (keydown.escape)="fermerCreations(true)"
+  >
+    <button
+      #boutonNouveau
+      type="button"
+      class="btn btn-primary"
+      [class]="estCompact() ? 'size-10 rounded-full p-0' : 'w-full'"
+      data-menu="nouveau"
+      aria-haspopup="menu"
+      aria-controls="menu-nouveau"
+      [attr.aria-expanded]="creationsOuvertes()"
+      [title]="estCompact() ? 'Nouveau' : ''"
+      (click)="basculerCreations()"
+    >
+      <app-icon name="plus" class="size-4" />
+      @if (!estCompact()) {
+        <span class="flex-1 text-left">Nouveau</span>
+        <app-icon
+          name="chevron-down"
+          class="size-4 transition-transform duration-150"
+          [class]="creationsOuvertes() ? 'rotate-180' : ''"
+        />
+      } @else {
+        <span class="sr-only">Nouveau</span>
+      }
+    </button>
+
+    @if (creationsOuvertes() && !estCompact()) {
+      <div
+        id="menu-nouveau"
+        role="menu"
+        aria-label="Créer"
+        class="absolute inset-x-3 top-full z-50 mt-1.5 max-h-[70vh] overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1.5 shadow-xl"
+        (keydown)="clavierCreations($event)"
+      >
+        @for (s of creations; track $index; let premiere = $first) {
+          @if (s.libelle) {
+            <p class="px-3 pt-2 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase">{{ s.libelle }}</p>
+          } @else if (!premiere) {
+            <div class="my-1 border-t border-zinc-100"></div>
+          }
+          @for (el of s.elements; track el.id) {
+            <a
+              role="menuitem"
+              [routerLink]="el.route"
+              [attr.data-menu]="el.id"
+              class="flex items-center gap-2 px-3 py-1.5 text-[13px] text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus:bg-zinc-100 focus:text-zinc-950 focus:outline-none"
+              (click)="fermerCreations(false); apresClicLien()"
+            >
+              <app-icon name="plus" class="size-3.5 text-zinc-400" />
+              {{ el.libelle }}
+            </a>
+          }
+        }
+      </div>
+    }
+  </div>
+
   <!-- Filtre rapide du menu -->
   @if (!estCompact()) {
     <div class="px-3 pt-3 pb-1">

@@ -758,7 +758,7 @@ fn facture_libre_emise_et_inalterable() {
     assert_eq!(f.numero.as_deref(), Some(format!("F{annee}-00001").as_str()));
     assert_eq!((f.etat, f.date_echeance.as_deref()), (Etat::Emis, Some(f.date.as_str())), "à réception");
     assert!(f.mentions_figees && f.lignes[0].compte_vente.as_deref() == Some("707"));
-    assert_eq!(f.actions, [Action::CreerAvoir, Action::EnvoyerEmail]);
+    assert_eq!(f.actions, [Action::Encaisser, Action::CreerAvoir, Action::EnvoyerEmail, Action::EnvoyerPdp]);
 
     // Inaltérable : ni modification, ni suppression, même en SQL.
     assert!(conn.execute("UPDATE documents_vente SET total_ht = 1 WHERE id = ?1", [f.id]).is_err());

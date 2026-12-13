@@ -1,4 +1,4 @@
-//! Catégories comptables (Structure › Catégories comptables) : régime de TVA particulier
+//! Catégories comptables (Comptabilité › Paramétrage › Catégories comptables) : régime de TVA particulier
 //! d'un tiers (autoliquidation, Union européenne, export) et comptes de vente / d'achat.
 
 use rusqlite::{named_params, Connection, OptionalExtension};

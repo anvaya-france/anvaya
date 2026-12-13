@@ -1,0 +1,56 @@
+[
+  {
+    "description": "1 000 € en retard de 30 jours à 8,25 % l'an",
+    "montant": 100000,
+    "debut": "2026-01-31",
+    "fin": "2026-03-02",
+    "paiements": [],
+    "taux": 825,
+    "attendu": 678
+  },
+  {
+    "description": "Paiement partiel pendant le retard : le reste dû baisse à sa date",
+    "montant": 100000,
+    "debut": "2026-01-31",
+    "fin": "2026-03-02",
+    "paiements": [{ "date": "2026-02-10", "montant": 40000 }],
+    "taux": 825,
+    "attendu": 497
+  },
+  {
+    "description": "Paiement avant l'échéance : seul le reste porte des pénalités (arrondi au centime supérieur)",
+    "montant": 100000,
+    "debut": "2026-01-31",
+    "fin": "2026-03-02",
+    "paiements": [{ "date": "2026-01-20", "montant": 30000 }],
+    "taux": 825,
+    "attendu": 475
+  },
+  {
+    "description": "Pas encore en retard le jour de l'échéance",
+    "montant": 100000,
+    "debut": "2026-03-02",
+    "fin": "2026-03-02",
+    "paiements": [],
+    "taux": 825,
+    "attendu": 0
+  },
+  {
+    "description": "Taux nul : pas de pénalités",
+    "montant": 100000,
+    "debut": "2026-01-31",
+    "fin": "2026-03-02",
+    "paiements": [],
+    "taux": 0,
+    "attendu": 0
+  },
+  {
+    "description": "Demi-centime exact : arrondi au centime supérieur",
+    "montant": 18250,
+    "debut": "2026-01-01",
+    "fin": "2026-04-11",
+    "paiements": [],
+    "taux": 1,
+    "attendu": 1
+  }
+]

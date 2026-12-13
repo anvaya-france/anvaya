@@ -3,7 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 
 import { PageHeaderComponent } from "../../shared/page-header.component";
 
-/** Fichier › Préférences : sous-menu à gauche (comme l'arbre des préférences d'OpenConcerto). */
+/** Paramètres › Préférences : sous-menu à gauche (comme l'arbre des préférences d'OpenConcerto). */
 @Component({
   selector: "app-parametres",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +41,7 @@ export class ParametresComponent {
     { route: "numerotation", libelle: "Numérotation" },
     { route: "tva", libelle: "TVA" },
     { route: "reglements", libelle: "Règlements" },
+    { route: "relances", libelle: "Relances" },
     { route: "comptes", libelle: "Comptes par défaut" },
     { route: "documents", libelle: "Documents commerciaux" },
     { route: "email", libelle: "Email" },

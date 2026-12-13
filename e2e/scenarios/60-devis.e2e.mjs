@@ -66,13 +66,11 @@ export default async function (page, { verifier, capture }) {
   let r = await enregistrer(page);
   verifier("Dupont à 10 % par défaut", /^\/clients\/\d+$/.test(r.chemin), r.erreurs.join(" | "));
 
-  // 2. Saisie › Devis : client, trois articles de la bibliothèque
+  // 2. « + Nouveau › Devis » : client, trois articles de la bibliothèque
   await page.aller("/tableau");
-  if (!(await page.js(`document.querySelector('[data-groupe="menu.create"]').getAttribute('aria-expanded') === 'true'`))) {
-    await page.cliquer('[data-groupe="menu.create"]');
-    await pause(200);
-  }
-  await page.cliquer('a[data-menu="customer.quote.create"]');
+  await page.cliquer('[data-menu="nouveau"]');
+  await page.attendre(`document.querySelector('a[data-menu="nouveau.devis"]')`);
+  await page.cliquer('a[data-menu="nouveau.devis"]');
   await page.attendre(`location.pathname === '/devis/nouveau' && document.querySelector('[data-formulaire="document"]')`, { delai: 8000 });
   const validite = await page.js(`document.querySelector('#dateValidite').value`);
   verifier("validité proposée (30 jours)", /^\d{4}-\d{2}-\d{2}$/.test(validite), validite);

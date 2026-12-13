@@ -17,7 +17,7 @@ const FILTRES: FiltreFichier[] = [{ name: "Modèle du configurateur", extensions
 /** « 1 question », « 3 questions » (0 et 1 au singulier). */
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
-/** Gestion › Articles › Produits configurables (`/configurateur`, étape C6) ; partage des modèles (C6b-2). */
+/** Bibliothèque › Configurateur › Produits configurables (`/configurateur`, étape C6) ; partage des modèles (C6b-2). */
 @Component({
   selector: "app-produits-configurables",
   changeDetection: ChangeDetectionStrategy.OnPush,

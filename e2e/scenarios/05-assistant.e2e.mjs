@@ -66,9 +66,10 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
   writeFileSync(logo, Buffer.from(PNG, "base64"));
   await page.js(`window.__e2eDialogues = { ouvrir: () => ${JSON.stringify(logo)} }`);
   await page.cliquer('[data-assistant="logo"]');
-  await page.attendre(`document.querySelector('app-assistant img')?.src.startsWith('data:image/png')`, { delai: 8000 }).then(
+  // L'aperçu du logo choisi (l'en-tête de l'assistant a aussi une image : le logo d'anvaya).
+  await page.attendre(`document.querySelector('[data-assistant="apercu-logo"]')?.src.startsWith('data:image/png')`, { delai: 8000 }).then(
     () => verifier("logo ajouté", true),
-    (e) => verifier("logo ajouté", false, e.message),
+    async (e) => verifier("logo ajouté", false, `${e.message} | notifications : ${await page.texte("app-notifications")}`),
   );
   await suivant(page);
   verifier("étape 3 atteinte", (await etape(page)) === 3);

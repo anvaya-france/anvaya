@@ -646,7 +646,7 @@ fn verifier(
         match actif {
             None => return erreur(format!("prixParticuliers.{i}.tarifId"), "Ce tarif n'existe pas."),
             Some(false) if !deja => {
-                return erreur(format!("prixParticuliers.{i}.tarifId"), "Ce tarif est désactivé (Structure › Liste des tarifs).")
+                return erreur(format!("prixParticuliers.{i}.tarifId"), "Ce tarif est désactivé (Bibliothèque › Référentiel › Listes de tarifs).")
             }
             _ => {}
         }

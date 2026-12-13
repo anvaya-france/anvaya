@@ -55,7 +55,8 @@ fn contient(t: &str, attendus: &[&str]) {
 fn polices_couvrent_le_francais() {
     let polices = monde::polices();
     assert_eq!(polices.len(), 4);
-    for c in ['\u{202f}', '\u{a0}', '€', ''', '«', '»', 'œ', 'É', '²', '³', '…', '×', '-', '↳'] {
+    // Apostrophe typographique (U+2019) et tiret cadratin (U+2014) écrits en échappement.
+    for c in ['\u{202f}', '\u{a0}', '€', '\u{2019}', '«', '»', 'œ', 'É', '²', '³', '…', '×', '\u{2014}', '↳'] {
         assert!(polices.iter().all(|p| p.info().coverage.contains(c as u32)), "caractère {c:?} absent");
     }
 }

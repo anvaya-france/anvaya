@@ -56,7 +56,7 @@ const EXEMPLES: { titre: string; action: ActionPrix; condition: string; expressi
 ];
 
 /**
- * Structure › Règles de prix et de devis : onglet « Prix » (remises et prix fixés selon le client,
+ * Bibliothèque › Référentiel › Règles de prix et de devis : onglet « Prix » (remises et prix fixés selon le client,
  * l'article et la quantité) et onglet « Validation des devis » (étape C7b).
  */
 @Component({

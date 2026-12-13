@@ -14,7 +14,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Gestion › Fournisseurs › Liste des fournisseurs. */
+/** Achats › Fournisseurs. */
 @Component({
   selector: "app-fournisseurs",
   changeDetection: ChangeDetectionStrategy.OnPush,

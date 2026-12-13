@@ -124,7 +124,7 @@ A grid with only « quantite ≥ N » lines is still shown and edited as quantit
 
 **Purchase barèmes:** the highest priority wins. They give the cost and never the sale price.
 
-## Price rules (Structure › Règles de prix et de devis, tab « Prix »)
+## Price rules (Bibliothèque › Référentiel › Règles de prix et de devis, tab « Prix »)
 
 Rules of the own catalogue, event `calcul_prix`, not tied to a configuration model (model rules come with C6). Fields:
 - a **name**, unique in the catalogue;

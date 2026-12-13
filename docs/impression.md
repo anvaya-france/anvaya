@@ -44,8 +44,30 @@ dédoublonnées par empreinte SHA-256.
 | Facture | Acompte, situation (marché, avancement, cumul, déjà facturé, montant), solde (acomptes déduits, retenue de garantie, net à payer), RIB. A progress invoice is titled « Situation de travaux n° » for building trades, « Facture d'avancement n° » otherwise ([activite.md](activite.md)) |
 | Avoir | Référence de la facture d'origine, « Total TTC de l'avoir » |
 
-`modeles/lettre.typ` est la mise en page des lettres (relances de la phase 6, courriers de la
-phase 14).
+`modeles/lettre.typ` est la mise en page des lettres (reçus de paiement et relances de la phase 6,
+courriers de la phase 14) ; un tableau simple (`tableau-simple` de `commun.typ`) peut suivre le
+corps, puis une conclusion.
+
+**Pièces qui ne sont pas des documents de vente (phase 6B)** : `impression/pieces.rs`, table
+`fichiers_pieces` (jamais modifiée ni supprimée, dédoublonnée par empreinte), aperçu, enregistrement
+et ouverture par `apercu_piece`, `enregistrer_pdf_piece`, `ouvrir_pdf_piece`.
+
+| Pièce | Modèle | Archivage | Dossier |
+|---|---|---|---|
+| Bordereau de remise de chèques | `modeles/bordereau.typ` (en-tête commun, banque dans la fenêtre, tableau des chèques, cadre de signature) | À la validation ; servi tel quel ensuite. Brouillon : filigrane « BROUILLON », non archivé | `Remises de chèques\<année>\` |
+| Reçu de paiement | `modeles/lettre.typ` avec le tableau des factures réglées | À chaque enregistrement ou ouverture (version distincte) | `Reçus de paiement\<année>\` |
+| Lettre de relance | `modeles/lettre.typ` (mention « Lettre recommandée avec accusé de réception » au niveau 3, notre référence, tableau des factures, pénalités, total réclamé) | À la relance ; servie telle quelle ensuite | `Relances\<année>\` |
+| Relevé de compte envoyé | `modeles/lettre.typ` (relevé : solde de départ, mouvements, solde de fin ; situation : échéances dues et crédits) | À l'envoi par email, rattaché au client (le dernier est servi) ; un simple aperçu n'est pas archivé | `Relevés de compte\<année>\` |
+
+Plusieurs lettres de relance s'impriment ensemble avec `modeles/lettres.typ` (une lettre par page,
+sans numérotation des pages : `sansPagination` du pied de page commun).
+
+**États (phase 6D)** : `modeles/etat.typ` est le modèle générique des états (émetteur, titre, date,
+tableau, notes), repris par les tableaux de bord de la phase 13. La balance âgée et la liste des
+débiteurs l'utilisent en paysage (`paysage` de `page-document`). Ils ont une ligne de total en bas
+du tableau (`pied` de `tableau-simple`). Les cellules des tableaux simples ne sont pas justifiées
+(une lettre justifie ses paragraphes). Ces états, le relevé et la situation de compte sont des
+aperçus : « Enregistrer le PDF… » écrit le PDF affiché (`enregistrer_apercu`), sans archive.
 
 **Produit configuré (étape C7a)** : la désignation est le texte de la ligne (« Fenêtre bois Chêne Deux vantaux, 1200 × 1450 mm »), la description en petits caractères donne les réponses ; la pose et les autres articles ajoutés par la configuration sont des sous-lignes « ↳ ».
 

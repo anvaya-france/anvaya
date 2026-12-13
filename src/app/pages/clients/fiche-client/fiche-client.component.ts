@@ -17,6 +17,9 @@ import { ConfirmationService } from "../../../shared/ui/confirmation";
 import { NotificationService } from "../../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../../shared/ui/onglets";
 import { ibanLisible } from "../../structure/banques.component";
+import { SituationClient } from "../../../core/reglements/reglements.model";
+import { ReglementsService } from "../../../core/reglements/reglements.service";
+import { CompteClientComponent } from "../../../shared/reglements/compte-client";
 
 /** Fiche d'un client (`/clients/:id`) : en-tête, onglets Informations, Adresses, Contacts, Historique. */
 @Component({
@@ -32,12 +35,14 @@ import { ibanLisible } from "../../structure/banques.component";
     CartesContactsComponent,
     LienContactComponent,
     HistoriqueAuditComponent,
+    CompteClientComponent,
   ],
   templateUrl: "./fiche-client.component.html",
 })
 export class FicheClientComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(ClientsService);
+  private readonly reglements = inject(ReglementsService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly notifications = inject(NotificationService);
 
@@ -46,6 +51,8 @@ export class FicheClientComponent {
   protected readonly fiche = signal<ClientDetail | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly onglet = signal("informations");
+  /** Compte du client : reste dû, échu, crédits (phase 6). */
+  protected readonly situation = signal<SituationClient | null>(null);
   /** Incrémenté après un archivage : l'historique se recharge. */
   protected readonly version = signal(0);
 
@@ -59,6 +66,7 @@ export class FicheClientComponent {
     if (!f) return [];
     return [
       { id: "informations", libelle: "Informations" },
+      { id: "compte", libelle: "Compte", nombre: this.situation()?.echeances.length ?? null },
       { id: "adresses", libelle: "Adresses", nombre: (f.adresse ? 1 : 0) + f.autresAdresses.length },
       ...(f.type === "particulier" ? [] : [{ id: "contacts", libelle: "Contacts", nombre: f.contacts.length }]),
       { id: "tarifs", libelle: "Tarifs et remises", nombre: f.remises.length },
@@ -84,6 +92,7 @@ export class FicheClientComponent {
     try {
       this.fiche.set(await this.service.lire(id));
       this.erreur.set(null);
+      this.situation.set(await this.reglements.situationClient(id).catch(() => null));
     } catch (e) {
       this.fiche.set(null);
       this.erreur.set(versErreurApp(e).message);

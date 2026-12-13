@@ -69,8 +69,16 @@
       <dd class="mt-1 text-sm text-zinc-900">{{ f.libelles.conditionPaiement ?? "-" }}</dd>
     </div>
     <div class="card p-4">
-      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Plafond d'encours</dt>
-      <dd class="mt-1 text-sm text-zinc-900">{{ f.encoursMax === null ? "Aucun" : euros(f.encoursMax) }}</dd>
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Solde dû</dt>
+      @if (situation(); as s) {
+        <dd class="mt-1 text-sm font-semibold text-zinc-900 tabular-nums" data-fiche="solde">
+          <button type="button" class="hover:underline" (click)="onglet.set('compte')">{{ euros(s.solde) }}</button>
+          @if (s.echu > 0) {
+            <span class="ml-1 text-xs font-medium text-rose-700" data-fiche="echu">dont {{ euros(s.echu) }} échu</span>
+          }
+        </dd>
+      }
+      <dd class="mt-0.5 text-xs text-zinc-500">Plafond d'encours : {{ f.encoursMax === null ? "aucun" : euros(f.encoursMax) }}</dd>
     </div>
     <div class="card p-4">
       <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Client depuis</dt>
@@ -195,6 +203,11 @@
       </div>
     }
 
+    @case ("compte") {
+      @if (situation(); as s) {
+        <app-compte-client [situation]="s" />
+      }
+    }
     @case ("adresses") {
       <div role="tabpanel" id="panneau-adresses" aria-labelledby="onglet-adresses" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @if (f.adresse; as principale) {

@@ -6,6 +6,7 @@ pub mod emetteur;
 pub mod facturx;
 pub mod fichiers;
 pub mod monde;
+pub mod pieces;
 pub mod rendu;
 
 #[cfg(test)]
@@ -30,7 +31,7 @@ const DESSIN_COTE_MAX: f64 = 45.0;
 const PRINCIPAL: &str = "#import \"/modeles/document.typ\": document\n#document(json(\"/donnees.json\"))\n";
 
 /// Logo de l'entreprise : (chemin virtuel, octets).
-fn logo(conn: &Connection) -> Resultat<Option<(&'static str, Vec<u8>)>> {
+pub(crate) fn logo(conn: &Connection) -> Resultat<Option<(&'static str, Vec<u8>)>> {
     let ligne: Option<(Option<Vec<u8>>, Option<String>)> = conn
         .query_row("SELECT logo, logo_type FROM societe WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;

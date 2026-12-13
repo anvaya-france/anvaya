@@ -4,7 +4,7 @@ pub const DOSSIER_DRIVE_DEFAUT: &str = "anvaya - Sauvegardes";
 pub const CONSERVER_DRIVE_DEFAUT: usize = 10;
 pub const SCOPE_DRIVE_FILE: &str = "https://www.googleapis.com/auth/drive.file";
 
-/// État affiché dans Fichier › Sauvegarde › Google Drive (aucun secret exposé).
+/// État affiché dans Paramètres › Sauvegarde › Google Drive (aucun secret exposé).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EtatGoogleDrive {

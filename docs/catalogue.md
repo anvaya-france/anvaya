@@ -22,7 +22,7 @@ Since schema v12 the catalogue follows the merged schema `openbd_fusion.dbml` (r
   - The same code may exist in a supplier catalogue.
   - Every lookup by code goes through the catalogue (`catalogue::catalogue_propre`).
 - **Family codes.**
-  - Families existing before the update got `FAM` + their id (e.g. `FAM12`). They can be edited in Structure › Familles d'articles.
+  - Families existing before the update got `FAM` + their id (e.g. `FAM12`). They can be edited in Bibliothèque › Référentiel › Familles d'articles.
   - A new family left without a code gets one built from its name: uppercase, no accents, `_` between words, 20 characters at most, then `_2`, `_3`… if taken. Example: « Main d'œuvre » → `MAIN_D_OEUVRE`.
 - **Status** replaces the archive flag: `brouillon`, `actif` or `archive`.
   - Only an active item is offered on document lines and in compositions.
@@ -107,13 +107,13 @@ Since step C3a a family's price mode, coefficient and VAT rate are also inherite
 
 Code: [`proprietes.rs`](../src-tauri/src/catalogue/proprietes.rs), [`eco.rs`](../src-tauri/src/catalogue/eco.rs), [`medias.rs`](../src-tauri/src/catalogue/medias.rs), item lists in [`repo.rs`](../src-tauri/src/catalogue/repo.rs). Tests in [`catalogue/tests.rs`](../src-tauri/src/catalogue/tests.rs) (module `donnees`) and the e2e scenario `54-donnees-articles`.
 
-### Properties (Structure › Propriétés des articles)
+### Properties (Bibliothèque › Référentiel › Propriétés des articles)
 
 - **Definition:** name, code (built from the name when empty: « Classe d'emploi » → `classe_d_emploi`), group, type (`texte`, `nombre`, `booleen`, `date`, `liste`), unit, minimum and maximum (numbers), expected format (a regular expression matched against the whole text), default value, « filtrable », « obligatoire dès qu'une famille l'attend ».
 - **Codes** follow the formula rules (lowercase, digits, `_`) and cannot be a reserved word or an item attribute (`code`, `designation`, `famille`, `familles`, `nature`): `article.<code>` must read the property.
 - **List values** are written by id: renaming a value keeps the items that have it. A value used by an item cannot be removed.
 - **Refused while in use:** changing the type while items have a value or a formula uses it; changing the code or deleting the property while a formula uses `article.<code>` (or `<question>.<code>`); deleting a property that items have. Family expectations go with a deleted property.
-- **Families** list their expected properties (Structure › Familles d'articles › « Propriétés attendues »). A sub-family inherits them; the nearest family comes first.
+- **Families** list their expected properties (Bibliothèque › Référentiel › Familles d'articles › « Propriétés attendues »). A sub-family inherits them; the nearest family comes first.
 - **Mandatory** on an item only where a family of its chain expects the property, and either that family requires it or the property is « obligatoire dès qu'une famille l'attend ». A property that is not expected is never mandatory, so labour and composite items are never blocked.
 - **Default values** fill the expected properties of a new item only.
 - **Storage and reading:**
@@ -151,7 +151,7 @@ Code: [`proprietes.rs`](../src-tauri/src/catalogue/proprietes.rs), [`eco.rs`](..
 
 ### Eco-contribution
 
-- **Shared scale** (user decision, an extension of the DBML): Structure › Barème éco-contribution lists, per filière (ameublement, PMCB, DEEE, autre), the eco-organisation code, a label and an amount HT per unit. Changing an amount changes every item that uses the line. A line in use cannot be deleted, only deactivated; a deactivated line is no longer offered but stays on the items that have it.
+- **Shared scale** (user decision, an extension of the DBML): Bibliothèque › Référentiel › Barème éco-contribution lists, per filière (ameublement, PMCB, DEEE, autre), the eco-organisation code, a label and an amount HT per unit. Changing an amount changes every item that uses the line. A line in use cannot be deleted, only deactivated; a deactivated line is no longer offered but stays on the items that have it.
 - **On an item**, one row per filière: a scale line (of that filière), an own amount, or a formula in euros (`nombre` usage, e.g. `article.poids * 0.12`). A formula that gives no value counts as 0.
 - **Outside the price and the margin:** purchase prices are understood without eco-contribution; the item page and the price simulator show it as « + éco-contribution ».
 - **Composite items** in « somme des composants » mode take the sum of their components' eco-contribution × quantity × waste, and cannot have their own rows; other composite items use their own rows.
@@ -168,7 +168,7 @@ Code: [`proprietes.rs`](../src-tauri/src/catalogue/proprietes.rs), [`eco.rs`](..
 
 ## Supplier catalogues (step C5a, migration 0016)
 
-Menu: Gestion › Articles › **Catalogues fournisseurs** (`/catalogues-fournisseurs`). Code: `src-tauri/src/catalogue/catalogues.rs`, `tarif_fournisseur.rs`, `articles_fournisseurs.rs`, `import/`.
+Menu: Bibliothèque › **Catalogues fournisseurs** (`/catalogues-fournisseurs`). Code: `src-tauri/src/catalogue/catalogues.rs`, `tarif_fournisseur.rs`, `articles_fournisseurs.rs`, `import/`.
 
 - **A catalogue belongs to a supplier** (several catalogues per supplier are allowed). It is read-only: its families and items come from importing the supplier's price file. Only its name, code and « actif » flag are edited, plus, for the whole catalogue or any of its families, a **supplier discount** and a **linked family** of « Mes articles ».
 - **Kept apart from « Mes articles ».** Supplier items never appear in the own item list, the own family list or the price lists. The own catalogue's evaluation loads only its own items plus the supplier items it actually needs (components of ouvrages, lines being priced), so a catalogue of tens of thousands of items does not slow anything down; supplier items are searched on the server (`chercher_articles_fournisseur` page by page, `chercher_articles_lignes` for line entry; accent-insensitive on code, designation, brand, EAN).

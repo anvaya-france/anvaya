@@ -237,6 +237,81 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/ventes/echeancier-commandes.component").then((m) => m.EcheancierCommandesComponent),
       },
       {
+        path: "encaissements/nouveau",
+        title: titre("Enregistrer un règlement"),
+        loadComponent: () => import("./pages/reglements/editeur-encaissement.component").then((m) => m.EditeurEncaissementComponent),
+      },
+      {
+        path: "encaissements/:id",
+        title: titre("Règlement"),
+        loadComponent: () => import("./pages/reglements/editeur-encaissement.component").then((m) => m.EditeurEncaissementComponent),
+      },
+      {
+        path: "encaissements",
+        title: titre("Encaissements"),
+        loadComponent: () => import("./pages/reglements/liste-encaissements.component").then((m) => m.ListeEncaissementsComponent),
+      },
+      {
+        path: "relances/a-faire",
+        title: titre("Relances à faire"),
+        loadComponent: () => import("./pages/relances/relances-a-faire.component").then((m) => m.RelancesAFaireComponent),
+      },
+      {
+        path: "relances",
+        title: titre("Relances"),
+        loadComponent: () => import("./pages/relances/liste-relances.component").then((m) => m.ListeRelancesComponent),
+      },
+      {
+        path: "cheques",
+        title: titre("Chèques des clients"),
+        loadComponent: () => import("./pages/reglements/cheques.component").then((m) => m.ChequesComponent),
+      },
+      {
+        path: "remises-cheques/nouvelle",
+        title: titre("Nouvelle remise de chèques"),
+        loadComponent: () => import("./pages/reglements/remise-cheques.component").then((m) => m.RemiseChequesComponent),
+      },
+      {
+        path: "remises-cheques/:id",
+        title: titre("Remise de chèques"),
+        loadComponent: () => import("./pages/reglements/remise-cheques.component").then((m) => m.RemiseChequesComponent),
+      },
+      {
+        path: "remises-cheques",
+        title: titre("Remises de chèques"),
+        loadComponent: () => import("./pages/reglements/liste-remises.component").then((m) => m.ListeRemisesComponent),
+      },
+      {
+        path: "remboursements/a-faire",
+        title: titre("Crédits à rembourser"),
+        loadComponent: () => import("./pages/reglements/credits-a-rembourser.component").then((m) => m.CreditsARembourserComponent),
+      },
+      {
+        path: "remboursements",
+        title: titre("Remboursements"),
+        loadComponent: () => import("./pages/reglements/remboursements.component").then((m) => m.RemboursementsComponent),
+      },
+      {
+        path: "factures-non-payees",
+        title: titre("Factures non payées"),
+        loadComponent: () => import("./pages/reglements/factures-non-payees.component").then((m) => m.FacturesNonPayeesComponent),
+      },
+      {
+        path: "releve-client",
+        title: titre("Relevé de compte client"),
+        loadComponent: () => import("./pages/reglements/releve-client.component").then((m) => m.ReleveClientComponent),
+      },
+      {
+        path: "debiteurs",
+        title: titre("Débiteurs"),
+        loadComponent: () => import("./pages/reglements/debiteurs.component").then((m) => m.DebiteursComponent),
+      },
+      {
+        path: "balance-agee",
+        title: titre("Balance âgée"),
+        loadComponent: () => import("./pages/reglements/balance-agee.component").then((m) => m.BalanceAgeeComponent),
+      },
+      {
         path: "elements-a-livrer",
         title: titre("Éléments en attente de livraison"),
         loadComponent: () => import("./pages/ventes/elements-a-livrer.component").then((m) => m.ElementsALivrerComponent),
@@ -445,6 +520,11 @@ export const routes: Routes = [
             title: titre("Règlements"),
             loadComponent: () =>
               import("./pages/parametres/sections/reglements.component").then((m) => m.ReglementsComponent),
+          },
+          {
+            path: "relances",
+            title: titre("Relances"),
+            loadComponent: () => import("./pages/parametres/sections/relances.component").then((m) => m.RelancesParamComponent),
           },
           {
             path: "comptes",

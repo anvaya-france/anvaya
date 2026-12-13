@@ -1,5 +1,5 @@
-//! Paramètres de l'entreprise (Fichier › Préférences) et référentiels
-//! (Structure › plan comptable, journaux, banques, catégories comptables, commerciaux, tarifs).
+//! Paramètres de l'entreprise (Paramètres › Préférences) et référentiels
+//! (Comptabilité › Paramétrage, Trésorerie › Banques, Paramètres › Commerciaux, Bibliothèque › Référentiel › Listes de tarifs).
 
 pub mod assistant;
 pub mod banques;

@@ -100,7 +100,7 @@ const REFERENCES: { ecriture: string; sens: string }[] = [
   { ecriture: "article.code · article.designation", sens: "Code et désignation de l'article" },
   { ecriture: "article.famille · article.nature", sens: "Code de la famille de l'article et sa nature (fourniture, produit…)" },
   { ecriture: "article.familles", sens: "Liste : sa famille et toutes les familles parentes - 'QUINCAILLERIE' IN article.familles" },
-  { ecriture: "article.essence", sens: "Propriété de l'article (Structure › Propriétés des articles)" },
+  { ecriture: "article.essence", sens: "Propriété de l'article (Bibliothèque › Référentiel › Propriétés des articles)" },
   { ecriture: "poignee.couleur", sens: "Propriété de l'article choisi par une réponse" },
   { ecriture: "reponse.socket", sens: "Propriété de l'article de la réponse examinée (« Réponses proposées si », « disponible si »)" },
   { ecriture: "parent.largeur", sens: "Réponse du produit parent (depuis un sous-produit)" },

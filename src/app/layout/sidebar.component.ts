@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -10,6 +11,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
@@ -21,21 +23,22 @@ import { PreferencesService } from "../core/preferences.service";
 import { initiales } from "../core/utils";
 import { AnvayaLogoComponent } from "../shared/anvaya-logo.component";
 import { IconComponent } from "../shared/icon.component";
-import { MENU, MenuGroupe, elementActif, filtrerMenu, groupeContient, menuVisible } from "./menu";
+import { CREATIONS, MENU, MenuGroupe, elementActif, filtrerMenu, groupeContient, menuVisible, sectionsVisibles } from "./menu";
 
 const CLE_OUVERTS = "ui.menu.ouverts";
 const CLE_COMPACT = "ui.menu.compact";
 
 /**
- * Menu latéral gauche moderne (thème clair architectural harmonisé avec le logo ANVAYA®).
- * Fixe sur grand écran (avec mode rail compact repliable), tiroir coulissant sur petit écran.
- * Conserve intégralement l'arborescence OpenConcerto et les attributs `data-groupe` / `data-menu`.
+ * Menu latéral gauche (thème clair harmonisé avec le logo ANVAYA®) : « + Nouveau », Mon Tableau,
+ * groupes par domaine (`menu.ts`, docs/menu.md). Fixe sur grand écran (avec mode rail compact
+ * repliable), tiroir coulissant sur petit écran. Attributs `data-groupe` / `data-menu` pour les
+ * tests et l'assistant.
  */
 @Component({
   selector: "app-sidebar",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, IconComponent, AnvayaLogoComponent],
-  host: { class: "contents" },
+  host: { class: "contents", "(document:click)": "clicAilleurs($event)" },
   templateUrl: "./sidebar.component.html",
 })
 export class SidebarComponent {
@@ -50,6 +53,11 @@ export class SidebarComponent {
   private readonly router = inject(Router);
 
   private readonly groupes = menuVisible(MENU, isDevMode());
+  /** Ce que propose « + Nouveau » (écrans construits seulement). */
+  protected readonly creations = sectionsVisibles(CREATIONS);
+  protected readonly creationsOuvertes = signal(false);
+  private readonly blocNouveau = viewChild.required<ElementRef<HTMLElement>>("blocNouveau");
+  private readonly boutonNouveau = viewChild.required<ElementRef<HTMLButtonElement>>("boutonNouveau");
 
   /** Texte saisi dans le filtre rapide du menu. */
   protected readonly filtre = signal("");
@@ -95,6 +103,12 @@ export class SidebarComponent {
       if (typeof c === "boolean") this.compact.set(c);
     });
 
+    // Changer de page referme « + Nouveau ».
+    effect(() => {
+      this.url();
+      untracked(() => this.creationsOuvertes.set(false));
+    });
+
     // Le groupe de la page affichée s'ouvre de lui-même.
     effect(() => {
       const id = this.groupeActifId();
@@ -125,6 +139,57 @@ export class SidebarComponent {
     else ouverts.add(id);
     this.ouverts.set(ouverts);
     void this.preferences.ecrire(CLE_OUVERTS, [...ouverts]);
+  }
+
+  /** « + Nouveau » : en rail compact, le menu se déplie d'abord pour montrer la liste. */
+  protected basculerCreations(): void {
+    if (this.estCompact()) {
+      this.definirCompact(false);
+      this.creationsOuvertes.set(true);
+    } else {
+      this.creationsOuvertes.update((o) => !o);
+    }
+    if (this.creationsOuvertes()) {
+      // Premier choix prêt au clavier.
+      setTimeout(() => this.elementsCreation()[0]?.focus());
+    }
+  }
+
+  protected fermerCreations(rendreLeFocus: boolean): void {
+    if (!this.creationsOuvertes()) return;
+    this.creationsOuvertes.set(false);
+    if (rendreLeFocus) this.boutonNouveau().nativeElement.focus();
+  }
+
+  /** Flèches haut et bas, Début et Fin dans la liste « + Nouveau ». */
+  protected clavierCreations(event: KeyboardEvent): void {
+    const elements = this.elementsCreation();
+    if (!elements.length) return;
+    const actuel = elements.indexOf(document.activeElement as HTMLElement);
+    const cible =
+      event.key === "ArrowDown"
+        ? (actuel + 1) % elements.length
+        : event.key === "ArrowUp"
+          ? (actuel - 1 + elements.length) % elements.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? elements.length - 1
+              : null;
+    if (cible === null) return;
+    event.preventDefault();
+    elements[cible].focus();
+  }
+
+  /** Un clic en dehors du bouton et de sa liste la referme. */
+  protected clicAilleurs(event: MouseEvent): void {
+    if (this.creationsOuvertes() && !this.blocNouveau().nativeElement.contains(event.target as Node)) {
+      this.creationsOuvertes.set(false);
+    }
+  }
+
+  private elementsCreation(): HTMLElement[] {
+    return Array.from(this.blocNouveau().nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]'));
   }
 
   protected basculerCompact(): void {

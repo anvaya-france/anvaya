@@ -1,4 +1,4 @@
-//! Propriétés des articles (Structure › Propriétés des articles ; étape C4a, règles :
+//! Propriétés des articles (Bibliothèque › Référentiel › Propriétés des articles ; étape C4a, règles :
 //! docs/catalogue.md) : définitions (type, unité, bornes, format, valeur par défaut), valeurs
 //! permises d'une propriété « liste », et contrôle d'une valeur saisie sur un article.
 //!

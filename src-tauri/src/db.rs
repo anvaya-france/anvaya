@@ -35,6 +35,9 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0021_c7b.sql"),
     include_str!("../migrations/0022_metiers.sql"),
     include_str!("../migrations/0023_pdp.sql"),
+    include_str!("../migrations/0024_reglements.sql"),
+    include_str!("../migrations/0025_remises.sql"),
+    include_str!("../migrations/0026_relances.sql"),
 ];
 
 /// Connexion partagée entre les commandes Tauri.
@@ -163,6 +166,60 @@ mod tests {
         assert_eq!(premier.octets, second.octets);
         assert_eq!(compter(&conn, "SELECT count(*) FROM documents_fichiers WHERE document_id = 50 AND origine = 'reconstitution'"), 1);
         assert!(conn.execute("DELETE FROM documents_fichiers", []).is_err(), "conservé");
+    }
+
+    #[test]
+    fn mise_a_jour_reprend_les_echeances_et_les_avoirs() {
+        // Base en version 23 (avant la phase 6) : une facture avec retenue de garantie annulée par
+        // deux avoirs partiels successifs, une facture sans retenue, un brouillon.
+        let mut conn = base_en_version(23);
+        conn.execute_batch(
+            "INSERT INTO clients (id, code, type, nom, compte_collectif) VALUES (1, 'CLI00001', 'particulier', 'Dupont', '411');
+             INSERT INTO documents_vente (id, type, numero, date, etat, client_id, client_code, client_nom, client_type,
+                                          total_ttc, retenue_garantie, net_a_payer, date_echeance, date_echeance_retenue,
+                                          condition_paiement_id, emis_le)
+             VALUES (10, 'facture', 'F2026-00001', '2026-03-10', 'emis', 1, 'CLI00001', 'Dupont', 'particulier',
+                     100000, 5000, 95000, '2026-04-09', NULL, 2, '2026-03-10T10:00:00Z'),
+                    (11, 'facture', 'F2026-00002', '2026-03-11', 'emis', 1, 'CLI00001', 'Dupont', 'particulier',
+                     12000, 0, 12000, NULL, NULL, NULL, '2026-03-11T10:00:00Z'),
+                    (12, 'facture', NULL, '2026-03-12', 'brouillon', 1, 'CLI00001', 'Dupont', 'particulier',
+                     5000, 0, 5000, NULL, NULL, NULL, NULL);
+             INSERT INTO documents_vente (id, type, numero, date, etat, client_id, client_code, client_nom, client_type,
+                                          total_ttc, net_a_payer, facture_origine_id, nature_avoir, emis_le)
+             VALUES (20, 'avoir', 'AV2026-0001', '2026-03-20', 'emis', 1, 'CLI00001', 'Dupont', 'particulier',
+                     90000, 90000, 10, 'partiel', '2026-03-20T10:00:00Z'),
+                    (21, 'avoir', 'AV2026-0002', '2026-03-21', 'emis', 1, 'CLI00001', 'Dupont', 'particulier',
+                     8000, 8000, 10, 'partiel', '2026-03-21T10:00:00Z');",
+        )
+        .unwrap();
+        migrer(&mut conn).unwrap();
+        let echeances: Vec<(i64, String, String, i64, Option<String>)> = conn
+            .prepare("SELECT document_id, nature, date_echeance, montant, moyen_prevu FROM echeances_clients ORDER BY document_id, nature")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            echeances,
+            [
+                (10, "net".into(), "2026-04-09".into(), 95000, Some("virement".into())),
+                (10, "retenue".into(), "2027-03-10".into(), 5000, Some("virement".into())),
+                (11, "net".into(), "2026-03-11".into(), 12000, None),
+            ],
+            "retenue libérée un an après la facture ; sans échéance enregistrée : date de la facture"
+        );
+        // Avoirs : 900 € sur le net (950 €) ; le second : 50 € pour finir le net, 30 € sur la retenue.
+        let affectations: Vec<(i64, String, i64)> = conn
+            .prepare("SELECT a.avoir_id, e.nature, a.montant FROM affectations a JOIN echeances_clients e ON e.id = a.echeance_id ORDER BY a.avoir_id, e.nature")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(affectations, [(20, "net".into(), 90000), (21, "net".into(), 5000), (21, "retenue".into(), 3000)]);
+        assert_eq!(compter(&conn, "SELECT sum(reste) FROM echeances_restes WHERE document_id = 10"), 2000);
+        assert_eq!(compter(&conn, "SELECT count(*) FROM credits_clients WHERE libre > 0"), 0);
     }
 
     #[test]

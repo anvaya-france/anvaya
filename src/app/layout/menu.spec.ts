@@ -1,48 +1,53 @@
-import { MENU, MenuGroupe, elementActif, filtrerMenu, groupeContient, menuVisible } from "./menu";
+import { CREATIONS, MENU, MenuGroupe, elementActif, filtrerMenu, groupeContient, menuVisible, sectionsVisibles } from "./menu";
 
 describe("menu", () => {
-  it("n'affiche que les écrans construits, dans les groupes d'OpenConcerto", () => {
+  it("n'affiche que les écrans construits, groupés par domaine", () => {
     const visible = menuVisible(MENU, false);
-    expect(visible.map((g) => g.libelle)).toEqual(["Saisie", "Gestion", "Structure", "Fichier", "Aide"]);
+    expect(visible.map((g) => g.libelle)).toEqual(["Ventes", "Clients", "Trésorerie", "Achats", "Bibliothèque", "Comptabilité", "Paramètres", "Aide"]);
     const elements = visible.flatMap((g) => g.sections.flatMap((s) => s.elements.map((e) => e.libelle)));
     expect(elements).toEqual([
       "Devis",
-      "Bon de livraison",
-      "Commande client",
-      "Facture",
-      "Facture d'avoir",
-      "Liste des clients",
-      "Liste des contacts",
-      "Liste des devis",
-      "Liste des commandes",
-      "Echéancier de commandes clients",
-      "Liste des bons de livraison",
-      "Liste des factures",
-      "Liste des factures prévisionnelles",
-      "Liste des avoirs",
-      "Liste des fournisseurs",
-      "Liste des contacts fournisseurs",
-      "Liste des articles",
+      "Commandes",
+      "Bons de livraison",
+      "Factures",
+      "Avoirs",
+      "Éléments à livrer",
+      "Échéancier de facturation",
+      "Factures prévisionnelles",
+      "Clients",
+      "Contacts",
+      "Factures non payées",
+      "Encaissements",
+      "Relances à faire",
+      "Relances envoyées",
+      "Débiteurs",
+      "Relevé de compte",
+      "Chèques reçus",
+      "Remises de chèques",
+      "Remboursements",
+      "Banques",
+      "Fournisseurs",
+      "Contacts fournisseurs",
+      "Articles",
       "Tarifs et promotions",
       "Catalogues fournisseurs",
       "Produits configurables",
-      "Liste des éléments en attente de livraison",
-      "Plan comptable de l'entreprise",
-      "Gestion des journaux comptables",
-      "Catégories comptables",
-      "Modèles d'email",
-      "Barème éco-contribution",
-      "Liste des commerciaux",
-      "Liste des tarifs",
-      "Règles de prix et de devis",
+      "Questions",
+      "Variables",
       "Familles d'articles",
       "Propriétés des articles",
-      "Questions du configurateur",
-      "Variables du configurateur",
       "Unités de vente",
-      "Liste des banques",
-      "Sauvegarde",
+      "Listes de tarifs",
+      "Règles de prix et de devis",
+      "Barème éco-contribution",
+      "Balance âgée",
+      "Plan comptable",
+      "Journaux",
+      "Catégories comptables",
       "Préférences",
+      "Modèles d'email",
+      "Commerciaux",
+      "Sauvegarde",
       "Formules de calcul",
       "Support",
       "Informations",
@@ -50,45 +55,87 @@ describe("menu", () => {
   });
 
   it("garde les intitulés de section et retire les sections vides", () => {
-    const gestion = menuVisible(MENU, false).find((g) => g.id === "menu.list")!;
-    expect(gestion.sections.map((s) => s.libelle)).toEqual(["Clients", "Fournisseurs", "Articles"]);
+    const visible = menuVisible(MENU, false);
+    const sections = (id: string) => visible.find((g) => g.id === id)!.sections.map((s) => s.libelle);
+    // « Fournisseurs » de la trésorerie attend la phase 7.
+    expect(sections("tresorerie")).toEqual(["Clients", "Banque"]);
+    expect(sections("bibliotheque")).toEqual([undefined, "Configurateur", "Référentiel"]);
+    expect(sections("achats")).toEqual(["Fournisseurs"]);
+    // Les groupes des phases à venir n'apparaissent pas encore.
+    expect(visible.some((g) => ["stock", "chantiers", "statistiques"].includes(g.id))).toBe(false);
   });
 
   it("ajoute le groupe « En test » en développement seulement", () => {
-    expect(menuVisible(MENU, true).some((g) => g.id === "menu.test")).toBe(true);
-    expect(menuVisible(MENU, false).some((g) => g.id === "menu.test")).toBe(false);
+    expect(menuVisible(MENU, true).some((g) => g.id === "test")).toBe(true);
+    expect(menuVisible(MENU, false).some((g) => g.id === "test")).toBe(false);
   });
 
-  it("a des identifiants uniques", () => {
-    const ids = MENU.flatMap((g) => [g.id, ...g.sections.flatMap((s) => s.elements.map((e) => e.id))]);
+  it("a des identifiants uniques, préfixés par leur groupe", () => {
+    const ids = [
+      ...MENU.flatMap((g) => [g.id, ...g.sections.flatMap((s) => s.elements.map((e) => e.id))]),
+      ...CREATIONS.flatMap((s) => s.elements.map((e) => e.id)),
+    ];
     expect(new Set(ids).size).toBe(ids.length);
+    for (const g of MENU) {
+      for (const el of g.sections.flatMap((s) => s.elements)) expect(el.id.startsWith(g.id + ".")).toBe(true);
+    }
+  });
+
+  it("« + Nouveau » ne propose que ce qui se crée déjà", () => {
+    const creations = sectionsVisibles(CREATIONS);
+    expect(creations.map((s) => s.libelle)).toEqual([undefined, "Trésorerie", "Fiches"]);
+    expect(creations.flatMap((s) => s.elements.map((e) => e.route))).toEqual([
+      "/devis/nouveau",
+      "/commandes/nouveau",
+      "/bons-livraison/nouveau",
+      "/factures/nouveau",
+      "/avoirs/nouveau",
+      "/encaissements/nouveau",
+      "/remises-cheques/nouvelle",
+      "/clients/nouveau",
+      "/fournisseurs/nouveau",
+      "/bibliotheque/nouveau",
+    ]);
   });
 
   it("reconnaît le groupe de la page affichée", () => {
-    const gestion = MENU.find((g) => g.id === "menu.list") as MenuGroupe;
-    expect(groupeContient(gestion, "/clients")).toBe(true);
-    expect(groupeContient(gestion, "/clients/nouveau?x=1")).toBe(true);
-    expect(groupeContient(gestion, "/clientsX")).toBe(false);
-    expect(groupeContient(gestion, "/clients/12/modifier")).toBe(true);
-    expect(groupeContient(gestion, "/contacts-fournisseurs")).toBe(true);
-    expect(groupeContient(gestion, "/sauvegarde")).toBe(false);
+    const clients = MENU.find((g) => g.id === "clients") as MenuGroupe;
+    expect(groupeContient(clients, "/clients")).toBe(true);
+    expect(groupeContient(clients, "/clients/nouveau?x=1")).toBe(true);
+    expect(groupeContient(clients, "/clientsX")).toBe(false);
+    expect(groupeContient(clients, "/clients/12/modifier")).toBe(true);
+    expect(groupeContient(clients, "/sauvegarde")).toBe(false);
+    const achats = MENU.find((g) => g.id === "achats") as MenuGroupe;
+    expect(groupeContient(achats, "/contacts-fournisseurs")).toBe(true);
+    expect(groupeContient(achats, "/fournisseurs/3")).toBe(true);
   });
 
   it("désigne l'élément de la page affichée par la route la plus longue", () => {
     const visible = menuVisible(MENU, false);
-    expect(elementActif(visible, "/devis/nouveau")).toBe("customer.quote.create");
-    expect(elementActif(visible, "/devis/nouveau?client=3")).toBe("customer.quote.create");
-    expect(elementActif(visible, "/devis")).toBe("customer.quote.list");
-    expect(elementActif(visible, "/devis/12/modifier")).toBe("customer.quote.list");
+    expect(elementActif(visible, "/devis/nouveau")).toBe("ventes.devis");
+    expect(elementActif(visible, "/devis/nouveau?client=3")).toBe("ventes.devis");
+    expect(elementActif(visible, "/devis/12/modifier")).toBe("ventes.devis");
     expect(elementActif(visible, "/tableau")).toBeNull();
-    expect(elementActif(visible, "/bons-livraison/nouveau/libre")).toBe("customer.delivery.create");
-    expect(elementActif(visible, "/bons-livraison/12/modifier")).toBe("customer.delivery.list");
-    expect(elementActif(visible, "/commandes/nouveau")).toBe("customer.order.create");
-    expect(elementActif(visible, "/elements-a-livrer")).toBe("customer.order.waiting");
-    expect(elementActif(visible, "/factures-previsionnelles")).toBe("customer.invoice.future.list");
-    expect(elementActif(visible, "/factures/nouveau/libre")).toBe("customer.invoice.create");
-    expect(elementActif(visible, "/factures/7")).toBe("customer.invoice.list");
-    expect(elementActif(visible, "/aide/support")).toBe("support");
+    expect(elementActif(visible, "/bons-livraison/nouveau/libre")).toBe("ventes.bons-livraison");
+    expect(elementActif(visible, "/commandes/nouveau")).toBe("ventes.commandes");
+    expect(elementActif(visible, "/elements-a-livrer")).toBe("ventes.a-livrer");
+    expect(elementActif(visible, "/factures-previsionnelles")).toBe("ventes.previsionnelles");
+    expect(elementActif(visible, "/factures/nouveau/libre")).toBe("ventes.factures");
+    expect(elementActif(visible, "/factures/7")).toBe("ventes.factures");
+    expect(elementActif(visible, "/factures-non-payees")).toBe("tresorerie.non-payees");
+    expect(elementActif(visible, "/encaissements/nouveau?client=3")).toBe("tresorerie.encaissements");
+    expect(elementActif(visible, "/remises-cheques/nouvelle?cheques=1,2")).toBe("tresorerie.remises");
+    expect(elementActif(visible, "/remises-cheques/4")).toBe("tresorerie.remises");
+    expect(elementActif(visible, "/remboursements/a-faire")).toBe("tresorerie.remboursements");
+    expect(elementActif(visible, "/relances/a-faire?client=3")).toBe("tresorerie.relances-a-faire");
+    expect(elementActif(visible, "/relances")).toBe("tresorerie.relances");
+    expect(elementActif(visible, "/structure/banques")).toBe("tresorerie.banques");
+    expect(elementActif(visible, "/structure/tarifs")).toBe("bibliotheque.listes-tarifs");
+    expect(elementActif(visible, "/structure/questions/4")).toBe("bibliotheque.questions");
+    expect(elementActif(visible, "/configurateur/modeles/2")).toBe("bibliotheque.configurables");
+    expect(elementActif(visible, "/structure/plan-comptable")).toBe("comptabilite.plan-comptable");
+    expect(elementActif(visible, "/parametres/societe")).toBe("parametres.preferences");
+    expect(elementActif(visible, "/aide/support")).toBe("aide.support");
   });
 
   it("filtre le menu sans tenir compte des accents ni de la casse", () => {
@@ -96,14 +143,26 @@ describe("menu", () => {
     expect(filtrerMenu(visible, "   ")).toBe(visible);
 
     const echeancier = filtrerMenu(visible, "echeancier");
-    expect(echeancier.map((g) => g.id)).toEqual(["menu.list"]);
-    expect(echeancier[0].sections.flatMap((s) => s.elements.map((e) => e.id))).toEqual([
-      "customer.order.invoice.list",
+    expect(echeancier.map((g) => g.id)).toEqual(["ventes"]);
+    expect(echeancier[0].sections.flatMap((s) => s.elements.map((e) => e.id))).toEqual(["ventes.echeancier"]);
+
+    // Une section dont l'intitulé correspond garde tous ses éléments.
+    const fournisseurs = filtrerMenu(visible, "Fournisseurs");
+    expect(fournisseurs.map((g) => g.id)).toEqual(["achats", "bibliotheque"]);
+    expect(fournisseurs[0].sections.flatMap((s) => s.elements.map((e) => e.id))).toEqual(["achats.fournisseurs", "achats.contacts"]);
+
+    const tarifs = filtrerMenu(visible, "tarif");
+    expect(tarifs.flatMap((g) => g.sections.flatMap((s) => s.elements.map((e) => e.id)))).toEqual([
+      "bibliotheque.tarifs-promotions",
+      "bibliotheque.listes-tarifs",
     ]);
 
-    const fournisseurs = filtrerMenu(visible, "Fournisseurs");
-    expect(fournisseurs.map((g) => g.id)).toEqual(["menu.list"]);
-    expect(fournisseurs[0].sections.map((s) => s.libelle)).toEqual(["Fournisseurs", "Articles"]);
+    expect(filtrerMenu(visible, "banque").flatMap((g) => g.sections.flatMap((s) => s.elements.map((e) => e.id)))).toEqual([
+      "tresorerie.cheques",
+      "tresorerie.remises",
+      "tresorerie.remboursements",
+      "tresorerie.banques",
+    ]);
 
     expect(filtrerMenu(visible, "introuvable-xyz")).toEqual([]);
   });

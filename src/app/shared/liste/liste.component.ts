@@ -84,6 +84,8 @@ export class ListeComponent<T> {
   readonly ouvrable = input(false);
   readonly placeholderRecherche = input("Rechercher…");
   readonly ouvrir = output<T>();
+  /** Lignes cochées (listes sélectionnables), parmi celles affichées par les filtres. */
+  readonly selectionChange = output<T[]>();
 
   private readonly cellules = contentChildren(CelluleDirective);
   protected readonly actionsLigne = contentChild(ActionsLigneDirective);
@@ -175,6 +177,11 @@ export class ListeComponent<T> {
       untracked(() => {
         if (this.filtreRapide() === null) this.filtreRapide.set(premier);
       });
+    });
+    // La page reçoit les lignes cochées (encaisser une sélection de factures…).
+    effect(() => {
+      const lignes = this.lignesSelectionnees();
+      untracked(() => this.selectionChange.emit(lignes));
     });
     // Revenir à la première page quand les filtres changent.
     effect(() => {

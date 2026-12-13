@@ -1,5 +1,5 @@
 //! Proposition de prix de vente pour un client (règles : docs/prix.md) et vue
-//! d'ensemble des prix (Gestion › Articles › Tarifs et promotions).
+//! d'ensemble des prix (Bibliothèque › Tarifs et promotions).
 //!
 //! Le meilleur prix l'emporte : le départ (liste de prix du client, sinon prix de base),
 //! la remise client sur ce départ et le meilleur barème du catalogue (promotion, prix par

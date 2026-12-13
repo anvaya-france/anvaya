@@ -13,7 +13,7 @@ import { ChampComponent } from "../../shared/ui/champ";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Structure › Gestion des journaux comptables. */
+/** Comptabilité › Paramétrage › Journaux. */
 @Component({
   selector: "app-journaux",
   changeDetection: ChangeDetectionStrategy.OnPush,

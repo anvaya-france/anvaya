@@ -111,6 +111,12 @@ pub struct ContexteBase {
     pub nb_factures: i64,
     pub nb_factures_emises: i64,
     pub nb_avoirs: i64,
+    /// Règlements clients enregistrés (phase 6).
+    #[serde(default)]
+    pub nb_reglements: i64,
+    /// Échéances de factures dont la date est passée et qui restent dues (nombre, jamais de montant).
+    #[serde(default)]
+    pub nb_echeances_en_retard: i64,
     pub nb_catalogues_fournisseurs: i64,
     pub nb_modeles_configurateur: i64,
     pub societe_siret_renseigne: bool,

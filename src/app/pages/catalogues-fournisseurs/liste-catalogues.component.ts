@@ -13,7 +13,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Gestion › Articles › Catalogues fournisseurs (`/catalogues-fournisseurs`). */
+/** Bibliothèque › Catalogues fournisseurs (`/catalogues-fournisseurs`). */
 @Component({
   selector: "app-liste-catalogues",
   changeDetection: ChangeDetectionStrategy.OnPush,

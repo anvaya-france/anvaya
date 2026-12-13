@@ -21,10 +21,13 @@ const POLICES: [&[u8]; 4] = [
 ];
 
 /// Modèles d'impression, compilés dans l'application.
-pub const MODELES: [(&str, &str); 3] = [
+pub const MODELES: [(&str, &str); 6] = [
     ("/modeles/commun.typ", include_str!("../../modeles/commun.typ")),
     ("/modeles/document.typ", include_str!("../../modeles/document.typ")),
     ("/modeles/lettre.typ", include_str!("../../modeles/lettre.typ")),
+    ("/modeles/bordereau.typ", include_str!("../../modeles/bordereau.typ")),
+    ("/modeles/lettres.typ", include_str!("../../modeles/lettres.typ")),
+    ("/modeles/etat.typ", include_str!("../../modeles/etat.typ")),
 ];
 
 /// Bibliothèque et polices, préparées une seule fois.

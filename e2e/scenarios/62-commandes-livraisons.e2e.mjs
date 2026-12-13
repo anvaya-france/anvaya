@@ -90,13 +90,11 @@ export default async function (page, { verifier, capture }) {
   const refus = await invoquer(page, "transformer_document_vente", { id: devisId, vers: "commande_client" });
   verifier("seconde commande refusée", refus.erreur?.message?.includes("a déjà une commande"), JSON.stringify(refus));
 
-  // 2. Saisie › Commande client : portes, paumelles et pose
+  // 2. « + Nouveau › Commande » : portes, paumelles et pose
   await page.aller("/tableau");
-  if (!(await page.js(`document.querySelector('[data-groupe="menu.create"]').getAttribute('aria-expanded') === 'true'`))) {
-    await page.cliquer('[data-groupe="menu.create"]');
-    await pause(200);
-  }
-  await page.cliquer('a[data-menu="customer.order.create"]');
+  await page.cliquer('[data-menu="nouveau"]');
+  await page.attendre(`document.querySelector('a[data-menu="nouveau.commande"]')`);
+  await page.cliquer('a[data-menu="nouveau.commande"]');
   await page.attendre(`location.pathname === '/commandes/nouveau' && document.querySelector('[data-formulaire="document"]')`, { delai: 8000 });
   await choisirClient(page, "Club de voile du Lac");
   await page.saisir("#objet", "Portes du club-house");

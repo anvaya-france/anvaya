@@ -16,12 +16,13 @@ import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { versErreurApp } from "../../core/commande";
 import { choisirFichierAEnregistrer, nomFichier } from "../../core/dialogues";
 import { afficherDansLeDossier } from "../../core/externe";
-import { Apercu, ImpressionService } from "../../core/impression/impression.service";
+import { Apercu, ImpressionService, RefPiece } from "../../core/impression/impression.service";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
 
 /**
- * Aperçu du PDF d'un document dans la visionneuse PDF intégrée (WebView2), qui sait aussi
+ * Aperçu du PDF d'un document de vente (`documentId`) ou d'une pièce (`piece` : bordereau de
+ * remise, reçu de paiement) dans la visionneuse PDF intégrée (WebView2), qui sait aussi
  * imprimer. Enregistrer le PDF, l'ouvrir dans le lecteur PDF de Windows.
  */
 @Component({
@@ -46,14 +47,18 @@ import { NotificationService } from "../ui/notifications";
             <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800" data-apercu="fige">Original figé</span>
           }
           <div class="ml-auto flex flex-wrap gap-2">
+            @if (!chargeur() || enregistrable()) {
             <button type="button" class="btn btn-secondary" data-apercu="enregistrer" [disabled]="!apercu() || envoi()" (click)="enregistrer()">
               <app-icon name="download" class="size-4" />
               Enregistrer le PDF…
             </button>
+            }
+            @if (!chargeur()) {
             <button type="button" class="btn btn-secondary" data-apercu="ouvrir" [disabled]="!apercu() || envoi()" (click)="ouvrir()">
               <app-icon name="external-link" class="size-4" />
               Ouvrir dans le lecteur PDF
             </button>
+            }
             <button type="button" class="btn-icon p-2" aria-label="Fermer l'aperçu" data-apercu="fermer" (click)="fermer.emit()">
               <app-icon name="x" class="size-5" />
             </button>
@@ -88,7 +93,12 @@ export class ApercuPdfComponent {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly dialogue = viewChild.required<ElementRef<HTMLDialogElement>>("dialogue");
 
-  readonly documentId = input.required<number>();
+  readonly documentId = input<number | null>(null);
+  readonly piece = input<RefPiece | null>(null);
+  /** PDF préparé par l'appelant (aperçu d'une relance proposée, lettres à imprimer) : à imprimer seulement. */
+  readonly chargeur = input<(() => Promise<Apercu>) | null>(null);
+  /** PDF préparé par l'appelant qu'on peut aussi enregistrer (relevé, balance âgée, débiteurs). */
+  readonly enregistrable = input(false);
   readonly fermer = output<void>();
   /** Une version du PDF vient d'être archivée (enregistrement) : l'historique change. */
   readonly enregistre = output<void>();
@@ -103,14 +113,14 @@ export class ApercuPdfComponent {
 
   constructor() {
     afterNextRender(() => this.dialogue().nativeElement.showModal());
-    effect(() => void this.charger(this.documentId()));
+    effect(() => void this.charger(this.documentId(), this.piece(), this.chargeur()));
   }
 
-  private async charger(id: number): Promise<void> {
+  private async charger(id: number | null, piece: RefPiece | null, chargeur: (() => Promise<Apercu>) | null): Promise<void> {
     this.apercu.set(null);
     this.erreur.set(null);
     try {
-      this.apercu.set(await this.service.apercu(id));
+      this.apercu.set(chargeur ? await chargeur() : piece ? await this.service.apercuPiece(piece) : await this.service.apercu(id!));
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     }
@@ -123,7 +133,12 @@ export class ApercuPdfComponent {
     if (!chemin) return;
     this.envoi.set(true);
     try {
-      await this.service.enregistrer(this.documentId(), chemin);
+      const piece = this.piece();
+      await (this.chargeur()
+        ? this.service.enregistrerApercu(a.jeton, chemin)
+        : piece
+          ? this.service.enregistrerPiece(piece, chemin)
+          : this.service.enregistrer(this.documentId()!, chemin));
       this.notifications.succes(`PDF enregistré : ${nomFichier(chemin)}`, { libelle: "Afficher", executer: () => void afficherDansLeDossier(chemin) });
       this.enregistre.emit();
     } catch (e) {
@@ -136,7 +151,8 @@ export class ApercuPdfComponent {
   protected async ouvrir(): Promise<void> {
     this.envoi.set(true);
     try {
-      const chemin = await this.service.ouvrir(this.documentId());
+      const piece = this.piece();
+      const chemin = await (piece ? this.service.ouvrirPiece(piece) : this.service.ouvrir(this.documentId()!));
       this.notifications.succes(`PDF ouvert : ${nomFichier(chemin)}`, { libelle: "Afficher", executer: () => void afficherDansLeDossier(chemin) });
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

@@ -85,7 +85,7 @@ export interface ValeurPropriete {
   articles: number;
 }
 
-/** Définition d'une propriété (Structure › Propriétés des articles). */
+/** Définition d'une propriété (Bibliothèque › Référentiel › Propriétés des articles). */
 export interface Propriete {
   id: number | null;
   /** Vide : construit à partir du nom ; se lit dans les formules (article.<code>). */
@@ -191,7 +191,7 @@ export const LIBELLES_FILIERE: Record<Filiere, string> = {
   autre: "Autre",
 };
 
-/** Ligne du barème d'éco-contribution (Structure › Barème éco-contribution). */
+/** Ligne du barème d'éco-contribution (Bibliothèque › Référentiel › Barème éco-contribution). */
 export interface EcoContribution {
   id: number | null;
   filiere: Filiere;
@@ -460,7 +460,7 @@ export const LIBELLES_ACTION_PRIX: Record<ActionPrix, string> = {
   quantite_offerte: "Quantité offerte (unités)",
 };
 
-/** Règle de prix (Structure › Règles de prix et de devis) ; expressions en unités courantes. */
+/** Règle de prix (Bibliothèque › Référentiel › Règles de prix et de devis) ; expressions en unités courantes. */
 export interface RegleDePrix {
   id: number | null;
   nom: string;

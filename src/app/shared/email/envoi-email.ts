@@ -3,15 +3,22 @@ import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 
 import { versErreurApp } from "../../core/commande";
-import { PreparationEnvoi } from "../../core/email/email.model";
+import { PreparationEnvoi, SaisieEnvoi } from "../../core/email/email.model";
 import { EmailService } from "../../core/email/email.service";
 import { DocumentDetail } from "../../core/ventes/ventes.model";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
 
+/** Autre chose qu'un document de vente à envoyer (relevé de compte) : l'appelant prépare et envoie. */
+export interface SourceEnvoi {
+  preparer: () => Promise<PreparationEnvoi>;
+  envoyer: (saisie: SaisieEnvoi) => Promise<unknown>;
+}
+
 /**
  * Envoi d'un document par email : destinataire proposé (contact du document, contact principal
  * ou email du client), modèle rempli, PDF joint (l'original figé d'une facture ou d'un avoir émis).
+ * Avec `source` : un autre PDF (relevé de compte), préparé et envoyé par l'appelant.
  */
 @Component({
   selector: "app-envoi-email",
@@ -108,9 +115,13 @@ export class EnvoiEmailComponent {
   private readonly notifications = inject(NotificationService);
   private readonly dialogue = viewChild.required<ElementRef<HTMLDialogElement>>("dialogue");
 
-  readonly documentId = input.required<number>();
+  readonly documentId = input<number | null>(null);
+  readonly source = input<SourceEnvoi | null>(null);
   readonly fermer = output<void>();
+  /** Document de vente envoyé (mis à jour). */
   readonly envoye = output<DocumentDetail>();
+  /** Envoi réussi (document ou autre). */
+  readonly termine = output<void>();
 
   protected readonly preparation = signal<PreparationEnvoi | null>(null);
   protected readonly envoi = signal(false);
@@ -121,12 +132,16 @@ export class EnvoiEmailComponent {
 
   constructor() {
     afterNextRender(() => this.dialogue().nativeElement.showModal());
-    effect(() => void this.charger(this.documentId(), null));
+    effect(() => {
+      this.source();
+      void this.charger(this.documentId(), null);
+    });
   }
 
-  private async charger(id: number, modele: number | null): Promise<void> {
+  private async charger(id: number | null, modele: number | null): Promise<void> {
     try {
-      const p = await this.service.preparer(id, modele);
+      const source = this.source();
+      const p = source ? await source.preparer() : await this.service.preparer(id!, modele);
       if (modele === null) {
         this.a = p.a;
         this.cc = p.cc;
@@ -152,9 +167,15 @@ export class EnvoiEmailComponent {
   protected async envoyer(): Promise<void> {
     this.envoi.set(true);
     try {
-      const d = await this.service.envoyer(this.documentId(), { a: this.a, cc: this.cc, objet: this.objet, corps: this.corps });
+      const saisie = { a: this.a, cc: this.cc, objet: this.objet, corps: this.corps };
+      const source = this.source();
+      if (source) {
+        await source.envoyer(saisie);
+      } else {
+        this.envoye.emit(await this.service.envoyer(this.documentId()!, saisie));
+      }
       this.notifications.succes(`Email envoyé à ${this.a}.`);
-      this.envoye.emit(d);
+      this.termine.emit();
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {

@@ -60,13 +60,11 @@ export default async function (page, { verifier, capture }) {
   const f1 = parNumero("0001");
   const f2 = parNumero("0002");
 
-  // 1. Saisie › Facture d'avoir : on part d'une facture émise ; annulation de F…-00001
+  // 1. « + Nouveau › Avoir » : on part d'une facture émise ; annulation de F…-00001
   await page.aller("/tableau");
-  if (!(await page.js(`document.querySelector('[data-groupe="menu.create"]').getAttribute('aria-expanded') === 'true'`))) {
-    await page.cliquer('[data-groupe="menu.create"]');
-    await pause(200);
-  }
-  await page.cliquer('a[data-menu="customer.credit.create"]');
+  await page.cliquer('[data-menu="nouveau"]');
+  await page.attendre(`document.querySelector('a[data-menu="nouveau.avoir"]')`);
+  await page.cliquer('a[data-menu="nouveau.avoir"]');
   await page.attendre(`location.pathname === '/avoirs/nouveau' && document.querySelector('[data-facture="FA${annee}-0001"]')`, { delai: 8000 }).then(
     () => verifier("choix de la facture à créditer", true),
     (e) => verifier("choix de la facture à créditer", false, e.message),

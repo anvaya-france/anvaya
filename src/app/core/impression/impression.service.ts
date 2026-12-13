@@ -26,6 +26,13 @@ export interface FichierDocument {
   creeLe: string;
 }
 
+/** PDF qui n'est pas un document de vente (phase 6) : bordereau de remise, reçu de paiement, relance, relevé envoyé. */
+export type TypePiece = "remise_cheques" | "recu" | "relance" | "releve";
+export interface RefPiece {
+  type: TypePiece;
+  id: number;
+}
+
 export interface ReglagesImpression {
   /** Dossier choisi ; `null` : le dossier par défaut. */
   dossier: string | null;
@@ -59,6 +66,23 @@ export class ImpressionService {
   /** Écrit le PDF dans le dossier des documents et l'ouvre ; renvoie son chemin. */
   ouvrir(id: number): Promise<string> {
     return appeler<string>("ouvrir_pdf_document_vente", { id });
+  }
+
+  /** Enregistre le PDF d'un aperçu (relevé, balance âgée…) sous le chemin choisi. */
+  enregistrerApercu(jeton: string, chemin: string): Promise<void> {
+    return appeler<void>("enregistrer_apercu", { jeton, chemin });
+  }
+
+  apercuPiece(piece: RefPiece): Promise<Apercu> {
+    return appeler<Apercu>("apercu_piece", { typePiece: piece.type, id: piece.id });
+  }
+
+  enregistrerPiece(piece: RefPiece, chemin: string): Promise<void> {
+    return appeler<void>("enregistrer_pdf_piece", { typePiece: piece.type, id: piece.id, chemin });
+  }
+
+  ouvrirPiece(piece: RefPiece): Promise<string> {
+    return appeler<string>("ouvrir_pdf_piece", { typePiece: piece.type, id: piece.id });
   }
 
   fichiers(id: number): Promise<FichierDocument[]> {

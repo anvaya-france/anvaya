@@ -1,4 +1,4 @@
-//! Banques de l'entreprise (Structure › Liste des banques).
+//! Banques de l'entreprise (Trésorerie › Banques).
 
 use rusqlite::{named_params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};

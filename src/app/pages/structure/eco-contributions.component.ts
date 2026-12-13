@@ -18,7 +18,7 @@ import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/e
 import { NotificationService } from "../../shared/ui/notifications";
 
 /**
- * Structure › Barème éco-contribution : montants HT par unité publiés par les éco-organismes
+ * Bibliothèque › Référentiel › Barème éco-contribution : montants HT par unité publiés par les éco-organismes
  * (Ecomaison, Valobat, ecosystem…), saisis une fois ; changer une ligne change tous les articles
  * qui l'utilisent (les documents déjà faits gardent leurs montants).
  */

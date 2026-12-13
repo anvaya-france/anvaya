@@ -13,7 +13,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Structure › Questions du configurateur (étape C6b) : le dictionnaire partagé entre modèles. */
+/** Bibliothèque › Configurateur › Questions (étape C6b) : le dictionnaire partagé entre modèles. */
 @Component({
   selector: "app-questions-configurateur",
   changeDetection: ChangeDetectionStrategy.OnPush,

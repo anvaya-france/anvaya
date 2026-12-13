@@ -409,7 +409,7 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
                   </li>
                 }
               </ul>
-              <p class="mt-3 text-xs text-zinc-500">Les réponses règlent le dessin dans leur bloc « Dessin » (Structure › Questions du configurateur).</p>
+              <p class="mt-3 text-xs text-zinc-500">Les réponses règlent le dessin dans leur bloc « Dessin » (Bibliothèque › Configurateur › Questions).</p>
             </div>
           }
         </div>

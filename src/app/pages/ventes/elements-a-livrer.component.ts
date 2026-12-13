@@ -14,7 +14,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 const quantite = (q: number) => q / 1000;
 
 /**
- * Gestion › Articles › Liste des éléments en attente de livraison : les marchandises des
+ * Ventes › Suivi › Éléments à livrer : les marchandises des
  * commandes en cours qui restent à livrer (reliquats), par date de livraison prévue.
  */
 @Component({

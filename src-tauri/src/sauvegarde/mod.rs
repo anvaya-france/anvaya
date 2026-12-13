@@ -1,4 +1,4 @@
-//! Sauvegarde et restauration de la base (Fichier › Sauvegarde).
+//! Sauvegarde et restauration de la base (Paramètres › Sauvegarde).
 //!
 //! - Sauvegarde : `VACUUM INTO`, qui produit une copie cohérente et compacte.
 //! - Restauration : le fichier est d'abord vérifié, une copie de sécurité de la base

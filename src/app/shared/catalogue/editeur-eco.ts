@@ -10,8 +10,8 @@ import { IconComponent } from "../icon.component";
 import { ChampComponent } from "../ui/champ";
 
 /**
- * Éco-contribution d'un article, une ligne par filière : une ligne du barème (Structure ›
- * Barème éco-contribution), un montant HT par unité, ou une formule (ex. article.poids * 0.12).
+ * Éco-contribution d'un article, une ligne par filière : une ligne du barème (Bibliothèque ›
+ * Référentiel › Barème éco-contribution), un montant HT par unité, ou une formule (ex. article.poids * 0.12).
  * Hors prix et hors marge ; elle s'ajoutera sur une ligne à part des devis (étape C4b).
  */
 @Component({
@@ -61,7 +61,7 @@ import { ChampComponent } from "../ui/champ";
               }
             }
             <div class="flex justify-end pt-7">
-              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l'éco-contribution ' + (i + 1)" (click)="retirer(i)">
+              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l\\'éco-contribution ' + (i + 1)" (click)="retirer(i)">
                 <app-icon name="trash" class="size-4" />
               </button>
             </div>

@@ -25,6 +25,7 @@
   set par(leading: 0.55em, spacing: 0.9em)
   set page(
     paper: "a4",
+    flipped: d.at("paysage", default: false),
     margin: (top: 15mm, bottom: 22mm, x: 15mm),
     header: context {
       if here().page() > 1 {
@@ -39,7 +40,7 @@
         columns: (1fr, auto),
         column-gutter: 8mm,
         d.ligneLegale,
-        "Page " + counter(page).display("1 / 1", both: true),
+        if d.at("sansPagination", default: false) { "" } else { "Page " + counter(page).display("1 / 1", both: true) },
       )
     },
     background: if d.filigrane != none {
@@ -68,7 +69,7 @@
     if d.numero != none {
       text(size: 10pt, weight: "semibold", "N° " + d.numero)
     } else {
-      text(size: 9pt, fill: gris, "Numéro attribué à l'émission")
+      text(size: 9pt, fill: gris, d.at("sansNumero", default: "Numéro attribué à l'émission"))
     }
     linebreak()
     text(fill: gris, "Date : " + d.date)
@@ -238,4 +239,40 @@
   set text(size: 6.8pt)
   set par(justify: true)
   columns(2, gutter: 6mm, multi(cgv))
+}
+
+// Tableau simple (phase 6 : bordereau de remise, reçu, lettres, relevés, états) : colonnes (titre,
+// largeur en mm ou `none` pour le reste, alignement à droite), lignes de textes déjà mis en
+// forme, ligne de total éventuelle en bas du tableau (`pied`), totaux sous le tableau.
+#let tableau-simple(t) = {
+  // Pas de texte justifié dans les cellules (une lettre justifie ses paragraphes).
+  set par(justify: false)
+  let cols = t.colonnes
+  let pied = t.at("pied", default: none)
+  let n = t.lignes.len()
+  table(
+    columns: cols.map(c => if c.largeur == none { 1fr } else { c.largeur * 1mm }),
+    align: (x, y) => (if cols.at(x).droite { right } else { left }) + top,
+    stroke: (x, y) => if pied != none and y == n + 1 { (top: 0.8pt + encre) } else if y > 0 { (bottom: 0.4pt + filet) },
+    inset: (x: 4pt, y: 4pt),
+    table.header(..cols.map(c => table.cell(
+      fill: accent,
+      align: if c.droite { right } else { left },
+      text(size: 7.5pt, weight: "semibold", fill: white, c.titre),
+    ))),
+    ..t.lignes.flatten(),
+    ..(if pied != none { pied.map(c => text(weight: "bold", c)) } else { () }),
+  )
+  if t.totaux.len() > 0 {
+    block(breakable: false, width: 100%, above: 3mm, align(right, box(width: 80mm, grid(
+      columns: (1fr, auto),
+      row-gutter: 1.8mm,
+      column-gutter: 4mm,
+      ..t.totaux.map(x => if x.fort {
+        (text(size: 9.5pt, weight: "bold", x.libelle), text(size: 9.5pt, weight: "bold", x.montant))
+      } else {
+        (text(fill: gris, x.libelle), x.montant)
+      }).flatten(),
+    ))))
+  }
 }

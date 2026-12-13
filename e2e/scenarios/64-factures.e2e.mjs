@@ -99,13 +99,11 @@ async function ajouterAdresse(page, nom, ligne1, cp, ville) {
 }
 
 export default async function (page, { verifier, capture }) {
-  // 1. Saisie › Facture : les deux bons validés de C…-0002 sur une seule facture
+  // 1. « + Nouveau › Facture » : les deux bons validés de C…-0002 sur une seule facture
   await page.aller("/tableau");
-  if (!(await page.js(`document.querySelector('[data-groupe="menu.create"]').getAttribute('aria-expanded') === 'true'`))) {
-    await page.cliquer('[data-groupe="menu.create"]');
-    await pause(200);
-  }
-  await page.cliquer('a[data-menu="customer.invoice.create"]');
+  await page.cliquer('[data-menu="nouveau"]');
+  await page.attendre(`document.querySelector('a[data-menu="nouveau.facture"]')`);
+  await page.cliquer('a[data-menu="nouveau.facture"]');
   await page.attendre(`location.pathname === '/factures/nouveau' && document.querySelector('[data-facture="bons"]')`, { delai: 8000 });
   await page.attendre(`document.querySelector('[data-bon="BL${annee}-0001"]')`, { delai: 8000 });
   verifier(

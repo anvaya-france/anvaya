@@ -27,7 +27,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 const FILTRE_SAUVEGARDE = { name: `Sauvegarde ${NOM_APPLICATION}`, extensions: ["sqlite"] };
 const CLE_RESTAURATION = "anvaya.restauration";
 
-/** Fichier › Sauvegarde : sauvegardes manuelles, automatiques, Google Drive et restauration. */
+/** Paramètres › Sauvegarde : sauvegardes manuelles, automatiques, Google Drive et restauration. */
 const LIBELLES_ORIGINE: Record<string, string> = {
   automatique: "Automatique",
   avant_restauration: "Avant restauration",

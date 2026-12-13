@@ -42,6 +42,19 @@ pub fn courant(conn: &Connection) -> Resultat<Option<Exercice>> {
     Ok(lister(conn)?.into_iter().find(|e| !e.cloture))
 }
 
+/// Refuse une date qui appartient à un exercice clôturé (émission d'une facture, règlement…).
+pub fn verifier_ouvert(conn: &Connection, champ: &str, date: &str) -> Resultat<()> {
+    let cloture: bool = conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM exercices WHERE cloture = 1 AND ?1 BETWEEN date_debut AND date_fin)",
+        [date],
+        |r| r.get(0),
+    )?;
+    if cloture {
+        return erreur(champ, "Cette date appartient à un exercice clôturé.");
+    }
+    Ok(())
+}
+
 fn date(champ: &str, valeur: &str) -> Resultat<NaiveDate> {
     NaiveDate::parse_from_str(valeur, "%Y-%m-%d").or_else(|_| erreur(champ, "Date invalide."))
 }

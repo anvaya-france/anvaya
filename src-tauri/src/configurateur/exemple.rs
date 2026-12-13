@@ -1,8 +1,8 @@
 //! Exemples du configurateur : « Fenêtre bois sur mesure » (étape C6), « PC assemblé » et
 //! « Vélo sur mesure » (étape G1), dans donnees/configurateur-*.json - des fichiers de modèle
 //! partagé (étape C6b-2), installés par l'import. La fenêtre vient avec le catalogue d'exemple
-//! d'une base neuve ; chacun s'ajoute à la demande (Gestion › Articles › Produits
-//! configurables). Ce qui existe déjà est repris ; refusé si le modèle est déjà là.
+//! d'une base neuve ; chacun s'ajoute à la demande (Bibliothèque › Configurateur ›
+//! Produits configurables). Ce qui existe déjà est repris ; refusé si le modèle est déjà là.
 
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};

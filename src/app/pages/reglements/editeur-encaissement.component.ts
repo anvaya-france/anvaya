@@ -1,0 +1,671 @@
+import { CurrencyPipe, DatePipe } from "@angular/common";
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, effect, inject, signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { map } from "rxjs";
+
+import { DECIMALES, depuisUnites, euros, versUnites } from "../../core/calcul/calcul";
+import { versErreurApp } from "../../core/commande";
+import { Banque, MoyenPaiement } from "../../core/parametres/parametres.model";
+import { ParametresService } from "../../core/parametres/parametres.service";
+import { PLAFOND_ESPECES, bilanSaisie, ecartPossible, libelleRetard, repartirSurEcheances } from "../../core/reglements/reglements.logique";
+import { EcheanceOuverte, LIBELLES_NATURE_ECHEANCE, ReglementDetail, SaisieReglement } from "../../core/reglements/reglements.model";
+import { ReglementsService } from "../../core/reglements/reglements.service";
+import { VentesService } from "../../core/ventes/ventes.service";
+import { IconComponent } from "../../shared/icon.component";
+import { PageHeaderComponent } from "../../shared/page-header.component";
+import { HistoriqueAuditComponent } from "../../shared/tiers/historique-audit";
+import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
+import { ChampComponent } from "../../shared/ui/champ";
+import { ConfirmationService } from "../../shared/ui/confirmation";
+import { allerALaPremiereErreur, appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
+import { BarreActionsComponent, SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
+import { NotificationService } from "../../shared/ui/notifications";
+import { ChoixClientComponent } from "../../shared/ventes/choix-client";
+
+const aujourdHui = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/** Montant saisi (texte) → centimes ; vide → 0 ; invalide → null. */
+const centimes = (texte: string): number | null => (texte.trim() ? versUnites(texte, DECIMALES.montant) : 0);
+
+/**
+ * Encaissement (`/encaissements/nouveau`, `/encaissements/:id`) : client, moyen, montant, puis
+ * répartition sur ses échéances (les plus anciennes d'abord), écart toléré, reste au crédit.
+ * Depuis une facture (`?client=&facture=`) ou un devis / une commande (`?client=&document=`, acompte).
+ */
+@Component({
+  selector: "app-editeur-encaissement",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    IconComponent,
+    PageHeaderComponent,
+    ChampComponent,
+    ChoixClientComponent,
+    SectionFormulaireComponent,
+    BarreActionsComponent,
+    HistoriqueAuditComponent,
+    ApercuPdfComponent,
+  ],
+  template: `
+    <a routerLink="/encaissements" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
+      <app-icon name="arrow-left" class="size-4" />
+      Encaissements
+    </a>
+    <app-page-header [title]="titre()" [subtitle]="sousTitre()">
+      @if (existant(); as r) {
+        @if (!r.rejete) {
+          <button type="button" class="btn btn-secondary" data-action="recu" (click)="recu.set(true)">
+            <app-icon name="printer" class="size-4" />
+            Reçu de paiement
+          </button>
+        }
+        @if (r.affectable && !r.rembourse) {
+          <button type="button" class="btn btn-secondary text-rose-700" data-action="rejeter" (click)="ouvrirRejet()">
+            <app-icon name="rotate-ccw" class="size-4" />
+            Rejeter (impayé)…
+          </button>
+        }
+        @if (r.modifiable) {
+          <button type="button" class="btn btn-secondary text-rose-700" data-action="supprimer" (click)="supprimer(r)">
+            <app-icon name="trash" class="size-4" />
+            Supprimer
+          </button>
+        }
+      }
+    </app-page-header>
+
+    @if (erreur(); as message) {
+      <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
+    }
+    @if (rejet(); as rj) {
+      <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="rejeter" (submit)="$event.preventDefault(); rejeter()">
+        <label class="block">
+          <span class="label">Rejeté le</span>
+          <input type="date" class="input" name="dateRejet" [max]="aujourdHui" [value]="rj.date" (input)="rj.date = $any($event.target).value" />
+        </label>
+        <label class="block min-w-64 flex-1">
+          <span class="label">Motif</span>
+          <input class="input" name="motifRejet" placeholder="ex. Chèque sans provision" [value]="rj.motif" (input)="rj.motif = $any($event.target).value" />
+        </label>
+        <button type="submit" class="btn btn-primary bg-rose-600 hover:bg-rose-500" data-action="confirmer-rejet" [disabled]="envoi()">Rejeter le règlement</button>
+        <button type="button" class="btn btn-secondary" (click)="rejet.set(null)">Annuler</button>
+        <p class="w-full text-xs text-zinc-500">Les factures qu'il réglait redeviennent dues. Un rejet est définitif.</p>
+      </form>
+    }
+    @if (existant(); as r) {
+      @if (r.dateRejet) {
+        <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-reglement="rejete">
+          <app-icon name="x" class="size-5 text-rose-600" />
+          <p>Règlement rejeté le {{ r.dateRejet | date: "d MMMM y" }}{{ r.motifRejet ? " : " + r.motifRejet : "" }}. Les factures qu'il réglait sont de nouveau dues.</p>
+        </div>
+      } @else if (r.depose) {
+        <div class="mb-4 flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="note" data-reglement="depose">
+          <app-icon name="landmark" class="size-5 text-emerald-600" />
+          <p>
+            Chèque remis en banque le {{ r.dateRemise | date: "d MMMM y" }}
+            (<a [routerLink]="['/remises-cheques', r.remiseId]" class="font-mono font-medium underline">{{ r.remiseNumero }}</a>) : il ne se modifie plus,
+            seule sa répartition sur les factures peut changer.
+          </p>
+        </div>
+      } @else if (r.remiseId) {
+        <div class="mb-4 flex gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-reglement="sur-bordereau">
+          <app-icon name="landmark" class="size-5 text-sky-600" />
+          <p>Ce chèque est sur un <a [routerLink]="['/remises-cheques', r.remiseId]" class="font-medium underline">bordereau de remise en préparation</a>.</p>
+        </div>
+      } @else if (!r.modifiable) {
+        <div class="mb-4 flex gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700" role="note" data-reglement="verrouille">
+          <app-icon name="lock" class="size-5 text-zinc-500" />
+          <p>Ce règlement est daté dans un exercice clôturé : il ne se modifie plus.</p>
+        </div>
+      }
+      @if (r.rembourse) {
+        <div class="mb-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700" role="note" data-reglement="rembourse">
+          {{ euros(r.rembourse) | currency }} de ce règlement ont été remboursés au client (<a routerLink="/remboursements" class="underline">Remboursements</a>).
+        </div>
+      }
+      @for (a of r.avertissements; track a) {
+        <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">{{ a }}</div>
+      }
+    }
+
+    <form class="space-y-8" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate data-formulaire="encaissement">
+      <app-section-formulaire titre="Règlement" description="Ce que le client a payé, et comment.">
+        <div class="card grid gap-5 p-6 sm:grid-cols-6">
+          <app-champ class="sm:col-span-6" libelle="Client" requis>
+            <app-choix-client id="reglement-client" formControlName="clientId" />
+          </app-champ>
+          <app-champ class="sm:col-span-2" libelle="Date de réception" requis>
+            <input id="reglement-date" type="date" class="input" formControlName="date" [max]="aujourdHui" />
+          </app-champ>
+          <app-champ class="sm:col-span-2" libelle="Moyen de paiement" requis>
+            <select id="reglement-moyen" class="input" formControlName="moyen">
+              @for (m of moyens(); track m.code) {
+                <option [value]="m.code">{{ m.libelle }}</option>
+              }
+            </select>
+          </app-champ>
+          <app-champ class="sm:col-span-2" libelle="Montant reçu" requis>
+            <div class="relative">
+              <input id="reglement-montant" class="input pr-8 text-right tabular-nums" inputmode="decimal" formControlName="montant" />
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-zinc-500">€</span>
+            </div>
+          </app-champ>
+          @if (moyen() === "cheque") {
+            <app-champ class="sm:col-span-2" libelle="N° du chèque">
+              <input id="reglement-reference" class="input" formControlName="reference" />
+            </app-champ>
+            <app-champ class="sm:col-span-2" libelle="Tireur" aide="Si ce n'est pas le client.">
+              <input id="reglement-tireur" class="input" formControlName="tireur" />
+            </app-champ>
+            <app-champ class="sm:col-span-2" libelle="Banque du chèque">
+              <input id="reglement-banque-emettrice" class="input" formControlName="banqueEmettrice" />
+            </app-champ>
+            <app-champ class="sm:col-span-2" libelle="À remettre après le" aide="Chèque à encaissement différé.">
+              <input id="reglement-deposer" type="date" class="input" formControlName="deposerApresLe" />
+            </app-champ>
+            <p class="self-end text-xs text-zinc-500 sm:col-span-4">Le chèque attend sa remise en banque : Trésorerie › Chèques reçus.</p>
+          } @else if (moyen() !== "especes") {
+            <app-champ class="sm:col-span-3" libelle="Banque qui reçoit">
+              <select id="reglement-banque" class="input" formControlName="banqueId">
+                <option [ngValue]="null">-</option>
+                @for (b of banques(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.nom }}</option>
+                }
+              </select>
+            </app-champ>
+            <app-champ class="sm:col-span-3" libelle="Référence du paiement">
+              <input id="reglement-reference" class="input" formControlName="reference" />
+            </app-champ>
+          }
+          @if (especesAuDela()) {
+            <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-6" data-reglement="plafond-especes">
+              Paiement en espèces de plus de 1 000 € : interdit pour un client résidant en France (art. L112-6 du Code monétaire et financier).
+            </p>
+          }
+          @if (documentLie(); as doc) {
+            <div class="flex items-center justify-between gap-3 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-900 sm:col-span-6" data-reglement="document-lie">
+              <span>Acompte reçu sur {{ doc.libelle }} <strong class="font-mono">{{ doc.numero }}</strong> : il sera affecté à sa facture d'acompte à l'émission.</span>
+              @if (!verrouille()) {
+                <button type="button" class="text-xs font-medium underline" (click)="documentLie.set(null)">Retirer</button>
+              }
+            </div>
+          }
+          <app-champ class="sm:col-span-6" libelle="Remarque">
+            <input id="reglement-remarque" class="input" formControlName="remarque" />
+          </app-champ>
+        </div>
+      </app-section-formulaire>
+
+      <app-section-formulaire titre="Factures réglées" description="Répartition du montant sur les échéances du client, les plus anciennes d'abord. Ce qui n'est pas affecté reste au crédit du client.">
+        <div class="card overflow-hidden" data-reglement="affectations">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3">
+            <p class="text-sm text-zinc-600">
+              @if (echeances().length) {
+                {{ echeances().length }} échéance{{ echeances().length > 1 ? "s" : "" }} à payer
+              } @else if (form.controls.clientId.value) {
+                Aucune facture de ce client ne reste à payer.
+              } @else {
+                Choisissez le client.
+              }
+            </p>
+            @if (echeances().length && !grilleVerrouillee()) {
+              <button type="button" class="btn btn-secondary" data-action="repartir" (click)="repartir()">Répartir automatiquement</button>
+            }
+          </div>
+          @if (echeances().length) {
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
+                  <th class="px-4 py-2">Facture</th>
+                  <th class="px-4 py-2">Échéance</th>
+                  <th class="px-4 py-2 text-right">Reste dû</th>
+                  <th class="w-40 px-4 py-2 text-right">Affecté</th>
+                  <th class="w-28 px-4 py-2 text-right">Écart</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of echeances(); track e.id) {
+                  <tr class="border-b border-zinc-100" [attr.data-echeance]="e.numero + '-' + e.nature">
+                    <td class="px-4 py-2">
+                      <a [routerLink]="['/factures', e.documentId]" class="font-mono font-medium text-zinc-900 hover:underline">{{ e.numero }}</a>
+                      <span class="ml-1 text-xs text-zinc-500">{{ e.dateDocument | date: "d MMM y" }}</span>
+                      @if (e.nature === "retenue") {
+                        <span class="block text-xs text-zinc-500">{{ natures.retenue }}</span>
+                      }
+                    </td>
+                    <td class="px-4 py-2 text-zinc-600">
+                      {{ e.dateEcheance | date: "d MMM y" }}
+                      @if (e.joursRetard) {
+                        <span class="block text-xs font-medium text-rose-700">{{ retard(e.joursRetard) }}</span>
+                      }
+                    </td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ euros(e.reste) | currency }}</td>
+                    <td class="px-4 py-2 text-right">
+                      <input
+                        class="input w-32 text-right tabular-nums"
+                        inputmode="decimal"
+                        [attr.aria-label]="'Montant affecté à ' + e.numero"
+                        [attr.data-affecter]="e.numero + '-' + e.nature"
+                        [value]="saisies()[e.id] ?? ''"
+                        [disabled]="grilleVerrouillee()"
+                        (input)="saisir(e.id, $any($event.target).value)"
+                      />
+                    </td>
+                    <td class="px-4 py-2 text-right">
+                      @if (ecartDe(e); as ecart) {
+                        <label class="inline-flex items-center gap-1.5 text-xs text-zinc-700" [title]="'Solder avec un écart de ' + depuis(ecart) + ' €'">
+                          <input type="checkbox" class="size-4 accent-brand-600" [attr.data-ecart]="e.numero" [checked]="ecarts().has(e.id)" [disabled]="grilleVerrouillee()" (change)="basculerEcart(e.id)" />
+                          {{ euros(ecart) | currency }}
+                        </label>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          <dl class="grid gap-2 border-t border-zinc-200 px-5 py-4 text-sm sm:grid-cols-3" data-reglement="bilan">
+            <div><dt class="text-zinc-500">Montant reçu</dt><dd class="font-medium tabular-nums">{{ euros(montant() ?? 0) | currency }}</dd></div>
+            <div><dt class="text-zinc-500">Affecté aux factures</dt><dd class="font-medium tabular-nums" data-bilan="affecte">{{ euros(bilan().affecte) | currency }}</dd></div>
+            <div>
+              <dt class="text-zinc-500">{{ bilan().libre < 0 ? "Affecté en trop" : "Au crédit du client" }}</dt>
+              <dd class="font-semibold tabular-nums" [class]="bilan().libre < 0 ? 'text-rose-700' : bilan().libre > 0 ? 'text-amber-700' : 'text-zinc-900'" data-bilan="libre">
+                {{ euros(bilan().libre) | currency }}
+              </dd>
+            </div>
+            @if (excedentPossible() && !grilleVerrouillee()) {
+              <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-3">
+                <input type="checkbox" class="size-4 accent-brand-600" data-ecart="excedent" [checked]="excedent()" (change)="excedent.set(!excedent())" />
+                Passer le trop-perçu de {{ euros(bilan().libre) | currency }} en écart de règlement plutôt que le garder au crédit du client
+              </label>
+            }
+          </dl>
+        </div>
+      </app-section-formulaire>
+
+      @if (existant(); as r) {
+        <app-section-formulaire titre="Historique">
+          <div class="card p-6">
+            <app-historique-audit entite="reglement" [id]="r.id" [version]="version()" [libelles]="{}" />
+          </div>
+        </app-section-formulaire>
+      }
+
+      @if (!grilleVerrouillee()) {
+        <app-barre-actions>
+          <a [routerLink]="retour()" class="btn btn-secondary">Annuler</a>
+          <button type="submit" class="btn btn-primary" data-action="enregistrer" [disabled]="envoi()">
+            <app-icon name="check" class="size-4" />
+            Enregistrer le règlement
+          </button>
+        </app-barre-actions>
+      }
+    </form>
+
+    @if (recu() && existant(); as r) {
+      <app-apercu-pdf [piece]="{ type: 'recu', id: r.id }" (fermer)="recu.set(false)" />
+    }
+  `,
+})
+export class EditeurEncaissementComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly service = inject(ReglementsService);
+  private readonly ventes = inject(VentesService);
+  private readonly parametres = inject(ParametresService);
+  private readonly notifications = inject(NotificationService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly hote = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
+
+  private readonly idRoute = toSignal(this.route.paramMap.pipe(map((p) => p.get("id"))), { requireSync: true });
+  private readonly requete = this.route.snapshot.queryParamMap;
+  protected readonly aujourdHui = aujourdHui();
+  protected readonly euros = euros;
+  protected readonly natures = LIBELLES_NATURE_ECHEANCE;
+  protected readonly retard = libelleRetard;
+  protected readonly depuis = (c: number) => depuisUnites(c, DECIMALES.montant);
+
+  protected readonly existant = signal<ReglementDetail | null>(null);
+  protected readonly erreur = signal<string | null>(null);
+  protected readonly envoi = signal(false);
+  protected readonly version = signal(0);
+  protected readonly moyens = signal<MoyenPaiement[]>([]);
+  protected readonly banques = signal<Banque[]>([]);
+  protected readonly echeances = signal<EcheanceOuverte[]>([]);
+  /** Montant saisi par échéance (texte). */
+  protected readonly saisies = signal<Record<number, string>>({});
+  /** Échéances soldées avec un écart. */
+  protected readonly ecarts = signal<ReadonlySet<number>>(new Set());
+  protected readonly excedent = signal(false);
+  private readonly ecartMax = signal(100);
+  protected ouvrirRejet(): void {
+    this.rejet.set({ date: aujourdHui(), motif: "" });
+  }
+
+  protected async rejeter(): Promise<void> {
+    const r = this.existant();
+    const rj = this.rejet();
+    if (!r || !rj) return;
+    this.envoi.set(true);
+    try {
+      await this.service.rejeter(r.id, rj.date, rj.motif.trim() || null);
+      this.notifications.succes(`Règlement ${r.numero} rejeté : les factures qu'il réglait sont de nouveau dues.`);
+      this.rejet.set(null);
+      this.version.update((v) => v + 1);
+      await this.chargerExistant(r.id);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  protected readonly documentLie = signal<{ id: number; numero: string; libelle: string } | null>(null);
+  /** Facture d'où vient la saisie : on y revient après l'enregistrement. */
+  private readonly factureOrigine = Number(this.requete.get("facture")) || null;
+
+  protected readonly form = new FormGroup({
+    clientId: new FormControl<number | null>(null, { validators: [Validators.required] }),
+    date: new FormControl(aujourdHui(), { nonNullable: true, validators: [Validators.required] }),
+    moyen: new FormControl("virement", { nonNullable: true, validators: [Validators.required] }),
+    montant: new FormControl("", {
+      nonNullable: true,
+      validators: [Validators.required, (c) => ((versUnites(c.value, DECIMALES.montant) ?? 0) > 0 ? null : { montant: "Indiquez un montant positif (ex. 1 250,00)." })],
+    }),
+    banqueId: new FormControl<number | null>(null),
+    reference: new FormControl("", { nonNullable: true }),
+    tireur: new FormControl("", { nonNullable: true }),
+    banqueEmettrice: new FormControl("", { nonNullable: true }),
+    deposerApresLe: new FormControl("", { nonNullable: true }),
+    remarque: new FormControl("", { nonNullable: true }),
+  });
+
+  /** Valeurs du formulaire, champs désactivés compris (règlement verrouillé). */
+  private readonly valeurs = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });
+  protected readonly moyen = computed(() => this.valeurs().moyen);
+  protected readonly montant = computed(() => versUnites(this.valeurs().montant ?? "", DECIMALES.montant));
+  /** Le règlement lui-même ne change plus (rejeté, remis en banque, exercice clos). */
+  protected readonly verrouille = computed(() => !!this.existant() && !this.existant()!.modifiable);
+  /** Sa répartition non plus (rejeté, exercice clos). */
+  protected readonly grilleVerrouillee = computed(() => !!this.existant() && !this.existant()!.affectable);
+  /** Aperçu du reçu de paiement. */
+  protected readonly recu = signal(false);
+  /** Formulaire de rejet ouvert. */
+  protected readonly rejet = signal<{ date: string; motif: string } | null>(null);
+  protected readonly especesAuDela = computed(() => this.moyen() === "especes" && (this.montant() ?? 0) > PLAFOND_ESPECES);
+
+  protected readonly titre = computed(() => (this.existant() ? `Règlement ${this.existant()!.numero}` : "Enregistrer un règlement"));
+  protected readonly sousTitre = computed(() => {
+    const r = this.existant();
+    return r ? `${r.clientNom} · ${r.moyenLibelle} du ${r.date.split("-").reverse().join("/")}` : "Encaissement d'un client : virement, chèque, carte, espèces…";
+  });
+
+  /** Montants affectés (centimes) par échéance ; null si une saisie est invalide. */
+  private readonly affectations = computed(() => {
+    const parts = new Map<number, number>();
+    for (const [id, texte] of Object.entries(this.saisies())) {
+      const c = centimes(texte);
+      if (c === null || c < 0) return null;
+      if (c > 0) parts.set(Number(id), c);
+    }
+    return parts;
+  });
+
+  protected readonly bilan = computed(() => {
+    const parts = this.affectations();
+    const base = bilanSaisie(this.montant() ?? 0, parts ? [...parts.values()] : []);
+    return this.excedent() && this.excedentPossible() ? { affecte: base.affecte + base.libre, libre: 0 } : base;
+  });
+
+  protected readonly excedentPossible = computed(() => {
+    const parts = this.affectations();
+    const libre = bilanSaisie(this.montant() ?? 0, parts ? [...parts.values()] : []).libre;
+    return !!parts && parts.size > 0 && libre > 0 && libre <= this.ecartMax();
+  });
+
+  protected ecartDe(e: EcheanceOuverte): number {
+    return ecartPossible(e.reste, this.affectations()?.get(e.id) ?? 0, this.ecartMax());
+  }
+
+  protected readonly retour = computed(() => {
+    const doc = this.documentLie();
+    if (this.factureOrigine) return ["/factures", this.factureOrigine];
+    if (doc) return [doc.libelle.startsWith("la commande") ? "/commandes" : "/devis", doc.id];
+    return ["/encaissements"];
+  });
+
+  constructor() {
+    void this.chargerReferentiels();
+    // Changer de client : ses échéances ouvertes, répartition à refaire.
+    this.form.controls.clientId.valueChanges.subscribe((id) => void this.chargerEcheances(id, false));
+    effect(() => {
+      const id = this.idRoute();
+      if (id && id !== "nouveau") void this.chargerExistant(Number(id));
+      else void this.preparerNouveau();
+    });
+  }
+
+  private async chargerReferentiels(): Promise<void> {
+    try {
+      const [moyens, banques, parametres] = await Promise.all([
+        this.parametres.listerMoyens(),
+        this.parametres.listerBanques(),
+        this.service.lireParametres(),
+      ]);
+      this.moyens.set(moyens.filter((m) => m.actif || m.code === this.form.controls.moyen.value));
+      this.banques.set(banques.filter((b) => b.actif));
+      this.ecartMax.set(parametres.ecartMax);
+      if (!this.existant() && this.form.controls.banqueId.value === null) {
+        this.form.controls.banqueId.setValue(banques.find((b) => b.parDefaut)?.id ?? null);
+      }
+    } catch (e) {
+      this.erreur.set(versErreurApp(e).message);
+    }
+  }
+
+  private async preparerNouveau(): Promise<void> {
+    const client = Number(this.requete.get("client")) || null;
+    const document = Number(this.requete.get("document")) || null;
+    if (document) {
+      try {
+        const d = await this.ventes.lire(document);
+        this.documentLie.set({ id: d.id, numero: d.numero ?? "", libelle: d.type === "commande_client" ? "la commande" : "le devis" });
+      } catch (e) {
+        this.erreur.set(versErreurApp(e).message);
+      }
+    }
+    if (client) {
+      this.form.controls.clientId.setValue(client, { emitEvent: false });
+      await this.chargerEcheances(client, false);
+      // Depuis une facture (son reste dû), ou des échéances cochées dans les factures non payées.
+      const choisies = new Set((this.requete.get("echeances") ?? "").split(",").filter(Boolean).map(Number));
+      if (this.factureOrigine || choisies.size) {
+        const siennes = this.echeances().filter((e) =>
+          choisies.size ? choisies.has(e.id) : e.documentId === this.factureOrigine && (e.nature === "net" || e.joursRetard > 0),
+        );
+        const total = siennes.reduce((s, e) => s + e.reste, 0);
+        if (total > 0) {
+          this.form.controls.montant.setValue(depuisUnites(total, DECIMALES.montant));
+          this.saisies.set(Object.fromEntries(siennes.map((e) => [e.id, depuisUnites(e.reste, DECIMALES.montant)])));
+          const moyen = siennes[0].moyenPrevu;
+          if (moyen && moyen !== "prelevement") this.form.controls.moyen.setValue(moyen);
+        }
+      }
+    }
+  }
+
+  private async chargerExistant(id: number): Promise<void> {
+    try {
+      const r = await this.service.lire(id);
+      this.existant.set(r);
+      this.form.reset(
+        {
+          clientId: r.clientId,
+          date: r.date,
+          moyen: r.moyen,
+          montant: depuisUnites(r.montant, DECIMALES.montant),
+          banqueId: r.banqueId,
+          reference: r.reference ?? "",
+          tireur: r.tireur ?? "",
+          banqueEmettrice: r.banqueEmettrice ?? "",
+          deposerApresLe: r.deposerApresLe ?? "",
+          remarque: r.remarque ?? "",
+        },
+        { emitEvent: false },
+      );
+      this.documentLie.set(r.documentLieId ? { id: r.documentLieId, numero: r.documentLieNumero ?? "", libelle: "le document" } : null);
+      await this.chargerEcheances(r.clientId, true);
+      const saisies: Record<number, string> = {};
+      const ecarts = new Set<number>();
+      const affecte = new Map<number, number>();
+      for (const a of r.affectations) {
+        if (a.echeanceId === null) continue;
+        if (a.ecart) ecarts.add(a.echeanceId);
+        else affecte.set(a.echeanceId, (affecte.get(a.echeanceId) ?? 0) + a.montant);
+      }
+      for (const [echeance, montant] of affecte) saisies[echeance] = depuisUnites(montant, DECIMALES.montant);
+      this.saisies.set(saisies);
+      this.ecarts.set(ecarts);
+      this.excedent.set(r.affectations.some((a) => a.ecart && a.echeanceId === null));
+      if (r.modifiable) this.form.enable({ emitEvent: false });
+      else this.form.disable({ emitEvent: false });
+      // Moyen et montant affichés : le groupe seul émet (le client ne recharge pas ses échéances).
+      this.form.updateValueAndValidity();
+      this.erreur.set(null);
+    } catch (e) {
+      this.erreur.set(versErreurApp(e).message);
+    }
+  }
+
+  /** Échéances ouvertes du client ; `garder` : conserver la répartition saisie (relecture). */
+  private async chargerEcheances(clientId: number | null, garder: boolean): Promise<void> {
+    if (!garder) {
+      this.saisies.set({});
+      this.ecarts.set(new Set());
+      this.excedent.set(false);
+    }
+    if (!clientId) {
+      this.echeances.set([]);
+      return;
+    }
+    try {
+      this.echeances.set(await this.service.echeancesOuvertes(clientId, this.existant()?.id ?? null));
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected saisir(id: number, texte: string): void {
+    this.saisies.update((s) => ({ ...s, [id]: texte }));
+    if (!this.ecartDe(this.echeances().find((e) => e.id === id)!)) {
+      this.ecarts.update((set) => {
+        const copie = new Set(set);
+        copie.delete(id);
+        return copie;
+      });
+    }
+  }
+
+  protected basculerEcart(id: number): void {
+    this.ecarts.update((set) => {
+      const copie = new Set(set);
+      if (copie.has(id)) copie.delete(id);
+      else copie.add(id);
+      return copie;
+    });
+  }
+
+  /** Répartit le montant reçu sur les échéances, les plus anciennes d'abord. */
+  protected repartir(): void {
+    const parts = repartirSurEcheances(this.echeances(), this.montant() ?? 0);
+    this.saisies.set(Object.fromEntries([...parts].map(([id, m]) => [id, depuisUnites(m, DECIMALES.montant)])));
+    this.ecarts.set(new Set());
+    this.excedent.set(false);
+  }
+
+  private saisie(): SaisieReglement | null {
+    const v = this.form.getRawValue();
+    const parts = this.affectations();
+    if (!parts) return null;
+    const ecarts = [...this.ecarts()]
+      .map((id) => ({ echeanceId: id, montant: this.ecartDe(this.echeances().find((e) => e.id === id)!) }))
+      .filter((e) => e.montant > 0);
+    const brut = bilanSaisie(this.montant() ?? 0, [...parts.values()]);
+    return {
+      clientId: v.clientId,
+      date: v.date,
+      moyen: v.moyen,
+      montant: this.montant() ?? 0,
+      banqueId: v.moyen === "cheque" || v.moyen === "especes" ? null : v.banqueId,
+      reference: v.reference || null,
+      tireur: v.tireur || null,
+      banqueEmettrice: v.banqueEmettrice || null,
+      deposerApresLe: v.deposerApresLe || null,
+      documentLieId: this.documentLie()?.id ?? null,
+      remarque: v.remarque || null,
+      affectations: [...parts].map(([echeanceId, montant]) => ({ echeanceId, montant })),
+      ecarts,
+      ecartExcedent: this.excedent() && this.excedentPossible() ? brut.libre : 0,
+    };
+  }
+
+  protected async enregistrer(): Promise<void> {
+    this.form.markAllAsTouched();
+    effacerErreursServeur(this.form);
+    const saisie = this.saisie();
+    if (this.form.invalid || !saisie) {
+      if (!saisie) this.notifications.erreur("Un montant affecté n'est pas un nombre valide.");
+      allerALaPremiereErreur(this.hote.nativeElement, this.injector);
+      return;
+    }
+    if (this.bilan().libre < 0) {
+      this.notifications.erreur("Les montants affectés dépassent le montant reçu.");
+      return;
+    }
+    this.envoi.set(true);
+    try {
+      const existant = this.existant();
+      const r = existant ? await this.service.modifier(existant.id, saisie) : await this.service.creer(saisie);
+      this.notifications.succes(`Règlement ${r.numero} enregistré.`);
+      if (!existant && (this.factureOrigine || this.documentLie())) {
+        await this.router.navigate(this.retour());
+      } else if (!existant) {
+        await this.router.navigate(["/encaissements", r.id], { replaceUrl: true });
+      } else {
+        this.version.update((v) => v + 1);
+        await this.chargerExistant(r.id);
+      }
+    } catch (e) {
+      const erreur = versErreurApp(e);
+      if (!appliquerErreurServeur(this.form, erreur)) this.notifications.erreur(erreur.message);
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  protected async supprimer(r: ReglementDetail): Promise<void> {
+    const ok = await this.confirmation.confirmer({
+      titre: `Supprimer le règlement ${r.numero} ?`,
+      message: "Les factures qu'il réglait redeviennent dues. Son numéro ne sera pas réattribué.",
+      libelleConfirmer: "Supprimer",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await this.service.supprimer(r.id);
+      this.notifications.succes(`Règlement ${r.numero} supprimé.`);
+      await this.router.navigateByUrl("/encaissements");
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+}

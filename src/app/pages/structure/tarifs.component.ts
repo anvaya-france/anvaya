@@ -15,7 +15,7 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Structure › Liste des tarifs : listes de prix attribuées aux clients (prix par article en phase 3). */
+/** Bibliothèque › Référentiel › Listes de tarifs : listes de prix attribuées aux clients (prix par article en phase 3). */
 @Component({
   selector: "app-tarifs",
   changeDetection: ChangeDetectionStrategy.OnPush,

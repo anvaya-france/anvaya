@@ -20,7 +20,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 /** Format lisible d'un IBAN : groupes de 4 caractères. */
 export const ibanLisible = (iban: string | null) => (iban ?? "").replace(/(.{4})/g, "$1 ").trim();
 
-/** Structure › Liste des banques. La banque par défaut fournit le RIB des documents. */
+/** Trésorerie › Banques. La banque par défaut fournit le RIB des documents. */
 @Component({
   selector: "app-banques",
   changeDetection: ChangeDetectionStrategy.OnPush,

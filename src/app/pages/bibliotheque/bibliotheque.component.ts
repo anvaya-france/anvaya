@@ -24,7 +24,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 
-/** Gestion › Articles › Liste des articles : familles à gauche, articles et ouvrages à droite. */
+/** Bibliothèque › Articles : familles à gauche, articles et ouvrages à droite. */
 @Component({
   selector: "app-bibliotheque",
   changeDetection: ChangeDetectionStrategy.OnPush,

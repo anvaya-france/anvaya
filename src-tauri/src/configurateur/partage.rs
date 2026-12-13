@@ -100,7 +100,7 @@ pub struct ValeurProprieteFichier {
     pub libelle: String,
 }
 
-/// Propriété des articles (Structure › Propriétés des articles).
+/// Propriété des articles (Bibliothèque › Référentiel › Propriétés des articles).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProprieteFichier {

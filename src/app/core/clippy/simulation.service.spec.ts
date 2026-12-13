@@ -8,7 +8,7 @@ import { ClippySimulationService, FournisseurSuite } from "./simulation.service"
 describe("Clippy agentique - observateur DOM, docteur d'erreurs & prise en main", () => {
   it("observe les éléments, le menu latéral, les erreurs visibles et distingue ouverture vs mutation", () => {
     const aside = document.createElement("aside");
-    aside.innerHTML = `<button type="button" data-groupe="menu.create">Saisie</button>`;
+    aside.innerHTML = `<button type="button" data-groupe="ventes">Ventes</button>`;
     const main = document.createElement("main");
     main.innerHTML = `
       <h1>Nouvelle facture</h1>
@@ -30,7 +30,7 @@ describe("Clippy agentique - observateur DOM, docteur d'erreurs & prise en main"
 
       const btnAcompte = etat.elements.find((e) => e.libelle.includes("Acompte…"));
       const btnSubmit = etat.elements.find((e) => e.libelle.includes("Créer la facture d'acompte"));
-      const btnMenu = etat.elements.find((e) => e.libelle.includes("[menu] Saisie"));
+      const btnMenu = etat.elements.find((e) => e.libelle.includes("[menu] Ventes"));
       const selectMode = etat.elements.find((e) => e.balise === "select");
 
       expect(btnAcompte?.mutation).toBe(false);

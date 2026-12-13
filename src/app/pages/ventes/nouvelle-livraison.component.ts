@@ -23,7 +23,7 @@ interface CommandeALivrer {
 }
 
 /**
- * Saisie › Bon de livraison : choisir la commande à livrer (le bon reprend ce qui reste à
+ * « + Nouveau › Bon de livraison » : choisir la commande à livrer (le bon reprend ce qui reste à
  * livrer), ou créer un bon de livraison sans commande.
  */
 @Component({

@@ -1,4 +1,4 @@
-//! Familles d'articles (Structure › Familles d'articles) : arborescence.
+//! Familles d'articles (Bibliothèque › Référentiel › Familles d'articles) : arborescence.
 //!
 //! Comptes, mode de prix, coefficient et taux de TVA sont hérités par les articles qui ne
 //! les fixent pas (la famille, puis les familles parentes : `heritage.rs`).

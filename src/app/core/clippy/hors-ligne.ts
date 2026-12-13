@@ -40,7 +40,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     titre: "Sauvegardes locales & Google Drive",
     route: "/sauvegarde",
     reponse:
-      "Dans **Fichier › Sauvegarde**, vous maîtrisez 100 % de vos données (`anvaya.db`) :\n" +
+      "Dans **Paramètres › Sauvegarde**, vous maîtrisez 100 % de vos données (`anvaya.db`) :\n" +
       "- **Sauvegardes locales** automatiques (au démarrage, à la fermeture, avant chaque migration ou import) et manuelles vers clé USB / NAS.\n" +
       "- **Sauvegarde hors site Google Drive** (optionnelle, OAuth 2.0 PKCE) : copie directe dans votre propre dossier `anvaya - Sauvegardes` sans serveur intermédiaire.\n" +
       "- Aucun secret (SMTP, Outlook, Super PDP, Gemini) n'est inclus dans le fichier sauvegardé.",
@@ -53,7 +53,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     route: "/factures/nouveau",
     reponse:
       "Pour créer une **facture d'acompte** (code Factur-X `386`) :\n" +
-      "- Ouvrez **Ventes › Nouvelle facture** (ou la fiche d'un devis accepté / d'une commande en cours).\n" +
+      "- Ouvrez **+ Nouveau › Facture** (ou la fiche d'un devis accepté / d'une commande en cours).\n" +
       "- Cliquez sur **Acompte…**, choisissez un **pourcentage** ou un **montant TTC**, puis validez la création du brouillon.\n" +
       "- À la facture finale (solde), les acomptes émis seront déduits automatiquement en lignes négatives.",
     explicationNavigation: "Depuis Nouvelle facture, repérez votre devis accepté ou commande et cliquez sur « Acompte… ».",
@@ -76,9 +76,58 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     route: "/avoirs/nouveau",
     reponse:
       "Une facture émise étant légalement inaltérable, toute correction passe par un **avoir** (code `381`) :\n" +
-      "- Ouvrez la facture émise puis cliquez sur **Créer un avoir** (ou passez par **Avoirs › Nouvel avoir**).\n" +
+      "- Ouvrez la facture émise puis cliquez sur **Créer un avoir** (ou passez par **+ Nouveau › Avoir**).\n" +
       "- Choisissez **Annulation totale** ou **Avoir partiel**, puis émettez-le.",
     explicationNavigation: "Depuis Nouvel avoir, sélectionnez la facture émise à créditer.",
+  },
+  {
+    id: "reglement",
+    motsCles: ["reglement", "encaisser", "encaissement", "paiement recu", "a paye", "payee", "impaye", "non payee", "virement recu", "cheque recu", "reste a payer", "ecart de reglement"],
+    titre: "Enregistrer un règlement client",
+    route: "/encaissements/nouveau",
+    reponse:
+      "Pour enregistrer ce qu'un client vous a payé :\n" +
+      "- Depuis la facture émise, cliquez sur **Enregistrer un règlement** (ou **+ Nouveau › Règlement reçu**).\n" +
+      "- Indiquez la date, le moyen (virement, chèque, carte, espèces) et le montant reçu : il est **réparti automatiquement** sur les factures les plus anciennes du client ; vous pouvez corriger chaque montant.\n" +
+      "- Quelques centimes de différence ? Cochez **Écart** pour solder la facture (seuil dans **Préférences › Règlements**). Ce qui n'est affecté à aucune facture reste **au crédit du client**.\n" +
+      "- **Trésorerie › Factures non payées** liste tout ce qui reste dû ; cochez les factures d'un client puis **Encaisser la sélection**.",
+    explicationNavigation: "Ce formulaire enregistre un règlement et le répartit sur les factures du client.",
+  },
+  {
+    id: "relances",
+    motsCles: ["relance", "relancer", "rappel", "mise en demeure", "penalite", "retard de paiement", "indemnite", "40 euros", "impaye", "client en retard"],
+    titre: "Relancer les clients en retard",
+    route: "/relances/a-faire",
+    reponse:
+      "anvaya propose les relances d'après le retard (**Préférences › Relances**) :\n" +
+      "- **Trésorerie › Relances à faire** liste chaque client dont une facture a atteint le délai d'un niveau : 1 **rappel**, 2 **relance** (pénalités de retard et indemnité de 40 € pour un professionnel), 3 **mise en demeure** (lettre recommandée).\n" +
+      "- Vérifiez le niveau et le canal (email, lettre, téléphone), regardez l'**aperçu**, puis **Faire les relances** : les emails partent, les lettres s'impriment ensemble.\n" +
+      "- Une facture **en litige** ou une **date convenue** se règle dans l'onglet « Règlements » de la facture (**Suivi…**) ; « Ne pas relancer ce client » dans l'onglet « Compte » de sa fiche.",
+    explicationNavigation: "Cet écran liste les relances dues aujourd'hui.",
+  },
+  {
+    id: "releve",
+    motsCles: ["releve", "releve de compte", "situation de compte", "balance agee", "debiteur", "debiteurs", "anciennete", "solde du client", "a une date passee"],
+    titre: "Relevé de compte, débiteurs et balance âgée",
+    route: "/releve-client",
+    reponse:
+      "Pour faire le point sur ce que vous doivent vos clients :\n" +
+      "- **Trésorerie › Relevé de compte** : choisissez le client, puis **Relevé de compte** (mouvements d'une période, avec le solde après chacun) ou **Situation de compte** (factures restant dues et crédits à une date). **Aperçu et impression** ou **Envoyer par email** (texte de l'email dans **Préférences › Relances**).\n" +
+      "- **Trésorerie › Débiteurs** : les clients qui doivent de l'argent, le plus échu d'abord, avec leur retard, leur délai moyen de paiement et leur dernière relance.\n" +
+      "- **Comptabilité › Balance âgée** : le reste dû par ancienneté du retard (non échu, 1 à 30 jours… plus de 90 jours). La date peut être passée : la situation est reconstituée à ce jour-là.",
+    explicationNavigation: "Cet écran affiche le relevé ou la situation du compte d'un client.",
+  },
+  {
+    id: "remise_cheques",
+    motsCles: ["remise de cheque", "remettre en banque", "bordereau", "deposer les cheques", "cheques a encaisser", "cheque impaye", "cheque rejete", "sans provision"],
+    titre: "Remettre des chèques en banque",
+    route: "/remises-cheques/nouvelle",
+    reponse:
+      "Les chèques reçus attendent leur remise en banque :\n" +
+      "- **+ Nouveau › Remise de chèques** (ou **Trésorerie › Chèques reçus**, puis « Remettre en banque ») : choisissez la banque et la date, cochez les chèques (ceux à encaissement différé restent de côté jusqu'à leur date), puis **Créer le bordereau**.\n" +
+      "- Vérifiez le **Bordereau PDF**, puis **Valider la remise** : le bordereau est numéroté et ne change plus.\n" +
+      "- Un chèque **impayé** ? Ouvrez le règlement et cliquez sur **Rejeter (impayé)…** : les factures qu'il réglait redeviennent dues.",
+    explicationNavigation: "Cet écran prépare le bordereau de remise des chèques reçus.",
   },
   {
     id: "adresse_ban",
@@ -97,7 +146,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     titre: "Créer un nouveau client",
     route: "/clients/nouveau",
     reponse:
-      "Pour créer un client dans **Tiers › Clients › Nouveau** :\n" +
+      "Pour créer un client, ouvrez **+ Nouveau › Client** (en haut du menu) :\n" +
       "- Choisissez le type (**Particulier**, **Entreprise**, **Collectivité**, **Association**, **Copropriété**).\n" +
       "- Renseignez le **SIRET** (indispensable pour le routage Factur-X / Super PDP `0225:SIREN` en B2B), l'adresse avec autocomplétion BAN et les conditions de paiement.",
     explicationNavigation: "Voici le formulaire Nouveau client : commencez par choisir le type de client puis sa raison sociale ou son nom.",
@@ -108,7 +157,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     titre: "Créer un fournisseur",
     route: "/fournisseurs/nouveau",
     reponse:
-      "Ouvrez **Tiers › Fournisseurs › Nouveau** pour enregistrer un fournisseur (raison sociale, SIRET, adresse BAN, compte 401 et contacts).",
+      "Ouvrez **+ Nouveau › Fournisseur** pour enregistrer un fournisseur (raison sociale, SIRET, adresse BAN, compte 401 et contacts).",
     explicationNavigation: "Voici le formulaire de création d'un fournisseur.",
   },
   {
@@ -128,7 +177,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     titre: "Créer un article ou un ouvrage",
     route: "/bibliotheque/nouveau",
     reponse:
-      "Dans **Bibliothèque › Nouvel article** :\n" +
+      "Ouvrez **+ Nouveau › Article** (ou **Bibliothèque › Articles**, bouton « Nouvel article ») :\n" +
       "- Choisissez la nature (**Article simple**, **Main d'œuvre** ou **Ouvrage composé** jusqu'à 8 niveaux).\n" +
       "- Indiquez le prix d'achat HT et le prix de vente ou coefficient : la **marge** se recalcule en temps réel.",
     explicationNavigation: "Voici le formulaire Nouvel article avec calcul de marge en direct.",
@@ -161,7 +210,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     titre: "Régler l'identité de votre société",
     route: "/parametres/societe",
     reponse:
-      "Dans **Fichier › Préférences › Société**, renseignez votre raison sociale, **SIRET**, régime de TVA, adresse (BAN), immatriculation RCS/RM et logo : ces informations alimentent automatiquement les mentions légales et le fichier **Factur-X**.",
+      "Dans **Paramètres › Préférences › Société**, renseignez votre raison sociale, **SIRET**, régime de TVA, adresse (BAN), immatriculation RCS/RM et logo : ces informations alimentent automatiquement les mentions légales et le fichier **Factur-X**.",
     explicationNavigation: "C'est dans Préférences › Société que vous configurez l'identité et les mentions légales de votre entreprise.",
   },
   {
@@ -170,7 +219,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     titre: "Personnaliser les modèles d'email",
     route: "/structure/modeles-email",
     reponse:
-      "Dans **Structure › Modèles d'email**, personnalisez l'objet et le texte par type de document (devis, commande, facture, avoir) à l'aide de variables automatiques (`{numero}`, `{client}`, `{ttc}`, `{echeance}`…).",
+      "Dans **Paramètres › Modèles d'email**, personnalisez l'objet et le texte par type de document (devis, commande, facture, avoir) à l'aide de variables automatiques (`{numero}`, `{client}`, `{ttc}`, `{echeance}`…).",
     explicationNavigation: "Voici l'écran de gestion des modèles d'email.",
   },
   {

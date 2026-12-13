@@ -162,15 +162,21 @@ fn titre_minuscule(d: &DocumentDetail, s: &crate::parametres::societe::Societe) 
 
 /// « Bonjour Madame Roux, » (contact ou particulier), sinon « Madame, Monsieur, ».
 fn formule(conn: &Connection, d: &DocumentDetail) -> Resultat<String> {
+    formule_client(conn, d.client_id, d.contact_id)
+}
+
+/// Formule d'appel d'un client : son contact (`contact_id`, sinon aucun), ou lui-même s'il est
+/// un particulier avec une civilité ; sinon « Madame, Monsieur, ».
+pub fn formule_client(conn: &Connection, client_id: i64, contact_id: Option<i64>) -> Resultat<String> {
     let appel = |civilite: &str| match civilite {
         "M." => Some("Monsieur"),
         "Mme" => Some("Madame"),
         "M. et Mme" => Some("Monsieur et Madame"),
         _ => None,
     };
-    if let Some(id) = d.contact_id {
+    if let Some(id) = contact_id {
         let contact: Option<(Option<String>, String)> = conn
-            .query_row("SELECT civilite, nom FROM contacts WHERE id = ?1 AND client_id = ?2", params![id, d.client_id], |r| {
+            .query_row("SELECT civilite, nom FROM contacts WHERE id = ?1 AND client_id = ?2", params![id, client_id], |r| {
                 Ok((r.get(0)?, r.get(1)?))
             })
             .optional()?;
@@ -181,7 +187,7 @@ fn formule(conn: &Connection, d: &DocumentDetail) -> Resultat<String> {
         }
     }
     let client: Option<(Option<String>, Option<String>, String)> = conn
-        .query_row("SELECT civilite, nom, type FROM clients WHERE id = ?1", [d.client_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .query_row("SELECT civilite, nom, type FROM clients WHERE id = ?1", [client_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?;
     if let Some((Some(civilite), Some(nom), type_client)) = client {
         if type_client == "particulier" {
@@ -233,7 +239,7 @@ fn valeurs(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, p: &Parametr
 }
 
 /// Nom de pièce jointe en ASCII (certains logiciels de messagerie affichent mal les accents).
-fn nom_ascii(nom: &str) -> String {
+pub fn nom_ascii(nom: &str) -> String {
     nom.chars()
         .map(|c| match c {
             'à' | 'â' | 'ä' => 'a',
@@ -280,21 +286,10 @@ pub fn preparer(conn: &Connection, chemin_base: &Path, id: i64, modele_id: Optio
         Some(m) => (modeles::resoudre(&m.objet, &v), modeles::resoudre(&m.corps, &v)),
         None => (format!("{} {}", donnees::titre(&d, &e.societe), d.numero.clone().unwrap_or_default()), format!("{}\n\n{}", v["formule"], v["signature"])),
     };
-    let mut stmt = conn.prepare(
-        "SELECT trim(coalesce(civilite || ' ', '') || coalesce(prenom || ' ', '') || nom), email
-           FROM contacts WHERE client_id = ?1 AND nullif(trim(email), '') IS NOT NULL ORDER BY principal DESC, nom",
-    )?;
-    let mut suggestions: Vec<Suggestion> =
-        stmt.query_map([d.client_id], |r| Ok(Suggestion { nom: r.get(0)?, email: r.get(1)? }))?.collect::<rusqlite::Result<Vec<_>>>()?;
-    let email_client: Option<String> =
-        conn.query_row("SELECT nullif(trim(email), '') FROM clients WHERE id = ?1", [d.client_id], |r| r.get(0))?;
-    if let Some(email) = email_client {
-        suggestions.push(Suggestion { nom: d.client_nom.clone(), email });
-    }
     Ok(PreparationEnvoi {
         a: destinataire(conn, &d)?.unwrap_or_default(),
         cc: String::new(),
-        suggestions,
+        suggestions: suggestions(conn, d.client_id, &d.client_nom)?,
         modeles: modeles.iter().filter_map(|m| m.id.map(|id| ModeleResume { id, nom: m.nom.clone(), par_defaut: m.par_defaut })).collect(),
         modele_id: choisi.and_then(|m| m.id),
         objet,
@@ -307,8 +302,23 @@ pub fn preparer(conn: &Connection, chemin_base: &Path, id: i64, modele_id: Optio
     })
 }
 
+/// Adresses proposées pour un client : ses contacts (le principal d'abord), puis son email.
+pub fn suggestions(conn: &Connection, client_id: i64, client_nom: &str) -> Resultat<Vec<Suggestion>> {
+    let mut stmt = conn.prepare(
+        "SELECT trim(coalesce(civilite || ' ', '') || coalesce(prenom || ' ', '') || nom), email
+           FROM contacts WHERE client_id = ?1 AND nullif(trim(email), '') IS NOT NULL ORDER BY principal DESC, nom",
+    )?;
+    let mut liste: Vec<Suggestion> =
+        stmt.query_map([client_id], |r| Ok(Suggestion { nom: r.get(0)?, email: r.get(1)? }))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let email_client: Option<String> = conn.query_row("SELECT nullif(trim(email), '') FROM clients WHERE id = ?1", [client_id], |r| r.get(0))?;
+    if let Some(email) = email_client {
+        liste.push(Suggestion { nom: client_nom.to_string(), email });
+    }
+    Ok(liste)
+}
+
 /// Adresses d'une saisie, séparées par des virgules, des points-virgules ou des retours à la ligne.
-fn adresses(texte: &str, champ: &str) -> Resultat<Vec<Mailbox>> {
+pub fn adresses(texte: &str, champ: &str) -> Resultat<Vec<Mailbox>> {
     let mut liste = Vec::new();
     for morceau in texte.split([',', ';', '\n']).map(str::trim).filter(|m| !m.is_empty()) {
         match adresse(morceau) {
@@ -319,14 +329,14 @@ fn adresses(texte: &str, champ: &str) -> Resultat<Vec<Mailbox>> {
     Ok(liste)
 }
 
-fn expediteur(p: &ParametresEmail, e: &EmetteurFige) -> Resultat<Mailbox> {
+pub fn expediteur(p: &ParametresEmail, e: &EmetteurFige) -> Resultat<Mailbox> {
     let email = p.expediteur_email.as_deref().ok_or_else(|| AppError::validation("email", "L'envoi d'emails n'est pas réglé : Préférences › Email."))?;
     let adresse = adresse(email).ok_or_else(|| AppError::validation("expediteurEmail", "Adresse d'expédition invalide."))?;
     let nom = p.expediteur_nom.clone().or_else(|| e.societe.nom_commercial.clone()).unwrap_or_else(|| e.nom_legal.clone());
     Ok(Mailbox::new(Some(nom), adresse.email))
 }
 
-fn identifiant_message(id: i64, de: &Mailbox) -> String {
+pub fn identifiant_message(id: i64, de: &Mailbox) -> String {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
     format!("<anvaya.{id}.{nanos}@{}>", de.email.domain())
 }
@@ -357,9 +367,54 @@ pub fn preparer_message(conn: &Connection, chemin_base: &Path, id: i64, saisie: 
     let piece_jointe = nom_ascii(&pdf.nom);
     let message_id = identifiant_message(id, &de);
 
+    let pieces = vec![(piece_jointe.clone(), pdf.octets.clone())];
+    let (canal, destinataires) = construire_canal(
+        conn,
+        chemin_base,
+        &p,
+        &de,
+        &Courriel { a: &a, cc: &cc, objet: &objet, corps: &corps, pieces: &pieces },
+        &message_id,
+    )?;
+
+    Ok(Pret {
+        canal,
+        document_id: id,
+        type_document: d.type_document,
+        numero: d.numero.clone(),
+        destinataires,
+        objet,
+        corps,
+        piece_jointe,
+        octets: pdf.octets,
+        fige: pdf.fige,
+        message_id,
+    })
+}
+
+/// Un email à envoyer : destinataires, objet, texte et PDF joints (nom, octets).
+pub struct Courriel<'a> {
+    pub a: &'a [Mailbox],
+    pub cc: &'a [Mailbox],
+    pub objet: &'a str,
+    pub corps: &'a str,
+    pub pieces: &'a [(String, Vec<u8>)],
+}
+
+/// Prépare l'envoi d'un email par le canal réglé (SMTP ou Microsoft Graph), sans l'envoyer ;
+/// renvoie aussi les destinataires pour le journal (copie cachée à l'expéditeur si demandée).
+pub fn construire_canal(
+    conn: &Connection,
+    chemin_base: &Path,
+    p: &ParametresEmail,
+    de: &Mailbox,
+    c: &Courriel<'_>,
+    message_id: &str,
+) -> Resultat<(CanalEnvoi, Value)> {
     let cci: Vec<Mailbox> = if p.copie_a_moi { vec![de.clone()] } else { Vec::new() };
     let liste = |v: &[Mailbox]| v.iter().map(|m| m.to_string()).collect::<Vec<_>>();
     let emails_bruts = |v: &[Mailbox]| v.iter().map(|m| m.email.to_string()).collect::<Vec<_>>();
+    let destinataires = json!({ "a": liste(c.a), "cc": liste(c.cc), "cci": liste(&cci) });
 
     let canal = if p.mode_envoi == MODE_MICROSOFT_GRAPH {
         let pref_graph = graph::lire_pref(conn)?;
@@ -373,50 +428,39 @@ pub fn preparer_message(conn: &Connection, chemin_base: &Path, id: i64, saisie: 
             client_id,
             secrets,
             message: MessageGraph {
-                a: emails_bruts(&a),
-                cc: emails_bruts(&cc),
+                a: emails_bruts(c.a),
+                cc: emails_bruts(c.cc),
                 cci: emails_bruts(&cci),
                 repondre_a: p.repondre_a.as_deref().and_then(adresse).map(|m| m.email.to_string()),
-                objet: objet.clone(),
-                corps: corps.clone(),
-                piece_jointe: Some((piece_jointe.clone(), pdf.octets.clone())),
+                objet: c.objet.to_string(),
+                corps: c.corps.to_string(),
+                pieces_jointes: c.pieces.to_vec(),
             },
         }
     } else {
-        let mut b = Message::builder().from(de.clone()).subject(objet.clone()).message_id(Some(message_id.clone()));
+        let mut b = Message::builder().from(de.clone()).subject(c.objet.to_string()).message_id(Some(message_id.to_string()));
         if let Some(r) = p.repondre_a.as_deref().and_then(adresse) {
             b = b.reply_to(r);
         }
-        for x in &a {
+        for x in c.a {
             b = b.to(x.clone());
         }
-        for x in &cc {
+        for x in c.cc {
             b = b.cc(x.clone());
         }
         for x in &cci {
             b = b.bcc(x.clone());
         }
         let pdf_type = ContentType::parse("application/pdf").map_err(|err| AppError::base(err.to_string()))?;
-        let message = b
-            .multipart(MultiPart::mixed().singlepart(SinglePart::plain(corps.clone())).singlepart(Attachment::new(piece_jointe.clone()).body(pdf.octets.clone(), pdf_type)))
-            .map_err(|err| AppError::validation("a", format!("Message invalide : {err}")))?;
-        let transport = smtp::transport(&p, parametres::mot_de_passe(&p, chemin_base)?)?;
+        let mut parties = MultiPart::mixed().singlepart(SinglePart::plain(c.corps.to_string()));
+        for (nom, octets) in c.pieces {
+            parties = parties.singlepart(Attachment::new(nom.clone()).body(octets.clone(), pdf_type.clone()));
+        }
+        let message = b.multipart(parties).map_err(|err| AppError::validation("a", format!("Message invalide : {err}")))?;
+        let transport = smtp::transport(p, parametres::mot_de_passe(p, chemin_base)?)?;
         CanalEnvoi::Smtp { transport, message }
     };
-
-    Ok(Pret {
-        canal,
-        document_id: id,
-        type_document: d.type_document,
-        numero: d.numero.clone(),
-        destinataires: json!({ "a": liste(&a), "cc": liste(&cc), "cci": liste(&cci) }),
-        objet,
-        corps,
-        piece_jointe,
-        octets: pdf.octets,
-        fige: pdf.fige,
-        message_id,
-    })
+    Ok((canal, destinataires))
 }
 
 /// Inscrit l'envoi au journal ; s'il a réussi, archive la version envoyée (sauf original figé)
@@ -459,7 +503,7 @@ pub fn journaliser(conn: &mut Connection, pret: &Pret, erreur: Option<&str>) -> 
 pub fn lister(conn: &Connection, document_id: i64) -> Resultat<Vec<EnvoiEmail>> {
     let mut stmt = conn.prepare(
         "SELECT id, destinataires, objet, piece_jointe, statut, erreur, envoye_le FROM envois_email
-          WHERE document_id = ?1 ORDER BY id DESC",
+          WHERE document_id = ?1 AND document_type NOT IN ('relance', 'releve') ORDER BY id DESC",
     )?;
     let liste = stmt
         .query_map([document_id], |r| {
@@ -513,7 +557,7 @@ pub fn message_de_test(conn: &Connection, chemin_base: &Path) -> Resultat<(Canal
                     repondre_a: None,
                     objet,
                     corps,
-                    piece_jointe: None,
+                    pieces_jointes: Vec::new(),
                 },
             },
             destinataire,

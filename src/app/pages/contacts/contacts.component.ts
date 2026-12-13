@@ -29,7 +29,7 @@ const TEXTES: Record<TypeTiers, { titre: string; sousTitre: string; proprietaire
   },
 };
 
-/** Gestion › Liste des contacts / Liste des contacts fournisseurs (route data `tiers`). */
+/** Clients › Contacts / Achats › Contacts fournisseurs (route data `tiers`). */
 @Component({
   selector: "app-contacts",
   changeDetection: ChangeDetectionStrategy.OnPush,

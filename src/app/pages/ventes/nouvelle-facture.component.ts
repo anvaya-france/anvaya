@@ -12,7 +12,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
 
 /**
- * Saisie › Facture : facturer des bons de livraison validés (même client), un devis accepté ou
+ * « + Nouveau › Facture » : facturer des bons de livraison validés (même client), un devis accepté ou
  * une commande (quantités, acompte, situation, solde), ou créer une facture libre.
  */
 @Component({

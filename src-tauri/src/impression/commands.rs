@@ -12,6 +12,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 use super::fichiers::{self, FichierDocument, Origine};
+use super::pieces::{self, TypePiece};
 use super::{pdf_du_document, PdfDocument};
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::preferences;
@@ -34,7 +35,7 @@ impl EtatImpression {
         Self { dossier_defaut, apercus: Mutex::new((0, Vec::new())) }
     }
 
-    fn garder(&self, id: i64, octets: Vec<u8>) -> String {
+    pub(crate) fn garder(&self, id: i64, octets: Vec<u8>) -> String {
         let mut apercus = self.apercus.lock().unwrap_or_else(|e| e.into_inner());
         apercus.0 += 1;
         let jeton = format!("{id}-{}.pdf", apercus.0);
@@ -42,6 +43,14 @@ impl EtatImpression {
         let surplus = apercus.1.len().saturating_sub(APERCUS_MAX);
         apercus.1.drain(..surplus);
         jeton
+    }
+}
+
+impl EtatImpression {
+    /// Le PDF d'un aperçu récent.
+    fn apercu(&self, jeton: &str) -> Option<Vec<u8>> {
+        let apercus = self.apercus.lock().unwrap_or_else(|e| e.into_inner());
+        apercus.1.iter().find(|(j, _)| j == jeton).map(|(_, octets)| octets.clone())
     }
 }
 
@@ -187,4 +196,67 @@ pub async fn enregistrer_reglages_impression(
     preferences::ecrire(&conn, CLE_DOSSIER, &dossier.map(Value::String).unwrap_or(Value::Null))?;
     preferences::ecrire(&conn, CLE_COPIE, &Value::Bool(reglages_saisis.copie_automatique))?;
     reglages(&conn, &etat)
+}
+
+// --- Pièces (phase 6) : bordereaux de remise, reçus de paiement -------------------------------
+
+/// Copie le PDF d'une pièce dans `<dossier des documents>/<dossier>/<année>/` si la copie
+/// automatique est active ; renvoie un avertissement si la copie échoue (elle ne bloque rien).
+pub fn copier_piece_si_demande(conn: &Connection, etat: &EtatImpression, t: TypePiece, id: i64) -> Option<String> {
+    let essai = || -> Resultat<()> {
+        let r = reglages(conn, etat)?;
+        if r.copie_automatique {
+            let pdf = pieces::pdf(conn, t, id)?;
+            fichiers::copier_dans(&racine(&r, etat), t.dossier(), &pdf.annee, &pdf.nom, &pdf.octets)?;
+        }
+        Ok(())
+    };
+    essai().err().map(|e| format!("Le PDF n'a pas été copié dans le dossier des documents : {e}"))
+}
+
+#[tauri::command]
+pub async fn apercu_piece(db: State<'_, Db>, etat: State<'_, EtatImpression>, type_piece: String, id: i64) -> Resultat<Apercu> {
+    let t = TypePiece::parse(&type_piece)?;
+    let pdf = pieces::pdf(&*db.connexion()?, t, id)?;
+    Ok(Apercu { jeton: etat.garder(id, pdf.octets), nom: pdf.nom, fige: pdf.fige, avertissements: pdf.avertissements })
+}
+
+/// Enregistre le PDF d'un aperçu (relevé, balance âgée…) sous le chemin choisi. Rien n'est
+/// archivé : ces états se recalculent à la demande.
+#[tauri::command]
+pub async fn enregistrer_apercu(etat: State<'_, EtatImpression>, jeton: String, chemin: String) -> Resultat<()> {
+    let octets = etat.apercu(&jeton).ok_or_else(|| AppError::validation("jeton", "Cet aperçu n'est plus disponible : rouvrez-le."))?;
+    ecrire(Path::new(&chemin), &octets)
+}
+
+/// Enregistre le PDF d'une pièce sous le chemin choisi ; la version remise est archivée.
+#[tauri::command]
+pub async fn enregistrer_pdf_piece(db: State<'_, Db>, type_piece: String, id: i64, chemin: String) -> Resultat<()> {
+    let t = TypePiece::parse(&type_piece)?;
+    let conn = db.connexion()?;
+    let pdf = pieces::pdf(&conn, t, id)?;
+    ecrire(Path::new(&chemin), &pdf.octets)?;
+    if !pdf.fige {
+        pieces::stocker(&conn, t, id, &pdf.nom, &pdf.octets)?;
+    }
+    Ok(())
+}
+
+/// Écrit le PDF d'une pièce dans le dossier des documents et l'ouvre avec le lecteur PDF.
+#[tauri::command]
+pub async fn ouvrir_pdf_piece(app: AppHandle, db: State<'_, Db>, etat: State<'_, EtatImpression>, type_piece: String, id: i64) -> Resultat<String> {
+    let t = TypePiece::parse(&type_piece)?;
+    let chemin = {
+        let conn = db.connexion()?;
+        let pdf = pieces::pdf(&conn, t, id)?;
+        if !pdf.fige {
+            pieces::stocker(&conn, t, id, &pdf.nom, &pdf.octets)?;
+        }
+        let r = reglages(&conn, &etat)?;
+        fichiers::copier_dans(&racine(&r, &etat), t.dossier(), &pdf.annee, &pdf.nom, &pdf.octets)?
+    };
+    app.opener()
+        .open_path(chemin.display().to_string(), None::<&str>)
+        .map_err(|e| AppError::validation("pdf", format!("Le PDF n'a pas pu être ouvert : {e}")))?;
+    Ok(chemin.display().to_string())
 }

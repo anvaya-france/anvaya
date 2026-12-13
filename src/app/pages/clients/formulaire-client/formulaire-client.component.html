@@ -323,7 +323,7 @@
           }
         </select>
       </app-champ>
-      <app-champ libelle="Tarif" aide="Liste de prix appliquée (Structure › Liste des tarifs).">
+      <app-champ libelle="Tarif" aide="Liste de prix appliquée (Bibliothèque › Référentiel › Listes de tarifs).">
         <select id="tarifId" class="input" formControlName="tarifId">
           <option [ngValue]="null">Tarif de base</option>
           @for (t of tarifs(); track t.id) {

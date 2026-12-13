@@ -248,4 +248,8 @@ pub enum Action {
     EnvoyerEmail,
     /// Transmettre la facture ou l'avoir électronique Factur-X via une Plateforme Agréée (PDP).
     EnvoyerPdp,
+    /// Facture émise avec un reste à payer : enregistrer un règlement (phase 6).
+    Encaisser,
+    /// Devis ou commande : acompte reçu avant sa facture (phase 6).
+    EncaisserAcompte,
 }
