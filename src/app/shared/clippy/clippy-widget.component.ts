@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 
 import { ClippyService } from "../../core/clippy/clippy.service";
+import { modaleActive } from "../../core/clippy/observateur";
 import { ClippySimulationService } from "../../core/clippy/simulation.service";
 import { ClippyAvatarComponent, HumeurClippy } from "./clippy-avatar.component";
 import { ClippyMarkdownPipe } from "./format-markdown.pipe";
@@ -134,7 +135,14 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
             </header>
 
             <!-- Fil des messages -->
-            <div #fil class="sidebar-scroll flex-1 space-y-3.5 overflow-y-auto bg-gradient-to-b from-slate-50/90 via-zinc-50/40 to-white p-4 text-[13.5px]">
+            <div
+              #fil
+              class="sidebar-scroll flex-1 space-y-3.5 overflow-y-auto bg-gradient-to-b from-slate-50/90 via-zinc-50/40 to-white p-4 text-[13.5px]"
+              role="log"
+              aria-live="polite"
+              aria-label="Conversation avec Clippy"
+              (click)="clicFil($event)"
+            >
               @if (!clippy.parametres().cleEnregistree) {
                 <div class="rounded-xl border border-sky-200/90 bg-sky-50/75 p-3 text-xs text-sky-950 shadow-2xs">
                   <p class="font-semibold">Mode hors-ligne actif</p>
@@ -346,6 +354,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
 })
 export class ClippyWidgetComponent {
   protected readonly clippy = inject(ClippyService);
+  private readonly router = inject(Router);
   protected readonly simulation = inject(ClippySimulationService);
   protected readonly saisie = signal("");
   protected readonly copieId = signal<string | null>(null);
@@ -377,9 +386,20 @@ export class ClippyWidgetComponent {
     if (estF1 || estCtrlShiftC) {
       event.preventDefault();
       this.clippy.basculer();
-    } else if (event.key === "Escape" && this.clippy.ouvert()) {
+    } else if (event.key === "Escape" && this.clippy.ouvert() && !modaleActive()) {
+      // Avec une boîte de dialogue ouverte dans la page, Échap ferme seulement celle-ci.
       this.clippy.fermer();
     }
+  }
+
+  /** Une route citée dans une réponse (`/factures/nouveau`) ouvre l'écran. */
+  protected clicFil(event: MouseEvent): void {
+    const lien = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-clippy-route]");
+    const route = lien?.getAttribute("data-clippy-route");
+    if (!route) return;
+    event.preventDefault();
+    this.clippy.fermer();
+    void this.router.navigateByUrl(route);
   }
 
   protected clavierSaisie(event: KeyboardEvent): void {

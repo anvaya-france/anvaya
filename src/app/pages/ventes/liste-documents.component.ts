@@ -6,7 +6,18 @@ import { map } from "rxjs";
 
 import { euros } from "../../core/calcul/calcul";
 import { versErreurApp } from "../../core/commande";
-import { DocumentResume, INFO_ETAT, INFO_LIVRAISON, INFO_TYPE_DOCUMENT, TypeDocument, accorder, libelleEtat, libelleNature } from "../../core/ventes/ventes.model";
+import { PdpService } from "../../core/pdp/pdp.service";
+import {
+  DocumentResume,
+  INFO_ETAT,
+  INFO_ETAT_PLATEFORME,
+  INFO_LIVRAISON,
+  INFO_TYPE_DOCUMENT,
+  TypeDocument,
+  accorder,
+  libelleEtat,
+  libelleNature,
+} from "../../core/ventes/ventes.model";
 import { VentesService } from "../../core/ventes/ventes.service";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
@@ -18,6 +29,10 @@ import { BadgePaiementComponent } from "../../shared/reglements/badge-paiement";
 import { infoPaiement } from "../../core/reglements/reglements.logique";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+
+/** Reste à transmettre, ou à corriger après un refus ou un rejet (une facture annulée par un avoir interne est réglée). */
+const aTransmettre = (d: DocumentResume) =>
+  d.plateforme === "non_transmise" || ((d.plateforme === "refusee" || d.plateforme === "rejetee") && !d.annulee);
 
 /** Ventes › Devis, Commandes, Bons de livraison, Factures, Avoirs : la liste de chaque type de document. */
 @Component({
@@ -86,6 +101,19 @@ import { NotificationService } from "../../shared/ui/notifications";
       <ng-template appCellule="paiement" let-d>
         @if (d.paiement) {
           <app-badge-paiement [paiement]="d.paiement" />
+        }
+      </ng-template>
+      <ng-template appCellule="plateforme" let-d>
+        @if (plateforme(d); as p) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset"
+            [class]="p.badge"
+            [attr.data-plateforme]="d.plateforme"
+          >
+            {{ p.libelle }}
+          </span>
+        } @else if (d.circuit === "b2c" || d.circuit === "international") {
+          <span class="text-xs text-zinc-400" data-plateforme="e_reporting">E-reporting</span>
         }
       </ng-template>
       <ng-template appCellule="livraison" let-d>
@@ -161,6 +189,7 @@ export class ListeDocumentsComponent {
   private readonly service = inject(VentesService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly notifications = inject(NotificationService);
+  private readonly pdp = inject(PdpService);
 
   protected readonly type = toSignal(this.route.data.pipe(map((d) => d["type"] as TypeDocument)), { requireSync: true });
   /** Factures prévisionnelles : brouillons créés par l'échéancier. */
@@ -171,6 +200,10 @@ export class ListeDocumentsComponent {
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (d: DocumentResume) => d.id;
   protected readonly affiches = computed(() => (this.previsionnelles() ? this.documents().filter((d) => d.previsionnelle) : this.documents()));
+
+  protected plateforme(d: DocumentResume) {
+    return d.plateforme ? INFO_ETAT_PLATEFORME[d.plateforme] : null;
+  }
 
   protected livraison(d: DocumentResume) {
     return d.livraison ? INFO_LIVRAISON[d.livraison] : null;
@@ -255,6 +288,19 @@ export class ListeDocumentsComponent {
           },
         ]
       : []),
+    ...(this.type() === "facture" || this.type() === "avoir"
+      ? [
+          {
+            id: "plateforme",
+            libelle: "Plateforme",
+            type: "statut" as const,
+            valeur: (d: DocumentResume) => d.plateforme ?? (d.circuit === "b2c" || d.circuit === "international" ? "e_reporting" : null),
+            texte: (d: DocumentResume) =>
+              d.plateforme ? INFO_ETAT_PLATEFORME[d.plateforme].libelle : d.circuit === "b2c" || d.circuit === "international" ? "E-reporting" : "",
+            largeur: "w-44",
+          },
+        ]
+      : []),
     ...(this.type() === "commande_client"
       ? [
           {
@@ -294,6 +340,9 @@ export class ListeDocumentsComponent {
           { id: "annulee", libelle: "Annulée", filtre: (d: DocumentResume) => d.annulee },
         ]
       : this.info().etats.map((etat) => ({ id: etat, libelle: INFO_ETAT[etat].libelle, filtre: (d: DocumentResume) => d.etat === etat }))),
+    ...(this.type() === "facture" || this.type() === "avoir"
+      ? [{ id: "a_transmettre", libelle: "À transmettre", filtre: (d: DocumentResume) => aTransmettre(d) }]
+      : []),
   ]);
 
   constructor() {
@@ -313,6 +362,10 @@ export class ListeDocumentsComponent {
       this.erreur.set(versErreurApp(e).message);
     } finally {
       this.chargement.set(false);
+    }
+    // Factures et avoirs : statuts de la plateforme (au plus toutes les deux minutes).
+    if ((type === "facture" || type === "avoir") && (await this.pdp.actualiserSiBesoin()) && type === this.type()) {
+      this.documents.set(await this.service.lister(type));
     }
   }
 

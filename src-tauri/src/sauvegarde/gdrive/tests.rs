@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 use super::api;
 use super::coffre::{self, SecretsGdrive};
 use super::commands::envoyer_copie_vers_drive;
-use super::model::{ConfigGoogleDriveSaisie, PointsAcces};
+use super::model::{ConfigGoogleDriveSaisie, DOSSIER_DRIVE_DEFAUT, PointsAcces};
 use super::oauth;
 use crate::db;
 use crate::email::coffre as coffre_global;
@@ -315,7 +315,7 @@ fn cycle_complet_upload_liste_rotation_restauration_et_erreurs() {
     };
 
     // 1er upload : rafraîchit le jeton, crée le dossier et téléverse la base
-    let (f1, folder_id, maj) = envoyer_copie_vers_drive(&points, &pref, &secrets, &copie, "anvaya-1.sqlite", 10).unwrap();
+    let (f1, folder_id, maj) = envoyer_copie_vers_drive(&points, &pref, &secrets, &copie, "anvaya-1.sqlite", DOSSIER_DRIVE_DEFAUT, 10).unwrap();
     assert_eq!(folder_id, "folder-anvaya");
     assert_eq!(f1.nom, "anvaya-1.sqlite");
     assert!(f1.taille > 0);
@@ -331,7 +331,7 @@ fn cycle_complet_upload_liste_rotation_restauration_et_erreurs() {
     // 2e upload avec conserver = 1 : l'ancien fichier f1 doit être supprimé par rotation
     let mut pref2 = pref.clone();
     pref2.folder_id = Some(folder_id.clone());
-    let (f2, _, _) = envoyer_copie_vers_drive(&points, &pref2, &secrets_maj, &copie, "anvaya-2.sqlite", 10).unwrap();
+    let (f2, _, _) = envoyer_copie_vers_drive(&points, &pref2, &secrets_maj, &copie, "anvaya-2.sqlite", DOSSIER_DRIVE_DEFAUT, 10).unwrap();
     assert_eq!(etat_mock.lock().unwrap().supprimes, vec![f1.id.clone()]);
 
     // Modifier la base locale puis télécharger f2 et restaurer
@@ -408,7 +408,7 @@ fn cycle_chiffrement_google_drive_zero_connaissance() {
     secrets.refresh_token = Some("refresh-valide".into());
 
     let (envoyee, folder_id, _) =
-        envoyer_copie_vers_drive(&points, &pref, &secrets, &copie, "anvaya-2026-12-13.sqlite", 10).unwrap();
+        envoyer_copie_vers_drive(&points, &pref, &secrets, &copie, "anvaya-2026-12-13.sqlite", DOSSIER_DRIVE_DEFAUT, 10).unwrap();
     assert_eq!(envoyee.nom, "anvaya-2026-12-13.sqlite.age");
     assert!(envoyee.chiffree);
 

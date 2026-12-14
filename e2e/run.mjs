@@ -9,6 +9,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { connecter } from "./cdp.mjs";
+import { demarrerGeminiFactice } from "./gemini-factice.mjs";
+import { demarrerSuperPdpFactice } from "./superpdp-factice.mjs";
 import { lancerApp } from "./lancer-app.mjs";
 
 const ici = dirname(fileURLToPath(import.meta.url));
@@ -27,6 +29,11 @@ mkdirSync(dossierCaptures, { recursive: true });
 const dossierDonnees = mkdtempSync(join(tmpdir(), "anvaya-e2e-"));
 console.log(`Données de test : ${dossierDonnees}`);
 console.log("Démarrage de l'application…");
+
+// Clippy parle à un faux Gemini local (scénario de l'assistant) : jamais à Google pendant les tests.
+process.env.ANVAYA_CLIPPY_API_URL = await demarrerGeminiFactice();
+// La facture électronique parle à une fausse plateforme Super PDP : jamais à la vraie pendant les tests.
+process.env.ANVAYA_SUPERPDP_API_URL = await demarrerSuperPdpFactice();
 
 const app = await lancerApp({ racine, dossierDonnees, dossierCaptures });
 const page = await connecter({ dossierCaptures });

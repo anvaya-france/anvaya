@@ -54,7 +54,7 @@ export const CREATIONS: readonly MenuSection[] = [
     elements: [
       e("nouveau.reglement", "Règlement reçu", "/encaissements/nouveau"),
       e("nouveau.remise-cheques", "Remise de chèques", "/remises-cheques/nouvelle"),
-      e("nouveau.ecriture", "Écriture comptable"), // phase 10
+      e("nouveau.ecriture", "Écriture comptable", "/ecritures/nouvelle"),
     ],
   },
   {
@@ -63,7 +63,8 @@ export const CREATIONS: readonly MenuSection[] = [
       e("nouveau.client", "Client", "/clients/nouveau"),
       e("nouveau.fournisseur", "Fournisseur", "/fournisseurs/nouveau"),
       e("nouveau.article", "Article", "/bibliotheque/nouveau"),
-      e("nouveau.commande-fournisseur", "Commande fournisseur"), // phase 7
+      e("nouveau.commande-fournisseur", "Commande fournisseur", "/commandes-fournisseurs/nouveau"),
+      e("nouveau.facture-fournisseur", "Facture fournisseur", "/factures-fournisseurs/nouveau"),
       e("nouveau.mouvement-stock", "Mouvement de stock"), // phase 8
       e("nouveau.affaire", "Affaire"), // phase 9
     ],
@@ -93,6 +94,7 @@ export const MENU: readonly MenuGroupe[] = [
           e("ventes.a-livrer", "Éléments à livrer", "/elements-a-livrer"),
           e("ventes.echeancier", "Échéancier de facturation", "/echeancier-commandes"),
           e("ventes.previsionnelles", "Factures prévisionnelles", "/factures-previsionnelles"),
+          e("ventes.a-transmettre", "Factures à transmettre", "/factures-a-transmettre"),
         ],
       },
     ],
@@ -138,15 +140,15 @@ export const MENU: readonly MenuGroupe[] = [
           e("tresorerie.remises", "Remises de chèques", "/remises-cheques"),
           e("tresorerie.remboursements", "Remboursements", "/remboursements"),
           e("tresorerie.banques", "Banques", "/structure/banques"),
-          e("tresorerie.rapprochement", "Rapprochement bancaire"), // phase 10
+          e("tresorerie.rapprochement", "Rapprochement bancaire", "/rapprochement"),
         ],
       },
       {
         libelle: "Fournisseurs",
         elements: [
-          e("tresorerie.fournisseurs-a-payer", "Factures fournisseurs à payer"), // phase 7
-          e("tresorerie.paiements-fournisseurs", "Paiements fournisseurs"), // phase 7
-          e("tresorerie.virements", "Virements SEPA"), // phase 7
+          e("tresorerie.fournisseurs-a-payer", "Factures fournisseurs à payer", "/factures-fournisseurs-a-payer"),
+          e("tresorerie.paiements-fournisseurs", "Paiements fournisseurs", "/paiements-fournisseurs"),
+          e("tresorerie.virements", "Virements SEPA", "/virements-sepa"),
         ],
       },
     ],
@@ -167,12 +169,13 @@ export const MENU: readonly MenuGroupe[] = [
       {
         libelle: "Documents",
         elements: [
-          e("achats.demandes-prix", "Demandes de prix"), // phase 7
-          e("achats.commandes", "Commandes fournisseurs"), // phase 7
-          e("achats.receptions", "Réceptions"), // phase 7
-          e("achats.factures", "Factures fournisseurs"), // phase 7
-          e("achats.avoirs", "Avoirs fournisseurs"), // phase 7
-          e("achats.a-recevoir", "Éléments à recevoir"), // phase 8
+          e("achats.demandes-prix", "Demandes de prix", "/demandes-prix"),
+          e("achats.commandes", "Commandes fournisseurs", "/commandes-fournisseurs"),
+          e("achats.receptions", "Réceptions", "/receptions"),
+          e("achats.factures", "Factures fournisseurs", "/factures-fournisseurs"),
+          e("achats.avoirs", "Avoirs fournisseurs", "/avoirs-fournisseurs"),
+          e("achats.factures-recues", "Factures reçues", "/factures-recues"),
+          e("achats.a-recevoir", "Éléments à recevoir", "/elements-a-recevoir"),
         ],
       },
     ],
@@ -249,13 +252,33 @@ export const MENU: readonly MenuGroupe[] = [
     position: "haut",
     sections: [
       {
+        libelle: "Saisie",
+        elements: [
+          e("comptabilite.ecriture", "Écriture comptable", "/ecritures/nouvelle"),
+          e("comptabilite.saisie-kilometre", "Saisie au kilomètre", "/ecritures/saisie"),
+        ],
+      },
+      {
+        libelle: "Contrôle",
+        elements: [
+          e("comptabilite.lettrage", "Lettrage", "/lettrage"),
+          e("comptabilite.validation", "Validation", "/validation-ecritures"),
+        ],
+      },
+      {
+        libelle: "Échanges",
+        elements: [e("comptabilite.echanges", "Exports et imports", "/exports-comptables")],
+      },
+      {
         libelle: "États",
         elements: [
           e("comptabilite.balance-agee", "Balance âgée", "/balance-agee"),
-          e("comptabilite.ecritures", "Écritures"), // phase 10
-          e("comptabilite.grand-livre", "Grand livre"), // phase 10
-          e("comptabilite.balance", "Balance"), // phase 10
-          e("comptabilite.journaux-etat", "Journaux"), // phase 10
+          e("comptabilite.e-reporting", "E-reporting", "/e-reporting"),
+          e("comptabilite.ecritures", "Écritures", "/ecritures"),
+          e("comptabilite.consultation", "Consultation de compte", "/consultation-compte"),
+          e("comptabilite.grand-livre", "Grand livre", "/grand-livre"),
+          e("comptabilite.balance", "Balance", "/balance"),
+          e("comptabilite.journaux-etat", "Journaux", "/journaux-comptables"),
           e("comptabilite.tva", "Déclaration de TVA"), // phase 11
           e("comptabilite.bilan", "Bilan et compte de résultat"), // phase 11
           e("comptabilite.cloture", "Clôture"), // phase 11
@@ -310,7 +333,7 @@ export const MENU: readonly MenuGroupe[] = [
           e("parametres.sauvegarde", "Sauvegarde", "/sauvegarde"),
           e("parametres.utilisateurs", "Utilisateurs et droits"), // phase 14
           e("parametres.modeles-courrier", "Modèles de courrier"), // phase 14
-          e("parametres.societes", "Sociétés"), // phase 14
+          e("parametres.societes", "Sociétés", "/societes"),
           e("parametres.devises", "Devises"), // phase 15
         ],
       },

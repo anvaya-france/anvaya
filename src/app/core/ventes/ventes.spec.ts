@@ -4,7 +4,20 @@ import { calculer } from "../calcul/calcul";
 import { OPTIONS_TVA_SIMPLES, libelleTotalTva } from "../../shared/grille-lignes/grille-lignes.component";
 import { GroupeLigne, coutTotal, creerLigne, memeTva, versLignesCalcul } from "../../shared/grille-lignes/lignes";
 import { texteSuivi, tvaDeLigne, versGroupeLigne, versSaisieLignes } from "./lignes-vente";
-import { EtatAffiche, INFO_ETAT, INFO_LIVRAISON, INFO_TYPE_DOCUMENT, LigneVente, SuiviLigne, accorder, libelleEtat, libelleNature } from "./ventes.model";
+import {
+  EtatAffiche,
+  INFO_ETAT,
+  INFO_LIVRAISON,
+  INFO_TYPE_DOCUMENT,
+  LigneVente,
+  SuiviLigne,
+  accorder,
+  badgeCircuit,
+  libelleEtat,
+  libelleNature,
+  rappelPlateforme,
+  transmissionObligatoire,
+} from "./ventes.model";
 import { montantsSituation } from "../../shared/ventes/tableau-situation";
 
 const options = [
@@ -135,6 +148,49 @@ describe("lignes des documents de vente", () => {
     expect(INFO_TYPE_DOCUMENT.commande_client.aucun).toBe("Aucune commande");
     expect(INFO_LIVRAISON.partielle.libelle).toBe("Livraison partielle");
     expect(Object.keys(INFO_LIVRAISON)).toEqual(["aucune", "partielle", "complete", "sans_objet"]);
+  });
+
+  it("affiche le circuit de la facture électronique", () => {
+    expect(badgeCircuit(null, null)).toBeNull();
+    // Brouillon à une entreprise : facture électronique, sans état auprès de la plateforme.
+    expect(badgeCircuit("b2b", null)).toMatchObject({ libelle: "Facture électronique", icone: "file-check" });
+    // Émise et pas encore transmise : ambre.
+    const aTransmettre = badgeCircuit("b2g", "non_transmise");
+    expect(aTransmettre?.libelle).toBe("Facture électronique à transmettre");
+    expect(aTransmettre?.badge).toContain("amber");
+    expect(badgeCircuit("b2b", "acceptee")?.badge).toContain("sky");
+    // Particulier, étranger : e-reporting.
+    expect(badgeCircuit("b2c", null)).toMatchObject({ libelle: "E-reporting", icone: "landmark" });
+    expect(badgeCircuit("international", null)?.aide).toContain("hors de France");
+    // À transmettre : ambre seulement quand c'est obligatoire ; avoir interne en gris.
+    expect(badgeCircuit("b2b", "non_transmise", "2026-12-14")?.badge).toContain("sky");
+    expect(badgeCircuit("b2b", "non_transmise", "2027-09-01")?.badge).toContain("amber");
+    expect(badgeCircuit("b2b", "avoir_interne", "2026-12-14")).toMatchObject({ libelle: "Avoir interne" });
+  });
+
+  it("dit quand la transmission par la plateforme est obligatoire", () => {
+    expect(transmissionObligatoire("b2b", "2027-08-31")).toBe(false);
+    expect(transmissionObligatoire("b2b", "2027-09-01")).toBe(true);
+    expect(transmissionObligatoire("b2g", "2020-01-02")).toBe(true);
+  });
+
+  it("rappelle la plateforme sur une facture émise", () => {
+    const f = { type: "facture" as const, circuit: "b2b" as const, plateforme: "non_transmise" as const, annulee: false, date: "2026-12-14" };
+    // Avant l'obligation : information, transmission possible.
+    expect(rappelPlateforme(f)).toMatchObject({ ton: "info", actions: ["transmettre"] });
+    expect(rappelPlateforme({ ...f, date: "2027-10-01" })).toMatchObject({ ton: "ambre", actions: ["transmettre"] });
+    expect(rappelPlateforme({ ...f, circuit: "b2g" })?.texte).toContain("organisme public");
+    // En cours, acceptée, particulier : rien.
+    expect(rappelPlateforme({ ...f, plateforme: "en_cours" })).toBeNull();
+    expect(rappelPlateforme({ ...f, plateforme: "acceptee" })).toBeNull();
+    expect(rappelPlateforme({ ...f, circuit: "b2c", plateforme: null })).toBeNull();
+    // Refusée : l'avoir interne ; une fois annulée, la facture corrigée.
+    const refusee = rappelPlateforme({ ...f, plateforme: "refusee" });
+    expect(refusee).toMatchObject({ ton: "rose", actions: ["avoir"] });
+    expect(refusee?.texte).toContain("refusée par le client");
+    expect(rappelPlateforme({ ...f, plateforme: "rejetee", annulee: true })).toMatchObject({ ton: "rose", actions: ["refacturer"] });
+    expect(rappelPlateforme({ ...f, type: "avoir", plateforme: "rejetee" })?.texte).toContain("Avoir rejeté par la plateforme");
+    expect(rappelPlateforme({ ...f, type: "avoir", plateforme: "avoir_interne" })).toMatchObject({ ton: "gris", actions: [] });
   });
 
   it("calcule une ligne de situation comme le serveur", () => {

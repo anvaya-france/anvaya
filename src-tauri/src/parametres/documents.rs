@@ -42,6 +42,10 @@ pub struct ParametresDocuments {
     /// Dessin des produits configurés sous leur ligne, sur les devis et les commandes (C7b).
     #[serde(default = "vrai")]
     pub dessin_configures: bool,
+    /// Écart de prix d'achat (centièmes de %) au-delà duquel une facture fournisseur propose de
+    /// mettre à jour le prix du fournisseur ; 0 : toute différence (7C).
+    #[serde(default)]
+    pub tolerance_prix_achat: i64,
 }
 
 fn vrai() -> bool {
@@ -53,7 +57,7 @@ pub fn lire(conn: &Connection) -> Resultat<ParametresDocuments> {
         "SELECT validite_devis_jours, acompte_pourcent, retenue_garantie_active, retenue_garantie_pourcent,
                 penalites_retard, indemnite_recouvrement, escompte, mentions_devis, mentions_facture,
                 conditions_generales, condition_clients, condition_fournisseurs, mention_dechets,
-                cgv_devis, cgv_commande, cgv_facture, rib_sur_factures, dessin_configures
+                cgv_devis, cgv_commande, cgv_facture, rib_sur_factures, dessin_configures, tolerance_prix_achat
            FROM parametres_documents WHERE id = 1",
         [],
         |r| {
@@ -76,6 +80,7 @@ pub fn lire(conn: &Connection) -> Resultat<ParametresDocuments> {
                 cgv_facture: r.get(15)?,
                 rib_sur_factures: r.get(16)?,
                 dessin_configures: r.get(17)?,
+                tolerance_prix_achat: r.get(18)?,
             })
         },
     )?)
@@ -111,6 +116,9 @@ pub fn enregistrer(conn: &Connection, p: ParametresDocuments) -> Resultat<Parame
     if p.penalites_retard.trim().is_empty() {
         return erreur("penalitesRetard", "Les pénalités de retard doivent figurer sur les factures.");
     }
+    if !(0..=10_000).contains(&p.tolerance_prix_achat) {
+        return erreur("tolerancePrixAchat", "L'écart toléré va de 0 à 100 %.");
+    }
     verifier_condition(conn, "conditionClients", p.condition_clients)?;
     verifier_condition(conn, "conditionFournisseurs", p.condition_fournisseurs)?;
     conn.execute(
@@ -121,7 +129,8 @@ pub fn enregistrer(conn: &Connection, p: ParametresDocuments) -> Resultat<Parame
             mentions_devis = :devis, mentions_facture = :facture, conditions_generales = :cgv,
             condition_clients = :cond_clients, condition_fournisseurs = :cond_fournisseurs,
             mention_dechets = :dechets, cgv_devis = :cgv_devis, cgv_commande = :cgv_commande,
-            cgv_facture = :cgv_facture, rib_sur_factures = :rib, dessin_configures = :dessin
+            cgv_facture = :cgv_facture, rib_sur_factures = :rib, dessin_configures = :dessin,
+            tolerance_prix_achat = :tolerance
           WHERE id = 1",
         named_params! {
             ":validite": p.validite_devis_jours, ":acompte": p.acompte_pourcent,
@@ -132,7 +141,7 @@ pub fn enregistrer(conn: &Connection, p: ParametresDocuments) -> Resultat<Parame
             ":cond_clients": p.condition_clients, ":cond_fournisseurs": p.condition_fournisseurs,
             ":dechets": p.mention_dechets.trim(),
             ":cgv_devis": p.cgv_devis, ":cgv_commande": p.cgv_commande, ":cgv_facture": p.cgv_facture,
-            ":rib": p.rib_sur_factures, ":dessin": p.dessin_configures,
+            ":rib": p.rib_sur_factures, ":dessin": p.dessin_configures, ":tolerance": p.tolerance_prix_achat,
         },
     )?;
     lire(conn)

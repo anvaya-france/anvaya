@@ -71,12 +71,13 @@ pub async fn generer_relances(
     impression: State<'_, EtatImpression>,
     demandes: Vec<DemandeRelance>,
 ) -> Resultat<Vec<ResultatRelance>> {
+    let _operation = db.operation();
     let jour = aujourd_hui();
     let mut resultats: Vec<ResultatRelance> = Vec::new();
     let mut a_envoyer = Vec::new();
     {
         let mut conn = db.connexion()?;
-        let email_regle = crate::email::parametres::lire(&conn, &email.chemin_base).map(|p| p.configure).unwrap_or(false);
+        let email_regle = crate::email::parametres::lire(&conn, &email.chemin_base()).map(|p| p.configure).unwrap_or(false);
         for d in &demandes {
             let client_nom: String = conn
                 .query_row(
@@ -92,7 +93,7 @@ pub async fn generer_relances(
                         erreur = copier_piece_si_demande(&conn, &impression, TypePiece::Relance, id);
                     }
                     if d.canal == "email" {
-                        match repo::preparer_email(&conn, &email.chemin_base, id) {
+                        match repo::preparer_email(&conn, &email.chemin_base(), id) {
                             Ok(pret) => a_envoyer.push((resultats.len(), pret)),
                             Err(e) => erreur = Some(e.to_string()),
                         }
@@ -119,7 +120,8 @@ pub async fn generer_relances(
 /// Renvoie l'email d'une relance (après un échec).
 #[tauri::command]
 pub async fn renvoyer_relance(db: State<'_, Db>, email: State<'_, EtatEmail>, id: i64) -> Resultat<RelanceResume> {
-    let pret = repo::preparer_email(&*db.connexion()?, &email.chemin_base, id)?;
+    let _operation = db.operation();
+    let pret = repo::preparer_email(&*db.connexion()?, &email.chemin_base(), id)?;
     let canal = pret.canal.clone();
     let resultat = hors_verrou(move || envoi::envoyer(&canal)).await?;
     let mut conn = db.connexion()?;

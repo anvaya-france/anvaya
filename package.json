@@ -13,6 +13,7 @@
     "tauri": "tauri",
     "ng": "ng",
     "verifier:facturx": "node scripts/verifier-facturx.mjs",
+    "verifier:facturx:pdp": "node scripts/verifier-facturx-pdp.mjs",
     "stats:telechargements": "node scripts/stats-telechargements.mjs"
   },
   "dependencies": {

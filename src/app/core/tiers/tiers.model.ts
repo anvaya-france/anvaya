@@ -78,6 +78,8 @@ export interface CategorieComptable {
   /** Catégorie de TVA de la facture électronique quand la catégorie impose son taux ; vide : celle du taux. */
   categorieTva: string | null;
   codeExoneration: string | null;
+  /** Taux de la TVA autoliquidée sur les achats (catégories AE, K), en centièmes de %. */
+  tauxAutoliquidation: number;
 }
 
 export interface Tarif {

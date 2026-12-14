@@ -18,24 +18,42 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
 use crate::commun::preferences;
-use crate::db::{self, Db};
+use crate::db::{self, Connexion, Db};
 use crate::error::{AppError, Resultat};
+use crate::societes::{Courante, SocieteOuverte};
 
 const PREFIXE_AUTO: &str = "auto-";
 const PREFIXE_SECURITE: &str = "avant-restauration-";
 const PREFIXE_MIGRATION: &str = "avant-mise-a-jour-";
 const PREFIXE_IMPORT: &str = "avant-import-";
+const PREFIXE_VALIDATION: &str = "avant-validation-";
 const CONSERVER_PAR_DEFAUT: usize = 10;
 /// Copies faites avant un import de catalogue gardées (chaque import peut être rejoué).
 const CONSERVER_AVANT_IMPORT: usize = 3;
+/// Copies faites avant une validation comptable gardées (une par mois : une année).
+const CONSERVER_AVANT_VALIDATION: usize = 12;
 const DELAI_SAUVEGARDE_DEMARRAGE: Duration = Duration::from_secs(7 * 24 * 3600);
 
-/// Emplacements et état de la session, pour les sauvegardes.
+/// Emplacements, pour les sauvegardes : le dossier des données (fichiers temporaires) et la
+/// société ouverte (sa base, son dossier de sauvegardes par défaut, son dossier Google Drive).
 pub struct EtatSauvegarde {
     pub dossier_donnees: PathBuf,
-    pub chemin_base: PathBuf,
-    /// Nombre de modifications à l'ouverture : s'il a augmenté, on sauvegarde à la fermeture.
-    pub changements_initiaux: u64,
+    pub courante: Courante,
+}
+
+impl EtatSauvegarde {
+    pub fn chemin_base(&self) -> PathBuf {
+        self.courante.chemin_base()
+    }
+
+    /// Dossier des sauvegardes de la société ouverte quand la préférence `sauvegarde.dossier` est vide.
+    pub fn sauvegardes_defaut(&self) -> PathBuf {
+        self.courante.lire().dossier_sauvegardes.clone()
+    }
+
+    pub fn nom_dossier_drive(&self) -> String {
+        self.courante.lire().nom_dossier_drive.clone()
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -46,7 +64,7 @@ pub struct InfoSauvegarde {
     pub taille: u64,
     /// Date locale `AAAA-MM-JJTHH:MM:SS`, lue dans le nom du fichier.
     pub date: Option<String>,
-    /// `automatique`, `avant_restauration`, `avant_mise_a_jour` ou `avant_import`.
+    /// `automatique`, `avant_restauration`, `avant_mise_a_jour`, `avant_import` ou `avant_validation`.
     pub origine: &'static str,
 }
 
@@ -125,15 +143,16 @@ pub fn restaurer_depuis(conn: &mut Connection, chemin: &Path, dossier_securite: 
     Ok(securite)
 }
 
-/// Dossier des sauvegardes automatiques (préférence `sauvegarde.dossier`).
-pub fn dossier_sauvegardes(conn: &Connection, dossier_donnees: &Path) -> PathBuf {
+/// Dossier des sauvegardes automatiques : préférence `sauvegarde.dossier`, sinon `defaut` (celui de
+/// la société, `Sauvegardes` à côté de sa base).
+pub fn dossier_sauvegardes(conn: &Connection, defaut: &Path) -> PathBuf {
     preferences::lire(conn, "sauvegarde.dossier")
         .ok()
         .flatten()
         .and_then(|v| v.as_str().map(str::to_string))
         .filter(|s| !s.trim().is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| dossier_donnees.join("Sauvegardes"))
+        .unwrap_or_else(|| defaut.to_path_buf())
 }
 
 /// Nombre de sauvegardes automatiques conservées (préférence `sauvegarde.conserver`, de 1 à 100).
@@ -149,7 +168,7 @@ fn nombre_a_conserver(conn: &Connection) -> usize {
 /// `auto-2026-12-10-153012.sqlite` → `2026-12-10T15:30:12`.
 fn date_du_nom(nom: &str) -> Option<String> {
     let base = nom.strip_suffix(".sqlite")?;
-    let horo = [PREFIXE_AUTO, PREFIXE_SECURITE, PREFIXE_MIGRATION, PREFIXE_IMPORT]
+    let horo = [PREFIXE_AUTO, PREFIXE_SECURITE, PREFIXE_MIGRATION, PREFIXE_IMPORT, PREFIXE_VALIDATION]
         .iter()
         .find_map(|prefixe| base.strip_prefix(prefixe))?;
     let (date, heure) = (horo.get(0..10)?, horo.get(11..17)?);
@@ -176,6 +195,8 @@ pub fn lister_sauvegardes(dossier: &Path) -> Vec<InfoSauvegarde> {
                 "avant_mise_a_jour"
             } else if nom.starts_with(PREFIXE_IMPORT) {
                 "avant_import"
+            } else if nom.starts_with(PREFIXE_VALIDATION) {
+                "avant_validation"
             } else {
                 return None;
             };
@@ -196,8 +217,8 @@ pub fn lister_sauvegardes(dossier: &Path) -> Vec<InfoSauvegarde> {
 }
 
 /// Crée une sauvegarde automatique et supprime les plus anciennes au-delà de N.
-pub fn sauvegarde_automatique(conn: &Connection, dossier_donnees: &Path) -> Resultat<PathBuf> {
-    let dossier = dossier_sauvegardes(conn, dossier_donnees);
+pub fn sauvegarde_automatique(conn: &Connection, defaut: &Path) -> Resultat<PathBuf> {
+    let dossier = dossier_sauvegardes(conn, defaut);
     let chemin = dossier.join(format!("{PREFIXE_AUTO}{}.sqlite", horodatage(conn)?));
     sauvegarder_vers(conn, &chemin)?;
     let conserver = nombre_a_conserver(conn);
@@ -213,14 +234,14 @@ pub fn sauvegarde_automatique(conn: &Connection, dossier_donnees: &Path) -> Resu
 
 /// Avant la mise à jour du schéma d'une base existante : copie conservée (jamais supprimée
 /// par la rotation). Si le dossier de sauvegarde choisi est inaccessible (clé USB retirée…),
-/// la copie est faite dans le dossier des données ; sans copie possible, rien n'est migré.
-pub fn sauvegarde_avant_migration(conn: &Connection, dossier_donnees: &Path) -> Resultat<PathBuf> {
+/// la copie est faite dans le dossier par défaut de la société ; sans copie possible, rien n'est migré.
+pub fn sauvegarde_avant_migration(conn: &Connection, defaut: &Path) -> Resultat<PathBuf> {
     let nom = format!("{PREFIXE_MIGRATION}{}.sqlite", horodatage(conn)?);
-    let choisi = dossier_sauvegardes(conn, dossier_donnees).join(&nom);
+    let choisi = dossier_sauvegardes(conn, defaut).join(&nom);
     match sauvegarder_vers(conn, &choisi) {
         Ok(()) => Ok(choisi),
         Err(_) => {
-            let secours = dossier_donnees.join("Sauvegardes").join(&nom);
+            let secours = defaut.join(&nom);
             sauvegarder_vers(conn, &secours)?;
             Ok(secours)
         }
@@ -228,15 +249,15 @@ pub fn sauvegarde_avant_migration(conn: &Connection, dossier_donnees: &Path) -> 
 }
 
 /// Avant l'import d'un catalogue fournisseur : copie de la base (les 3 dernières sont gardées).
-/// Si le dossier de sauvegarde choisi est inaccessible, la copie va dans le dossier des données.
+/// Si le dossier de sauvegarde choisi est inaccessible, la copie va dans le dossier par défaut.
 /// Hors de toute transaction (`VACUUM INTO` ne s'y fait pas).
-pub fn sauvegarde_avant_import(conn: &Connection, dossier_donnees: &Path) -> Resultat<PathBuf> {
+pub fn sauvegarde_avant_import(conn: &Connection, defaut: &Path) -> Resultat<PathBuf> {
     let nom = format!("{PREFIXE_IMPORT}{}.sqlite", horodatage(conn)?);
-    let dossier = dossier_sauvegardes(conn, dossier_donnees);
+    let dossier = dossier_sauvegardes(conn, defaut);
     let (dossier, chemin) = match sauvegarder_vers(conn, &dossier.join(&nom)) {
         Ok(()) => (dossier.clone(), dossier.join(&nom)),
         Err(_) => {
-            let secours = dossier_donnees.join("Sauvegardes");
+            let secours = defaut.to_path_buf();
             sauvegarder_vers(conn, &secours.join(&nom)).map_err(|e| AppError::base(format!("Copie de sécurité impossible : {e}")))?;
             (secours.clone(), secours.join(&nom))
         }
@@ -248,9 +269,31 @@ pub fn sauvegarde_avant_import(conn: &Connection, dossier_donnees: &Path) -> Res
     Ok(chemin)
 }
 
+/// Avant une validation comptable (définitive) : copie de la base, les 12 dernières gardées (la
+/// rotation des sauvegardes automatiques ne les touche pas). Si le dossier choisi est inaccessible,
+/// la copie va dans le dossier par défaut ; sans copie possible, rien n'est validé. Hors de toute
+/// transaction.
+pub fn sauvegarde_avant_validation(conn: &Connection, defaut: &Path) -> Resultat<PathBuf> {
+    let nom = format!("{PREFIXE_VALIDATION}{}.sqlite", horodatage(conn)?);
+    let dossier = dossier_sauvegardes(conn, defaut);
+    let (dossier, chemin) = match sauvegarder_vers(conn, &dossier.join(&nom)) {
+        Ok(()) => (dossier.clone(), dossier.join(&nom)),
+        Err(_) => {
+            let secours = defaut.to_path_buf();
+            sauvegarder_vers(conn, &secours.join(&nom))?;
+            (secours.clone(), secours.join(&nom))
+        }
+    };
+    let copies: Vec<InfoSauvegarde> = lister_sauvegardes(&dossier).into_iter().filter(|s| s.origine == "avant_validation").collect();
+    for ancienne in copies.iter().skip(CONSERVER_AVANT_VALIDATION) {
+        let _ = fs::remove_file(&ancienne.chemin);
+    }
+    Ok(chemin)
+}
+
 /// Au démarrage : sauvegarde si aucune sauvegarde automatique de moins de 7 jours n'existe.
-pub fn sauvegarde_au_demarrage(conn: &Connection, dossier_donnees: &Path) -> Resultat<()> {
-    let dossier = dossier_sauvegardes(conn, dossier_donnees);
+pub fn sauvegarde_au_demarrage(conn: &Connection, defaut: &Path) -> Resultat<()> {
+    let dossier = dossier_sauvegardes(conn, defaut);
     let recente = fs::read_dir(&dossier)
         .into_iter()
         .flatten()
@@ -259,23 +302,29 @@ pub fn sauvegarde_au_demarrage(conn: &Connection, dossier_donnees: &Path) -> Res
         .filter_map(|e| e.metadata().ok()?.modified().ok())
         .any(|date| SystemTime::now().duration_since(date).map(|d| d < DELAI_SAUVEGARDE_DEMARRAGE).unwrap_or(true));
     if !recente {
-        sauvegarde_automatique(conn, dossier_donnees)?;
+        sauvegarde_automatique(conn, defaut)?;
     }
     Ok(())
 }
 
-/// À la fermeture de l'application : sauvegarde si des données ont changé pendant la session.
-pub fn sauvegarde_a_la_fermeture(app: &AppHandle) {
-    let (Some(db), Some(etat)) = (app.try_state::<Db>(), app.try_state::<EtatSauvegarde>()) else {
-        return;
-    };
-    let Ok(conn) = db.connexion() else { return };
-    if conn.total_changes() > etat.changements_initiaux {
-        match sauvegarde_automatique(&conn, &etat.dossier_donnees) {
-            Ok(chemin) => gdrive::commands::synchroniser_auto_si_active(&conn, &etat.chemin_base, &chemin, 8),
+/// En fermant une société (changement de société, fermeture de l'application) : sauvegarde si des
+/// données ont changé depuis son ouverture, puis envoi sur Google Drive si c'est demandé.
+pub fn sauvegarde_de_fermeture(conn: &Connexion<'_>, societe: &SocieteOuverte) {
+    if conn.modifiee() {
+        match sauvegarde_automatique(conn, &societe.dossier_sauvegardes) {
+            Ok(chemin) => {
+                gdrive::commands::synchroniser_auto_si_active(conn, &societe.chemin_base, &chemin, 8, &societe.nom_dossier_drive)
+            }
             Err(e) => eprintln!("Sauvegarde automatique impossible : {e}"),
         }
     }
+}
+
+/// À la fermeture de l'application : sauvegarde de la société ouverte si elle a changé.
+pub fn sauvegarde_a_la_fermeture(app: &AppHandle) {
+    let Some(db) = app.try_state::<Db>() else { return };
+    let Ok(conn) = db.connexion() else { return };
+    sauvegarde_de_fermeture(&conn, &db.societe());
 }
 
 // ---------------------------------------------------------------------------
@@ -285,11 +334,11 @@ pub fn sauvegarde_a_la_fermeture(app: &AppHandle) {
 #[tauri::command]
 pub async fn infos_base(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>) -> Resultat<InfosBase> {
     let conn = db.connexion()?;
-    let dossier = dossier_sauvegardes(&conn, &etat.dossier_donnees);
+    let dossier = dossier_sauvegardes(&conn, &etat.sauvegardes_defaut());
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     Ok(InfosBase {
-        chemin_base: etat.chemin_base.to_string_lossy().into_owned(),
-        taille: fs::metadata(&etat.chemin_base).map(|m| m.len()).unwrap_or(0),
+        chemin_base: etat.chemin_base().to_string_lossy().into_owned(),
+        taille: fs::metadata(etat.chemin_base()).map(|m| m.len()).unwrap_or(0),
         version_schema: version,
         derniere_sauvegarde: lister_sauvegardes(&dossier).into_iter().find_map(|s| s.date),
         dossier_sauvegardes: dossier.to_string_lossy().into_owned(),
@@ -305,11 +354,13 @@ pub async fn sauvegarder(db: State<'_, Db>, chemin: String) -> Resultat<()> {
 
 #[tauri::command]
 pub async fn sauvegarder_maintenant(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>) -> Resultat<String> {
+    let _operation = db.operation();
+    let nom_dossier = etat.nom_dossier_drive();
     let (chemin, pref_opt, secrets_opt) = {
         let conn = db.connexion()?;
-        let chemin = sauvegarde_automatique(&conn, &etat.dossier_donnees)?;
+        let chemin = sauvegarde_automatique(&conn, &etat.sauvegardes_defaut())?;
         let pref = gdrive::coffre::lire_pref(&conn).ok();
-        let secrets = gdrive::coffre::lire_secrets(&etat.chemin_base).ok();
+        let secrets = gdrive::coffre::lire_secrets(&etat.chemin_base()).ok();
         (chemin, pref, secrets)
     };
 
@@ -328,13 +379,14 @@ pub async fn sauvegarder_maintenant(db: State<'_, Db>, etat: State<'_, EtatSauve
                     &secrets,
                     &chemin_bg,
                     &nom,
+                    &nom_dossier,
                     30,
                 )
             })
             .await
             {
                 if let Some(maj) = secrets_maj {
-                    let _ = gdrive::coffre::ecrire_secrets(&etat.chemin_base, &maj);
+                    let _ = gdrive::coffre::ecrire_secrets(&etat.chemin_base(), &maj);
                 }
                 pref.folder_id = Some(folder_id);
                 pref.derniere_synchro = Some(chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string());
@@ -351,7 +403,7 @@ pub async fn sauvegarder_maintenant(db: State<'_, Db>, etat: State<'_, EtatSauve
 #[tauri::command]
 pub async fn restaurer(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>, chemin: String) -> Resultat<String> {
     let mut conn = db.connexion()?;
-    let dossier = dossier_sauvegardes(&conn, &etat.dossier_donnees);
+    let dossier = dossier_sauvegardes(&conn, &etat.sauvegardes_defaut());
     let securite = restaurer_depuis(&mut conn, Path::new(&chemin), &dossier)?;
     Ok(securite.to_string_lossy().into_owned())
 }
@@ -359,7 +411,7 @@ pub async fn restaurer(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>, chemi
 #[tauri::command]
 pub async fn lister_sauvegardes_auto(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>) -> Resultat<Vec<InfoSauvegarde>> {
     let conn = db.connexion()?;
-    Ok(lister_sauvegardes(&dossier_sauvegardes(&conn, &etat.dossier_donnees)))
+    Ok(lister_sauvegardes(&dossier_sauvegardes(&conn, &etat.sauvegardes_defaut())))
 }
 
 #[cfg(test)]
@@ -449,7 +501,7 @@ mod tests {
         }
         let mut conn = db::connecter(&chemin_base).unwrap();
         assert!(db::migration_en_attente(&conn).unwrap());
-        let copie = sauvegarde_avant_migration(&conn, &dossier.0).unwrap();
+        let copie = sauvegarde_avant_migration(&conn, &dossier.0.join("Sauvegardes")).unwrap();
         db::migrer(&mut conn).unwrap();
         assert!(!db::migration_en_attente(&conn).unwrap());
 
@@ -471,7 +523,7 @@ mod tests {
             fs::create_dir_all(&perso).unwrap();
             fs::write(perso.join(nom), "x").unwrap();
         }
-        sauvegarde_automatique(&conn, &dossier.0).unwrap();
+        sauvegarde_automatique(&conn, &dossier.0.join("Sauvegardes")).unwrap();
 
         let liste = lister_sauvegardes(&perso);
         let automatiques: Vec<&InfoSauvegarde> = liste.iter().filter(|s| s.origine == "automatique").collect();
@@ -491,7 +543,7 @@ mod tests {
         for nom in ["avant-import-2026-01-01-100000.sqlite", "avant-import-2026-02-01-100000.sqlite", "avant-import-2026-03-01-100000.sqlite"] {
             fs::write(sauvegardes.join(nom), "x").unwrap();
         }
-        let copie = sauvegarde_avant_import(&conn, &dossier.0).unwrap();
+        let copie = sauvegarde_avant_import(&conn, &sauvegardes).unwrap();
         assert!(verifier_sauvegarde(&copie).is_ok());
         let imports: Vec<InfoSauvegarde> = lister_sauvegardes(&sauvegardes).into_iter().filter(|s| s.origine == "avant_import").collect();
         assert_eq!(imports.len(), 3, "les 3 dernières");

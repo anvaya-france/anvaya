@@ -3,12 +3,127 @@
 export function suggestionsPourRoute(url: string): string[] {
   const route = (url || "/tableau").split("?")[0].split("#")[0];
 
+  if (route.startsWith("/factures-recues")) {
+    return [
+      "Comment enregistrer une facture reçue en facture d'achat ?",
+      "Comment créer le fournisseur d'une facture reçue ?",
+      "Faut-il refuser la facture ou la mettre en litige ?",
+      "Comment signaler au fournisseur que j'ai payé ?",
+    ];
+  }
+
+  if (route.startsWith("/factures-fournisseurs-a-payer") || route.startsWith("/paiements-fournisseurs") || route.startsWith("/virements-sepa")) {
+    return [
+      "Comment payer plusieurs factures d'un fournisseur ?",
+      "Comment préparer un virement SEPA ?",
+      "Comment déduire un avoir d'un paiement ?",
+      "Que faire quand un chèque émis est débité ?",
+    ];
+  }
+
+  // Avant les factures et avoirs de vente : « /factures-fournisseurs » commence pareil.
+  if (route.startsWith("/factures-fournisseurs") || route.startsWith("/avoirs-fournisseurs")) {
+    return [
+      "Comment saisir une facture fournisseur ?",
+      "Comment facturer plusieurs réceptions ensemble ?",
+      "Comment saisir une facture de carburant sans détail ?",
+      "Comment mettre à jour mes prix d'achat ?",
+    ];
+  }
+
   if (/^\/(factures|avoirs)\/\d+/.test(route)) {
     return [
       "Comment enregistrer le règlement de cette facture ?",
       "Comment envoyer ce document via Super PDP ?",
       "Comment vérifier l'annuaire et valider le Factur-X ?",
       "Comment créer un avoir sur cette facture ?",
+    ];
+  }
+
+  if (route.startsWith("/factures-a-transmettre")) {
+    return [
+      "Comment transmettre plusieurs factures à la plateforme ?",
+      "Que faire d'une facture refusée par le client ?",
+      "Que faire d'une facture rejetée par la plateforme ?",
+      "Comment actualiser les statuts de mes factures ?",
+    ];
+  }
+
+  if (route.startsWith("/exports-comptables")) {
+    return [
+      "Comment produire le FEC de l'exercice ?",
+      "Quel format choisir pour mon comptable ?",
+      "Comment reprendre les soldes de mon ancien logiciel ?",
+      "Comment annuler un import d'écritures ?",
+    ];
+  }
+
+  if (route.startsWith("/rapprochement")) {
+    return [
+      "Comment importer un relevé bancaire ?",
+      "Pourquoi une opération ne s'est-elle pas pointée toute seule ?",
+      "Comment comptabiliser les frais bancaires du relevé ?",
+      "Que veut dire l'écart de l'état de rapprochement ?",
+    ];
+  }
+
+  if (route.startsWith("/lettrage")) {
+    return [
+      "Pourquoi une facture est-elle déjà lettrée ?",
+      "Que veut dire un code de lettrage en minuscules ?",
+      "Comment lettrer une écriture saisie avec une facture ?",
+      "Comment délettrer ?",
+    ];
+  }
+
+  if (route.startsWith("/validation-ecritures")) {
+    return [
+      "Que se passe-t-il quand je valide les écritures ?",
+      "Pourquoi un compte client ne concorde-t-il pas ?",
+      "Puis-je modifier une écriture validée ?",
+      "Que veut dire verrouiller la période ?",
+    ];
+  }
+
+  if (route.startsWith("/ecritures/nouvelle") || route.startsWith("/ecritures/saisie") || /^\/ecritures\/\d+\/modifier/.test(route)) {
+    return [
+      "Comment saisir une écriture d'opérations diverses ?",
+      "Pourquoi le client est-il obligatoire sur le compte 411 ?",
+      "Comment fonctionne la saisie au kilomètre ?",
+      "Comment équilibrer une écriture ?",
+    ];
+  }
+
+  if (
+    route.startsWith("/consultation-compte") ||
+    route.startsWith("/grand-livre") ||
+    route === "/balance" ||
+    route.startsWith("/balance?") ||
+    route.startsWith("/journaux-comptables")
+  ) {
+    return [
+      "Comment lire le grand livre ?",
+      "Pourquoi le solde d'ouverture des charges est-il à zéro ?",
+      "Comment voir les mouvements d'un compte client ?",
+      "Comment exporter la balance pour mon comptable ?",
+    ];
+  }
+
+  if (route.startsWith("/ecritures")) {
+    return [
+      "D'où viennent les écritures comptables ?",
+      "Pourquoi la TVA des services passe-t-elle par 44574 ?",
+      "Que veut dire une écriture provisoire ?",
+      "Pourquoi une facture n'a-t-elle pas d'écriture ?",
+    ];
+  }
+
+  if (route.startsWith("/e-reporting")) {
+    return [
+      "Qu'est-ce que je dois déclarer en e-reporting ?",
+      "Pourquoi un paiement est-il en attente ?",
+      "Quelles sont mes dates limites de déclaration ?",
+      "Que faire d'un chèque rejeté après sa déclaration ?",
     ];
   }
 
@@ -66,11 +181,30 @@ export function suggestionsPourRoute(url: string): string[] {
     ];
   }
 
+  // Avant « /commandes » : « /commandes-fournisseurs » commence pareil.
+  if (route.startsWith("/receptions") || route.startsWith("/elements-a-recevoir")) {
+    return [
+      "Comment réceptionner une commande fournisseur ?",
+      "Que faire d'une livraison partielle ?",
+      "Le fournisseur a livré plus que commandé, que faire ?",
+      "Comment abandonner le reste d'une commande ?",
+    ];
+  }
+
+  if (route.startsWith("/commandes-fournisseurs") || route.startsWith("/demandes-prix")) {
+    return [
+      "Comment commander les fournitures d'un devis aux fournisseurs ?",
+      "Comment envoyer une commande fournisseur par email ?",
+      "Comment transformer une demande de prix en commande ?",
+      "Comment livrer une commande directement sur le chantier ?",
+    ];
+  }
+
   if (/^\/(devis|commandes)\/\d+/.test(route)) {
     return [
       "Montre-moi comment faire une facture d'acompte",
       "Comment facturer une situation de travaux ?",
-      "Comment transformer ce devis en commande ?",
+      "Comment commander les fournitures aux fournisseurs ?",
       "Comment envoyer ce document par email ?",
     ];
   }
@@ -117,6 +251,15 @@ export function suggestionsPourRoute(url: string): string[] {
       "Comment restaurer une sauvegarde locale ou Drive ?",
       "Mes secrets SMTP, Outlook et Super PDP sont-ils dans la sauvegarde ?",
       "Comment faire une copie manuelle sur clé USB ?",
+    ];
+  }
+
+  if (route.startsWith("/societes")) {
+    return [
+      "Comment passer d'une société à l'autre ?",
+      "Comment créer une société avec mon catalogue ?",
+      "Que partagent mes sociétés ?",
+      "Comment reprendre une société venue d'un autre ordinateur ?",
     ];
   }
 

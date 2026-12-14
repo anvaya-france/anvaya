@@ -27,7 +27,7 @@ pub struct BilanImport {
 }
 
 /// Importe `lu` dans le catalogue : compare de nouveau (l'état a pu changer depuis l'aperçu),
-/// refuse ce qui bloque avant toute copie, sauvegarde (`dossier_donnees`), puis écrit.
+/// refuse ce qui bloque avant toute copie, sauvegarde (`dossier_sauvegardes`), puis écrit.
 pub fn importer(
     conn: &mut Connection,
     catalogue_id: i64,
@@ -35,7 +35,7 @@ pub fn importer(
     reglages: &ReglagesImport,
     partiel: bool,
     nom_fichier: &str,
-    dossier_donnees: Option<&Path>,
+    dossier_sauvegardes: Option<&Path>,
 ) -> Resultat<BilanImport> {
     catalogues::lire(conn, catalogue_id)?;
     let etat = EtatCatalogue::charger(conn, catalogue_id)?;
@@ -43,7 +43,7 @@ pub fn importer(
     if let Some(message) = plan.blocage() {
         return Err(AppError::validation("fichier", message));
     }
-    let sauvegarde = match dossier_donnees {
+    let sauvegarde = match dossier_sauvegardes {
         Some(dossier) => Some(crate::sauvegarde::sauvegarde_avant_import(conn, dossier)?),
         None => None,
     };

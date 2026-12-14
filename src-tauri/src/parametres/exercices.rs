@@ -74,6 +74,10 @@ pub(crate) fn modifier_dans(tx: &Transaction<'_>, id: i64, debut: &str, fin: &st
     if actuel.cloture {
         return erreur("id", "Un exercice clôturé ne peut plus être modifié.");
     }
+    let valide: bool = tx.query_row("SELECT EXISTS (SELECT 1 FROM ecritures WHERE exercice_id = ?1 AND validee_le IS NOT NULL)", [id], |r| r.get(0))?;
+    if valide {
+        return erreur("id", "Des écritures de cet exercice sont validées : ses dates ne changent plus.");
+    }
     let premier = exercices.iter().all(|e| e.id == id || e.date_debut > actuel.date_debut);
     let duree_max = if premier { 24 } else { 12 };
     let limite = d.checked_add_months(Months::new(duree_max)).unwrap_or(d);

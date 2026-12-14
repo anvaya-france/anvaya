@@ -163,9 +163,10 @@ export default async function (page, { verifier, capture }) {
 
   // 3. Modèle de facture modifié ; une variable inconnue est refusée
   await page.aller("/structure/modeles-email");
-  await page.attendre(`document.querySelectorAll('app-liste tbody tr').length === 5`, { delai: 8000 }).then(
-    () => verifier("cinq modèles livrés", true),
-    (e) => verifier("cinq modèles livrés", false, e.message),
+  // Cinq modèles des ventes, deux des achats (demande de prix, commande fournisseur, phase 7).
+  await page.attendre(`document.querySelectorAll('app-liste tbody tr').length === 7`, { delai: 8000 }).then(
+    () => verifier("sept modèles livrés", true),
+    (e) => verifier("sept modèles livrés", false, e.message),
   );
   await page.js(`[...document.querySelectorAll('app-liste tbody tr')].find(tr => tr.textContent.includes('Envoi de la facture'))
     .querySelector('button[aria-label^="Actions pour"]').click()`);

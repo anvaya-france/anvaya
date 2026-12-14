@@ -48,12 +48,42 @@ pub(crate) fn particulier(conn: &mut Connection, nom: &str, taux_tva_id: Option<
     .id
 }
 
+/// Chiffre qui rend `chiffres` + lui valide pour la clé de Luhn (SIREN, SIRET).
+fn cle_luhn(chiffres: &str) -> char {
+    let somme: u32 = chiffres
+        .bytes()
+        .rev()
+        .enumerate()
+        .map(|(i, b)| {
+            let d = u32::from(b - b'0');
+            if i % 2 == 0 {
+                let x = d * 2;
+                if x > 9 { x - 9 } else { x }
+            } else {
+                d
+            }
+        })
+        .sum();
+    char::from(b'0' + ((10 - somme % 10) % 10) as u8)
+}
+
+/// SIRET valide et propre à chaque nom (une entreprise française a toujours un SIREN : la
+/// facture électronique l'exige, phase 12).
+pub(crate) fn siret_de_test(nom: &str) -> String {
+    let empreinte = nom.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    let base = format!("{:08}", empreinte % 100_000_000);
+    let siren = format!("{base}{}", cle_luhn(&base));
+    let debut = format!("{siren}0001");
+    format!("{debut}{}", cle_luhn(&debut))
+}
+
 pub(crate) fn entreprise(conn: &mut Connection, nom: &str, categorie: Option<i64>) -> i64 {
     clients::creer(
         conn,
         SaisieClient {
             type_client: TypeClient::Entreprise,
             raison_sociale: Some(nom.into()),
+            siret: Some(siret_de_test(nom)),
             adresse: adresse("4 quai du Port", "74500", "Évian-les-Bains"),
             categorie_comptable_id: categorie,
             contacts: vec![

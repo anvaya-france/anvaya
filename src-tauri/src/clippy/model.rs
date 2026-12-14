@@ -1,13 +1,25 @@
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub const MODELE_DEFAUT: &str = "gemini-2.5-flash";
-pub const MODELES_AUTORISES: &[&str] = &[
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-pro",
-    "gemini-2.0-flash",
-];
 pub const VITESSES_AUTORISEES: &[&str] = &["normale", "rapide", "manuel"];
+
+/// Identifiant de modèle Gemini acceptable (`gemini-2.5-flash`, `gemini-3-pro-preview`…) : la liste
+/// des modèles change chez Google, on n'impose que la forme.
+pub fn modele_valide(id: &str) -> bool {
+    let reste = match id.strip_prefix("gemini-") {
+        Some(r) => r,
+        None => return false,
+    };
+    !reste.is_empty() && id.len() <= 64 && reste.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-')
+}
+
+/// Modèle proposé dans Préférences › Assistant (lu auprès de l'API pour la clé).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModeleGemini {
+    pub valeur: String,
+    pub libelle: String,
+}
 
 /// Désérialise `null` comme `T::default()` (Gemini renvoie parfois `null` au lieu de `[]` ou `false`).
 fn null_ou_defaut<'de, D, T>(d: D) -> Result<T, D::Error>
@@ -69,6 +81,9 @@ pub struct ElementEcran {
     /// True si cliquer sur cet élément écrirait ou supprimerait des données en base.
     #[serde(default)]
     pub mutation: bool,
+    /// navigation, ouverture, champ, ecriture ou repere (liste blanche de l'observateur, docs/clippy.md).
+    #[serde(default)]
+    pub nature: String,
     #[serde(default)]
     pub desactive: bool,
     /// Pour les cases à cocher et boutons radio : état coché/décoché.
@@ -126,6 +141,40 @@ pub struct ContexteBase {
     /// `"sandbox"` ou `"production"` si Super PDP a été vérifié.
     pub pdp_environnement: Option<String>,
     pub gdrive_configure: bool,
+    /// Factures et avoirs à une entreprise ou à un organisme public à transmettre, refusés ou
+    /// rejetés (phase 12). Un nombre, jamais un numéro.
+    #[serde(default)]
+    pub nb_factures_a_transmettre: i64,
+    /// Éléments d'e-reporting à transmettre (ce mois et le précédent).
+    #[serde(default)]
+    pub nb_ereporting_a_transmettre: i64,
+    /// Prochaine date limite de dépôt à la plateforme (AAAA-MM-JJ).
+    #[serde(default)]
+    pub prochaine_limite_ereporting: Option<String>,
+    /// Régime de TVA de l'e-reporting choisi.
+    #[serde(default)]
+    pub regime_ereporting_choisi: bool,
+    /// Factures fournisseurs dont l'échéance est passée et qui restent à payer (phase 7D, des nombres).
+    #[serde(default)]
+    pub nb_factures_fournisseurs_en_retard: i64,
+    /// Factures fournisseurs à payer dans les 7 jours.
+    #[serde(default)]
+    pub nb_factures_fournisseurs_7_jours: i64,
+    /// Factures reçues par la plateforme à traiter (phase 7E, un nombre).
+    #[serde(default)]
+    pub nb_factures_recues_a_traiter: i64,
+    /// Comptabilité (phase 10D) : écritures pas encore validées datées d'avant le mois précédent.
+    #[serde(default)]
+    pub nb_ecritures_a_valider: i64,
+    /// Comptabilité : écritures automatiques qui ne peuvent pas être faites (compte manquant…).
+    #[serde(default)]
+    pub nb_anomalies_compta: i64,
+    /// Opérations de relevés bancaires pas encore pointées (phase 10E).
+    #[serde(default)]
+    pub nb_operations_a_pointer: i64,
+    /// Sociétés de la liste (phase 14, un nombre ; jamais leurs noms).
+    #[serde(default)]
+    pub nb_societes: i64,
 }
 
 /// Requête de discussion ou de poursuite de démonstration envoyée à `clippy_discuter`.
@@ -145,13 +194,16 @@ pub struct RequeteClippy {
     /// Résumé des étapes déjà exécutées dans la démonstration en cours.
     #[serde(default)]
     pub etapes_faites: Vec<String>,
+    /// Écrans d'anvaya tirés du menu : « Groupe › Section › Libellé → /route ».
+    #[serde(default)]
+    pub carte: Vec<String>,
 }
 
 /// Action générique décidée dynamiquement par Gemini sur l'écran observé.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ActionAgent {
-    /// `"naviguer" | "cliquer" | "saisir" | "choisir" | "surligner"`
+    /// `"naviguer" | "cliquer" | "saisir" | "choisir" | "surligner" | "montrer"`
     #[serde(rename = "type")]
     pub type_action: String,
     /// Titre court de l'étape affiché dans la bulle Clippy.
@@ -163,7 +215,7 @@ pub struct ActionAgent {
     /// Référence d'élément (`e1`, `e2`…) issue du snapshot `ecran.elements`.
     #[serde(default)]
     pub ref_id: Option<String>,
-    /// Route Angular cible (uniquement pour `type = "naviguer"`).
+    /// Route Angular cible (`naviguer`, `montrer`).
     #[serde(default)]
     pub route: Option<String>,
     /// Valeur à saisir ou option à choisir (`saisir` / `choisir`).

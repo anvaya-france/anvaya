@@ -312,6 +312,265 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/reglements/balance-agee.component").then((m) => m.BalanceAgeeComponent),
       },
       {
+        path: "e-reporting",
+        title: titre("E-reporting"),
+        loadComponent: () => import("./pages/pdp/e-reporting.component").then((m) => m.EReportingComponent),
+      },
+      {
+        path: "factures-a-transmettre",
+        title: titre("Factures à transmettre"),
+        loadComponent: () => import("./pages/pdp/factures-a-transmettre.component").then((m) => m.FacturesATransmettreComponent),
+      },
+      // Achats (phase 7A) : demandes de prix et commandes fournisseurs.
+      {
+        path: "demandes-prix/nouveau",
+        title: titre("Nouvelle demande de prix"),
+        data: { type: "demande_prix" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-achat.component").then((m) => m.EditeurAchatComponent),
+      },
+      {
+        path: "demandes-prix/:id/modifier",
+        title: titre("Modifier la demande de prix"),
+        data: { type: "demande_prix" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-achat.component").then((m) => m.EditeurAchatComponent),
+      },
+      {
+        path: "demandes-prix/:id",
+        title: titre("Demande de prix"),
+        data: { type: "demande_prix" },
+        loadComponent: () => import("./pages/achats/fiche-achat.component").then((m) => m.FicheAchatComponent),
+      },
+      {
+        path: "demandes-prix",
+        title: titre("Demandes de prix"),
+        data: { type: "demande_prix" },
+        loadComponent: () => import("./pages/achats/liste-achats.component").then((m) => m.ListeAchatsComponent),
+      },
+      {
+        path: "commandes-fournisseurs/nouveau",
+        title: titre("Nouvelle commande fournisseur"),
+        data: { type: "commande_fournisseur" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-achat.component").then((m) => m.EditeurAchatComponent),
+      },
+      {
+        path: "commandes-fournisseurs/:id/modifier",
+        title: titre("Modifier la commande fournisseur"),
+        data: { type: "commande_fournisseur" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-achat.component").then((m) => m.EditeurAchatComponent),
+      },
+      {
+        path: "commandes-fournisseurs/:id",
+        title: titre("Commande fournisseur"),
+        data: { type: "commande_fournisseur" },
+        loadComponent: () => import("./pages/achats/fiche-achat.component").then((m) => m.FicheAchatComponent),
+      },
+      {
+        path: "commandes-fournisseurs",
+        title: titre("Commandes fournisseurs"),
+        data: { type: "commande_fournisseur" },
+        loadComponent: () => import("./pages/achats/liste-achats.component").then((m) => m.ListeAchatsComponent),
+      },
+      // Réceptions et reste à recevoir (phase 7B).
+      {
+        path: "receptions/nouveau",
+        title: titre("Nouvelle réception"),
+        data: { type: "bon_reception" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-achat.component").then((m) => m.EditeurAchatComponent),
+      },
+      {
+        path: "receptions/:id/modifier",
+        title: titre("Modifier la réception"),
+        data: { type: "bon_reception" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-achat.component").then((m) => m.EditeurAchatComponent),
+      },
+      {
+        path: "receptions/:id",
+        title: titre("Bon de réception"),
+        data: { type: "bon_reception" },
+        loadComponent: () => import("./pages/achats/fiche-achat.component").then((m) => m.FicheAchatComponent),
+      },
+      {
+        path: "receptions",
+        title: titre("Réceptions"),
+        data: { type: "bon_reception" },
+        loadComponent: () => import("./pages/achats/liste-achats.component").then((m) => m.ListeAchatsComponent),
+      },
+      // Factures et avoirs fournisseurs (phase 7C).
+      {
+        path: "factures-fournisseurs/nouveau",
+        title: titre("Nouvelle facture fournisseur"),
+        data: { type: "facture_fournisseur" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-facture-achat.component").then((m) => m.EditeurFactureAchatComponent),
+      },
+      {
+        path: "factures-fournisseurs/:id/modifier",
+        title: titre("Modifier la facture fournisseur"),
+        data: { type: "facture_fournisseur" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-facture-achat.component").then((m) => m.EditeurFactureAchatComponent),
+      },
+      {
+        path: "factures-fournisseurs/:id",
+        title: titre("Facture fournisseur"),
+        data: { type: "facture_fournisseur" },
+        loadComponent: () => import("./pages/achats/fiche-achat.component").then((m) => m.FicheAchatComponent),
+      },
+      {
+        path: "factures-fournisseurs",
+        title: titre("Factures fournisseurs"),
+        data: { type: "facture_fournisseur" },
+        loadComponent: () => import("./pages/achats/liste-achats.component").then((m) => m.ListeAchatsComponent),
+      },
+      {
+        path: "avoirs-fournisseurs/nouveau",
+        title: titre("Nouvel avoir fournisseur"),
+        data: { type: "avoir_fournisseur" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-facture-achat.component").then((m) => m.EditeurFactureAchatComponent),
+      },
+      {
+        path: "avoirs-fournisseurs/:id/modifier",
+        title: titre("Modifier l'avoir fournisseur"),
+        data: { type: "avoir_fournisseur" },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/achats/editeur-facture-achat.component").then((m) => m.EditeurFactureAchatComponent),
+      },
+      {
+        path: "avoirs-fournisseurs/:id",
+        title: titre("Avoir fournisseur"),
+        data: { type: "avoir_fournisseur" },
+        loadComponent: () => import("./pages/achats/fiche-achat.component").then((m) => m.FicheAchatComponent),
+      },
+      {
+        path: "avoirs-fournisseurs",
+        title: titre("Avoirs fournisseurs"),
+        data: { type: "avoir_fournisseur" },
+        loadComponent: () => import("./pages/achats/liste-achats.component").then((m) => m.ListeAchatsComponent),
+      },
+      // Comptabilité (phase 10).
+      {
+        path: "ecritures/nouvelle",
+        title: titre("Nouvelle écriture comptable"),
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/compta/editeur-ecriture.component").then((m) => m.EditeurEcritureComponent),
+      },
+      {
+        path: "ecritures/saisie",
+        title: titre("Saisie au kilomètre"),
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/compta/saisie-kilometre.component").then((m) => m.SaisieKilometreComponent),
+      },
+      {
+        path: "ecritures/:id/modifier",
+        title: titre("Modifier l'écriture"),
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/compta/editeur-ecriture.component").then((m) => m.EditeurEcritureComponent),
+      },
+      {
+        path: "consultation-compte",
+        title: titre("Consultation de compte"),
+        loadComponent: () => import("./pages/compta/consultation-compte.component").then((m) => m.ConsultationCompteComponent),
+      },
+      {
+        path: "grand-livre",
+        title: titre("Grand livre"),
+        loadComponent: () => import("./pages/compta/grand-livre.component").then((m) => m.GrandLivreComponent),
+      },
+      {
+        path: "balance",
+        title: titre("Balance"),
+        loadComponent: () => import("./pages/compta/balance.component").then((m) => m.BalanceComponent),
+      },
+      {
+        path: "rapprochement",
+        title: titre("Rapprochement bancaire"),
+        loadComponent: () => import("./pages/compta/rapprochement.component").then((m) => m.RapprochementComponent),
+      },
+      {
+        path: "exports-comptables",
+        title: titre("Exports et imports comptables"),
+        loadComponent: () => import("./pages/compta/echanges.component").then((m) => m.EchangesComptablesComponent),
+      },
+      {
+        path: "lettrage",
+        title: titre("Lettrage"),
+        loadComponent: () => import("./pages/compta/lettrage.component").then((m) => m.LettrageComponent),
+      },
+      {
+        path: "validation-ecritures",
+        title: titre("Validation des écritures"),
+        loadComponent: () => import("./pages/compta/validation.component").then((m) => m.ValidationComponent),
+      },
+      {
+        path: "journaux-comptables",
+        title: titre("Journaux"),
+        loadComponent: () => import("./pages/compta/journaux-comptables.component").then((m) => m.JournauxComptablesComponent),
+      },
+      {
+        path: "ecritures/:id",
+        title: titre("Écriture comptable"),
+        loadComponent: () => import("./pages/compta/fiche-ecriture.component").then((m) => m.FicheEcritureComponent),
+      },
+      {
+        path: "ecritures",
+        title: titre("Écritures comptables"),
+        loadComponent: () => import("./pages/compta/ecritures.component").then((m) => m.EcrituresComponent),
+      },
+      // Factures reçues par la plateforme (phase 7E).
+      {
+        path: "factures-recues/:id",
+        title: titre("Facture reçue"),
+        loadComponent: () => import("./pages/achats/fiche-facture-recue.component").then((m) => m.FicheFactureRecueComponent),
+      },
+      {
+        path: "factures-recues",
+        title: titre("Factures reçues"),
+        loadComponent: () => import("./pages/achats/factures-recues.component").then((m) => m.FacturesRecuesComponent),
+      },
+      // Paiements fournisseurs et virements SEPA (phase 7D).
+      {
+        path: "factures-fournisseurs-a-payer",
+        title: titre("Factures fournisseurs à payer"),
+        loadComponent: () => import("./pages/achats/factures-a-payer.component").then((m) => m.FacturesAPayerComponent),
+      },
+      {
+        path: "paiements-fournisseurs/nouveau",
+        title: titre("Nouveau paiement fournisseur"),
+        loadComponent: () => import("./pages/achats/paiement-fournisseur.component").then((m) => m.PaiementFournisseurComponent),
+      },
+      {
+        path: "paiements-fournisseurs/:id",
+        title: titre("Paiement fournisseur"),
+        loadComponent: () => import("./pages/achats/fiche-paiement-fournisseur.component").then((m) => m.FichePaiementFournisseurComponent),
+      },
+      {
+        path: "paiements-fournisseurs",
+        title: titre("Paiements fournisseurs"),
+        loadComponent: () => import("./pages/achats/paiements-fournisseurs.component").then((m) => m.PaiementsFournisseursComponent),
+      },
+      {
+        path: "virements-sepa/:id",
+        title: titre("Virement SEPA"),
+        loadComponent: () => import("./pages/achats/virements-sepa.component").then((m) => m.FicheVirementSepaComponent),
+      },
+      {
+        path: "virements-sepa",
+        title: titre("Virements SEPA"),
+        loadComponent: () => import("./pages/achats/virements-sepa.component").then((m) => m.VirementsSepaComponent),
+      },
+      {
+        path: "elements-a-recevoir",
+        title: titre("Éléments à recevoir"),
+        loadComponent: () => import("./pages/achats/elements-a-recevoir.component").then((m) => m.ElementsARecevoirComponent),
+      },
+      {
         path: "elements-a-livrer",
         title: titre("Éléments en attente de livraison"),
         loadComponent: () => import("./pages/ventes/elements-a-livrer.component").then((m) => m.ElementsALivrerComponent),
@@ -534,6 +793,13 @@ export const routes: Routes = [
               import("./pages/parametres/sections/comptes-defaut.component").then((m) => m.ComptesDefautComponent),
           },
           {
+            path: "comptabilite",
+            title: titre("Comptabilité"),
+            canDeactivate: [quitterSansEnregistrer],
+            loadComponent: () =>
+              import("./pages/parametres/sections/comptabilite.component").then((m) => m.ComptabiliteParamComponent),
+          },
+          {
             path: "documents",
             title: titre("Documents commerciaux"),
             canDeactivate: [quitterSansEnregistrer],
@@ -564,6 +830,11 @@ export const routes: Routes = [
         path: "sauvegarde",
         title: titre("Sauvegarde"),
         loadComponent: () => import("./pages/sauvegarde/sauvegarde.component").then((m) => m.SauvegardeComponent),
+      },
+      {
+        path: "societes",
+        title: titre("Sociétés"),
+        loadComponent: () => import("./pages/societes/societes.component").then((m) => m.SocietesComponent),
       },
 
       // Aide

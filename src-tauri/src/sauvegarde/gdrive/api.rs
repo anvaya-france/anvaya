@@ -5,7 +5,7 @@ use std::path::Path;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::model::{DOSSIER_DRIVE_DEFAUT, PointsAcces, SauvegardeDrive};
+use super::model::{PointsAcces, SauvegardeDrive};
 use super::oauth::encoder_url;
 use crate::error::{AppError, Resultat};
 use crate::sauvegarde::chiffrement::est_nom_chiffre;
@@ -91,12 +91,14 @@ struct ListeFichiersMeta {
     files: Vec<FichierMeta>,
 }
 
-/// Retourne l'ID du dossier dédié `anvaya - Sauvegardes` sur Google Drive (le crée si absent ou mis à la corbeille).
+/// Retourne l'ID du dossier dédié de la société sur Google Drive (`anvaya - Sauvegardes` pour la
+/// principale, `anvaya - Sauvegardes - <nom>` pour les autres) ; le crée si absent ou mis à la corbeille.
 pub fn assurer_dossier(
     agent: &ureq::Agent,
     points: &PointsAcces,
     token: &str,
     folder_id_existant: Option<&str>,
+    nom_dossier: &str,
 ) -> Resultat<String> {
     if let Some(id) = folder_id_existant.filter(|s| !s.trim().is_empty()) {
         let url = format!("{}/files/{}?fields=id,trashed", points.api_base, encoder_url(id));
@@ -118,7 +120,7 @@ pub fn assurer_dossier(
     }
 
     // Rechercher un dossier anvaya déjà créé précédemment
-    let nom_echappe = DOSSIER_DRIVE_DEFAUT.replace('\'', "\\'");
+    let nom_echappe = nom_dossier.replace('\'', "\\'");
     let q = format!("name = '{nom_echappe}' and mimeType = '{MIME_DOSSIER}' and trashed = false");
     let url_search = format!(
         "{}/files?q={}&pageSize=1&fields=files(id,trashed)",
@@ -144,7 +146,7 @@ pub fn assurer_dossier(
     // Créer le dossier dédié
     let url_create = format!("{}/files?fields=id", points.api_base);
     let payload = json!({
-        "name": DOSSIER_DRIVE_DEFAUT,
+        "name": nom_dossier,
         "mimeType": MIME_DOSSIER,
     });
     let mut rep_create = agent

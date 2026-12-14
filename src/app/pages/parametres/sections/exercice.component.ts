@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@a
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 
 import { versErreurApp } from "../../../core/commande";
+import { ExerciceCompta } from "../../../core/compta/compta.model";
+import { ComptaService } from "../../../core/compta/compta.service";
 import { Exercice } from "../../../core/parametres/parametres.model";
 import { ParametresService } from "../../../core/parametres/parametres.service";
 import { IconComponent } from "../../../shared/icon.component";
@@ -12,7 +14,10 @@ import { AvecModificationsNonEnregistrees } from "../../../shared/ui/garde-modif
 import { SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
 
-/** Préférences › Exercice : dates de l'exercice comptable en cours. */
+/**
+ * Préférences › Exercice : dates de l'exercice en cours ; les exercices avec leurs écritures
+ * (validées, dernier numéro) et « Créer l'exercice suivant » (étape 10D).
+ */
 @Component({
   selector: "app-param-exercice",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,18 +44,24 @@ import { NotificationService } from "../../../shared/ui/notifications";
         </form>
       </app-section-formulaire>
 
-      <app-section-formulaire titre="Historique" description="Exercices de l'entreprise.">
+      <app-section-formulaire
+        titre="Exercices"
+        description="Leurs écritures et la dernière numérotée. Les écritures se valident dans Comptabilité › Contrôle › Validation."
+      >
         <div class="card overflow-hidden">
-          <table class="data-table">
+          <table class="data-table" data-exercices="liste">
             <thead>
               <tr>
                 <th scope="col">Période</th>
                 <th scope="col">Statut</th>
+                <th scope="col" class="text-right">Écritures</th>
+                <th scope="col" class="text-right">Validées</th>
+                <th scope="col">Dernier n°</th>
               </tr>
             </thead>
             <tbody>
               @for (e of exercices(); track e.id) {
-                <tr>
+                <tr [attr.data-exercice]="e.dateDebut">
                   <td>Du {{ e.dateDebut | date: "d MMMM y" }} au {{ e.dateFin | date: "d MMMM y" }}</td>
                   <td>
                     <span
@@ -60,10 +71,22 @@ import { NotificationService } from "../../../shared/ui/notifications";
                       {{ e.cloture ? "Clôturé" : "Ouvert" }}
                     </span>
                   </td>
+                  <td class="text-right tabular-nums">{{ compta(e.id)?.ecritures ?? "" }}</td>
+                  <td class="text-right tabular-nums">{{ compta(e.id)?.validees ?? "" }}</td>
+                  <td class="font-mono text-xs">{{ compta(e.id)?.dernierNumero ?? "" }}</td>
                 </tr>
               }
             </tbody>
           </table>
+          <div class="flex flex-wrap items-center gap-3 border-t border-zinc-200 p-4 text-sm">
+            @if (verrou(); as v) {
+              <span class="text-zinc-600" data-exercices="verrou">Comptabilité verrouillée jusqu'au {{ v | date: "d MMMM y" }}.</span>
+            }
+            <button type="button" class="btn btn-secondary ml-auto" data-action="creer-exercice-suivant" (click)="creerSuivant()">
+              <app-icon name="plus" class="size-4" />
+              Créer l'exercice suivant
+            </button>
+          </div>
         </div>
       </app-section-formulaire>
     </div>
@@ -71,9 +94,13 @@ import { NotificationService } from "../../../shared/ui/notifications";
 })
 export class ExerciceComponent implements AvecModificationsNonEnregistrees {
   private readonly service = inject(ParametresService);
+  private readonly comptabilite = inject(ComptaService);
   private readonly notifications = inject(NotificationService);
 
   protected readonly exercices = signal<Exercice[]>([]);
+  private readonly exercicesCompta = signal<ExerciceCompta[]>([]);
+  protected readonly verrou = signal<string | null>(null);
+  protected readonly compta = (id: number) => this.exercicesCompta().find((x) => x.id === id);
   protected readonly courant = computed(() => this.exercices().find((e) => !e.cloture) ?? null);
   protected readonly form = new FormGroup({
     dateDebut: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
@@ -91,8 +118,25 @@ export class ExerciceComponent implements AvecModificationsNonEnregistrees {
   private async charger(): Promise<void> {
     if (!this.service.disponible) return;
     this.exercices.set(await this.service.listerExercices());
+    this.exercicesCompta.set(await this.comptabilite.exercices());
+    this.verrou.set((await this.comptabilite.lireParametres()).dateVerrouillage);
     const c = this.courant();
     if (c) this.form.reset({ dateDebut: c.dateDebut, dateFin: c.dateFin });
+  }
+
+  /** L'exercice qui suit le dernier (douze mois). */
+  protected async creerSuivant(): Promise<void> {
+    try {
+      const avant = this.exercices().length;
+      await this.comptabilite.creerExerciceSuivant();
+      await this.charger();
+      const dernier = this.exercices().at(-1);
+      if (this.exercices().length > avant && dernier) {
+        this.notifications.succes(`Exercice créé du ${dernier.dateDebut.split("-").reverse().join("/")} au ${dernier.dateFin.split("-").reverse().join("/")}.`);
+      }
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
   }
 
   protected async enregistrer(): Promise<void> {

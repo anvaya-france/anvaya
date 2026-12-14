@@ -18,6 +18,7 @@ import { ErreurApp, MESSAGE_HORS_TAURI, versErreurApp } from "../../core/command
 import { FournisseurDetail, SaisieFournisseur } from "../../core/fournisseurs/fournisseur.model";
 import { FournisseursService } from "../../core/fournisseurs/fournisseurs.service";
 import { ParametresService } from "../../core/parametres/parametres.service";
+import { PdpService } from "../../core/pdp/pdp.service";
 import { ReferentielsService } from "../../core/tiers/referentiels.service";
 import { TYPES_ADRESSE_FOURNISSEUR } from "../../core/tiers/tiers.model";
 import { IconComponent } from "../../shared/icon.component";
@@ -73,9 +74,12 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
   private readonly notifications = inject(NotificationService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly pdp = inject(PdpService);
 
   protected readonly id = Number(this.route.snapshot.paramMap.get("id")) || null;
-  protected readonly retour = this.id ? `/fournisseurs/${this.id}` : "/fournisseurs";
+  /** « Créer le fournisseur » d'une facture reçue par la plateforme (7E) : fiche préremplie. */
+  protected readonly factureRecue = this.id ? null : Number(this.route.snapshot.queryParamMap.get("factureRecue")) || null;
+  protected readonly retour = this.id ? `/fournisseurs/${this.id}` : this.factureRecue ? `/factures-recues/${this.factureRecue}` : "/fournisseurs";
   protected readonly formesJuridiques = FORMES_JURIDIQUES;
   protected readonly typesAdresse = TYPES_ADRESSE_FOURNISSEUR;
   protected readonly horsTauri = this.service.disponible ? null : MESSAGE_HORS_TAURI;
@@ -99,6 +103,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
     compteCharge: new FormControl<string | null>(null),
     iban: ["", ibanValidator],
     bic: ["", bicValidator],
+    tvaSurDebits: [false],
     conditionsPort: [""],
     notreNumeroClient: [""],
     notes: [""],
@@ -150,6 +155,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
       } else {
         const documents = await this.parametres.lireDocuments();
         this.form.controls.conditionPaiementId.setValue(documents.conditionFournisseurs ?? null);
+        if (this.factureRecue) await this.preremplir(this.factureRecue);
         this.form.markAsPristine();
       }
     } catch (e) {
@@ -191,11 +197,28 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
       compteCharge: d.compteCharge,
       iban: t(d.iban),
       bic: t(d.bic),
+      tvaSurDebits: d.tvaSurDebits,
       conditionsPort: t(d.conditionsPort),
       notreNumeroClient: t(d.notreNumeroClient),
       notes: t(d.notes),
     });
     this.form.markAsPristine();
+  }
+
+  /** Ce que la facture reçue dit du fournisseur : nom, SIRET, TVA, adresse, IBAN. */
+  private async preremplir(factureRecue: number): Promise<void> {
+    const p = await this.pdp.fournisseurPropose(factureRecue);
+    const t = (v: string | null) => v ?? "";
+    this.form.patchValue({
+      raisonSociale: p.raisonSociale,
+      siret: t(p.siret),
+      tvaIntracom: t(p.tvaIntracom),
+      email: t(p.email),
+      telephone: t(p.telephone),
+      adresse: { ligne1: t(p.adresse.ligne1), ligne2: t(p.adresse.ligne2), codePostal: t(p.adresse.codePostal), ville: t(p.adresse.ville), pays: p.adresse.pays },
+      iban: t(p.iban),
+      bic: t(p.bic),
+    });
   }
 
   protected utiliserSuggestionTva(tva: string): void {
@@ -237,6 +260,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
       compteCharge: v.compteCharge?.trim() || null,
       iban: texte(v.iban),
       bic: texte(v.bic),
+      tvaSurDebits: v.tvaSurDebits,
       conditionsPort: texte(v.conditionsPort),
       notreNumeroClient: texte(v.notreNumeroClient),
       notes: texte(v.notes),
@@ -252,7 +276,13 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
         const cree = await this.service.creer(saisie);
         this.enregistre = true;
         this.notifications.succes(`« ${cree.raisonSociale} » a été ajouté à vos fournisseurs (${cree.code}).`);
-        await this.router.navigateByUrl("/fournisseurs");
+        if (this.factureRecue) {
+          // La facture reçue (et les autres de ce SIREN) se rattache au fournisseur créé.
+          await this.pdp.lierFournisseurRecu(this.factureRecue, cree.id);
+          await this.router.navigate(["/factures-recues", this.factureRecue]);
+        } else {
+          await this.router.navigateByUrl("/fournisseurs");
+        }
       }
     } catch (e) {
       const erreur = e as ErreurApp;

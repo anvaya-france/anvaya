@@ -23,7 +23,7 @@ use super::emetteur::EmetteurFige;
 use crate::commun::calcul::{RemiseGlobale, TypeLigne};
 use crate::commun::pays;
 use crate::error::{AppError, Resultat};
-use crate::ventes::mentions::{euros_fr, pourcent_fr};
+use crate::ventes::mentions::{euros_fr, pourcent_fr, INDEMNITE_RECOUVREMENT};
 use crate::ventes::model::{DocumentDetail, Ligne};
 use crate::ventes::rattachement::Rattachement;
 use crate::ventes::{facturation, NatureFacture, TypeDocument};
@@ -61,6 +61,11 @@ pub fn verifier_categorie(categorie: Option<&str>, motif: Option<&str>) -> Resul
     Ok((categorie, motif))
 }
 
+/// Notes obligatoires d'une facture à un professionnel quand les préférences sont vides.
+const PENALITES_PAR_DEFAUT: &str =
+    "En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal (art. L441-10 du Code de commerce).";
+const ESCOMPTE_PAR_DEFAUT: &str = "Pas d'escompte pour paiement anticipé.";
+
 /// Catégorie de TVA (UNTDID 5305) et motif d'exonération d'une ligne ou d'un groupe.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct CategorieTva {
@@ -78,6 +83,29 @@ struct AdresseDetail {
     code_postal: Option<String>,
     ville: Option<String>,
     pays: Option<String>,
+}
+
+impl AdresseDetail {
+    /// Rue, code postal et ville, sans casse ni espaces superflus ; le pays par son code.
+    fn cle(&self) -> [String; 5] {
+        let net = |t: &Option<String>| t.as_deref().unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+        [net(&self.ligne1), net(&self.ligne2), net(&self.code_postal), net(&self.ville), pays::code_iso(self.pays.as_deref()).unwrap_or_default().to_string()]
+    }
+
+    fn vide(&self) -> bool {
+        let c = self.cle();
+        c[..4].iter().all(String::is_empty)
+    }
+}
+
+/// Adresse du chantier, quand elle diffère de l'adresse de facturation (mention obligatoire
+/// depuis le 1er septembre 2026 : l'adresse de livraison, BG-15).
+fn lieu_distinct(cx: &Contexte) -> Option<&AdresseDetail> {
+    let chantier = cx.adresse_chantier.as_ref().filter(|a| !a.vide())?;
+    match &cx.adresse_facturation {
+        Some(f) if f.cle() == chantier.cle() => None,
+        _ => Some(chantier),
+    }
 }
 
 /// Ce que la base sait en plus du document : adresses détaillées, client, unités, taux,
@@ -496,16 +524,21 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
         b = b.payment_terms(conditions.join(". "));
     }
 
-    // Livraison : date (BT-72) et, pour une livraison intracommunautaire, le pays de livraison.
+    // Livraison : date (BT-72) ; adresse (BG-15) du chantier quand elle diffère de celle de
+    // facturation, et toujours pour une livraison intracommunautaire (pays de livraison).
     let date_livraison = d.date_livraison.as_deref().unwrap_or(&d.date);
     let mut livraison = Delivery { date: Some(date(date_livraison)?), ..Delivery::default() };
-    if groupes.iter().any(|(c, _, _)| c.code == "K") {
-        let lieu = cx.adresse_chantier.as_ref().or(cx.adresse_facturation.as_ref());
+    if let Some(lieu) = lieu_distinct(&cx) {
+        livraison.address = Some(adresse(Some(lieu), "l'adresse du chantier")?);
+    } else if groupes.iter().any(|(c, _, _)| c.code == "K") {
+        let lieu = cx.adresse_chantier.as_ref().filter(|a| !a.vide()).or(cx.adresse_facturation.as_ref());
         livraison.address = Some(adresse(lieu, "le lieu de livraison")?);
     }
     b = b.delivery(livraison);
 
-    // Notes : mentions du document (codes PMD, PMT, AAB pour les pénalités, l'indemnité, l'escompte).
+    // Notes : mentions du document (codes PMD, PMT, AAB pour les pénalités, l'indemnité, l'escompte),
+    // chaque code une seule fois (BR-FR-06).
+    let mut sujets: Vec<&str> = Vec::new();
     for m in &d.mentions {
         let sujet = match m.code.as_str() {
             "penalites" => Some("PMD"),
@@ -513,15 +546,39 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
             "indemnite" => continue,
             "escompte" => Some("AAB"),
             _ => None,
-        };
+        }
+        .filter(|c| !sujets.contains(c));
         let note = InvoiceNote::new(m.texte.clone());
         b = b.note(match sujet {
-            Some(code) => note.with_subject(code),
+            Some(code) => {
+                sujets.push(code);
+                note.with_subject(code)
+            }
             None => note,
         });
     }
+    // Facture à une entreprise ou à un organisme public (plateforme) : les trois notes sont
+    // obligatoires (BR-FR-05), avoirs compris.
+    if crate::pdp::circuit::circuit_document(conn, d.id)?.par_plateforme() {
+        let p = crate::parametres::documents::lire(conn)?;
+        let ou = |t: &str, defaut: &str| Some(t.trim()).filter(|t| !t.is_empty()).unwrap_or(defaut).to_string();
+        for (code, texte) in [
+            ("PMD", ou(&p.penalites_retard, PENALITES_PAR_DEFAUT)),
+            ("PMT", INDEMNITE_RECOUVREMENT.to_string()),
+            ("AAB", ou(&p.escompte, ESCOMPTE_PAR_DEFAUT)),
+        ] {
+            if !sujets.contains(&code) {
+                b = b.note(InvoiceNote::new(texte).with_subject(code));
+            }
+        }
+    }
 
     let mut facture = b.build();
+    // Option pour la TVA sur les débits (BT-8 « date de la facture ») : prestations de services
+    // seulement, la TVA sur les biens est due à la livraison.
+    if s.tva_sur_debits && !franchise && d.categorie_operation.as_deref() != Some("biens") {
+        facture.vat_point_date_code = Some(Code::from("3"));
+    }
     // Factures précédentes : facture d'origine d'un avoir, factures d'acompte déduites.
     let mut precedentes: Vec<i64> = d.facture_origine_id.into_iter().collect();
     precedentes.extend(d.lignes.iter().filter_map(|l| l.document_deduit_id));

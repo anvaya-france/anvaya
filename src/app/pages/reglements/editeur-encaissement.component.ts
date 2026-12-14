@@ -16,6 +16,7 @@ import { VentesService } from "../../core/ventes/ventes.service";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { HistoriqueAuditComponent } from "../../shared/tiers/historique-audit";
+import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { ChampComponent } from "../../shared/ui/champ";
 import { ConfirmationService } from "../../shared/ui/confirmation";
@@ -52,6 +53,7 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
     SectionFormulaireComponent,
     BarreActionsComponent,
     HistoriqueAuditComponent,
+    EcrituresSourceComponent,
     ApercuPdfComponent,
   ],
   template: `
@@ -292,6 +294,7 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
       </app-section-formulaire>
 
       @if (existant(); as r) {
+        <app-ecritures-source [sources]="['reglement:' + r.id, 'ouv_reglement:' + r.id]" [version]="version()" />
         <app-section-formulaire titre="Historique">
           <div class="card p-6">
             <app-historique-audit entite="reglement" [id]="r.id" [version]="version()" [libelles]="{}" />
@@ -372,6 +375,8 @@ export class EditeurEncaissementComponent {
   protected readonly documentLie = signal<{ id: number; numero: string; libelle: string } | null>(null);
   /** Facture d'où vient la saisie : on y revient après l'enregistrement. */
   private readonly factureOrigine = Number(this.requete.get("facture")) || null;
+  /** Opération de relevé d'où vient la saisie (10E) : au retour, elle se pointe. */
+  private readonly releveOrigine = Number(this.requete.get("releve")) || null;
 
   protected readonly form = new FormGroup({
     clientId: new FormControl<number | null>(null, { validators: [Validators.required] }),
@@ -437,6 +442,7 @@ export class EditeurEncaissementComponent {
   }
 
   protected readonly retour = computed(() => {
+    if (this.releveOrigine) return ["/rapprochement"];
     const doc = this.documentLie();
     if (this.factureOrigine) return ["/factures", this.factureOrigine];
     if (doc) return [doc.libelle.startsWith("la commande") ? "/commandes" : "/devis", doc.id];
@@ -501,6 +507,22 @@ export class EditeurEncaissementComponent {
         }
       }
     }
+    this.preremplirDepuisReleve();
+  }
+
+  /** Depuis une opération de relevé : montant, date, banque, référence (le reste est à vérifier). */
+  private preremplirDepuisReleve(): void {
+    if (!this.releveOrigine) return;
+    const montant = Number(this.requete.get("montant"));
+    if (montant > 0) this.form.controls.montant.setValue(depuisUnites(montant, DECIMALES.montant));
+    const date = this.requete.get("date");
+    if (date) this.form.controls.date.setValue(date);
+    const banque = Number(this.requete.get("banque")) || null;
+    if (banque) this.form.controls.banqueId.setValue(banque);
+    const reference = this.requete.get("reference");
+    if (reference) this.form.controls.reference.setValue(reference);
+    const moyen = this.requete.get("moyen");
+    if (moyen) this.form.controls.moyen.setValue(moyen);
   }
 
   private async chargerExistant(id: number): Promise<void> {
@@ -636,7 +658,9 @@ export class EditeurEncaissementComponent {
       const existant = this.existant();
       const r = existant ? await this.service.modifier(existant.id, saisie) : await this.service.creer(saisie);
       this.notifications.succes(`Règlement ${r.numero} enregistré.`);
-      if (!existant && (this.factureOrigine || this.documentLie())) {
+      if (!existant && this.releveOrigine) {
+        await this.router.navigate(["/rapprochement"], { queryParams: { banque: this.form.controls.banqueId.value, pointer: this.releveOrigine } });
+      } else if (!existant && (this.factureOrigine || this.documentLie())) {
         await this.router.navigate(this.retour());
       } else if (!existant) {
         await this.router.navigate(["/encaissements", r.id], { replaceUrl: true });

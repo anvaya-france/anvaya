@@ -81,6 +81,8 @@ export interface EtatConfiguration {
   metier: string | null;
   /** Métier d'intervention (électricité, plomberie…). */
   intervention: boolean;
+  /** « Mes articles » est vide (une société créée avec le catalogue d'une autre l'a déjà, étape 14B). */
+  catalogueVide?: boolean;
 }
 
 export interface Exercice {
@@ -173,6 +175,8 @@ export interface Banque {
   journal: string | null;
   parDefaut: boolean;
   actif: boolean;
+  /** Format des fichiers de virement SEPA (phase 7D). */
+  formatSepa?: "pain.001.001.09" | "pain.001.001.03";
 }
 
 export interface Compte {
@@ -223,6 +227,8 @@ export interface ParametresDocuments {
   ribSurFactures: boolean;
   /** Dessin des produits configurés sous leur ligne, sur les devis et les commandes (étape C7b). */
   dessinConfigures: boolean;
+  /** Écart de prix d'achat (centièmes de %) au-delà duquel une facture fournisseur propose la mise à jour ; 0 : toute différence. */
+  tolerancePrixAchat: number;
 }
 
 export interface Sequence {
@@ -274,6 +280,9 @@ export const LIBELLES_SEQUENCES: Record<string, string> = {
   bon_reception: "Bons de réception",
   demande_prix: "Demandes de prix",
   facture_fournisseur: "Factures fournisseurs",
+  avoir_fournisseur: "Avoirs fournisseurs",
+  paiement_fournisseur: "Paiements fournisseurs",
+  virement_sepa: "Virements SEPA",
   relance: "Relances",
   affaire: "Affaires",
   client: "Codes clients",
@@ -315,7 +324,9 @@ export const GROUPES_COMPTES_DEFAUT: readonly { titre: string; comptes: { cle: s
     titre: "TVA",
     comptes: [
       { cle: "tva_collectee", libelle: "TVA collectée" },
+      { cle: "tva_collectee_attente", libelle: "TVA collectée en attente d'encaissement (services)" },
       { cle: "tva_deductible", libelle: "TVA déductible (biens et services)" },
+      { cle: "tva_deductible_attente", libelle: "TVA déductible en attente de paiement (services)" },
       { cle: "tva_immobilisations", libelle: "TVA déductible sur immobilisations" },
       { cle: "tva_intracom", libelle: "TVA due intracommunautaire" },
     ],

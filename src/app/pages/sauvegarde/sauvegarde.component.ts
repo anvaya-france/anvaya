@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms";
 
 import { NOM_APPLICATION } from "../../core/application";
 import { MESSAGE_HORS_TAURI, baseDisponible, versErreurApp } from "../../core/commande";
+import { ComptaService } from "../../core/compta/compta.service";
 import { choisirDossier, choisirFichierAEnregistrer, choisirFichierAOuvrir, nomFichier } from "../../core/dialogues";
 import { afficherDansLeDossier } from "../../core/externe";
 import { PreferencesService } from "../../core/preferences.service";
@@ -33,6 +34,7 @@ const LIBELLES_ORIGINE: Record<string, string> = {
   avant_restauration: "Avant restauration",
   avant_mise_a_jour: "Avant mise à jour",
   avant_import: "Avant import",
+  avant_validation: "Avant validation comptable",
 };
 
 @Component({
@@ -57,6 +59,7 @@ export class SauvegardeComponent {
   private readonly preferences = inject(PreferencesService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly notifications = inject(NotificationService);
+  private readonly comptabilite = inject(ComptaService);
 
   protected readonly horsTauri = baseDisponible ? null : MESSAGE_HORS_TAURI;
   protected readonly infos = signal<InfosBase | null>(null);
@@ -199,10 +202,26 @@ export class SauvegardeComponent {
     if (chemin) await this.restaurer(chemin);
   }
 
+  /** Écritures validées depuis cette sauvegarde (étape 10D) : elles seraient perdues. */
+  private async avertissementCompta(chemin: string | null, date: string | null): Promise<string> {
+    try {
+      if (chemin) {
+        const a = await this.comptabilite.avertissementRestauration(chemin);
+        return a ? ` ${a}` : "";
+      }
+      const derniere = await this.comptabilite.derniereValidation();
+      if (!derniere || (date && date >= derniere)) return "";
+      return ` Cette sauvegarde date d'avant la dernière validation comptable (le ${derniere.slice(0, 10).split("-").reverse().join("/")}) : les écritures validées depuis seront perdues.`;
+    } catch {
+      return "";
+    }
+  }
+
   protected async restaurer(chemin: string): Promise<void> {
+    const compta = await this.avertissementCompta(chemin, null);
     const ok = await this.confirmation.confirmer({
       titre: "Restaurer cette sauvegarde ?",
-      message: `Toutes les données actuelles seront remplacées par celles de « ${nomFichier(chemin)} ». Une copie de sécurité de la base actuelle est faite juste avant.`,
+      message: `Toutes les données actuelles seront remplacées par celles de « ${nomFichier(chemin)} ». Une copie de sécurité de la base actuelle est faite juste avant.${compta}`,
       libelleConfirmer: "Restaurer",
       danger: true,
     });
@@ -338,9 +357,10 @@ export class SauvegardeComponent {
       return;
     }
 
+    const compta = await this.avertissementCompta(null, s.date);
     const ok = await this.confirmation.confirmer({
       titre: "Restaurer cette sauvegarde Google Drive ?",
-      message: `Toutes les données actuelles seront remplacées par « ${s.nom} » téléchargée depuis Google Drive. Une copie de sécurité locale de la base actuelle est créée juste avant.`,
+      message: `Toutes les données actuelles seront remplacées par « ${s.nom} » téléchargée depuis Google Drive. Une copie de sécurité locale de la base actuelle est créée juste avant.${compta}`,
       libelleConfirmer: "Restaurer",
       danger: true,
     });

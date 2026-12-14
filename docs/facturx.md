@@ -21,8 +21,10 @@ Code : `src-tauri/src/impression/facturx.rs`.
 | BT-23 | B/S/M selon la catégorie de l'opération ; **x4** pour la facture qui déduit des acomptes, x1 sinon |
 | BG-3 | Facture d'origine d'un avoir ; factures d'acompte déduites |
 | Vendeur (BG-4) | Raison sociale, nom commercial, SIREN (schéma 0002), TVA, adresse électronique SIREN (0225), contact |
-| Acheteur (BG-7) | Nom, SIREN tiré du SIRET (0002) s'il est connu, TVA, adresse électronique (SIREN 0225, sinon email), adresse détaillée |
+| Acheteur (BG-7) | Nom, SIREN tiré du SIRET (0002), obligatoire pour une entreprise ou un organisme public ; TVA, adresse électronique (SIREN 0225, sinon email), adresse détaillée |
+| BT-8 | Option pour la TVA sur les débits : 3 « date de la facture » (CII 5), services ou mixte seulement |
 | BT-72 | Date de livraison, sinon date du document |
+| BG-15 | Adresse du chantier quand elle diffère de l'adresse de facturation ; toujours pour une livraison intracommunautaire |
 | Lignes (BG-25) | Articles et lignes libres : quantité, unité UN/ECE, prix net, remise de ligne (BG-27) ; montant imposé (acompte, situation) : 1 × montant ; **acompte déduit : quantité −1** au prix de l'acompte |
 | BG-20 | Remise globale : une remise de document par groupe de TVA ; pour un pourcentage, la base (BT-93) est celle du taux **sans l'éco-contribution**, jamais remisée |
 | BT-127 | Sous-lignes (étape C4b) : « Éco-contribution de la ligne N », « Unités offertes de la ligne N », « Article obligatoire de la ligne N », « Article ajouté par la configuration de la ligne N » (étape C7a) (N = BT-126 de la ligne), jointe à la note d'avancement par « - » |
@@ -30,7 +32,7 @@ Code : `src-tauri/src/impression/facturx.rs`.
 | BG-23 | Récapitulatif de TVA du document, regroupé par (catégorie, taux, motif) |
 | BG-22 | Totaux du document ; BT-113 = 0 ; BT-115 = TTC |
 | BG-16 | Moyen de la condition de paiement : virement 58 + IBAN/BIC de la banque figée à l'émission (1 sans IBAN), chèque 20, carte 48, espèces 10, prélèvement 59 + ICS |
-| BG-1 | Mentions du document ; PMD pénalités, PMT indemnité de 40 € (clients professionnels), AAB escompte |
+| BG-1 | Mentions du document ; PMD pénalités, PMT indemnité de 40 € (clients professionnels), AAB escompte, chacune une fois ; les trois toujours pour une entreprise ou un organisme public, avoirs compris |
 
 ### Catégories de TVA
 
@@ -61,14 +63,12 @@ est en C62.
   (BT-23 reste B pour des marchandises). La plateforme choisie en phase 12 pourra demander une
   autre forme (charge de ligne).
 
-## Ce qui reste pour la phase 12
+## Règles françaises (phase 12)
 
-- Transmission par une plateforme agréée (obligatoire pour les factures entre entreprises
-  françaises à partir du 1er septembre 2027) et cycle de vie des factures.
-- Règles françaises du flux CTC (BR-FR, profil EXTENDED-CTC-FR) et choix définitifs de la
-  plateforme (référence fiscale en franchise, codes BT-23, adresses électroniques).
-- La mention de franchise citera le CIBS à partir de 2027 (l'article du CGI reste accepté
-  jusqu'en juin 2028).
+Le circuit de chaque facture (plateforme ou e-reporting), les nouvelles mentions et les règles
+BR-FR du flux 2 sont décrits dans [facture-electronique.md](facture-electronique.md). Les factures
+aux entreprises et aux organismes publics passent toutes les règles françaises du validateur de
+Super PDP depuis l'étape 12A.
 
 ## Vérifier
 
@@ -78,3 +78,6 @@ est en C62.
 - `npm run verifier:facturx` (Java nécessaire) : télécharge Mustang-CLI dans `outils/` et valide
   chaque échantillon (PDF/A-3, schéma et règles Factur-X EN 16931), dont `14-eco-remise`
   (éco-contribution, unité offerte, remise de 10 %) et `15-avoir-eco` (avoir d'un retour).
+- `npm run verifier:facturx:pdp` (réseau, sans compte) : les mêmes échantillons, plus ceux de
+  l'étape 12A, envoyés au validateur de Super PDP, avec les règles françaises BR-FR pour les
+  factures aux entreprises et aux organismes publics.

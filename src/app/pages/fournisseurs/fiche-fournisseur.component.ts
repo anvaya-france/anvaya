@@ -1,3 +1,4 @@
+import { CompteFournisseurComponent } from "../../shared/achats/compte-fournisseur";
 import { CurrencyPipe, DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -36,6 +37,7 @@ import { ibanLisible } from "../structure/banques.component";
     CartesContactsComponent,
     LienContactComponent,
     HistoriqueAuditComponent,
+    CompteFournisseurComponent,
   ],
   template: `
     @if (erreur(); as message) {
@@ -236,6 +238,11 @@ import { ibanLisible } from "../structure/banques.component";
             }
           </div>
         }
+        @case ("compte") {
+          <div role="tabpanel" id="panneau-compte" aria-labelledby="onglet-compte">
+            <app-compte-fournisseur [fournisseurId]="f.id" />
+          </div>
+        }
         @case ("historique") {
           <div role="tabpanel" id="panneau-historique" aria-labelledby="onglet-historique" class="card p-6">
             <app-historique-audit entite="fournisseur" [id]="f.id" [version]="version()" />
@@ -272,6 +279,7 @@ export class FicheFournisseurComponent {
       { id: "adresses", libelle: "Adresses", nombre: (f.adresse ? 1 : 0) + f.autresAdresses.length },
       { id: "contacts", libelle: "Contacts", nombre: f.contacts.length },
       { id: "articles", libelle: "Articles", nombre: this.articles().length },
+      { id: "compte", libelle: "Compte" },
       { id: "historique", libelle: "Historique" },
     ];
   });

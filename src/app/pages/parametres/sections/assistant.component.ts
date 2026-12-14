@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 
 import { MODELES_GEMINI, ParametresClippy, VitesseSimulation } from "../../../core/clippy/clippy.model";
@@ -53,9 +53,13 @@ import { NotificationService } from "../../../shared/ui/notifications";
             </div>
           </app-champ>
 
-          <app-champ class="sm:col-span-3" libelle="Modèle Gemini">
-            <select id="clippy-modele" class="input" formControlName="modele">
-              @for (m of modeles; track m.valeur) {
+          <app-champ
+            class="sm:col-span-3"
+            libelle="Modèle Gemini"
+            [aide]="modelesLus() ? 'Modèles disponibles pour votre clé.' : 'Cliquez sur « Tester la connexion » pour voir les modèles disponibles pour votre clé.'"
+          >
+            <select id="clippy-modele" class="input" formControlName="modele" data-clippy-param="modele">
+              @for (m of modeles(); track m.valeur) {
                 <option [value]="m.valeur">{{ m.libelle }}</option>
               }
             </select>
@@ -68,6 +72,29 @@ import { NotificationService } from "../../../shared/ui/notifications";
               <option value="manuel">Pas à pas manuel (clic « Suivant »)</option>
             </select>
           </app-champ>
+        </div>
+      </app-section-formulaire>
+
+      <app-section-formulaire
+        titre="Ce que Clippy envoie à Google"
+        description="Seulement avec une clé API : sans clé, Clippy répond sur votre ordinateur et rien ne sort."
+      >
+        <div class="card space-y-2 p-6 text-sm text-zinc-700" data-clippy-param="confidentialite">
+          <p>À chaque question, Clippy envoie à Google Gemini :</p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li>votre question, telle que vous l'avez écrite ;</li>
+            <li>
+              la structure de l'écran affiché : titres, libellés des boutons, des liens et des champs. Les noms des clients et
+              des documents sont remplacés par leur type (« Fiche client »), les montants, emails, téléphones et numéros
+              (SIRET, IBAN) par des repères ;
+            </li>
+            <li>des compteurs (nombre de clients, de devis…), jamais de nom ni de montant.</li>
+          </ul>
+          <p>Le contenu des champs que vous remplissez n'est jamais envoyé.</p>
+          <p class="text-zinc-500">
+            Avec une clé gratuite, Google peut utiliser les échanges pour améliorer ses services (conditions de l'API Gemini).
+            Pour des questions sensibles, utilisez une clé d'un projet avec facturation activée.
+          </p>
         </div>
       </app-section-formulaire>
 
@@ -94,8 +121,16 @@ export class AssistantParamComponent implements AvecModificationsNonEnregistrees
   private readonly service = inject(ClippyService);
   private readonly notifications = inject(NotificationService);
 
-  protected readonly modeles = MODELES_GEMINI;
+  /** Modèles lus pour la clé (« Tester la connexion »), sinon la liste de départ. */
+  protected readonly modelesLus = signal<{ valeur: string; libelle: string }[] | null>(null);
   protected readonly lus = signal<ParametresClippy | null>(null);
+  protected readonly modeles = computed(() => {
+    const liste: { valeur: string; libelle: string }[] = [...(this.modelesLus() ?? MODELES_GEMINI)];
+    // Le modèle enregistré reste choisi, même s'il n'est plus proposé.
+    const actuel = this.lus()?.modele;
+    if (actuel && !liste.some((m) => m.valeur === actuel)) liste.unshift({ valeur: actuel, libelle: actuel });
+    return liste;
+  });
   protected readonly effacer = signal(false);
   protected readonly envoi = signal(false);
 
@@ -152,6 +187,9 @@ export class AssistantParamComponent implements AvecModificationsNonEnregistrees
       const v = this.form.getRawValue();
       const msg = await this.service.testerConnexion(v.modele, v.cleApi.trim() || undefined);
       this.notifications.succes(msg);
+      // La clé fonctionne : les modèles qu'elle permet remplacent la liste de départ.
+      const disponibles = await this.service.listerModeles(v.cleApi.trim() || undefined).catch(() => []);
+      if (disponibles.length) this.modelesLus.set(disponibles);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {

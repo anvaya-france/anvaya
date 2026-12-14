@@ -56,19 +56,14 @@ pub fn categorie_operation(conn: &Connection, d: &DocumentDetail) -> Resultat<Op
     if let Some(c) = &d.categorie_operation {
         return Ok(Some(c.clone()));
     }
-    let document = match (d.type_document, d.nature, d.facture_origine_id, d.contrat_id) {
-        (TypeDocument::Avoir, _, Some(facture), _) => {
-            let c: Option<String> =
-                conn.query_row("SELECT categorie_operation FROM documents_vente WHERE id = ?1", [facture], |r| r.get(0)).optional()?.flatten();
-            if c.is_some() {
-                return Ok(c);
-            }
-            facture
+    if let (TypeDocument::Avoir, Some(facture)) = (d.type_document, d.facture_origine_id) {
+        let c: Option<String> =
+            conn.query_row("SELECT categorie_operation FROM documents_vente WHERE id = ?1", [facture], |r| r.get(0)).optional()?.flatten();
+        if c.is_some() {
+            return Ok(c);
         }
-        // Un acompte porte sur les travaux du contrat.
-        (_, NatureFacture::Acompte, _, Some(contrat)) => contrat,
-        _ => d.id,
-    };
+    }
+    let document = document_de_reference(d);
     let sql = format!(
         "SELECT coalesce(max(CASE WHEN l.type = 'article' AND l.nature IN ('fourniture', 'produit') THEN 1
                                   WHEN l.type = 'libre' AND {livrable} THEN 1 ELSE 0 END), 0),
@@ -86,6 +81,44 @@ pub fn categorie_operation(conn: &Connection, d: &DocumentDetail) -> Resultat<Op
         (false, true) => Some("services".into()),
         (false, false) => None,
     })
+}
+
+/// Document dont les lignes disent la nature de l'opération : la facture d'origine d'un avoir, le
+/// contrat d'une facture d'acompte, sinon le document lui-même.
+fn document_de_reference(d: &DocumentDetail) -> i64 {
+    match (d.type_document, d.nature, d.facture_origine_id, d.contrat_id) {
+        (TypeDocument::Avoir, _, Some(facture), _) => facture,
+        // Un acompte porte sur les travaux du contrat.
+        (_, NatureFacture::Acompte, _, Some(contrat)) => contrat,
+        _ => d.id,
+    }
+}
+
+/// Par taux de TVA (centièmes) : total HT des lignes et part des services, d'après les lignes du
+/// document de référence (e-reporting et statut « Encaissée », phase 12C). Biens comme pour la
+/// catégorie de l'opération ; l'éco-contribution compte avec les biens.
+pub fn parts_services(conn: &Connection, d: &DocumentDetail) -> Resultat<std::collections::HashMap<i64, (i64, i64)>> {
+    parts_services_de(conn, document_de_reference(d))
+}
+
+/// Comme `parts_services`, pour les lignes du document `reference` (la comptabilité, phase 10, le
+/// lit sans charger tout le document).
+pub fn parts_services_de(conn: &Connection, reference: i64) -> Resultat<std::collections::HashMap<i64, (i64, i64)>> {
+    let sql = format!(
+        "SELECT l.taux_tva, coalesce(sum(l.total_ht), 0),
+                coalesce(sum(CASE WHEN coalesce(l.rattachement, '') = 'eco_contribution'
+                                    OR (l.type = 'article' AND l.nature IN ('fourniture', 'produit'))
+                                    OR (l.type = 'libre' AND {livrable}) THEN 0 ELSE l.total_ht END), 0)
+           FROM documents_vente_lignes l
+          WHERE l.document_id = ?1 AND l.type IN ('article', 'libre') AND l.total_ht IS NOT NULL
+          GROUP BY l.taux_tva",
+        livrable = livrable_sql("l"),
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let parts = stmt
+        .query_map([reference], |r| Ok((r.get::<_, i64>(0)?, (r.get::<_, i64>(1)?, r.get::<_, i64>(2)?))))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(parts)
 }
 
 /// Contrôles de l'émission (date, entreprise, client, documents liés), dans la transaction.
@@ -198,6 +231,14 @@ pub fn emettre(conn: &mut Connection, id: i64, date_choisie: Option<String>) -> 
     // Vérifiée après le réenregistrement : une adresse ajoutée à la fiche depuis le brouillon compte.
     if d.adresse_facturation.is_none() {
         return erreur("adresseFacturationId", "Le client n'a pas d'adresse de facturation : complétez sa fiche avant d'émettre.");
+    }
+    // Mention obligatoire depuis le 1er septembre 2026 ; sans elle, la plateforme refuse la
+    // facture (adresse électronique 0225:SIREN de l'acheteur).
+    if crate::pdp::circuit::circuit_document(&tx, id)?.par_plateforme() && crate::pdp::model::extraire_siren(d.client_siret.as_deref()).is_none() {
+        return erreur(
+            "clientId",
+            "Le SIREN du client est obligatoire sur une facture à une entreprise ou à un organisme public : renseignez son SIRET dans sa fiche.",
+        );
     }
     if d.totaux.total_ttc < 0 {
         return erreur(

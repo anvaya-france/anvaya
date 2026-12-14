@@ -3,5 +3,5 @@
 
 pub mod commands;
 pub mod model;
-mod repo;
+pub mod repo;
 mod validation;

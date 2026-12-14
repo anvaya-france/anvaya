@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, effect, inject, input, output, signal, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 
 import { versErreurApp } from "../../core/commande";
 import { PreparationEnvoi, SaisieEnvoi } from "../../core/email/email.model";
 import { EmailService } from "../../core/email/email.service";
-import { DocumentDetail } from "../../core/ventes/ventes.model";
+import { CircuitFacture, DocumentDetail, transmissionObligatoire } from "../../core/ventes/ventes.model";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
 
@@ -49,6 +49,16 @@ export interface SourceEnvoi {
             </div>
           } @else {
             <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+              @if (avisPlateforme(); as avis) {
+                <p
+                  class="flex gap-2 rounded-lg border p-3 text-sm"
+                  [class]="avis.obligatoire ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-sky-200 bg-sky-50 text-sky-900'"
+                  data-envoi="plateforme"
+                >
+                  <app-icon name="cloud-upload" class="size-4 shrink-0" />
+                  {{ avis.texte }}
+                </p>
+              }
               <label class="block">
                 <span class="label">À</span>
                 <input class="input" name="a" [(ngModel)]="a" data-envoi="a" placeholder="adresse@exemple.fr, autre@exemple.fr" autocomplete="off" />
@@ -117,6 +127,9 @@ export class EnvoiEmailComponent {
 
   readonly documentId = input<number | null>(null);
   readonly source = input<SourceEnvoi | null>(null);
+  /** Facture ou avoir : son circuit et sa date, pour rappeler la plateforme (phase 12). */
+  readonly circuit = input<CircuitFacture | null>(null);
+  readonly dateDocument = input("");
   readonly fermer = output<void>();
   /** Document de vente envoyé (mis à jour). */
   readonly envoye = output<DocumentDetail>();
@@ -124,6 +137,19 @@ export class EnvoiEmailComponent {
   readonly termine = output<void>();
 
   protected readonly preparation = signal<PreparationEnvoi | null>(null);
+  /** À une entreprise ou à un organisme public, l'email n'est qu'une copie de la facture électronique. */
+  protected readonly avisPlateforme = computed(() => {
+    const c = this.circuit();
+    if (c !== "b2b" && c !== "b2g") return null;
+    const obligatoire = transmissionObligatoire(c, this.dateDocument());
+    const texte =
+      c === "b2g"
+        ? "Un document à un organisme public est obligatoirement électronique : cet email n'en est qu'une copie, transmettez-le aussi par la plateforme agréée."
+        : obligatoire
+          ? "Une facture à une entreprise française passe par la plateforme agréée : cet email n'en est qu'une copie."
+          : "À partir du 1er septembre 2027, une facture à une entreprise française passera par la plateforme agréée ; l'email n'en sera qu'une copie.";
+    return { obligatoire, texte };
+  });
   protected readonly envoi = signal(false);
   protected a = "";
   protected cc = "";

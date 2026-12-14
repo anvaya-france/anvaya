@@ -107,6 +107,20 @@ import { NotificationService } from "../../../shared/ui/notifications";
       </app-section-formulaire>
 
       <app-section-formulaire
+        titre="Achats"
+        description="Factures fournisseurs : quand proposer de mettre à jour le prix d'achat payé."
+      >
+        <div class="card grid gap-5 p-6">
+          <app-champ
+            libelle="Écart de prix toléré (%)"
+            aide="Au-delà, une facture fournisseur enregistrée propose « Mettre à jour le prix d'achat » ; 0 : à la moindre différence."
+          >
+            <input id="tolerancePrixAchat" type="number" min="0" max="100" step="0.5" class="input w-32" formControlName="tolerancePrixAchat" />
+          </app-champ>
+        </div>
+      </app-section-formulaire>
+
+      <app-section-formulaire
         titre="Impression"
         description="PDF des documents : dossier où ils sont copiés, conditions générales imprimées, coordonnées bancaires."
       >
@@ -181,6 +195,7 @@ export class DocumentsComponent implements AvecModificationsNonEnregistrees {
     cgvFacture: new FormControl(false, { nonNullable: true }),
     ribSurFactures: new FormControl(true, { nonNullable: true }),
     dessinConfigures: new FormControl(true, { nonNullable: true }),
+    tolerancePrixAchat: new FormControl(0, { nonNullable: true, validators: [Validators.min(0), Validators.max(100)] }),
     dossier: new FormControl("", { nonNullable: true }),
     copieAutomatique: new FormControl(true, { nonNullable: true }),
   });
@@ -212,6 +227,7 @@ export class DocumentsComponent implements AvecModificationsNonEnregistrees {
       ...p,
       acomptePourcent: p.acomptePourcent / 100,
       retenueGarantiePourcent: p.retenueGarantiePourcent / 100,
+      tolerancePrixAchat: p.tolerancePrixAchat / 100,
       dossier: i.dossier ?? "",
       copieAutomatique: i.copieAutomatique,
     });
@@ -246,6 +262,7 @@ export class DocumentsComponent implements AvecModificationsNonEnregistrees {
         ...v,
         acomptePourcent: Math.round(v.acomptePourcent * 100),
         retenueGarantiePourcent: Math.round(v.retenueGarantiePourcent * 100),
+        tolerancePrixAchat: Math.round(v.tolerancePrixAchat * 100),
       });
       const impression = await this.impression.enregistrerReglages({ dossier: dossier || null, dossierDefaut: this.dossierDefaut(), copieAutomatique });
       this.remplir(documents, impression);

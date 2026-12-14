@@ -1340,3 +1340,56 @@ pub(crate) fn compte_vente_ligne(
     )?;
     defaut(if marchandise { "vente_marchandises" } else { "travaux" })
 }
+
+/// Compte d'achat propre à l'article, ou hérité de sa famille (sans le compte par défaut de sa
+/// nature) : le premier choix pour figer le compte d'une ligne de facture fournisseur (7C).
+pub(crate) fn compte_achat_propre(conn: &Connection, article_id: i64) -> Resultat<Option<String>> {
+    let lu: Option<(Option<String>, Option<i64>)> =
+        conn.query_row("SELECT compte_achat, famille_id FROM articles WHERE id = ?1", [article_id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
+    let Some((propre, famille)) = lu else { return Ok(None) };
+    if propre.is_some() {
+        return Ok(propre);
+    }
+    Ok(familles::compte_herite(conn, famille, false)?.map(|(numero, _)| numero))
+}
+
+/// Prix d'un fournisseur relevé sur une facture (7C).
+pub(crate) struct NouveauPrixFournisseur<'a> {
+    pub reference: Option<&'a str>,
+    pub prix_achat: i64,
+    pub remise: i64,
+    pub date_prix: &'a str,
+}
+
+/// Nouveau prix d'un fournisseur pour un article, depuis une facture fournisseur (7C) : la ligne
+/// `articles_fournisseurs` est mise à jour (ou créée si ce fournisseur ne vendait pas encore
+/// l'article) ; comme dans `ecrire`, le prix d'achat de l'article suit son fournisseur principal.
+/// Les documents de vente déjà établis ne changent pas.
+pub(crate) fn mettre_a_jour_prix_fournisseur(
+    tx: &Transaction<'_>,
+    article_id: i64,
+    fournisseur_id: i64,
+    p: &NouveauPrixFournisseur<'_>,
+    origine: &str,
+) -> Resultat<()> {
+    let (reference, prix_achat, remise, date_prix) = (p.reference, p.prix_achat, p.remise, p.date_prix);
+    let modifiees = tx.execute(
+        "UPDATE articles_fournisseurs SET prix_achat = ?3, remise = ?4, date_prix = ?5 WHERE article_id = ?1 AND fournisseur_id = ?2",
+        rusqlite::params![article_id, fournisseur_id, prix_achat, remise, date_prix],
+    )?;
+    if modifiees == 0 {
+        tx.execute(
+            "INSERT INTO articles_fournisseurs (article_id, fournisseur_id, reference, prix_achat, remise, date_prix, principal, ordre)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, (SELECT coalesce(max(ordre), -1) + 1 FROM articles_fournisseurs WHERE article_id = ?1))",
+            rusqlite::params![article_id, fournisseur_id, reference, prix_achat, remise, date_prix],
+        )?;
+    }
+    tx.execute(
+        "UPDATE articles SET prix_achat = ?2 WHERE id = ?1 AND nature <> 'ouvrage'
+            AND EXISTS (SELECT 1 FROM articles_fournisseurs WHERE article_id = ?1 AND fournisseur_id = ?3 AND principal = 1)",
+        rusqlite::params![article_id, calcul::prix_net(prix_achat, remise), fournisseur_id],
+    )?;
+    tx.execute("UPDATE articles SET modifie_le = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?1", [article_id])?;
+    audit::tracer(tx, ENTITE, article_id, ActionAudit::Modification, Some(&json!({ "champs": ["fournisseurs"], "origine": origine })))?;
+    Ok(())
+}

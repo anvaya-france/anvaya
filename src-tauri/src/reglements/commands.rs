@@ -193,7 +193,7 @@ pub async fn preparer_envoi_releve(
     mode: ModeReleve,
     au: String,
 ) -> Resultat<PreparationEnvoi> {
-    releves::preparer_envoi(&*db.connexion()?, &email.chemin_base, client_id, mode, &au)
+    releves::preparer_envoi(&*db.connexion()?, &email.chemin_base(), client_id, mode, &au)
 }
 
 /// Envoie le relevé par email (hors du verrou de la base), l'inscrit au journal et l'archive.
@@ -209,8 +209,9 @@ pub async fn envoyer_releve(
     au: String,
     envoi: SaisieEnvoi,
 ) -> Resultat<()> {
+    let _operation = db.operation();
     let du = debut(mode, du, &au)?;
-    let pret = releves::preparer_message(&*db.connexion()?, &email.chemin_base, client_id, mode, &du, &au, &envoi)?;
+    let pret = releves::preparer_message(&*db.connexion()?, &email.chemin_base(), client_id, mode, &du, &au, &envoi)?;
     let canal = pret.canal.clone();
     let resultat = hors_verrou(move || envoi::envoyer(&canal)).await?;
     let mut conn = db.connexion()?;

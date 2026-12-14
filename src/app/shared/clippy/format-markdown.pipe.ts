@@ -1,6 +1,8 @@
 import { Pipe, PipeTransform, inject } from "@angular/core";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 
+import { routeConnue } from "../../core/clippy/carte";
+
 function echapperHtml(texte: string): string {
   return texte
     .replace(/&/g, "&amp;")
@@ -10,12 +12,17 @@ function echapperHtml(texte: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/** Code en ligne ; une route d'anvaya (`/factures/nouveau`) devient un lien vers l'écran. */
+function codeOuLien(_: string, contenu: string): string {
+  if (/^\/[a-z0-9/-]+$/.test(contenu) && routeConnue(contenu)) {
+    return `<button type="button" data-clippy-route="${contenu}" class="rounded bg-blue-50 px-1 py-0.5 font-mono text-[12px] text-blue-700 underline decoration-blue-300 underline-offset-2 hover:bg-blue-100">${contenu}</button>`;
+  }
+  return `<code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[12px] text-blue-800">${contenu}</code>`;
+}
+
 function formaterInline(ligneEchappee: string): string {
   return ligneEchappee
-    .replace(
-      /`([^`\n]+)`/g,
-      '<code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[12px] text-blue-800">$1</code>',
-    )
+    .replace(/`([^`\n]+)`/g, codeOuLien)
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong class="font-semibold text-zinc-900">$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
 }

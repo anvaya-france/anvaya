@@ -62,7 +62,7 @@ export const PREREGLAGES: Prereglage[] = [
   { nom: "Ionos", serveur: "smtp.ionos.fr", port: 465, securite: "ssl" },
 ];
 
-export type TypeModele = "devis" | "commande_client" | "bon_livraison" | "facture" | "avoir";
+export type TypeModele = "devis" | "commande_client" | "bon_livraison" | "facture" | "avoir" | "demande_prix" | "commande_fournisseur";
 
 export interface ModeleEmail {
   id: number | null;
@@ -82,6 +82,8 @@ export const LIBELLES_TYPE_MODELE: Record<TypeModele, string> = {
   bon_livraison: "Bon de livraison",
   facture: "Facture",
   avoir: "Avoir",
+  demande_prix: "Demande de prix",
+  commande_fournisseur: "Commande fournisseur",
 };
 
 export interface VariableModele {

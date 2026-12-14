@@ -31,10 +31,13 @@ pub const VARIABLES: &[(&str, &str)] = &[
     ("site_web", "Site web de l'entreprise"),
     ("commercial", "Nom du commercial"),
     ("signature", "Signature des réglages email"),
+    ("fournisseur", "Nom du fournisseur (demande de prix, commande fournisseur)"),
+    ("notre_numero_client", "Notre numéro de client chez le fournisseur"),
+    ("livraison", "Date de livraison souhaitée (commande fournisseur)"),
 ];
 
 /// Types de documents d'un modèle.
-pub const TYPES: &[&str] = &["devis", "commande_client", "bon_livraison", "facture", "avoir"];
+pub const TYPES: &[&str] = &["devis", "commande_client", "bon_livraison", "facture", "avoir", "demande_prix", "commande_fournisseur"];
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

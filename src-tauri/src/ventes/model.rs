@@ -298,6 +298,10 @@ pub struct DocumentResume {
     pub previsionnelle: bool,
     /// Facture émise non annulée : réglé, reste, retard (phase 6).
     pub paiement: Option<PaiementResume>,
+    /// Facture, avoir : plateforme agréée ou e-reporting (phase 12).
+    pub circuit: Option<crate::pdp::circuit::Circuit>,
+    /// Facture, avoir émis par la plateforme (`b2b`, `b2g`) : où en est sa transmission.
+    pub plateforme: Option<crate::pdp::circuit::EtatPlateforme>,
     pub modifiable: bool,
     pub supprimable: bool,
     pub dupliquable: bool,
@@ -385,6 +389,10 @@ pub struct DocumentDetail {
     pub credit: Option<CreditAvoir>,
     /// Devis ou commande : acomptes reçus avant facture.
     pub acomptes_recus: Vec<AcompteRecu>,
+    /// Facture, avoir : circuit de la facturation électronique (plateforme ou e-reporting, phase 12).
+    pub circuit: Option<crate::pdp::circuit::Circuit>,
+    /// Facture, avoir émis par la plateforme (`b2b`, `b2g`) : où en est sa transmission.
+    pub plateforme: Option<crate::pdp::circuit::EtatPlateforme>,
     pub emis_le: Option<String>,
     pub cree_le: String,
     pub modifie_le: String,

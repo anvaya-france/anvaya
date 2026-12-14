@@ -7,7 +7,7 @@ Code: [`src/app/layout/menu.ts`](../src/app/layout/menu.ts) (`MENU`, `CREATIONS`
 ## Layout
 
 From top to bottom:
-1. **« + Nouveau »**: creates from any screen. Devis, Commande, Bon de livraison, Facture, Avoir; Trésorerie: Règlement reçu, Remise de chèques; Fiches: Client, Fournisseur, Article.
+1. **« + Nouveau »**: creates from any screen. Devis, Commande, Bon de livraison, Facture, Avoir; Trésorerie: Règlement reçu, Remise de chèques; Fiches: Client, Fournisseur, Article, Commande fournisseur, Facture fournisseur.
 2. **Mon Tableau**.
 3. The domain groups (below), then **Paramètres** and **Aide** at the bottom.
 
@@ -16,36 +16,43 @@ The filter field (« Filtrer le menu… ») searches group, section and entry la
 | Group | Section | Entries (route) |
 |---|---|---|
 | **Ventes** | | Devis (`/devis`), Commandes (`/commandes`), Bons de livraison (`/bons-livraison`), Factures (`/factures`), Avoirs (`/avoirs`) |
-| | Suivi | Éléments à livrer (`/elements-a-livrer`), Échéancier de facturation (`/echeancier-commandes`), Factures prévisionnelles (`/factures-previsionnelles`) |
+| | Suivi | Éléments à livrer (`/elements-a-livrer`), Échéancier de facturation (`/echeancier-commandes`), Factures prévisionnelles (`/factures-previsionnelles`), Factures à transmettre (`/factures-a-transmettre`, phase 12) |
 | **Clients** | | Clients (`/clients`), Contacts (`/contacts`) |
 | **Trésorerie** | Clients | Factures non payées (`/factures-non-payees`), Encaissements (`/encaissements`), Relances à faire (`/relances/a-faire`), Relances envoyées (`/relances`), Débiteurs (`/debiteurs`), Relevé de compte (`/releve-client`) |
-| | Banque | Chèques reçus (`/cheques`), Remises de chèques (`/remises-cheques`), Remboursements (`/remboursements`), Banques (`/structure/banques`) |
+| | Banque | Chèques reçus (`/cheques`), Remises de chèques (`/remises-cheques`), Remboursements (`/remboursements`), Banques (`/structure/banques`), Rapprochement bancaire (`/rapprochement`, phase 10E) |
+| | Fournisseurs | Factures fournisseurs à payer (`/factures-fournisseurs-a-payer`), Paiements fournisseurs (`/paiements-fournisseurs`), Virements SEPA (`/virements-sepa`) (phase 7D) |
 | **Achats** | Fournisseurs | Fournisseurs (`/fournisseurs`), Contacts fournisseurs (`/contacts-fournisseurs`) |
+| | Documents | Demandes de prix (`/demandes-prix`), Commandes fournisseurs (`/commandes-fournisseurs`) (phase 7A), Réceptions (`/receptions`), Éléments à recevoir (`/elements-a-recevoir`) (phase 7B), Factures fournisseurs (`/factures-fournisseurs`), Avoirs fournisseurs (`/avoirs-fournisseurs`) (phase 7C), Factures reçues (`/factures-recues`, phase 7E) ([achats.md](achats.md)) |
 | **Bibliothèque** | | Articles (`/bibliotheque`), Tarifs et promotions (`/tarifs-promotions`), Catalogues fournisseurs (`/catalogues-fournisseurs`) |
 | | Configurateur | Produits configurables (`/configurateur`), Questions (`/structure/questions`), Variables (`/structure/variables`) |
 | | Référentiel | Familles d'articles, Propriétés des articles, Unités de vente, Listes de tarifs, Règles de prix et de devis, Barème éco-contribution (`/structure/...`) |
-| **Comptabilité** | États | Balance âgée (`/balance-agee`) |
+| **Comptabilité** | Saisie | Écriture comptable (`/ecritures/nouvelle`), Saisie au kilomètre (`/ecritures/saisie`) (phase 10C, [comptabilite.md](comptabilite.md)) |
+| | Contrôle | Lettrage (`/lettrage`), Validation (`/validation-ecritures`) (phase 10D) |
+| | Échanges | Exports et imports (`/exports-comptables`, phase 10F) |
+| | États | Balance âgée (`/balance-agee`), E-reporting (`/e-reporting`, phase 12), Écritures (`/ecritures`, phase 10A), Consultation de compte (`/consultation-compte`), Grand livre (`/grand-livre`), Balance (`/balance`), Journaux (`/journaux-comptables`) (phase 10C) |
 | | Paramétrage | Plan comptable, Journaux, Catégories comptables (`/structure/...`) |
-| **Paramètres** | | Préférences (`/parametres`), Modèles d'email, Commerciaux (`/structure/...`), Sauvegarde (`/sauvegarde`) |
+| **Paramètres** | | Préférences (`/parametres`), Modèles d'email, Commerciaux (`/structure/...`), Sauvegarde (`/sauvegarde`), Sociétés (`/societes`, phase 14A, [societes.md](societes.md)) |
 | **Aide** | | Formules de calcul, Support, Informations |
 | **En test** | | Grille de lignes (development builds only) |
 
 Some screens have no menu entry because a button on another screen opens them: a new cheque slip (`/remises-cheques/nouvelle`, from « Remettre en banque », the slips list or « + Nouveau »), the credits to refund (`/remboursements/a-faire`, link « À rembourser » on Remboursements), every « nouveau » form, and every record page. The menu highlights the entry whose route is the longest prefix of the current address, so these pages light up their parent entry.
+
+The company block of the top bar opens a menu (phase 14A, [societes.md](societes.md)): the open company (« Fiche de l'entreprise »), the other companies (one click opens one, the app reloads), « Nouvelle société… » and « Gérer les sociétés ». The sidebar footer keeps the company name and its record.
 
 ## Rules
 
 - **Hidden until built.** An entry without a route is not shown, nor is a section or group left empty. The screens of future phases are already declared in their group, with the phase in a comment:
   - Ventes: Abonnements (15);
   - Clients: Prospects (15), Historique (13);
-  - Trésorerie: Prélèvements SEPA (15), Rapprochement bancaire (10); section Fournisseurs: Factures fournisseurs à payer, Paiements fournisseurs, Virements SEPA (7);
-  - Achats: section Documents: Demandes de prix, Commandes fournisseurs, Réceptions, Factures fournisseurs, Avoirs fournisseurs (7), Éléments à recevoir (8);
+  - Trésorerie: Prélèvements SEPA (15);
   - Stock (8), Chantiers (9), Statistiques (13): whole groups;
-  - Comptabilité: Écritures, Grand livre, Balance, Journaux (10); Déclaration de TVA, Bilan et compte de résultat, Clôture (11);
-  - Paramètres: Utilisateurs et droits, Modèles de courrier, Sociétés (14), Devises (15);
-  - « + Nouveau »: Écriture comptable (10), Commande fournisseur (7), Mouvement de stock (8), Affaire (9).
+  - Comptabilité: Déclaration de TVA, Bilan et compte de résultat, Clôture (11);
+  - Paramètres: Utilisateurs et droits, Modèles de courrier (14), Devises (15);
+  - « + Nouveau »: Mouvement de stock (8), Affaire (9).
 - **A phase fills routes; it does not add groups.** If a new screen fits nowhere, discuss the structure first.
 - **Labels name the thing**, in the plural for lists (« Factures », not « Liste des factures »). The page title can be longer (« Chèques des clients »).
 - **Ids** are `<group>.<screen>` (`tresorerie.debiteurs`), creations `nouveau.<thing>`. They are stable: the end-to-end tests click `a[data-menu="…"]` and `[data-groupe="…"]`, the assistant reads the same attributes, and user rights (phase 14) will hide groups by id.
+- **Clippy** reads its screen map from `menu.ts` (`src/app/core/clippy/carte.ts`): a new entry is known to the assistant and found by « Où se trouve… ? » with nothing else to change ([clippy.md](clippy.md)).
 - **Texts that name a menu path** use the labels above with « › » (« Trésorerie › Relances à faire », « + Nouveau › Facture »). Keep them in step when a label changes: pages, Clippy (`src/app/core/clippy/hors-ligne.ts`, `src-tauri/src/clippy/gemini.rs` route map) and the docs.
 
 ## Behaviour

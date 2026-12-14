@@ -5,6 +5,8 @@ import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { map } from "rxjs";
 
+import { DocumentAchatResume, INFO_RECEPTION, INFO_TYPE_ACHAT, SuiviAchatVente, libelleEtatAchat } from "../../core/achats/achats.model";
+import { AchatsService } from "../../core/achats/achats.service";
 import { DECIMALES, depuisUnites, euros, versUnites } from "../../core/calcul/calcul";
 import { versErreurApp } from "../../core/commande";
 import {
@@ -20,7 +22,10 @@ import {
   TypeDocument,
   ZoneMention,
   accorder,
+  badgeCircuit,
   libelleNature,
+  rappelPlateforme,
+  transmissionObligatoire,
 } from "../../core/ventes/ventes.model";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { TransmissionPdp, classesBadgeStatutPdp } from "../../core/pdp/pdp.model";
@@ -40,8 +45,11 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
 import { BadgeEtatComponent } from "../../shared/ventes/badge-etat";
+import { CommanderFournisseursComponent } from "../../shared/achats/commander-fournisseurs";
 import { BadgePaiementComponent } from "../../shared/reglements/badge-paiement";
 import { ReglementsDocumentComponent } from "../../shared/reglements/reglements-document";
+import { DeclarationsDocumentComponent } from "../../shared/pdp/declarations-document";
+import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { EcheancierDocumentComponent } from "../../shared/ventes/echeancier-document";
 import { TotauxAffiches, TotauxDocumentComponent } from "../../shared/ventes/totaux-document";
 
@@ -73,9 +81,12 @@ const aujourdHui = () => {
     BadgeEtatComponent,
     BadgePaiementComponent,
     ReglementsDocumentComponent,
+    DeclarationsDocumentComponent,
+    EcrituresSourceComponent,
     TotauxDocumentComponent,
     EcheancierDocumentComponent,
     ConfigurationLigneComponent,
+    CommanderFournisseursComponent,
   ],
   templateUrl: "./fiche-document.component.html",
 })
@@ -84,6 +95,7 @@ export class FicheDocumentComponent {
   private readonly router = inject(Router);
   private readonly service = inject(VentesService);
   private readonly pdp = inject(PdpService);
+  private readonly achats = inject(AchatsService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly notifications = inject(NotificationService);
   /** Vocabulaire de l'activité : travaux, livraison ou intervention (étape G2). */
@@ -107,6 +119,54 @@ export class FicheDocumentComponent {
   /** Dernière transmission PDP de la facture ou de l'avoir, pour le badge d'en-tête. */
   protected readonly derniereTransmissionPdp = signal<TransmissionPdp | null>(null);
   protected readonly classesStatutPdp = classesBadgeStatutPdp;
+  /** Commandes fournisseurs passées pour ce devis ou cette commande client (phase 7A). */
+  protected readonly commandesFournisseurs = signal<DocumentAchatResume[]>([]);
+  /** Commandé et reçu chez les fournisseurs, par ligne (phase 7B). */
+  protected readonly suiviAchats = signal<SuiviAchatVente[]>([]);
+  /** Boîte « Commander aux fournisseurs » ouverte. */
+  protected readonly commanderFournisseurs = signal(false);
+  protected readonly etatAchat = libelleEtatAchat;
+  protected readonly routeCommandeFournisseur = INFO_TYPE_ACHAT.commande_fournisseur.route;
+  /** Devis accepté ou commande client en cours : ses fournitures se commandent aux fournisseurs. */
+  protected readonly peutCommanderFournisseurs = computed(() => {
+    const d = this.doc();
+    return !!d && ((d.type === "devis" && d.etat === "accepte") || (d.type === "commande_client" && d.etat === "en_cours"));
+  });
+
+  /** Commandes créées : la carte « Commandes fournisseurs » est relue. */
+  protected apresCommandes(): void {
+    this.commanderFournisseurs.set(false);
+    void this.chargerCommandesFournisseurs(this.id());
+  }
+
+  private async chargerCommandesFournisseurs(id: number): Promise<void> {
+    try {
+      const [commandes, suivi] = await Promise.all([this.achats.commandesDuDocumentVente(id), this.achats.suiviAchatsVente(id)]);
+      this.commandesFournisseurs.set(commandes);
+      this.suiviAchats.set(suivi);
+    } catch {
+      this.commandesFournisseurs.set([]);
+      this.suiviAchats.set([]);
+    }
+  }
+
+  /** « Fournisseur : commandé 15 u · reçu 10 u » sous la ligne ; les composants d'un ouvrage, un par un. */
+  protected achatsDe(l: LigneVente): string | null {
+    const liste = this.suiviAchats().filter((s) => s.ligneVenteId === l.id);
+    if (!liste.length) return null;
+    const q = (x: number, unite: string | null) => `${depuisUnites(x, DECIMALES.quantite)}${unite ? ` ${unite}` : ""}`;
+    if (liste.length === 1 && liste[0].articleId === l.articleId) {
+      const s = liste[0];
+      return `Fournisseur : commandé ${q(s.commande, s.unite)} · reçu ${q(s.recu, s.unite)}`;
+    }
+    return `Fournitures : ${liste.map((s) => `${s.code ?? s.designation} commandé ${q(s.commande, s.unite)}, reçu ${q(s.recu, s.unite)}`).join(" · ")}`;
+  }
+
+  /** Avancement des réceptions d'une commande fournisseur envoyée ou clôturée. */
+  protected receptionDe(c: DocumentAchatResume): string | null {
+    return c.reception && c.reception !== "sans_objet" && (c.etat === "envoyee" || c.etat === "cloturee") ? INFO_RECEPTION[c.reception].libelle : null;
+  }
+
   /** Ligne configurée dont la configuration est affichée (étape C7a). */
   protected readonly configurationVue = signal<LigneVente | null>(null);
 
@@ -118,12 +178,37 @@ export class FicheDocumentComponent {
     this.versionFichiers.update((v) => v + 1);
   }
 
-  /** Facture ou avoir transmis via PDP : rafraîchit le badge et le journal des transmissions. */
+  /** Facture ou avoir transmis via PDP : rafraîchit l'état, le badge et le journal des transmissions. */
   protected apresEnvoiPdp(t: TransmissionPdp): void {
     this.envoiPdp.set(false);
     this.derniereTransmissionPdp.set(t);
     this.version.update((v) => v + 1);
     this.versionFichiers.update((v) => v + 1);
+    void this.charger(t.documentId, false);
+  }
+
+  /** Bandeau de la plateforme d'un document émis (à transmettre, refusé, rejeté, avoir interne). */
+  protected readonly rappel = computed(() => {
+    const d = this.doc();
+    return d?.etat === "emis" ? rappelPlateforme(d) : null;
+  });
+  /** Motif du refus ou du rejet, tel que la plateforme l'a donné. */
+  protected readonly motifPlateforme = computed(() => {
+    const d = this.doc();
+    return d?.plateforme === "refusee" || d?.plateforme === "rejetee" ? (this.derniereTransmissionPdp()?.erreur ?? null) : null;
+  });
+  protected readonly classesRappel = {
+    info: "border-sky-200 bg-sky-50 text-sky-900",
+    ambre: "border-amber-200 bg-amber-50 text-amber-900",
+    rose: "border-rose-200 bg-rose-50 text-rose-800",
+    gris: "border-zinc-200 bg-zinc-50 text-zinc-700",
+  };
+
+  /** Facture refusée ou rejetée : l'avoir d'annulation (interne), proposé sous l'en-tête. */
+  protected preparerAvoirInterne(): void {
+    this.natureAvoir = "annulation";
+    this.transition.set("avoir");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   protected readonly envoi = signal(false);
   /** Petit formulaire ouvert sous l'en-tête (acceptation, refus, acompte, situation, émission, avoir). */
@@ -143,6 +228,7 @@ export class FicheDocumentComponent {
   protected readonly aujourdHui = aujourdHui();
 
   protected readonly infoLivraison = INFO_LIVRAISON;
+  protected readonly badgeCircuit = badgeCircuit;
   protected readonly accorder = accorder;
 
   protected readonly onglets = computed<Onglet[]>(() => {
@@ -220,10 +306,17 @@ export class FicheDocumentComponent {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  private async charger(id: number): Promise<void> {
+  /** `actualiser` : un document en cours auprès de la plateforme fait actualiser les statuts. */
+  private async charger(id: number, actualiser = true): Promise<void> {
     try {
       const d = await this.service.lire(id);
       this.doc.set(d);
+      if (actualiser && d.plateforme === "en_cours") void this.actualiserPlateforme(id);
+      if (d.type === "devis" || d.type === "commande_client") void this.chargerCommandesFournisseurs(id);
+      else {
+        this.commandesFournisseurs.set([]);
+        this.suiviAchats.set([]);
+      }
       this.erreur.set(null);
       if ((d.type === "facture" || d.type === "avoir") && d.etat === "emis" && this.pdp.disponible) {
         try {
@@ -240,6 +333,11 @@ export class FicheDocumentComponent {
       this.derniereTransmissionPdp.set(null);
       this.erreur.set(versErreurApp(e).message);
     }
+  }
+
+  /** Statuts de la plateforme (au plus toutes les deux minutes) ; relit la fiche si un état a changé. */
+  private async actualiserPlateforme(id: number): Promise<void> {
+    if (await this.pdp.actualiserSiBesoin()) await this.charger(id, false);
   }
 
   protected quantite(l: LigneVente): string {
@@ -468,7 +566,17 @@ export class FicheDocumentComponent {
 
   protected async emettre(): Promise<void> {
     const d = this.doc();
-    if (d) await this.executer(() => this.service.emettre(d.id, this.dateEmission), `${this.info.libelle} émis${this.info.feminin ? "e" : ""}.`);
+    if (!d) return;
+    await this.executer(() => this.service.emettre(d.id, this.dateEmission), `${this.info.libelle} émis${this.info.feminin ? "e" : ""}.`);
+    // Une facture à une entreprise ou à un organisme public : rappel de la transmission.
+    const e = this.doc();
+    if (e?.etat === "emis" && e.circuit && e.plateforme === "non_transmise") {
+      const quand = transmissionObligatoire(e.circuit, e.date) ? "" : " (obligatoire à partir du 1er septembre 2027)";
+      this.notifications.info(
+        `${this.info.libelle} ${e.numero ?? ""} à transmettre par la plateforme agréée${quand}.`,
+        e.actions.includes("envoyer_pdp") ? { libelle: "Envoyer via PDP", executer: () => this.envoiPdp.set(true) } : undefined,
+      );
+    }
   }
 
   protected async crediter(): Promise<void> {

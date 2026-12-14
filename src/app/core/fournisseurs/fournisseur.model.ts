@@ -19,6 +19,8 @@ export interface SaisieFournisseur {
   compteCharge: string | null;
   iban: string | null;
   bic: string | null;
+  /** Le fournisseur a opté pour la TVA sur les débits : la TVA de ses services se déduit à la facture. */
+  tvaSurDebits: boolean;
   conditionsPort: string | null;
   notreNumeroClient: string | null;
   notes: string | null;

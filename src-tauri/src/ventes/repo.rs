@@ -1224,6 +1224,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
                     paiement: None,
                     credit: None,
                     acomptes_recus: Vec::new(),
+                    circuit: None,
+                    plateforme: None,
                     emis_le: r.get("emis_le")?,
                     cree_le: r.get("cree_le")?,
                     modifie_le: r.get("modifie_le")?,
@@ -1305,6 +1307,14 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
         (TypeDocument::Devis | TypeDocument::CommandeClient, _) => d.acomptes_recus = reglements::statut::acomptes_recus(conn, id)?,
         _ => {}
     }
+    // Phase 12 : plateforme agréée ou e-reporting.
+    if matches!(d.type_document, TypeDocument::Facture | TypeDocument::Avoir) {
+        let circuit = crate::pdp::circuit::circuit_document(conn, id)?;
+        if circuit.par_plateforme() && d.etat == Etat::Emis {
+            d.plateforme = Some(crate::pdp::circuit::etat_plateforme(conn, id)?);
+        }
+        d.circuit = Some(circuit);
+    }
     let contexte = Contexte {
         a_encaisser: d.paiement.as_ref().is_some_and(|p| p.reste > 0),
         a_des_suites: d.liens.iter().any(|l| l.sens == "suite"),
@@ -1318,6 +1328,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
         facturation: resume,
         annulee: d.annulee,
         a_crediter,
+        avoir_interne: d.plateforme == Some(crate::pdp::circuit::EtatPlateforme::AvoirInterne),
     };
     d.actions = etats::actions(d.type_document, d.etat, &contexte);
 
@@ -1534,7 +1545,9 @@ pub(super) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
         if d.adresse_facturation.is_none() {
             calculees.avertissements.push("Le client n'a pas d'adresse de facturation.".into());
         }
-        if d.client_type != crate::clients::model::TypeClient::Particulier && d.client_siret.is_none() {
+        if crate::pdp::circuit::circuit_document(conn, d.id)?.par_plateforme() && crate::pdp::model::extraire_siren(d.client_siret.as_deref()).is_none() {
+            calculees.avertissements.push("SIRET du client non renseigné : le SIREN du client est obligatoire pour émettre cette facture.".into());
+        } else if d.client_type != crate::clients::model::TypeClient::Particulier && d.client_siret.is_none() {
             calculees.avertissements.push("SIRET du client non renseigné (SIREN obligatoire sur les factures).".into());
         }
         if d.type_document == TypeDocument::Facture {
@@ -1582,6 +1595,8 @@ pub fn lister(conn: &Connection, type_document: TypeDocument) -> Resultat<Vec<Do
         HashMap::new()
     };
     let paiements = if type_document == TypeDocument::Facture { reglements::statut::paiements_factures(conn)? } else { HashMap::new() };
+    let factures = matches!(type_document, TypeDocument::Facture | TypeDocument::Avoir);
+    let plateforme = if factures { crate::pdp::circuit::etats_plateforme(conn)? } else { HashMap::new() };
     let sql = format!(
         "SELECT d.id, d.type, d.nature, d.numero, d.date, d.etat, d.client_id, d.client_code, d.client_nom, d.objet,
                 trim(coalesce(m.prenom || ' ', '') || m.nom), d.date_validite, d.date_echeance,
@@ -1591,9 +1606,11 @@ pub fn lister(conn: &Connection, type_document: TypeDocument) -> Resultat<Vec<Do
                   WHERE l.cible_type = d.type AND l.cible_id = d.id ORDER BY l.id LIMIT 1),
                 d.situation_numero, d.nature_avoir,
                 d.type = 'facture' AND d.etat = 'emis' AND NOT {non_annulee},
-                d.etat = 'brouillon' AND EXISTS (SELECT 1 FROM echeances_facturation e WHERE e.facture_id = d.id)
+                d.etat = 'brouillon' AND EXISTS (SELECT 1 FROM echeances_facturation e WHERE e.facture_id = d.id),
+                d.client_type, d.client_tva, d.adresse_facturation_detail, cc.categorie_tva
            FROM documents_vente d
            LEFT JOIN commerciaux m ON m.id = d.commercial_id
+           LEFT JOIN categories_comptables cc ON cc.id = d.categorie_comptable_id
           WHERE d.type = ?1
           ORDER BY d.date DESC, d.id DESC",
         non_annulee = facturation::non_annulee_sql("d"),
@@ -1608,7 +1625,19 @@ pub fn lister(conn: &Connection, type_document: TypeDocument) -> Resultat<Vec<Do
             let annulee: bool = r.get(22)?;
             // Sans le suivi des livraisons : suffisant pour les actions proposées dans la liste.
             let actions = etats::actions(type_document, etat, &Contexte { a_des_suites: r.get(18)?, ..Default::default() });
+            let circuit = if factures {
+                let adresse: Option<String> = r.get(26)?;
+                let (tva, categorie): (Option<String>, Option<String>) = (r.get(25)?, r.get(27)?);
+                let pays = crate::pdp::circuit::pays_de(adresse.as_deref());
+                Some(crate::pdp::circuit::circuit(r.get(24)?, tva.as_deref(), pays.as_deref(), categorie.as_deref()))
+            } else {
+                None
+            };
+            let etat_plateforme = (circuit.is_some_and(|c| c.par_plateforme()) && etat == Etat::Emis)
+                .then(|| plateforme.get(&id).copied().unwrap_or(crate::pdp::circuit::EtatPlateforme::NonTransmise));
             Ok(DocumentResume {
+                circuit,
+                plateforme: etat_plateforme,
                 livraison: (type_document == TypeDocument::CommandeClient)
                     .then(|| livraisons.get(&id).copied().unwrap_or(EtatLivraison::SansObjet)),
                 origine: r.get(19)?,

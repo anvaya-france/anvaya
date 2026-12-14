@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 
+import { ecranDeRoute, normaliser } from "./carte";
 import {
   ActionAgent,
   EtatEcran,
@@ -8,7 +9,7 @@ import {
   RectangleCible,
   VitesseSimulation,
 } from "./clippy.model";
-import { estElementMutation, nettoyerReferences, observerEcran, trouverElementParRef } from "./observateur";
+import { actionPermise, nettoyerReferences, observerEcran, trouverElementParRef } from "./observateur";
 
 const MAX_TOURS_AUTONOMES = 6;
 
@@ -18,11 +19,18 @@ export type FournisseurSuite = (
   etapesFaites: string[],
 ) => Promise<{ reponse: string; plan: PlanAgent | null }>;
 
+/** Chemin d'une URL, sans paramètres. */
+const cheminDe = (url: string) => url.split(/[?#]/)[0];
+
 /**
- * Moteur d'exécution agentique non destructif :
- * exécute les actions génériques décidées par Gemini (`naviguer`, `cliquer`, `saisir`,
- * `choisir`, `surligner`), bloque matériellement tout clic sur un bouton d'écriture en base,
- * et ré-observe dynamiquement les nouveaux écrans quand `continuerApres = true`.
+ * Moteur des démonstrations de Clippy (docs/clippy.md) :
+ * exécute les actions décidées par Gemini ou l'aide locale (`naviguer`, `cliquer`, `saisir`,
+ * `choisir`, `surligner`, `montrer`), ne clique ni ne saisit jamais là où cela pourrait
+ * enregistrer (liste blanche de l'observateur), et ré-observe le nouvel écran quand
+ * `continuerApres = true`.
+ *
+ * Fin d'une démonstration : on reste sur la page, rien n'est rechargé ; la saisie de
+ * l'utilisateur n'est jamais perdue. Ce que Clippy a saisi peut être gardé ou effacé.
  */
 @Injectable({ providedIn: "root" })
 export class ClippySimulationService {
@@ -35,13 +43,24 @@ export class ClippySimulationService {
   readonly enPause = signal(false);
   readonly enFrappe = signal(false);
   readonly enObservation = signal(false);
-  /** True dès que Clippy a rempli ou sélectionné au moins un champ (active « Garder la saisie »). */
+  /** Clippy a rempli ou choisi au moins un champ. */
   readonly aSaisiDonnees = signal(false);
   readonly messageErreur = signal<string | null>(null);
+  /** Remarque sur l'étape en cours (élément introuvable, action laissée à l'utilisateur). */
+  readonly avertissement = signal<string | null>(null);
   readonly cible = signal<RectangleCible | null>(null);
   readonly curseur = signal<{ x: number; y: number }>({ x: 80, y: 80 });
-  /** Permet de quitter un formulaire simulé sans afficher « Quitter sans enregistrer ? ». */
+  /** Laisse Clippy quitter une page qu'il a lui-même remplie sans « Quitter sans enregistrer ? ». */
   readonly ignorerGarde = signal(false);
+  /** Route où la démonstration a commencé, et route actuelle (pour les boutons de fin). */
+  readonly routeOrigine = signal("/tableau");
+  private readonly routeCourante = signal("/tableau");
+  /** Clippy a changé de page pendant la démonstration. */
+  readonly aNavigue = signal(false);
+  /** Pages (chemins) où Clippy a saisi quelque chose. */
+  private readonly pagesRemplies = signal<ReadonlySet<string>>(new Set());
+  /** Le formulaire de la page de départ contenait déjà une saisie de l'utilisateur. */
+  private saisieUtilisateur = false;
 
   readonly actionActuelle = computed<ActionAgent | null>(() => {
     const liste = this.actions();
@@ -56,7 +75,16 @@ export class ClippySimulationService {
 
   readonly peutContinuer = signal(false);
 
-  private routeOrigine = "/tableau";
+  /** « Effacer » : Clippy a saisi sur cette page, et elle ne contenait pas déjà la saisie de l'utilisateur. */
+  readonly peutEffacer = computed(() => {
+    const page = cheminDe(this.routeCourante());
+    if (!this.aSaisiDonnees() || !this.pagesRemplies().has(page)) return false;
+    return page !== cheminDe(this.routeOrigine()) || !this.saisieUtilisateur;
+  });
+
+  /** « Revenir à la page de départ » : Clippy a changé de page. */
+  readonly peutRevenir = computed(() => this.aNavigue() && cheminDe(this.routeCourante()) !== cheminDe(this.routeOrigine()));
+
   private vitesse: VitesseSimulation = "normale";
   private executionId = 0;
   private minuteurAuto: ReturnType<typeof setTimeout> | null = null;
@@ -64,6 +92,10 @@ export class ClippySimulationService {
   private toursEffectues = 0;
   private etapesFaites: string[] = [];
   private fournisseurSuite: FournisseurSuite | null = null;
+  /** Élément montré à l'étape en cours (pour suivre le défilement et les déplacements). */
+  private elementCourant: HTMLElement | null = null;
+  /** Remesure régulière : un élément bouge aussi sans défilement (menu qui s'ouvre, page qui se charge). */
+  private suiviCible: ReturnType<typeof setInterval> | null = null;
   private readonly ecouteurRedim = () => this.rafraichirCible();
 
   async demarrer(
@@ -86,9 +118,16 @@ export class ClippySimulationService {
     this.etapesFaites = [];
     this.aSaisiDonnees.set(false);
     this.messageErreur.set(null);
+    this.avertissement.set(null);
 
     if (!this.active()) {
-      this.routeOrigine = this.router.url || "/tableau";
+      const url = this.router.url || "/tableau";
+      this.routeOrigine.set(url);
+      this.routeCourante.set(url);
+      this.aNavigue.set(false);
+      this.pagesRemplies.set(new Set());
+      // Une saisie en cours de l'utilisateur ne doit jamais être perdue.
+      this.saisieUtilisateur = typeof document !== "undefined" && !!document.querySelector("main form.ng-dirty");
     }
 
     this.titre.set(plan.titre || "Démonstration guidée");
@@ -103,6 +142,7 @@ export class ClippySimulationService {
     if (typeof window !== "undefined") {
       window.addEventListener("resize", this.ecouteurRedim);
       window.addEventListener("scroll", this.ecouteurRedim, true);
+      if (this.suiviCible === null) this.suiviCible = setInterval(() => this.rafraichirCible(), 250);
     }
 
     await this.executerAction(0, exec);
@@ -120,21 +160,22 @@ export class ClippySimulationService {
       return;
     }
 
-    // Fin du lot courant : si Gemini a demandé de ré-observer le nouvel écran, on enchaîne !
+    // Fin du lot courant : si Gemini a demandé de ré-observer le nouvel écran, on enchaîne.
     if (this.peutContinuer() && this.fournisseurSuite && this.toursEffectues < MAX_TOURS_AUTONOMES) {
       this.executionId += 1;
       await this.observerEtPoursuivre(this.executionId);
       return;
     }
 
-    await this.quitter();
+    await this.terminer();
   }
 
+  /** Revient à l'étape précédente : la montre de nouveau, sans refaire le clic ni la saisie. */
   async precedent(): Promise<void> {
     if (!this.active() || this.enObservation()) return;
     const prec = Math.max(0, this.index() - 1);
     this.executionId += 1;
-    await this.executerAction(prec, this.executionId);
+    await this.executerAction(prec, this.executionId, { appliquer: false });
   }
 
   basculerPause(): void {
@@ -149,90 +190,101 @@ export class ClippySimulationService {
   }
 
   /**
-   * Ferme le calque de simulation SANS réinitialiser le formulaire ni quitter l'écran courant,
-   * afin que l'utilisateur puisse relire, ajuster et enregistrer lui-même la saisie pré-remplie.
+   * Termine la démonstration et reste sur la page affichée, avec ce que Clippy y a saisi.
+   * `effacer` : recharge la page pour effacer cette saisie (seulement si `peutEffacer`).
+   * `revenir` : retourne à la page de départ (ce que Clippy a saisi ailleurs est abandonné).
    */
-  prendreLaMain(): void {
-    this.annulerMinuteur();
-    this.executionId += 1;
-    this.active.set(false);
-    this.actions.set([]);
-    this.cible.set(null);
-    this.enFrappe.set(false);
-    this.enObservation.set(false);
-    this.enPause.set(false);
-    this.peutContinuer.set(false);
-    this.aSaisiDonnees.set(false);
-    this.messageErreur.set(null);
-    nettoyerReferences();
+  async terminer(options: { effacer?: boolean; revenir?: boolean } = {}): Promise<void> {
+    const effacer = !!options.effacer && this.peutEffacer();
+    const revenir = !!options.revenir && this.peutRevenir();
+    const retour = this.routeOrigine();
+    this.nettoyer();
 
-    if (typeof window !== "undefined") {
-      window.removeEventListener("resize", this.ecouteurRedim);
-      window.removeEventListener("scroll", this.ecouteurRedim, true);
-    }
-  }
-
-  async quitter(): Promise<void> {
-    this.annulerMinuteur();
-    this.executionId += 1;
-    const retour = this.routeOrigine;
-    const routeActuelle = this.router.url;
-
-    this.active.set(false);
-    this.actions.set([]);
-    this.cible.set(null);
-    this.enFrappe.set(false);
-    this.enObservation.set(false);
-    this.enPause.set(false);
-    this.peutContinuer.set(false);
-    this.aSaisiDonnees.set(false);
-    this.messageErreur.set(null);
-    nettoyerReferences();
-
-    if (typeof window !== "undefined") {
-      window.removeEventListener("resize", this.ecouteurRedim);
-      window.removeEventListener("scroll", this.ecouteurRedim, true);
-    }
-
-    // Nettoyage propre : retour sur l'écran d'origine sans rien enregistrer ni alerter.
+    if (!effacer && !revenir) return;
     this.ignorerGarde.set(true);
     try {
-      if (routeActuelle !== retour) {
+      if (revenir) {
         await this.router.navigateByUrl(retour);
       } else {
+        const ici = this.router.url;
         await this.router.navigateByUrl("/tableau", { skipLocationChange: true });
-        await this.router.navigateByUrl(retour);
+        await this.router.navigateByUrl(ici);
       }
     } finally {
       this.ignorerGarde.set(false);
     }
   }
 
-  private async executerAction(i: number, exec: number): Promise<void> {
+  /** Garder la saisie de Clippy (synonyme de `terminer()`). */
+  prendreLaMain(): void {
+    void this.terminer();
+  }
+
+  /** Quitter (bandeau, Échap) : comme « Terminer », sans rien effacer. */
+  async quitter(): Promise<void> {
+    await this.terminer();
+  }
+
+  private nettoyer(): void {
+    this.annulerMinuteur();
+    this.executionId += 1;
+    this.active.set(false);
+    this.actions.set([]);
+    this.cible.set(null);
+    this.enFrappe.set(false);
+    this.enObservation.set(false);
+    this.enPause.set(false);
+    this.peutContinuer.set(false);
+    this.messageErreur.set(null);
+    this.avertissement.set(null);
+    this.elementCourant = null;
+    if (this.suiviCible !== null) {
+      clearInterval(this.suiviCible);
+      this.suiviCible = null;
+    }
+    nettoyerReferences();
+    if (typeof window !== "undefined") {
+      window.removeEventListener("resize", this.ecouteurRedim);
+      window.removeEventListener("scroll", this.ecouteurRedim, true);
+    }
+  }
+
+  private async executerAction(i: number, exec: number, options: { appliquer?: boolean } = {}): Promise<void> {
+    const appliquer = options.appliquer ?? true;
     const liste = this.actions();
     if (!liste[i] || exec !== this.executionId) return;
 
     this.annulerMinuteur();
     this.index.set(i);
     this.messageErreur.set(null);
+    this.avertissement.set(null);
     const action = liste[i];
+    const estDerniere = i === liste.length - 1;
 
     if (action.type === "naviguer" && action.route) {
       this.cible.set(null);
-      this.etapesFaites.push(`naviguer(${action.route})`);
-      this.ignorerGarde.set(true);
+      if (!appliquer) return;
+      const partOrigine = !this.aNavigue();
+      // Quitter la page de départ où l'utilisateur avait commencé une saisie : la garde lui demande.
+      this.ignorerGarde.set(!(partOrigine && this.saisieUtilisateur));
+      let ok: boolean | null = true;
       try {
-        await this.router.navigateByUrl(action.route);
+        ok = await this.router.navigateByUrl(action.route);
       } finally {
         this.ignorerGarde.set(false);
       }
       if (exec !== this.executionId) return;
+      if (ok === false) {
+        this.messageErreur.set("Démonstration arrêtée : votre saisie est conservée.");
+        return;
+      }
+      this.routeCourante.set(this.router.url);
+      if (cheminDe(this.router.url) !== cheminDe(this.routeOrigine())) this.aNavigue.set(true);
+      this.etapesFaites.push(`naviguer(${action.route})`);
       await this.attendreChargementPage(exec);
       if (exec !== this.executionId) return;
 
-      // Après une navigation, si c'est la dernière action et continuerApres est actif,
-      // on enchaîne automatiquement l'observation du nouvel écran.
-      const estDerniere = i === liste.length - 1;
+      // Dernière action avec continuerApres : on observe le nouvel écran et on enchaîne.
       if (estDerniere && this.peutContinuer()) {
         await this.attendre(this.vitesse === "rapide" ? 300 : 650);
         if (exec !== this.executionId) return;
@@ -243,9 +295,13 @@ export class ClippySimulationService {
       return;
     }
 
-    const el = action.refId ? trouverElementParRef(action.refId) : null;
+    const el = action.type === "montrer" ? await this.elementDuMenu(action.route ?? "", appliquer) : this.trouverElement(action);
+    if (exec !== this.executionId) return;
+    this.elementCourant = el;
     if (!el) {
       this.cible.set(null);
+      const nom = action.cible?.libelle ?? action.route ?? action.titre;
+      this.avertissement.set(`Je ne retrouve pas « ${nom} » sur cet écran.`);
       if (!this.enPause() && i + 1 < liste.length) {
         this.programmerSuite(exec);
       }
@@ -258,12 +314,9 @@ export class ClippySimulationService {
     await this.attendre(200);
     if (exec !== this.executionId) return;
 
-    const rect = this.mesurer(el);
-    this.cible.set(rect);
-    this.curseur.set({
-      x: Math.round(rect.left + Math.min(rect.width * 0.55, 160)),
-      y: Math.round(rect.top + rect.height * 0.5),
-    });
+    this.placer(el);
+
+    if (!appliquer) return;
 
     await this.attendre(this.vitesse === "rapide" ? 180 : 340);
     if (exec !== this.executionId) return;
@@ -281,7 +334,6 @@ export class ClippySimulationService {
     if (exec !== this.executionId) return;
     this.etapesFaites.push(`${action.type}(${action.titre || action.refId || ""})`);
 
-    const estDerniere = i === liste.length - 1;
     if (estDerniere && this.peutContinuer() && !this.enPause()) {
       await this.attendre(this.vitesse === "rapide" ? 350 : 800);
       if (exec !== this.executionId) return;
@@ -289,6 +341,46 @@ export class ClippySimulationService {
     } else if (!this.enPause() && i + 1 < liste.length) {
       this.programmerSuite(exec);
     }
+  }
+
+  /**
+   * L'élément d'une action : par sa référence, ou, si elle a changé (écran redessiné, plan
+   * rejoué), en cherchant de nouveau l'élément de même balise et de même libellé.
+   */
+  private trouverElement(action: ActionAgent): HTMLElement | null {
+    const parRef = action.refId ? trouverElementParRef(action.refId) : null;
+    const voulue = action.cible;
+    if (!voulue) return parRef;
+    if (parRef && parRef.tagName.toLowerCase() === voulue.balise) return parRef;
+    const ecran = observerEcran(this.router.url || "/tableau");
+    const libelle = normaliser(voulue.libelle);
+    const candidats = ecran.elements.filter((e) => e.balise === voulue.balise);
+    const trouve =
+      candidats.find((e) => normaliser(e.libelle) === libelle) ?? candidats.find((e) => libelle && normaliser(e.libelle).includes(libelle));
+    return trouve ? trouverElementParRef(trouve.refId) : null;
+  }
+
+  /**
+   * Entrée du menu d'une route (« montrer ») : ouvre son groupe s'il est replié (ou « + Nouveau »
+   * pour une création), sans jamais refermer un groupe ouvert.
+   */
+  private async elementDuMenu(route: string, ouvrir: boolean): Promise<HTMLElement | null> {
+    if (typeof document === "undefined") return null;
+    const ecran = ecranDeRoute(route);
+    if (!ecran) return null;
+    const selecteur = `aside a[data-menu="${CSS.escape(ecran.id)}"]`;
+    let lien = document.querySelector<HTMLElement>(selecteur);
+    if (!lien && ouvrir) {
+      const declencheur = ecran.creation
+        ? document.querySelector<HTMLElement>('aside [data-menu="nouveau"]')
+        : document.querySelector<HTMLElement>(`aside [data-groupe="${CSS.escape(ecran.groupe)}"]`);
+      if (declencheur && declencheur.getAttribute("aria-expanded") !== "true") {
+        declencheur.click();
+        await this.attendre(250);
+      }
+      lien = document.querySelector<HTMLElement>(selecteur);
+    }
+    return lien;
   }
 
   private async observerEtPoursuivre(exec: number): Promise<void> {
@@ -312,9 +404,7 @@ export class ClippySimulationService {
       if (suite.plan && suite.plan.actions.length > 0) {
         this.actions.set(suite.plan.actions);
         if (suite.plan.titre) this.titre.set(suite.plan.titre);
-        this.peutContinuer.set(
-          suite.plan.continuerApres && this.toursEffectues < MAX_TOURS_AUTONOMES,
-        );
+        this.peutContinuer.set(suite.plan.continuerApres && this.toursEffectues < MAX_TOURS_AUTONOMES);
         this.index.set(0);
         this.enObservation.set(false);
         await this.executerAction(0, exec);
@@ -326,25 +416,38 @@ export class ClippySimulationService {
       if (exec !== this.executionId) return;
       this.peutContinuer.set(false);
       this.enObservation.set(false);
-      this.messageErreur.set(
-        e instanceof Error ? e.message : "Clippy n'a pas pu analyser l'écran suivant.",
-      );
+      this.messageErreur.set(e instanceof Error ? e.message : "Clippy n'a pas pu analyser l'écran suivant.");
     }
   }
 
-  private async appliquerActionDom(el: HTMLElement, action: ActionAgent, exec: number): Promise<void> {
-    if (action.type === "surligner") return;
+  private noterSaisie(): void {
+    this.aSaisiDonnees.set(true);
+    const page = cheminDe(this.router.url || "/tableau");
+    this.routeCourante.set(this.router.url || "/tableau");
+    this.pagesRemplies.update((s) => (s.has(page) ? s : new Set([...s, page])));
+  }
 
-    // VERROU DE SÉCURITÉ : jamais de clic réel sur un bouton qui écrit en base SQLite.
-    if (action.type === "cliquer") {
-      if (estElementMutation(el)) {
+  private async appliquerActionDom(el: HTMLElement, action: ActionAgent, exec: number): Promise<void> {
+    if (action.type === "surligner" || action.type === "montrer") return;
+
+    // VERROU : Clippy ne clique et ne saisit que là où rien ne peut être enregistré.
+    if (action.type === "cliquer" || action.type === "saisir" || action.type === "choisir") {
+      if (!actionPermise(action.type, el)) {
+        this.avertissement.set(
+          action.type === "cliquer"
+            ? "Clippy ne clique pas ici : cela enregistrerait. À vous de cliquer quand vous êtes prêt."
+            : "Ce champ enregistre dès qu'il change : à vous de le remplir.",
+        );
         return;
       }
+    }
+
+    if (action.type === "cliquer") {
       if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
         el.checked = el.type === "radio" ? true : !el.checked;
         el.dispatchEvent(new Event("input", { bubbles: true }));
         el.dispatchEvent(new Event("change", { bubbles: true }));
-        this.aSaisiDonnees.set(true);
+        this.noterSaisie();
         return;
       }
       el.click();
@@ -357,22 +460,21 @@ export class ClippySimulationService {
       el.checked = el.type === "radio" ? true : souhait;
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.dispatchEvent(new Event("change", { bubbles: true }));
-      this.aSaisiDonnees.set(true);
+      this.noterSaisie();
       return;
     }
 
     if (action.type === "choisir" && el instanceof HTMLSelectElement && action.valeur) {
       const v = action.valeur.trim().toLowerCase();
-      const option = Array.from(el.options).find(
-        (o) =>
-          o.value.toLowerCase() === v ||
-          (o.textContent || "").trim().toLowerCase() === v ||
-          (o.textContent || "").trim().toLowerCase().includes(v),
-      );
-      if (option && !option.disabled) {
+      const options = Array.from(el.options).filter((o) => !o.disabled);
+      const texte = (o: HTMLOptionElement) => (o.textContent || "").trim().toLowerCase();
+      // Valeur ou libellé exacts d'abord, puis un libellé qui contient la valeur.
+      const option =
+        options.find((o) => o.value.toLowerCase() === v || texte(o) === v) ?? options.find((o) => texte(o).includes(v));
+      if (option) {
         el.value = option.value;
         el.dispatchEvent(new Event("change", { bubbles: true }));
-        this.aSaisiDonnees.set(true);
+        this.noterSaisie();
       }
       return;
     }
@@ -392,7 +494,7 @@ export class ClippySimulationService {
         await this.attendre(pasMs);
       }
       el.dispatchEvent(new Event("change", { bubbles: true }));
-      this.aSaisiDonnees.set(true);
+      this.noterSaisie();
     }
   }
 
@@ -424,12 +526,20 @@ export class ClippySimulationService {
   }
 
   private rafraichirCible(): void {
-    const action = this.actionActuelle();
-    if (!action?.refId) return;
-    const el = trouverElementParRef(action.refId);
-    if (el) {
-      this.cible.set(this.mesurer(el));
-    }
+    const el = this.elementCourant;
+    if (el?.isConnected && this.cible()) this.placer(el);
+  }
+
+  /** Pose le projecteur et le curseur sur l'élément (sans rien changer s'il n'a pas bougé). */
+  private placer(el: HTMLElement): void {
+    const rect = this.mesurer(el);
+    const avant = this.cible();
+    if (avant && avant.top === rect.top && avant.left === rect.left && avant.width === rect.width && avant.height === rect.height) return;
+    this.cible.set(rect);
+    this.curseur.set({
+      x: Math.round(rect.left + Math.min(rect.width * 0.55, 160)),
+      y: Math.round(rect.top + rect.height * 0.5),
+    });
   }
 
   private mesurer(el: HTMLElement): RectangleCible {

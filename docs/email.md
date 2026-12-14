@@ -49,6 +49,15 @@ Un modèle par type de document est livré et proposé par défaut. Variables, r
 - Erreurs en français : identification refusée, adresse refusée, message trop volumineux,
   serveur injoignable, connexion refusée, chiffrement ou port incohérents.
 
+## Documents d'achat (phase 7A)
+
+Demandes de prix et commandes fournisseurs s'envoient par la même boîte (`app-envoi-email` avec
+une `source`). Modèles livrés « Demande de prix » et « Commande fournisseur », variables en plus :
+`{fournisseur}`, `{notre_numero_client}`, `{livraison}`. Destinataire proposé : le contact du
+document, sinon les contacts et l'email du fournisseur. L'envoi est inscrit au journal avec
+`document_type` = `demande_prix` ou `commande_fournisseur` ; le journal d'un document de vente
+ne montre que les types de vente (`envoi::lister_types`). Voir [achats.md](achats.md).
+
 ## Vérifier
 
 - `cargo test email` : modèles, réglages et coffre (en mémoire), envoi réel vers un petit

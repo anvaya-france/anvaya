@@ -1,10 +1,13 @@
+use std::ops::{Deref, DerefMut};
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::error::{AppError, Resultat};
+use crate::societes::{Courante, SocieteOuverte};
 
 /// Migrations appliquées dans l'ordre. `PRAGMA user_version` mémorise la
 /// dernière appliquée : ne jamais modifier une migration publiée, en ajouter une.
@@ -38,20 +41,123 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0024_reglements.sql"),
     include_str!("../migrations/0025_remises.sql"),
     include_str!("../migrations/0026_relances.sql"),
+    include_str!("../migrations/0027_facture_electronique.sql"),
+    include_str!("../migrations/0028_achats.sql"),
+    include_str!("../migrations/0029_factures_fournisseurs.sql"),
+    include_str!("../migrations/0030_paiements_fournisseurs.sql"),
+    include_str!("../migrations/0031_factures_recues.sql"),
+    include_str!("../migrations/0032_comptabilite.sql"),
+    include_str!("../migrations/0033_comptabilite_achats.sql"),
+    include_str!("../migrations/0034_lettrage_validation.sql"),
+    include_str!("../migrations/0035_releves_bancaires.sql"),
+    include_str!("../migrations/0036_echanges_comptables.sql"),
 ];
 
-/// Connexion partagée entre les commandes Tauri.
-pub struct Db(Mutex<Connection>);
+/// Base de la société ouverte, partagée entre les commandes Tauri (phase 14 : une base par
+/// société, une seule ouverte à la fois).
+///
+/// - `connexion()` donne la connexion sous verrou ; le garde se lit comme une `Connection`.
+/// - `societe()` donne les emplacements de la société ouverte (chemin de la base, dossiers par
+///   défaut) : un verrou à part, que l'on peut prendre en tenant la connexion.
+/// - Une commande qui relâche la connexion pendant un appel réseau (`commun::hors_verrou`) puis la
+///   reprend se déclare avec `operation()` : on ne change pas de société tant qu'elle n'a pas fini,
+///   sinon sa suite s'écrirait dans une autre base.
+pub struct Db {
+    ouverte: Mutex<Ouverte>,
+    courante: Courante,
+    operations: AtomicUsize,
+}
+
+struct Ouverte {
+    conn: Connection,
+    /// Nombre de modifications à l'ouverture : s'il a augmenté, on sauvegarde à la fermeture.
+    changements_initiaux: u64,
+}
+
+/// La connexion de la société ouverte, sous verrou.
+pub struct Connexion<'a>(MutexGuard<'a, Ouverte>);
+
+impl Deref for Connexion<'_> {
+    type Target = Connection;
+    fn deref(&self) -> &Connection {
+        &self.0.conn
+    }
+}
+
+impl DerefMut for Connexion<'_> {
+    fn deref_mut(&mut self) -> &mut Connection {
+        &mut self.0.conn
+    }
+}
+
+impl Connexion<'_> {
+    /// Des données ont-elles changé depuis l'ouverture de la société ?
+    pub fn modifiee(&self) -> bool {
+        self.0.conn.total_changes() > self.0.changements_initiaux
+    }
+}
+
+/// Une opération en cours hors du verrou (envoi, appel réseau) : voir `Db::operation`.
+pub struct Operation<'a>(&'a AtomicUsize);
+
+impl Drop for Operation<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
 
 impl Db {
-    pub fn new(conn: Connection) -> Self {
-        Self(Mutex::new(conn))
+    pub fn new(conn: Connection, courante: Courante) -> Self {
+        let changements_initiaux = conn.total_changes();
+        Self { ouverte: Mutex::new(Ouverte { conn, changements_initiaux }), courante, operations: AtomicUsize::new(0) }
     }
 
-    pub fn connexion(&self) -> Resultat<MutexGuard<'_, Connection>> {
-        self.0
+    pub fn connexion(&self) -> Resultat<Connexion<'_>> {
+        self.ouverte
             .lock()
+            .map(Connexion)
             .map_err(|_| AppError::base("La base de données est indisponible."))
+    }
+
+    /// La société ouverte (emplacements, nom).
+    pub fn societe(&self) -> Arc<SocieteOuverte> {
+        self.courante.lire()
+    }
+
+    /// Poignée sur la société ouverte, pour les états qui en lisent les emplacements.
+    pub fn courante(&self) -> Courante {
+        self.courante.clone()
+    }
+
+    /// Déclare une opération qui relâche la connexion puis la reprend : tant que le garde vit,
+    /// la société ne change pas.
+    pub fn operation(&self) -> Operation<'_> {
+        self.operations.fetch_add(1, Ordering::SeqCst);
+        Operation(&self.operations)
+    }
+
+    /// Change de société, sous verrou : la base cible est ouverte d'abord (si elle ne s'ouvre pas,
+    /// rien ne change), puis `fermer` reçoit l'ancienne (sauvegarde de fermeture), puis l'échange.
+    pub fn changer(
+        &self,
+        societe: SocieteOuverte,
+        ouvrir: impl FnOnce(&SocieteOuverte) -> Resultat<Connection>,
+        fermer: impl FnOnce(&Connexion<'_>, &SocieteOuverte),
+    ) -> Resultat<()> {
+        let mut garde = self.connexion()?;
+        if self.operations.load(Ordering::SeqCst) > 0 {
+            return Err(AppError::validation(
+                "societe",
+                "Une opération est en cours (envoi, échange avec un service en ligne) : réessayez dans un instant.",
+            ));
+        }
+        let conn = ouvrir(&societe)?;
+        fermer(&garde, &self.societe());
+        let changements_initiaux = conn.total_changes();
+        // L'ancienne connexion est fermée ici (le journal WAL est reporté dans la base).
+        drop(std::mem::replace(&mut *garde.0, Ouverte { conn, changements_initiaux }));
+        self.courante.remplacer(societe);
+        Ok(())
     }
 }
 

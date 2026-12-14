@@ -43,6 +43,9 @@ pub struct Contexte {
     pub a_crediter: bool,
     /// Facture émise avec un reste à payer (phase 6).
     pub a_encaisser: bool,
+    /// Avoir d'annulation d'une facture refusée ou rejetée par la plateforme : annulation
+    /// comptable interne, qui ne se transmet pas (phase 12).
+    pub avoir_interne: bool,
 }
 
 /// Actions « Facturer… » d'un contrat, selon son mode de facturation.
@@ -131,10 +134,11 @@ pub fn actions(type_document: TypeDocument, etat: Etat, c: &Contexte) -> Vec<Act
     if envoyable {
         actions.push(EnvoyerEmail);
     }
-    // Transmission électronique (PDP) : uniquement une facture émise non annulée ou un avoir émis.
+    // Transmission électronique (PDP) : uniquement une facture émise non annulée ou un avoir émis
+    // (sauf un avoir interne).
     let envoyable_pdp = match (type_document, etat) {
         (TypeDocument::Facture, Etat::Emis) => !c.annulee,
-        (TypeDocument::Avoir, Etat::Emis) => true,
+        (TypeDocument::Avoir, Etat::Emis) => !c.avoir_interne,
         _ => false,
     };
     if envoyable_pdp {
@@ -187,6 +191,7 @@ mod tests {
         annulee: false,
         a_crediter: false,
         a_encaisser: false,
+        avoir_interne: false,
     };
 
     #[test]
@@ -263,6 +268,7 @@ mod tests {
         assert!(!actions(TypeDocument::Devis, Etat::EnCours, &LIBRE).contains(&Action::EncaisserAcompte), "devis à finaliser d'abord");
         assert!(actions(f, Etat::Emis, &Contexte { a_crediter: true, annulee: true, ..LIBRE }).is_empty(), "facture annulée : ni avoir, ni envoi");
         assert_eq!(actions(TypeDocument::Avoir, Etat::Emis, &LIBRE), [Action::EnvoyerEmail, Action::EnvoyerPdp]);
+        assert_eq!(actions(TypeDocument::Avoir, Etat::Emis, &Contexte { avoir_interne: true, ..LIBRE }), [Action::EnvoyerEmail], "avoir interne : pas de PDP");
         assert!(!actions(TypeDocument::Devis, Etat::EnCours, &LIBRE).contains(&Action::EnvoyerEmail), "devis à finaliser d'abord");
         assert!(!actions(TypeDocument::Devis, Etat::Accepte, &LIBRE).contains(&Action::EnvoyerPdp), "un devis ne passe pas par le PDP");
         assert!(modifiable(f, Etat::Brouillon) && !modifiable(f, Etat::Emis));

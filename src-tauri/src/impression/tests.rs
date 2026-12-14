@@ -202,7 +202,8 @@ fn client_pro(conn: &mut Connection, nom: &str, tva: Option<&str>, pays: Option<
         SaisieClient {
             type_client: TypeClient::Entreprise,
             raison_sociale: Some(nom.into()),
-            siret: (pays.is_none() && tva.is_some()).then(|| "44306184100047".into()),
+            // Une entreprise française a un SIREN (obligatoire en facture électronique).
+            siret: pays.is_none().then(|| if tva.is_some() { "44306184100047".into() } else { crate::ventes::tests::siret_de_test(nom) }),
             tva_intracom: tva.map(Into::into),
             adresse: Some(Adresse {
                 ligne1: Some("1 rue du Commerce".into()),
@@ -324,10 +325,19 @@ fn facturx_refus_en_francais_sans_numero_consomme() {
     assert!(e.to_string().contains("TVA"), "{e}");
     assert!(repo::lire(&conn, f.id).unwrap().avertissements.iter().any(|a| a.contains("TVA")));
     conn.execute("UPDATE societe SET tva_intracom = 'FR44732829320'", []).unwrap();
-    // Autoliquidation sans numéro de TVA du client : refusée par la facture électronique.
-    let sans_tva = client_pro(&mut conn, "Sous-traitant sans TVA", None, None, Some("Sous-traitance BTP"));
-    let impose = taux_du_client(&conn, sans_tva, t20);
-    let g = repo::creer(&mut conn, facture(sans_tva, vec![SaisieLigne::libre("Pose", 1_000, 2_000_000, impose)])).unwrap();
+    // Entreprise française sans SIRET : le SIREN du client est obligatoire (avertissement, puis refus).
+    let sans_siret = client_pro(&mut conn, "Sous-traitant sans SIRET", None, None, Some("Sous-traitance BTP"));
+    conn.execute("UPDATE clients SET siret = NULL WHERE id = ?1", [sans_siret]).unwrap();
+    let impose = taux_du_client(&conn, sans_siret, t20);
+    let g = repo::creer(&mut conn, facture(sans_siret, vec![SaisieLigne::libre("Pose", 1_000, 2_000_000, impose)])).unwrap();
+    let brouillon = repo::lire(&conn, g.id).unwrap();
+    assert!(brouillon.avertissements.iter().any(|a| a.contains("SIREN du client est obligatoire")), "{:?}", brouillon.avertissements);
+    let e = emettre(&mut conn, g.id).unwrap_err();
+    assert!(e.to_string().contains("SIREN du client est obligatoire"), "{e}");
+    // Livraison intracommunautaire sans numéro de TVA du client : refusée par la facture électronique (BR-IC-02).
+    let sans_tva = client_pro(&mut conn, "Menuisier belge sans TVA", None, Some("Belgique"), Some("Union européenne"));
+    let exonere = taux_du_client(&conn, sans_tva, t20);
+    let g = repo::creer(&mut conn, facture(sans_tva, vec![SaisieLigne::libre("Pose", 1_000, 2_000_000, exonere)])).unwrap();
     let brouillon = repo::lire(&conn, g.id).unwrap();
     assert!(brouillon.avertissements.iter().any(|a| a.starts_with("Facture électronique")), "{:?}", brouillon.avertissements);
     let e = emettre(&mut conn, g.id).unwrap_err();
@@ -349,8 +359,14 @@ fn facturx_refus_en_francais_sans_numero_consomme() {
 fn echantillons() {
     let dossier = std::path::PathBuf::from(std::env::var("ANVAYA_ECHANTILLONS_DIR").expect("ANVAYA_ECHANTILLONS_DIR"));
     std::fs::create_dir_all(&dossier).unwrap();
+    // Circuit de chaque facture ou avoir (circuits.json), pour `npm run verifier:facturx:pdp` :
+    // les règles françaises du flux 2 ne visent que `b2b` et `b2g`.
+    let circuits = std::cell::RefCell::new(std::collections::BTreeMap::<String, crate::pdp::circuit::Circuit>::new());
     let ecrire = |conn: &Connection, nom: &str, id: i64| {
         std::fs::write(dossier.join(format!("{nom}.pdf")), pdf_du_document(conn, id).unwrap().octets).unwrap();
+        if let Some(c) = repo::lire(conn, id).unwrap().circuit {
+            circuits.borrow_mut().insert(format!("{nom}.pdf"), c);
+        }
     };
     let mut conn = ouvrir_en_memoire();
     societe_complete(&conn);
@@ -433,6 +449,35 @@ Article 3 – Paiement. Sauf accord contraire, nos factures sont payables à ré
     let lignes = lignes_configurees(&mut conn, client);
     let d = repo::creer(&mut conn, devis(client, lignes)).unwrap();
     ecrire(&conn, "17-devis-configure", d.id);
+    // Facture électronique (étape 12A) : entreprise avec un chantier (biens et pose, mixte), son
+    // avoir ; organisme public avec son code service.
+    let (pro, chantier) = entreprise_avec_chantier(&mut conn, "Hôtel des Alpes");
+    let mixte = vec![
+        SaisieLigne::libre("Fenêtre en chêne", 2_000, 85_000_000, t20),
+        SaisieLigne { unite: Some("h".into()), ..SaisieLigne::libre("Pose", 6_000, 550_000, t20) },
+    ];
+    let x = repo::creer(&mut conn, crate::ventes::model::SaisieDocument { adresse_chantier_id: chantier, ..facture(pro, mixte) }).unwrap();
+    let x = emettre(&mut conn, x.id).unwrap();
+    ecrire(&conn, "18-entreprise-chantier", x.id);
+    let av = transferts::crediter(&mut conn, x.id, crate::ventes::NatureAvoir::Annulation).unwrap();
+    let av = emettre(&mut conn, av.id).unwrap();
+    ecrire(&conn, "19-avoir-entreprise", av.id);
+    let mairie = crate::clients::repo::creer(
+        &mut conn,
+        SaisieClient {
+            type_client: TypeClient::Collectivite,
+            raison_sociale: Some("Mairie de Villeurbanne".into()),
+            siret: Some(crate::ventes::tests::siret_de_test("Mairie de Villeurbanne")),
+            code_service: Some("SERVICES-TECHNIQUES".into()),
+            adresse: Some(Adresse { ligne1: Some("Place Lazare Goujon".into()), code_postal: Some("69100".into()), ville: Some("Villeurbanne".into()), ..Default::default() }),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .id;
+    let x = repo::creer(&mut conn, facture(mairie, ligne(t20))).unwrap();
+    let x = emettre(&mut conn, x.id).unwrap();
+    ecrire(&conn, "20-collectivite", x.id);
     // Franchise en base de TVA : une autre entreprise.
     let mut conn = ouvrir_en_memoire();
     societe_complete(&conn);
@@ -442,6 +487,21 @@ Article 3 – Paiement. Sauf accord contraire, nos factures sont payables à ré
     let x = repo::creer(&mut conn, facture(client, vec![SaisieLigne::libre("Étagère en chêne", 1_000, 1_500_000, t20)])).unwrap();
     let x = emettre(&mut conn, x.id).unwrap();
     ecrire(&conn, "13-franchise", x.id);
+    // Franchise en base, facture à une entreprise (règle G1.47 : catégorie E sans numéro de TVA).
+    let (pro, _) = entreprise_avec_chantier(&mut conn, "Hôtel des Cimes");
+    let x = repo::creer(&mut conn, facture(pro, vec![SaisieLigne::libre("Étagère en chêne", 1_000, 1_500_000, t20)])).unwrap();
+    let x = emettre(&mut conn, x.id).unwrap();
+    ecrire(&conn, "22-franchise-entreprise", x.id);
+    // Option pour la TVA sur les débits : une autre entreprise, une prestation à une entreprise.
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    conn.execute("UPDATE societe SET tva_sur_debits = 1", []).unwrap();
+    let t20 = taux(&conn, 2000);
+    let (pro, _) = entreprise_avec_chantier(&mut conn, "Hôtel des Alpes");
+    let x = repo::creer(&mut conn, facture(pro, vec![SaisieLigne { unite: Some("h".into()), ..SaisieLigne::libre("Entretien des menuiseries", 4_000, 550_000, t20) }])).unwrap();
+    let x = emettre(&mut conn, x.id).unwrap();
+    ecrire(&conn, "21-tva-debits", x.id);
+    std::fs::write(dossier.join("circuits.json"), serde_json::to_string_pretty(&*circuits.borrow()).unwrap()).unwrap();
 }
 
 #[test]
@@ -584,6 +644,69 @@ fn commande_avec_lieu_de_livraison() {
     .unwrap();
     let t = texte(&rendu(&conn, &c).document);
     contient(&t, &["Chalet des Aiguilles", "Chamonix"]);
+}
+
+/// Entreprise française (SIRET) avec une adresse de chantier à Chamonix ; l'identifiant de ce
+/// chantier.
+fn entreprise_avec_chantier(conn: &mut Connection, nom: &str) -> (i64, Option<i64>) {
+    let client = crate::clients::repo::creer(
+        conn,
+        SaisieClient {
+            type_client: TypeClient::Entreprise,
+            raison_sociale: Some(nom.into()),
+            siret: Some(crate::ventes::tests::siret_de_test(nom)),
+            adresse: Some(Adresse { ligne1: Some("2 rue Neuve".into()), code_postal: Some("69001".into()), ville: Some("Lyon".into()), ..Default::default() }),
+            autres_adresses: vec![Adresse {
+                type_adresse: crate::tiers::adresses::TypeAdresse::Livraison,
+                ligne1: Some("Chalet des Aiguilles".into()),
+                code_postal: Some("74400".into()),
+                ville: Some("Chamonix".into()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let chantier = crate::clients::repo::lire(conn, client.id).unwrap().autres_adresses[0].id;
+    (client.id, chantier)
+}
+
+/// Règles françaises de la facture électronique (étape 12A) : adresse du chantier (BG-15),
+/// option pour la TVA sur les débits (BT-8), notes PMD, PMT et AAB d'une facture et d'un avoir à
+/// une entreprise (BR-FR-05), chacune une seule fois (BR-FR-06).
+#[test]
+fn facturx_regles_francaises() {
+    use crate::pdp::circuit::{Circuit, EtatPlateforme};
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    conn.execute("UPDATE societe SET tva_sur_debits = 1", []).unwrap();
+    let t20 = taux(&conn, 2000);
+    let (client, chantier) = entreprise_avec_chantier(&mut conn, "Hôtel des Alpes");
+    let pose = vec![SaisieLigne { unite: Some("h".into()), ..SaisieLigne::libre("Pose de menuiseries", 10_000, 550_000, t20) }];
+    let (f, xml) = emise_et_xml(&mut conn, crate::ventes::model::SaisieDocument { adresse_chantier_id: chantier, ..facture(client, pose) });
+    assert_eq!((f.circuit, f.plateforme), (Some(Circuit::B2b), Some(EtatPlateforme::NonTransmise)));
+    contient(&xml, &["<ram:ShipToTradeParty>", "Chalet des Aiguilles", "<ram:CityName>Chamonix</ram:CityName>", "<ram:DueDateTypeCode>5</ram:DueDateTypeCode>"]);
+    let une_fois = |xml: &str| {
+        for code in ["PMD", "PMT", "AAB"] {
+            assert_eq!(xml.matches(&format!("<ram:SubjectCode>{code}</ram:SubjectCode>")).count(), 1, "{code} :\n{xml}");
+        }
+    };
+    une_fois(&xml);
+    // Avoir : les mêmes notes (elles ne s'impriment pas sur l'avoir).
+    let av = transferts::crediter(&mut conn, f.id, crate::ventes::NatureAvoir::Annulation).unwrap();
+    let av = emettre(&mut conn, av.id).unwrap();
+    assert_eq!(av.circuit, Some(Circuit::B2b));
+    let (_, xml) = xml_de(&conn, av);
+    une_fois(&xml);
+    // Des biens : pas d'option sur les débits (le chantier du client est repris par défaut).
+    let (_, xml) = emise_et_xml(&mut conn, facture(client, vec![SaisieLigne::libre("Escalier", 1_000, 1_000_000, t20)]));
+    assert!(!xml.contains("DueDateTypeCode") && xml.contains("Chamonix"), "{xml}");
+    // Particulier livré chez lui : e-reporting, pas d'état auprès de la plateforme, pas d'adresse
+    // de livraison ni d'indemnité de 40 €.
+    let p = particulier(&mut conn, "Durand", None);
+    let (f, xml) = emise_et_xml(&mut conn, facture(p, vec![SaisieLigne::libre("Table", 1_000, 1_000_000, t20)]));
+    assert_eq!((f.circuit, f.plateforme), (Some(Circuit::B2c), None));
+    assert!(!xml.contains("ShipToTradeParty") && !xml.contains("<ram:SubjectCode>PMT</ram:SubjectCode>"), "{xml}");
 }
 
 /// Lignes d'une fenêtre configurée (1 200 × 1 450 mm, avec pose en sous-ligne), étape C7a ;

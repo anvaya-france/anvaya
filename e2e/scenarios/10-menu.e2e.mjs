@@ -12,6 +12,19 @@ const PAGES = {
   "ventes.a-livrer": ["/elements-a-livrer", "Éléments en attente de livraison"],
   "ventes.echeancier": ["/echeancier-commandes", "Échéancier de facturation"],
   "ventes.previsionnelles": ["/factures-previsionnelles", "Factures prévisionnelles"],
+  "ventes.a-transmettre": ["/factures-a-transmettre", "Factures à transmettre"],
+  "comptabilite.e-reporting": ["/e-reporting", "E-reporting"],
+  "comptabilite.ecritures": ["/ecritures", "Écritures comptables"],
+  "comptabilite.ecriture": ["/ecritures/nouvelle", "Nouvelle écriture comptable"],
+  "comptabilite.saisie-kilometre": ["/ecritures/saisie", "Saisie au kilomètre"],
+  "comptabilite.lettrage": ["/lettrage", "Lettrage"],
+  "comptabilite.echanges": ["/exports-comptables", "Exports et imports comptables"],
+  "tresorerie.rapprochement": ["/rapprochement", "Rapprochement bancaire"],
+  "comptabilite.validation": ["/validation-ecritures", "Validation des écritures"],
+  "comptabilite.consultation": ["/consultation-compte", "Consultation de compte"],
+  "comptabilite.grand-livre": ["/grand-livre", "Grand livre"],
+  "comptabilite.balance": ["/balance", "Balance générale"],
+  "comptabilite.journaux-etat": ["/journaux-comptables", "Journaux"],
   "clients.liste": ["/clients", "Clients"],
   "clients.contacts": ["/contacts", "Contacts"],
   "tresorerie.non-payees": ["/factures-non-payees", "Factures non payées"],
@@ -24,8 +37,18 @@ const PAGES = {
   "tresorerie.remises": ["/remises-cheques", "Remises de chèques"],
   "tresorerie.remboursements": ["/remboursements", "Remboursements"],
   "tresorerie.banques": ["/structure/banques", "Banques"],
+  "tresorerie.fournisseurs-a-payer": ["/factures-fournisseurs-a-payer", "Factures fournisseurs à payer"],
+  "tresorerie.paiements-fournisseurs": ["/paiements-fournisseurs", "Paiements fournisseurs"],
+  "tresorerie.virements": ["/virements-sepa", "Virements SEPA"],
   "achats.fournisseurs": ["/fournisseurs", "Fournisseurs"],
   "achats.contacts": ["/contacts-fournisseurs", "Contacts fournisseurs"],
+  "achats.demandes-prix": ["/demandes-prix", "Demandes de prix"],
+  "achats.commandes": ["/commandes-fournisseurs", "Commandes fournisseurs"],
+  "achats.receptions": ["/receptions", "Réceptions"],
+  "achats.factures": ["/factures-fournisseurs", "Factures fournisseurs"],
+  "achats.avoirs": ["/avoirs-fournisseurs", "Avoirs fournisseurs"],
+  "achats.factures-recues": ["/factures-recues", "Factures reçues"],
+  "achats.a-recevoir": ["/elements-a-recevoir", "Éléments à recevoir"],
   "bibliotheque.articles": ["/bibliotheque", "Bibliothèque"],
   "bibliotheque.tarifs-promotions": ["/tarifs-promotions", "Tarifs et promotions"],
   "bibliotheque.catalogues-fournisseurs": ["/catalogues-fournisseurs", "Catalogues fournisseurs"],
@@ -47,6 +70,7 @@ const PAGES = {
   "parametres.modeles-email": ["/structure/modeles-email", "Modèles d'email"],
   "parametres.commerciaux": ["/structure/commerciaux", "Commerciaux"],
   "parametres.sauvegarde": ["/sauvegarde", "Sauvegarde"],
+  "parametres.societes": ["/societes", "Sociétés"],
   "aide.formules": ["/aide/formules", "Formules de calcul"],
   "aide.support": ["/aide/support", "Support"],
   "aide.a-propos": ["/a-propos", "Informations"],
@@ -61,9 +85,12 @@ const CREATIONS = [
   "nouveau.avoir",
   "nouveau.reglement",
   "nouveau.remise-cheques",
+  "nouveau.ecriture",
   "nouveau.client",
   "nouveau.fournisseur",
   "nouveau.article",
+  "nouveau.commande-fournisseur",
+  "nouveau.facture-fournisseur",
 ];
 
 const estOuvert = (page, groupe) =>
@@ -89,7 +116,7 @@ export default async function (page, { verifier, capture }) {
   const elements = await page.js(`[...document.querySelectorAll('aside a[data-menu]')].map(a => a.dataset.menu).filter(m => m !== 'tableau')`);
   verifier("seuls les écrans construits", JSON.stringify([...elements].sort()) === JSON.stringify(Object.keys(PAGES).sort()), elements.join(", "));
   const sections = await page.textes("#menu-tresorerie > p");
-  verifier("sections de la trésorerie", JSON.stringify(sections) === JSON.stringify(["Clients", "Banque"]), sections.join(", "));
+  verifier("sections de la trésorerie", JSON.stringify(sections) === JSON.stringify(["Clients", "Banque", "Fournisseurs"]), sections.join(", "));
   await capture("menu");
 
   // « + Nouveau » : ce qui se crée, depuis n'importe quel écran.
@@ -99,7 +126,7 @@ export default async function (page, { verifier, capture }) {
     (e) => verifier("« + Nouveau » s'ouvre", false, e.message),
   );
   const creations = await page.js(`[...document.querySelectorAll('#menu-nouveau a[data-menu]')].map(a => a.dataset.menu)`);
-  verifier("« + Nouveau » : devis, commande, BL, facture, avoir, règlement, remise, client, fournisseur, article", JSON.stringify(creations) === JSON.stringify(CREATIONS), creations.join(", "));
+  verifier("« + Nouveau » : devis, commande, BL, facture, avoir, règlement, remise, écriture, client, fournisseur, article, commande fournisseur, facture fournisseur", JSON.stringify(creations) === JSON.stringify(CREATIONS), creations.join(", "));
   await page.attendre(`document.activeElement?.dataset.menu === 'nouveau.devis'`).then(
     () => verifier("premier choix prêt au clavier", true),
     (e) => verifier("premier choix prêt au clavier", false, e.message),

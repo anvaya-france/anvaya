@@ -1,15 +1,21 @@
 import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
+import { RouterLink } from "@angular/router";
 
 import { versErreurApp } from "../../../core/commande";
+import { ouvrirLien } from "../../../core/externe";
 import {
+  LIBELLES_REGIME,
   ParametresPdp,
+  RegimeDeclaration,
+  ResultatAnnuairePdp,
   ResultatTestPdp,
   classesBadgeEnvironnementPdp,
   libelleEnvironnementPdp,
 } from "../../../core/pdp/pdp.model";
 import { PdpService } from "../../../core/pdp/pdp.service";
+import { OBLIGATION_EMISSION_PDP } from "../../../core/ventes/ventes.model";
 import { IconComponent } from "../../../shared/icon.component";
 import { ChampComponent } from "../../../shared/ui/champ";
 import { ConfirmationService } from "../../../shared/ui/confirmation";
@@ -27,6 +33,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
   selector: "app-param-pdp",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     DatePipe,
     ReactiveFormsModule,
     IconComponent,
@@ -182,6 +189,91 @@ import { NotificationService } from "../../../shared/ui/notifications";
         </div>
       </app-section-formulaire>
 
+      <app-section-formulaire
+        titre="La réforme pour votre entreprise"
+        description="Dates, calendrier de l'e-reporting et adresse où vos fournisseurs vous envoient leurs factures."
+      >
+        <div class="card divide-y divide-zinc-100">
+          <div class="px-6 py-4 text-sm text-zinc-700" data-pdp="calendrier">
+            <ul class="list-disc space-y-1 pl-5">
+              <li><strong>1er septembre 2026</strong> : réception des factures électroniques et nouvelles mentions sur les factures.</li>
+              <li>
+                <strong>1er septembre 2027</strong> : vos factures aux entreprises françaises passent par la plateforme ; ventes aux particuliers, opérations
+                internationales et encaissements se déclarent (e-reporting).
+              </li>
+            </ul>
+            <p class="mt-2 text-xs text-zinc-500" data-pdp="echeance">{{ echeance() }}</p>
+          </div>
+
+          <div class="grid gap-3 px-6 py-4 sm:grid-cols-6" data-pdp="regime">
+            <app-champ class="sm:col-span-4" libelle="Régime de TVA (calendrier de l'e-reporting)">
+              @if (regime()?.regime === "franchise") {
+                <p class="py-2 text-sm text-zinc-900">{{ libellesRegime.franchise }} <span class="text-zinc-500">(Préférences › Société)</span></p>
+              } @else {
+                <select id="pdp-regime" class="input" [formControl]="regimeChoisi" data-pdp="regime-choix">
+                  <option [ngValue]="null" disabled>Choisir…</option>
+                  @for (r of regimesChoisissables; track r) {
+                    <option [ngValue]="r">{{ libellesRegime[r] }}</option>
+                  }
+                </select>
+              }
+            </app-champ>
+            <div class="flex items-end sm:col-span-2">
+              <button
+                type="button"
+                class="btn btn-secondary w-full"
+                data-pdp="enregistrer-regime"
+                [disabled]="enregistrementRegime() || (regime()?.regime !== 'franchise' && !regimeChoisi.value)"
+                (click)="enregistrerRegime()"
+              >
+                {{ etat()?.configure ? "Enregistrer et transmettre" : "Enregistrer" }}
+              </button>
+            </div>
+            <p class="text-xs text-zinc-500 sm:col-span-6">
+              Super PDP regroupe vos données d'e-reporting et les envoie à l'administration selon ce calendrier ; anvaya lui transmet
+              {{ regime()?.tvaSurDebits ? "le régime et votre option pour la TVA sur les débits" : "le régime" }}.
+            </p>
+          </div>
+
+          <div class="space-y-2 px-6 py-4 text-sm" data-pdp="reception">
+            <div class="flex flex-wrap items-center gap-3">
+              <p class="flex-1 text-zinc-700">
+                Vos fournisseurs vous envoient leurs factures à
+                <span class="font-mono font-medium text-zinc-900">0225:{{ etat()?.sirenLocal ?? "SIREN" }}</span>.
+              </p>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-pdp="verifier-reception"
+                [disabled]="!etat()?.configure || verificationReception()"
+                (click)="verifierReception()"
+              >
+                <app-icon name="search" class="size-4" />
+                Vérifier mon adresse de réception
+              </button>
+            </div>
+            @if (reception(); as r) {
+              <p class="flex items-center gap-2" [class]="r.trouve && r.actif ? 'text-emerald-800' : 'text-amber-900'" data-pdp="reception-resultat">
+                <app-icon [name]="r.trouve && r.actif ? 'check-circle' : 'alert-circle'" class="size-4" />
+                {{
+                  r.trouve
+                    ? r.actif
+                      ? "Inscrite et active à l'annuaire : vos fournisseurs peuvent vous envoyer leurs factures."
+                      : "Inscrite à l'annuaire, mais inactive."
+                    : "Pas encore inscrite à l'annuaire : inscrivez-la sur le portail Super PDP."
+                }}
+              </p>
+            }
+            <p class="text-xs text-zinc-500">
+              Les factures de vos fournisseurs arrivent dans
+              <a routerLink="/factures-recues" class="font-medium text-brand-700 hover:underline" data-pdp="factures-recues">Achats › Factures reçues</a> ;
+              elles restent aussi sur le
+              <button type="button" class="font-medium text-brand-700 hover:underline" data-pdp="portail" (click)="ouvrirPortail()">portail Super PDP</button>.
+            </p>
+          </div>
+        </div>
+      </app-section-formulaire>
+
       <app-barre-actions>
         <button
           type="button"
@@ -211,6 +303,18 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
   protected readonly dernierTest = signal<ResultatTestPdp | null>(null);
 
   protected readonly libelleEnv = libelleEnvironnementPdp;
+  protected readonly libellesRegime = LIBELLES_REGIME;
+  protected readonly regimesChoisissables: RegimeDeclaration[] = ["reel_mensuel", "reel_trimestriel", "simplifie"];
+  protected readonly regime = signal<{ regime: RegimeDeclaration | null; tvaSurDebits: boolean } | null>(null);
+  /** Hors du formulaire : choisir un régime ne le rend pas « modifié ». */
+  protected readonly regimeChoisi = new FormControl<RegimeDeclaration | null>(null);
+  protected readonly enregistrementRegime = signal(false);
+  protected readonly reception = signal<ResultatAnnuairePdp | null>(null);
+  protected readonly verificationReception = signal(false);
+  protected readonly echeance = computed(() => {
+    const jours = Math.ceil((new Date(`${OBLIGATION_EMISSION_PDP}T00:00:00`).getTime() - Date.now()) / 86_400_000);
+    return jours > 0 ? `Plus que ${jours} jours avant l'émission obligatoire.` : "L'émission par la plateforme est obligatoire.";
+  });
   protected readonly classesEnv = classesBadgeEnvironnementPdp;
 
   protected readonly form = new FormGroup({
@@ -254,9 +358,42 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
     if (!this.service.disponible) return;
     try {
       this.appliquer(await this.service.lireParametres());
+      const r = await this.service.lireRegime();
+      this.regime.set(r);
+      this.regimeChoisi.setValue(r.regime === "franchise" ? null : r.regime);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
+  }
+
+  protected async enregistrerRegime(): Promise<void> {
+    this.enregistrementRegime.set(true);
+    try {
+      const franchise = this.regime()?.regime === "franchise";
+      const r = await this.service.enregistrerRegime(franchise ? null : this.regimeChoisi.value);
+      this.regime.update((x) => ({ regime: r.regime, tvaSurDebits: x?.tvaSurDebits ?? false }));
+      if (r.message) this.notifications.erreur(`Régime enregistré, mais pas transmis à Super PDP : ${r.message}`);
+      else this.notifications.succes(r.synchronise ? "Régime de TVA enregistré et transmis à Super PDP." : "Régime de TVA enregistré.");
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    } finally {
+      this.enregistrementRegime.set(false);
+    }
+  }
+
+  protected async verifierReception(): Promise<void> {
+    this.verificationReception.set(true);
+    try {
+      this.reception.set(await this.service.verifierReception());
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    } finally {
+      this.verificationReception.set(false);
+    }
+  }
+
+  protected ouvrirPortail(): void {
+    void ouvrirLien("https://www.superpdp.tech");
   }
 
   protected async enregistrer(): Promise<void> {

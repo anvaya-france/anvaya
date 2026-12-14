@@ -27,6 +27,17 @@
         @if (libelleNature(d.nature, d.situationNumero); as nature) {
           <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800" data-document="nature">{{ nature }}</span>
         }
+        @if (badgeCircuit(d.circuit, d.plateforme, d.date); as bc) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset"
+            [class]="bc.badge"
+            [title]="bc.aide"
+            [attr.data-circuit]="d.circuit"
+          >
+            <app-icon [name]="bc.icone" class="size-3" />
+            {{ bc.libelle }}
+          </span>
+        }
         @if (derniereTransmissionPdp(); as tp) {
           <button
             type="button"
@@ -131,6 +142,12 @@
         <button type="button" class="btn btn-primary" data-action="creer_commande" [disabled]="envoi()" (click)="transformer('commande_client')">
           <app-icon name="file-check" class="size-4" />
           Créer la commande
+        </button>
+      }
+      @if (peutCommanderFournisseurs()) {
+        <button type="button" class="btn btn-secondary" data-action="commander_fournisseurs" (click)="commanderFournisseurs.set(true)">
+          <app-icon name="truck" class="size-4" />
+          Commander aux fournisseurs…
         </button>
       }
       @if (a("creer_livraison")) {
@@ -274,6 +291,11 @@
             Avoir partiel (quantités, prix)
           </label>
         </fieldset>
+        @if (natureAvoir === "annulation" && (d.plateforme === "refusee" || d.plateforme === "rejetee")) {
+          <p class="w-full text-sm text-zinc-600" data-transition="avoir-interne">
+            Facture {{ d.plateforme === "refusee" ? "refusée" : "rejetée" }} : cet avoir sera un avoir interne. Il l'annule dans vos comptes et ne se transmet pas à la plateforme.
+          </p>
+        }
         <div class="flex gap-2">
           <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
           <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer l'avoir</button>
@@ -329,6 +351,46 @@
     <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-document="refuse">
       <app-icon name="x" class="size-5 text-rose-600" />
       <p>Refusé par le client.@if (d.motifRefus) { Motif : {{ d.motifRefus }} }</p>
+    </div>
+  }
+  @if (rappel(); as r) {
+    <div class="mb-4 flex gap-3 rounded-lg border p-4 text-sm" [class]="classesRappel[r.ton]" role="note" data-document="plateforme" [attr.data-ton]="r.ton">
+      <app-icon [name]="r.ton === 'rose' ? 'alert-circle' : 'cloud-upload'" class="size-5 shrink-0" />
+      <div class="min-w-0 flex-1">
+        <p>{{ r.texte }}</p>
+        @if (motifPlateforme(); as m) {
+          <p class="mt-1 font-medium" data-rappel="motif">Motif : {{ m }}</p>
+        }
+        @if (r.actions.length) {
+          <div class="mt-3 flex flex-wrap gap-2">
+            @if (r.actions.includes("transmettre") && a("envoyer_pdp")) {
+              <button type="button" class="btn btn-secondary" data-rappel="transmettre" (click)="envoiPdp.set(true)">
+                <app-icon name="cloud-upload" class="size-4" />
+                Envoyer via PDP…
+              </button>
+            }
+            @if (r.actions.includes("avoir") && a("creer_avoir")) {
+              <button type="button" class="btn btn-secondary" data-rappel="avoir" (click)="preparerAvoirInterne()">
+                <app-icon name="rotate-ccw" class="size-4" />
+                Annuler par un avoir…
+              </button>
+            }
+            @if (r.actions.includes("refacturer")) {
+              @for (s of sources(); track s.type + s.id) {
+                <a [routerLink]="lienDocument(s.type, s.id)" class="btn btn-secondary" data-rappel="source">
+                  <app-icon name="arrow-right" class="size-4" />
+                  Ouvrir {{ s.numero ?? libelleType(s.type) }}
+                </a>
+              } @empty {
+                <a routerLink="/factures/nouveau" class="btn btn-secondary" data-rappel="nouvelle">
+                  <app-icon name="plus" class="size-4" />
+                  Nouvelle facture
+                </a>
+              }
+            }
+          </div>
+        }
+      </div>
     </div>
   }
   @if (d.blocages?.length) {
@@ -501,6 +563,9 @@
                         @if (l.description) {
                           <p class="mt-0.5 whitespace-pre-line text-xs text-zinc-500">{{ l.description }}</p>
                         }
+                        @if (achatsDe(l); as achats) {
+                          <p class="mt-0.5 text-xs text-sky-700" data-ligne="achats">{{ achats }}</p>
+                        }
                         @if (l.configuration && !l.rattachement) {
                           <button type="button" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline" [attr.data-voir-configuration]="l.id" (click)="configurationVue.set(l)">
                             <app-icon name="settings" class="size-3.5" />
@@ -612,6 +677,25 @@
           </ul>
         </div>
       }
+
+      @if (commandesFournisseurs().length) {
+        <div class="mt-6 card p-5 text-sm" data-document="commandes-fournisseurs">
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Commandes fournisseurs</h2>
+          <ul class="mt-2 space-y-1">
+            @for (c of commandesFournisseurs(); track c.id) {
+              <li>
+                <a [routerLink]="[routeCommandeFournisseur, c.id]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">
+                  {{ c.numero ?? "Brouillon" }}
+                </a>
+                <span class="ml-1 text-zinc-700">{{ c.fournisseurNom }}</span>
+                <span class="ml-1 text-zinc-500">
+                  du {{ c.date | date: "d MMM y" }} · {{ etatAchat(c.etat, c.type) }}@if (receptionDe(c); as r) { · {{ r }} } · {{ euros(c.totalHt) | currency }} HT
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
     }
     @case ("mentions") {
       <div class="space-y-4" data-document="mentions">
@@ -638,6 +722,10 @@
     }
     @case ("reglements") {
       <app-reglements-document [document]="d" (modifie)="recharger()" />
+      <app-declarations-document [documentId]="d.id" [version]="version()" />
+      @if (d.etat === "emis") {
+        <app-ecritures-source [sources]="['vente:' + d.id, 'ouv_vente:' + d.id]" [version]="version()" />
+      }
     }
     @case ("echeancier") {
       <app-echeancier-document [documentId]="d.id" [modifiable]="d.etat === 'en_cours' || d.etat === 'en_attente' || d.etat === 'accepte'" />
@@ -674,7 +762,11 @@
 }
 
 @if (envoiEmail() && doc(); as d) {
-  <app-envoi-email [documentId]="d.id" (fermer)="envoiEmail.set(false)" (envoye)="apresEnvoi($event)" />
+  <app-envoi-email [documentId]="d.id" [circuit]="d.circuit" [dateDocument]="d.date" (fermer)="envoiEmail.set(false)" (envoye)="apresEnvoi($event)" />
+}
+
+@if (commanderFournisseurs() && doc(); as d) {
+  <app-commander-fournisseurs [documentVenteId]="d.id" (fermer)="commanderFournisseurs.set(false)" (commandees)="apresCommandes()" />
 }
 
 @if (envoiPdp() && doc(); as d) {

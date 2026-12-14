@@ -143,7 +143,7 @@ fn variables_des_modeles() {
     assert!(modeles::verifier("Bonjour {numero", "corps").is_err());
     let conn = ouvrir_en_memoire();
     let liste = modeles::lister(&conn).unwrap();
-    assert_eq!(liste.iter().filter(|m| m.par_defaut).count(), 5, "un modèle par défaut par type");
+    assert_eq!(liste.iter().filter(|m| m.par_defaut).count(), 7, "un modèle par défaut par type, achats compris");
     for m in &liste {
         modeles::verifier(&m.objet, "objet").unwrap();
         modeles::verifier(&m.corps, "corps").unwrap();

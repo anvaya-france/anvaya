@@ -5,7 +5,11 @@
 //! - Annuaire français : `GET /v1.beta/french_directory/entries?number=<SIREN>`
 //! - Pré-validation Factur-X : `POST /v1.beta/validation_reports` (`multipart/form-data`)
 //! - Émission Factur-X : `POST /v1.beta/invoices` (`Content-Type: application/pdf`)
-//! - Cycle de vie : `GET /v1.beta/invoice_events?invoice_id=<id>`
+//! - Cycle de vie : `GET /v1.beta/invoice_events?invoice_id=<id>` pour une facture, sans
+//!   `invoice_id` pour toutes les factures du compte depuis le dernier événement lu (curseur)
+//! - Réception (7E) : `GET /v1.beta/invoices?direction=in` (données dépliées), le fichier d'origine
+//!   et son rendu PDF (`GET /v1.beta/invoices/{id}?format=…`), les statuts de l'acheteur
+//!   (`POST /v1.beta/invoice_events`)
 
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -188,13 +192,16 @@ struct ReponseInvoice {
 struct ReponseEvents {
     #[serde(default)]
     data: Vec<EventBrut>,
-    #[serde(default)]
-    has_more: Option<bool>,
+    /// D'autres événements suivent le dernier de la page (`has_after` dans l'OpenAPI 1.42).
+    #[serde(default, alias = "has_more")]
+    has_after: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
 struct EventBrut {
     id: i64,
+    #[serde(default)]
+    invoice_id: Option<i64>,
     status_code: String,
     #[serde(default)]
     status_text: String,
@@ -215,6 +222,15 @@ struct EventDetailBrut {
 struct EventNoteBrut {
     #[serde(default)]
     text: Option<String>,
+    #[serde(default)]
+    content: Option<String>,
+    /// Forme de l'OpenAPI 1.42 : `contents: [{ content }]`.
+    #[serde(default)]
+    contents: Vec<ContenuNoteBrut>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ContenuNoteBrut {
     #[serde(default)]
     content: Option<String>,
 }
@@ -291,7 +307,8 @@ fn convertir_evenement(e: EventBrut) -> EvenementPdp {
             motif = d.reason.filter(|s| !s.trim().is_empty());
         }
         for n in d.notes {
-            if let Some(t) = n.text.or(n.content).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+            let contenus = n.contents.into_iter().filter_map(|c| c.content);
+            for t in n.text.into_iter().chain(n.content).chain(contenus).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
                 notes.push(t);
             }
         }
@@ -632,6 +649,27 @@ pub fn envoyer_facturx(
     })
 }
 
+/// Une page de `GET /v1.beta/invoice_events`.
+fn page_evenements(points: &PointsAccesSuperPdp, cache: &CacheJeton, client_id: &str, client_secret: &str, url: &str) -> Resultat<ReponseEvents> {
+    let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let mut rep = agent
+            .get(url)
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Accept", "application/json")
+            .call()
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let corps = rep.body_mut().read_to_string().unwrap_or_default();
+        if (200..300).contains(&statut) {
+            Ok(corps)
+        } else {
+            Err((statut, retry, corps))
+        }
+    })?;
+    serde_json::from_str(&texte).map_err(|e| AppError::base(format!("Réponse événements Super PDP illisible : {e}")))
+}
+
 /// `GET /v1.beta/invoice_events?invoice_id=<id>` : récupère la chronologie complète des statuts.
 pub fn lister_evenements(
     points: &PointsAccesSuperPdp,
@@ -651,30 +689,12 @@ pub fn lister_evenements(
         if let Some(after) = curseur {
             url.push_str(&format!("&starting_after_id={after}"));
         }
-        let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
-            let mut rep = agent
-                .get(&url)
-                .header("Authorization", &format!("Bearer {jeton}"))
-                .header("Accept", "application/json")
-                .call()
-                .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
-            let statut = rep.status().as_u16();
-            let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
-            let corps = rep.body_mut().read_to_string().unwrap_or_default();
-            if (200..300).contains(&statut) {
-                Ok(corps)
-            } else {
-                Err((statut, retry, corps))
-            }
-        })?;
-
-        let parsed: ReponseEvents = serde_json::from_str(&texte)
-            .map_err(|e| AppError::base(format!("Réponse événements Super PDP illisible : {e}")))?;
+        let parsed = page_evenements(points, cache, client_id, client_secret, &url)?;
         let nb = parsed.data.len();
         let dernier_id = parsed.data.last().map(|e| e.id);
         tous.extend(parsed.data.into_iter().map(convertir_evenement));
 
-        let continuer = parsed.has_more.unwrap_or(nb >= 100);
+        let continuer = parsed.has_after.unwrap_or(nb >= 100);
         if !continuer || dernier_id.is_none() || dernier_id == curseur {
             break;
         }
@@ -684,4 +704,284 @@ pub fn lister_evenements(
     tous.sort_by_key(|e| e.id);
     tous.dedup_by_key(|e| e.id);
     Ok(tous)
+}
+
+/// Pages lues au plus par actualisation (1 000 événements chacune).
+const PAGES_MAX: usize = 50;
+
+/// Événements du compte (identifiant Super PDP de la facture, événement) et nouveau curseur.
+pub type EvenementsDuCompte = (Vec<(i64, EvenementPdp)>, Option<i64>);
+
+/// `GET /v1.beta/invoice_events` sans `invoice_id` : les événements de toutes les factures du
+/// compte après le curseur (identifiant du dernier événement déjà lu), page après page. Rend
+/// chaque événement avec l'identifiant Super PDP de sa facture, et le nouveau curseur.
+pub fn evenements_depuis(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    curseur: Option<i64>,
+) -> Resultat<EvenementsDuCompte> {
+    let mut tous = Vec::new();
+    let mut apres = curseur;
+    for _ in 0..PAGES_MAX {
+        let mut url = format!("{}/v1.beta/invoice_events?limit=1000", points.base_url);
+        if let Some(id) = apres {
+            url.push_str(&format!("&starting_after_id={id}"));
+        }
+        let page = page_evenements(points, cache, client_id, client_secret, &url)?;
+        let dernier = page.data.iter().map(|e| e.id).max();
+        let suite = page.has_after.unwrap_or(false);
+        for e in page.data {
+            if let Some(facture) = e.invoice_id {
+                tous.push((facture, convertir_evenement(e)));
+            }
+        }
+        if dernier.is_none() || dernier <= apres {
+            break;
+        }
+        apres = dernier;
+        if !suite {
+            break;
+        }
+    }
+    Ok((tous, apres))
+}
+
+/// Requête JSON authentifiée (POST, PATCH) ; le corps de la réponse.
+fn envoyer_json(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    methode: &str,
+    chemin: &str,
+    corps: &Value,
+) -> Resultat<String> {
+    let url = format!("{}{chemin}", points.base_url);
+    let texte = corps.to_string();
+    avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let requete = if methode == "PATCH" { agent.patch(&url) } else { agent.post(&url) };
+        let mut rep = requete
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .send(texte.as_bytes())
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let corps = rep.body_mut().read_to_string().unwrap_or_default();
+        if (200..300).contains(&statut) {
+            Ok(corps)
+        } else {
+            Err((statut, retry, corps))
+        }
+    })
+}
+
+/// Transmet une déclaration (étape 12C) : statut « Encaissée » (`POST /v1.beta/invoice_events`),
+/// ou e-reporting (`b2c_transactions`, `b2c_payments`, `b2bint_invoices`, `b2bint_payments`, un
+/// élément par appel). Rend l'identifiant attribué par Super PDP.
+pub fn declarer(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    nature: super::ereporting::NatureDeclaration,
+    donnees: &Value,
+) -> Resultat<String> {
+    use super::ereporting::NatureDeclaration as N;
+    let (chemin, corps) = match nature {
+        N::Encaissee => ("/v1.beta/invoice_events", donnees.clone()),
+        N::B2cTransaction => ("/v1.beta/b2c_transactions", serde_json::json!({ "data": [donnees] })),
+        N::B2cPaiement => ("/v1.beta/b2c_payments", serde_json::json!({ "data": [donnees] })),
+        N::B2bintFacture | N::B2bintFactureAchat => ("/v1.beta/b2bint_invoices", serde_json::json!({ "data": [donnees] })),
+        N::B2bintPaiement | N::B2bintPaiementAchat => ("/v1.beta/b2bint_payments", serde_json::json!({ "data": [donnees] })),
+    };
+    let texte = envoyer_json(points, cache, client_id, client_secret, "POST", chemin, &corps)?;
+    let v: Value = serde_json::from_str(&texte).unwrap_or(Value::Null);
+    let id = v.get("id").or_else(|| v.get("data").and_then(|d| d.get(0)).and_then(|d| d.get("id")));
+    Ok(id.map(|i| i.to_string().trim_matches('"').to_string()).unwrap_or_default())
+}
+
+/// `PATCH /v1.beta/companies` : régime de TVA et option sur les débits, qui fixent le calendrier
+/// de l'e-reporting tenu par Super PDP.
+pub fn appliquer_regime(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    regime: &str,
+    tva_sur_debits: bool,
+) -> Resultat<()> {
+    let corps = serde_json::json!({ "vat_regime": regime, "has_vat_on_debits": tva_sur_debits });
+    envoyer_json(points, cache, client_id, client_secret, "PATCH", "/v1.beta/companies", &corps).map(|_| ())
+}
+
+/// `GET /v1.beta/ereportings/preview` : ce que Super PDP enverra à l'administration pour la période
+/// de cette date (`kind` : `transaction` ou `payment`), en XML ; `role_code` : `SE` (nos ventes) ou
+/// `BY` (nos achats à l'étranger, 7E).
+#[allow(clippy::too_many_arguments)]
+pub fn apercu_ereporting(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    date: &str,
+    kind: &str,
+    role_code: &str,
+) -> Resultat<String> {
+    let url = format!(
+        "{}/v1.beta/ereportings/preview?date={}&kind={}&role_code={}",
+        points.base_url,
+        encoder_url(date),
+        encoder_url(kind),
+        encoder_url(role_code)
+    );
+    avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let mut rep = agent
+            .get(&url)
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Accept", "application/xml")
+            .call()
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let corps = rep.body_mut().read_to_string().unwrap_or_default();
+        if (200..300).contains(&statut) {
+            Ok(corps)
+        } else {
+            Err((statut, retry, corps))
+        }
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Réception des factures fournisseurs (étape 7E)
+// ---------------------------------------------------------------------------
+
+/// Une facture reçue telle que Super PDP la donne : son identifiant, ses données EN 16931
+/// (`en_invoice`, gardées telles quelles) et ses événements.
+#[derive(Debug, Clone)]
+pub struct FactureRecueBrute {
+    pub id: i64,
+    pub processing_rule: Option<String>,
+    pub en_invoice: Value,
+    pub evenements: Vec<EvenementPdp>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReponseFacturesRecues {
+    #[serde(default)]
+    data: Vec<Value>,
+    #[serde(default, alias = "has_more")]
+    has_after: Option<bool>,
+}
+
+/// Les données à déplier d'une facture reçue : vendeur, acheteur, lignes, TVA, paiement, statuts.
+const EXPANSIONS_RECUES: &[&str] = &[
+    "en_invoice",
+    "en_invoice.seller",
+    "en_invoice.buyer",
+    "en_invoice.lines",
+    "en_invoice.vat_break_down",
+    "en_invoice.payment_instructions",
+    "en_invoice.notes",
+    "events",
+];
+
+/// Réponse GET authentifiée : le corps en octets et son type.
+fn lire_octets(points: &PointsAccesSuperPdp, cache: &CacheJeton, client_id: &str, client_secret: &str, url: &str, accept: &str) -> Resultat<(Vec<u8>, Option<String>)> {
+    avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
+        let mut rep = agent
+            .get(url)
+            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Accept", accept)
+            .call()
+            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+        let statut = rep.status().as_u16();
+        let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let type_contenu = rep.headers().get("content-type").and_then(|v| v.to_str().ok()).map(str::to_string);
+        if (200..300).contains(&statut) {
+            let octets = rep.body_mut().with_config().limit(50 * 1024 * 1024).read_to_vec().map_err(|e| (0u16, None, format!("Lecture impossible : {e}")))?;
+            Ok((octets, type_contenu))
+        } else {
+            let corps = rep.body_mut().read_to_string().unwrap_or_default();
+            Err((statut, retry, corps))
+        }
+    })
+}
+
+/// `GET /v1.beta/invoices?direction=in` : les factures reçues après `apres` (identifiant de la
+/// dernière déjà lue), page après page, avec leurs données et leurs événements ; le nouveau curseur.
+pub fn factures_recues(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    apres: Option<i64>,
+) -> Resultat<(Vec<FactureRecueBrute>, Option<i64>)> {
+    let expansions: String = EXPANSIONS_RECUES.iter().map(|e| format!("&expand%5B%5D={e}")).collect();
+    let mut toutes = Vec::new();
+    let mut curseur = apres;
+    for _ in 0..PAGES_MAX {
+        let mut url = format!("{}/v1.beta/invoices?direction=in&order=asc&limit=100{expansions}", points.base_url);
+        if let Some(id) = curseur {
+            url.push_str(&format!("&starting_after_id={id}"));
+        }
+        let (octets, _) = lire_octets(points, cache, client_id, client_secret, &url, "application/json")?;
+        let page: ReponseFacturesRecues =
+            serde_json::from_slice(&octets).map_err(|e| AppError::base(format!("Liste des factures reçues illisible : {e}")))?;
+        let mut dernier = None;
+        for v in page.data {
+            let Some(id) = v.get("id").and_then(Value::as_i64) else { continue };
+            dernier = Some(dernier.map_or(id, |d: i64| d.max(id)));
+            if v.get("direction").and_then(Value::as_str).is_some_and(|d| d != "in") {
+                continue;
+            }
+            let mut evenements: Vec<EvenementPdp> = v
+                .get("events")
+                .and_then(Value::as_array)
+                .map(|l| l.iter().filter_map(|e| serde_json::from_value::<EventBrut>(e.clone()).ok()).map(convertir_evenement).collect())
+                .unwrap_or_default();
+            evenements.sort_by_key(|e| e.id);
+            toutes.push(FactureRecueBrute {
+                id,
+                processing_rule: v.get("processing_rule").and_then(Value::as_str).map(str::to_string),
+                en_invoice: v.get("en_invoice").cloned().unwrap_or(Value::Null),
+                evenements,
+            });
+        }
+        let suite = page.has_after.unwrap_or(false);
+        if dernier.is_none() || dernier <= curseur {
+            break;
+        }
+        curseur = dernier;
+        if !suite {
+            break;
+        }
+    }
+    Ok((toutes, curseur))
+}
+
+/// `GET /v1.beta/invoices/{id}?format=…` : le fichier d'origine (`original`) ou son rendu PDF
+/// lisible (`factur-x`) ; les octets et leur type.
+pub fn telecharger_facture(
+    points: &PointsAccesSuperPdp,
+    cache: &CacheJeton,
+    client_id: &str,
+    client_secret: &str,
+    invoice_id: i64,
+    format: &str,
+) -> Resultat<(Vec<u8>, Option<String>)> {
+    let url = format!("{}/v1.beta/invoices/{invoice_id}?format={}", points.base_url, encoder_url(format));
+    lire_octets(points, cache, client_id, client_secret, &url, "*/*")
+}
+
+/// `POST /v1.beta/invoice_events` : un statut de l'acheteur sur une facture reçue (approuvée, en
+/// litige, refusée, paiement transmis) ; l'événement créé.
+pub fn creer_evenement(points: &PointsAccesSuperPdp, cache: &CacheJeton, client_id: &str, client_secret: &str, corps: &Value) -> Resultat<EvenementPdp> {
+    let texte = envoyer_json(points, cache, client_id, client_secret, "POST", "/v1.beta/invoice_events", corps)?;
+    let brut: EventBrut = serde_json::from_str(&texte).map_err(|e| AppError::base(format!("Réponse de Super PDP illisible : {e}")))?;
+    Ok(convertir_evenement(brut))
 }

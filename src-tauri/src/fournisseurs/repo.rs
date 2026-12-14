@@ -62,6 +62,7 @@ macro_rules! valeurs {
             ":site_web": $f.site_web,
             ":iban": $f.iban,
             ":bic": $f.bic,
+            ":tva_sur_debits": $f.tva_sur_debits,
             ":condition_paiement_id": $f.condition_paiement_id,
             ":compte_collectif": $f.compte_collectif,
             ":compte_charge": $f.compte_charge,
@@ -88,11 +89,11 @@ pub fn creer(conn: &mut Connection, saisie: SaisieFournisseur) -> Resultat<Fourn
     tx.execute(
         "INSERT INTO fournisseurs (
             code, raison_sociale, forme_juridique, siret, tva_intracom, email, telephone, mobile, site_web,
-            iban, bic, condition_paiement_id, compte_collectif, compte_charge, categorie_comptable_id,
+            iban, bic, tva_sur_debits, condition_paiement_id, compte_collectif, compte_charge, categorie_comptable_id,
             conditions_port, notre_numero_client, notes
         ) VALUES (
             :code, :raison_sociale, :forme_juridique, :siret, :tva_intracom, :email, :telephone, :mobile, :site_web,
-            :iban, :bic, :condition_paiement_id, :compte_collectif, :compte_charge, :categorie_comptable_id,
+            :iban, :bic, :tva_sur_debits, :condition_paiement_id, :compte_collectif, :compte_charge, :categorie_comptable_id,
             :conditions_port, :notre_numero_client, :notes
         )",
         valeurs!(f, ":code": code),
@@ -118,7 +119,7 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieFournisseur) -> Re
         "UPDATE fournisseurs SET
             raison_sociale = :raison_sociale, forme_juridique = :forme_juridique, siret = :siret,
             tva_intracom = :tva_intracom, email = :email, telephone = :telephone, mobile = :mobile,
-            site_web = :site_web, iban = :iban, bic = :bic, condition_paiement_id = :condition_paiement_id,
+            site_web = :site_web, iban = :iban, bic = :bic, tva_sur_debits = :tva_sur_debits, condition_paiement_id = :condition_paiement_id,
             compte_collectif = :compte_collectif, compte_charge = :compte_charge,
             categorie_comptable_id = :categorie_comptable_id, conditions_port = :conditions_port,
             notre_numero_client = :notre_numero_client, notes = :notes
@@ -189,7 +190,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FournisseurDetail> {
                     f.telephone, f.mobile, f.site_web, f.condition_paiement_id, f.categorie_comptable_id,
                     f.compte_collectif, f.compte_charge, f.iban, f.bic, f.conditions_port, f.notre_numero_client,
                     f.notes, f.archive, f.cree_le, f.modifie_le,
-                    cp.libelle, k.nom, cc.libelle, ch.libelle
+                    cp.libelle, k.nom, cc.libelle, ch.libelle, f.tva_sur_debits
                FROM fournisseurs f
                LEFT JOIN conditions_paiement cp ON cp.id = f.condition_paiement_id
                LEFT JOIN categories_comptables k ON k.id = f.categorie_comptable_id
@@ -215,6 +216,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FournisseurDetail> {
                     compte_charge: r.get(13)?,
                     iban: r.get(14)?,
                     bic: r.get(15)?,
+                    tva_sur_debits: r.get(26)?,
                     conditions_port: r.get(16)?,
                     notre_numero_client: r.get(17)?,
                     notes: r.get(18)?,

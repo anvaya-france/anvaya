@@ -38,6 +38,13 @@ pub struct CategorieComptable {
     pub categorie_tva: Option<String>,
     #[serde(default)]
     pub code_exoneration: Option<String>,
+    /// Taux de la TVA autoliquidée sur les achats (centièmes de %) : catégories AE et K.
+    #[serde(default = "vingt_pour_cent")]
+    pub taux_autoliquidation: i64,
+}
+
+fn vingt_pour_cent() -> i64 {
+    2000
 }
 
 fn vrai() -> bool {
@@ -51,7 +58,7 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<CategorieComptable>> {
                 EXISTS (SELECT 1 FROM clients c WHERE c.categorie_comptable_id = k.id)
                 OR EXISTS (SELECT 1 FROM fournisseurs f WHERE f.categorie_comptable_id = k.id)
                 OR EXISTS (SELECT 1 FROM documents_vente d WHERE d.categorie_comptable_id = k.id),
-                k.categorie_tva, k.code_exoneration
+                k.categorie_tva, k.code_exoneration, k.taux_autoliquidation
            FROM categories_comptables k ORDER BY k.ordre, k.nom",
     )?;
     let liste = stmt
@@ -70,6 +77,7 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<CategorieComptable>> {
                 utilise: r.get(10)?,
                 categorie_tva: r.get(11)?,
                 code_exoneration: r.get(12)?,
+                taux_autoliquidation: r.get(13)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -124,7 +132,11 @@ pub fn enregistrer(conn: &Connection, saisie: CategorieComptable) -> Resultat<i6
     if categorie_tva.is_some() && saisie.taux_tva_vente_id.is_none() {
         return erreur("categorieTva", "La catégorie de TVA ne s'applique qu'avec un taux de vente imposé.");
     }
+    if !(0..=10_000).contains(&saisie.taux_autoliquidation) {
+        return erreur("tauxAutoliquidation", "Taux entre 0 et 100 %.");
+    }
     let valeurs = named_params! {
+        ":taux_autoliquidation": saisie.taux_autoliquidation,
         ":categorie_tva": categorie_tva,
         ":code_exoneration": code_exoneration,
         ":nom": nom,
@@ -144,7 +156,8 @@ pub fn enregistrer(conn: &Connection, saisie: CategorieComptable) -> Resultat<i6
                 "UPDATE categories_comptables SET nom = :nom, taux_tva_vente_id = :taux_vente,
                         taux_tva_achat_id = :taux_achat, compte_vente = :compte_vente, compte_achat = :compte_achat,
                         mention = :mention, professionnels_seulement = :pro, actif = :actif,
-                        categorie_tva = :categorie_tva, code_exoneration = :code_exoneration
+                        categorie_tva = :categorie_tva, code_exoneration = :code_exoneration,
+                        taux_autoliquidation = :taux_autoliquidation
                   WHERE id = :id",
                 avec_id.as_slice(),
             )?;
@@ -153,9 +166,10 @@ pub fn enregistrer(conn: &Connection, saisie: CategorieComptable) -> Resultat<i6
         None => {
             conn.execute(
                 "INSERT INTO categories_comptables (nom, taux_tva_vente_id, taux_tva_achat_id, compte_vente,
-                        compte_achat, mention, professionnels_seulement, actif, categorie_tva, code_exoneration, ordre)
+                        compte_achat, mention, professionnels_seulement, actif, categorie_tva, code_exoneration,
+                        taux_autoliquidation, ordre)
                  VALUES (:nom, :taux_vente, :taux_achat, :compte_vente, :compte_achat, :mention, :pro, :actif,
-                         :categorie_tva, :code_exoneration,
+                         :categorie_tva, :code_exoneration, :taux_autoliquidation,
                          (SELECT coalesce(max(ordre), 0) + 1 FROM categories_comptables))",
                 valeurs,
             )?;

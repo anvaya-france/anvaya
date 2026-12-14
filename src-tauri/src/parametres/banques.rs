@@ -26,6 +26,14 @@ pub struct Banque {
     pub par_defaut: bool,
     #[serde(default = "vrai")]
     pub actif: bool,
+    /// Format des fichiers de virement SEPA (phase 7D) : pain.001.001.09, ou .03 pour une banque
+    /// qui ne lit pas encore le format de 2019.
+    #[serde(default = "format_sepa_defaut")]
+    pub format_sepa: String,
+}
+
+fn format_sepa_defaut() -> String {
+    "pain.001.001.09".into()
 }
 
 fn vrai() -> bool {
@@ -34,7 +42,7 @@ fn vrai() -> bool {
 
 pub fn lister(conn: &Connection) -> Resultat<Vec<Banque>> {
     let mut stmt = conn.prepare(
-        "SELECT id, nom, domiciliation, iban, bic, compte, journal, par_defaut, actif FROM banques ORDER BY nom",
+        "SELECT id, nom, domiciliation, iban, bic, compte, journal, par_defaut, actif, format_sepa FROM banques ORDER BY nom",
     )?;
     let liste = stmt
         .query_map([], |r| {
@@ -48,6 +56,7 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<Banque>> {
                 journal: r.get(6)?,
                 par_defaut: r.get(7)?,
                 actif: r.get(8)?,
+                format_sepa: r.get(9)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -127,9 +136,13 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compt
     if par_defaut {
         tx.execute("UPDATE banques SET par_defaut = 0 WHERE par_defaut = 1", [])?;
     }
+    if !matches!(saisie.format_sepa.as_str(), "pain.001.001.09" | "pain.001.001.03") {
+        return erreur("formatSepa", "Format de virement SEPA inconnu.");
+    }
     let valeurs = named_params! {
         ":nom": nom, ":domiciliation": texte(saisie.domiciliation), ":iban": iban, ":bic": bic,
         ":compte": compte, ":journal": journal, ":par_defaut": par_defaut, ":actif": saisie.actif,
+        ":format": saisie.format_sepa,
     };
     match saisie.id {
         Some(id) => {
@@ -137,7 +150,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compt
             avec_id.push((":id", &id));
             let n = tx.execute(
                 "UPDATE banques SET nom = :nom, domiciliation = :domiciliation, iban = :iban, bic = :bic,
-                        compte = :compte, journal = :journal, par_defaut = :par_defaut, actif = :actif
+                        compte = :compte, journal = :journal, par_defaut = :par_defaut, actif = :actif, format_sepa = :format
                   WHERE id = :id",
                 avec_id.as_slice(),
             )?;
@@ -148,8 +161,8 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compt
         }
         None => {
             tx.execute(
-                "INSERT INTO banques (nom, domiciliation, iban, bic, compte, journal, par_defaut, actif)
-                 VALUES (:nom, :domiciliation, :iban, :bic, :compte, :journal, :par_defaut, :actif)",
+                "INSERT INTO banques (nom, domiciliation, iban, bic, compte, journal, par_defaut, actif, format_sepa)
+                 VALUES (:nom, :domiciliation, :iban, :bic, :compte, :journal, :par_defaut, :actif, :format)",
                 valeurs,
             )?;
             Ok(tx.last_insert_rowid())
@@ -209,6 +222,7 @@ mod tests {
             journal: None,
             par_defaut: false,
             actif: true,
+            format_sepa: "pain.001.001.09".into(),
         }
     }
 

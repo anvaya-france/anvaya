@@ -125,6 +125,11 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
               Des articles et des ouvrages d'exemple aux prix indicatifs, à modifier ou à supprimer. Cochez-en un ou plusieurs ;
               sans rien cocher, votre catalogue reste vide. Vous pourrez en ajouter d'autres depuis la Bibliothèque.
             </p>
+            @if (catalogueRempli()) {
+              <p class="mb-5 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700" data-assistant="catalogue-rempli">
+                Votre catalogue contient déjà des articles : n'ajoutez un catalogue de départ que si vous le souhaitez.
+              </p>
+            }
             <div class="grid gap-3 sm:grid-cols-2" role="group" aria-label="Catalogues de départ">
               @for (x of departsAffiches(); track x.code) {
                 <button
@@ -192,6 +197,8 @@ export class AssistantComponent {
   );
   /** Cochés à l'étape 4 ; proposés d'après l'activité et les métiers (étape G3). */
   protected readonly departs = signal<Depart[]>([]);
+  /** Une société créée avec le catalogue d'une autre (étape 14B) : rien n'est coché d'office. */
+  protected readonly catalogueRempli = computed(() => this.service.etat()?.catalogueVide === false);
   private readonly activiteChoisie = signal<string>("travaux");
   /** Activité et métiers de la dernière proposition : la proposition suit leurs changements. */
   private cleProposition: string | null = null;
@@ -247,7 +254,7 @@ export class AssistantComponent {
     this.activiteChoisie.set(s.activite);
     if (cle === this.cleProposition) return;
     this.cleProposition = cle;
-    this.departs.set(departsProposes(s.activite, s.metier, s.autresMetiers, this.service.metiers()));
+    this.departs.set(this.catalogueRempli() ? [] : departsProposes(s.activite, s.metier, s.autresMetiers, this.service.metiers()));
   }
 
   protected basculer(code: Depart): void {

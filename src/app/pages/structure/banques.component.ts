@@ -59,6 +59,12 @@ export const ibanLisible = (iban: string | null) => (iban ?? "").replace(/(.{4})
         <app-champ class="sm:col-span-2" libelle="BIC">
           <input id="bic" class="input font-mono uppercase" formControlName="bic" autocomplete="off" />
         </app-champ>
+        <app-champ class="sm:col-span-3" libelle="Format des virements SEPA" aide="pain.001.001.09 ; .03 si la banque refuse le fichier.">
+          <select id="banque-format-sepa" class="input" formControlName="formatSepa">
+            <option value="pain.001.001.09">pain.001.001.09 (2019, conseillé)</option>
+            <option value="pain.001.001.03">pain.001.001.03 (ancien)</option>
+          </select>
+        </app-champ>
         <app-champ class="sm:col-span-3" libelle="Compte comptable" [aide]="form.controls.compte.value ? null : 'Laissez vide pour créer un sous-compte 5121x.'">
           <app-choix-compte formControlName="compte" cle="banque-compte" />
         </app-champ>
@@ -140,6 +146,7 @@ export class BanquesComponent {
     journal: new FormControl("BQ", { nonNullable: true }),
     parDefaut: new FormControl(false, { nonNullable: true }),
     actif: new FormControl(true, { nonNullable: true }),
+    formatSepa: new FormControl<"pain.001.001.09" | "pain.001.001.03">("pain.001.001.09", { nonNullable: true }),
   });
 
   constructor() {
@@ -155,7 +162,7 @@ export class BanquesComponent {
 
   protected nouvelle(): void {
     this.enCours = null;
-    this.form.reset({ nom: "", domiciliation: "", iban: "", bic: "", compte: null, journal: "BQ", parDefaut: false, actif: true });
+    this.form.reset({ nom: "", domiciliation: "", iban: "", bic: "", compte: null, journal: "BQ", parDefaut: false, actif: true, formatSepa: "pain.001.001.09" });
     this.edition.set(true);
   }
 
@@ -170,6 +177,7 @@ export class BanquesComponent {
       journal: b.journal ?? "BQ",
       parDefaut: b.parDefaut,
       actif: b.actif,
+      formatSepa: b.formatSepa ?? "pain.001.001.09",
     });
     this.edition.set(true);
   }
@@ -191,6 +199,7 @@ export class BanquesComponent {
           journal: v.journal || null,
           parDefaut: v.parDefaut,
           actif: v.actif,
+          formatSepa: v.formatSepa,
         },
         !v.compte,
       );

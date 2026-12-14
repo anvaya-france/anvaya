@@ -501,12 +501,22 @@ pub fn journaliser(conn: &mut Connection, pret: &Pret, erreur: Option<&str>) -> 
 }
 
 pub fn lister(conn: &Connection, document_id: i64) -> Resultat<Vec<EnvoiEmail>> {
-    let mut stmt = conn.prepare(
+    lister_types(conn, document_id, &["devis", "commande_client", "bon_livraison", "facture", "avoir"])
+}
+
+/// Envois d'un document de ces types (un document d'achat et un document de vente peuvent avoir
+/// le même identifiant).
+pub fn lister_types(conn: &Connection, document_id: i64, types: &[&str]) -> Resultat<Vec<EnvoiEmail>> {
+    let marques = vec!["?"; types.len()].join(", ");
+    let mut stmt = conn.prepare(&format!(
         "SELECT id, destinataires, objet, piece_jointe, statut, erreur, envoye_le FROM envois_email
-          WHERE document_id = ?1 AND document_type NOT IN ('relance', 'releve') ORDER BY id DESC",
-    )?;
+          WHERE document_id = ? AND document_type IN ({marques})
+          ORDER BY id DESC"
+    ))?;
+    let mut valeurs: Vec<rusqlite::types::Value> = vec![document_id.into()];
+    valeurs.extend(types.iter().map(|t| rusqlite::types::Value::Text((*t).to_string())));
     let liste = stmt
-        .query_map([document_id], |r| {
+        .query_map(rusqlite::params_from_iter(valeurs), |r| {
             Ok(EnvoiEmail {
                 id: r.get(0)?,
                 destinataires: serde_json::from_str(&r.get::<_, String>(1)?).unwrap_or(Value::Null),

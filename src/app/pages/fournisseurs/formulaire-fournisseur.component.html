@@ -179,6 +179,10 @@
       <app-champ class="sm:col-span-2" libelle="BIC">
         <input id="bic" class="input font-mono uppercase" formControlName="bic" autocomplete="off" />
       </app-champ>
+      <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-6">
+        <input id="tvaSurDebits" type="checkbox" class="size-4 accent-brand-600" formControlName="tvaSurDebits" />
+        Ce fournisseur a opté pour la TVA sur les débits : la TVA de ses prestations se déduit dès sa facture
+      </label>
     </div>
   </app-section-formulaire>
 

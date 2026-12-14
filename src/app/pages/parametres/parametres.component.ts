@@ -43,6 +43,7 @@ export class ParametresComponent {
     { route: "reglements", libelle: "Règlements" },
     { route: "relances", libelle: "Relances" },
     { route: "comptes", libelle: "Comptes par défaut" },
+    { route: "comptabilite", libelle: "Comptabilité" },
     { route: "documents", libelle: "Documents commerciaux" },
     { route: "email", libelle: "Email" },
     { route: "pdp", libelle: "Facture électronique" },

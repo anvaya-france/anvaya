@@ -14,18 +14,25 @@ use super::modeles::{self, ModeleEmail, VARIABLES};
 use super::parametres::{self, ParametresEmail};
 use crate::commun::{hors_verrou, oauth};
 use crate::db::Db;
+use crate::societes::Courante;
 use crate::error::{AppError, Resultat};
 use crate::ventes::model::DocumentDetail;
 use crate::ventes::repo;
 
-/// Chemin de la base : il distingue le mot de passe et les jetons de cette base dans le coffre.
+/// La société ouverte : le chemin de sa base distingue son mot de passe et ses jetons dans le coffre.
 pub struct EtatEmail {
-    pub chemin_base: PathBuf,
+    pub courante: Courante,
+}
+
+impl EtatEmail {
+    pub fn chemin_base(&self) -> PathBuf {
+        self.courante.chemin_base()
+    }
 }
 
 #[tauri::command]
 pub async fn lire_parametres_email(db: State<'_, Db>, etat: State<'_, EtatEmail>) -> Resultat<ParametresEmail> {
-    parametres::lire(&*db.connexion()?, &etat.chemin_base)
+    parametres::lire(&*db.connexion()?, &etat.chemin_base())
 }
 
 #[tauri::command]
@@ -35,7 +42,7 @@ pub async fn enregistrer_parametres_email(
     parametres_saisis: ParametresEmail,
     mot_de_passe: Option<String>,
 ) -> Resultat<ParametresEmail> {
-    parametres::enregistrer(&*db.connexion()?, &etat.chemin_base, parametres_saisis, mot_de_passe)
+    parametres::enregistrer(&*db.connexion()?, &etat.chemin_base(), parametres_saisis, mot_de_passe)
 }
 
 #[tauri::command]
@@ -45,8 +52,8 @@ pub async fn msgraph_enregistrer_config(
     config: ConfigMicrosoftGraphSaisie,
 ) -> Resultat<ParametresEmail> {
     let conn = db.connexion()?;
-    graph::enregistrer_config(&conn, &etat.chemin_base, &config)?;
-    parametres::lire(&conn, &etat.chemin_base)
+    graph::enregistrer_config(&conn, &etat.chemin_base(), &config)?;
+    parametres::lire(&conn, &etat.chemin_base())
 }
 
 #[tauri::command]
@@ -55,9 +62,10 @@ pub async fn msgraph_connecter(
     db: State<'_, Db>,
     etat: State<'_, EtatEmail>,
 ) -> Resultat<ParametresEmail> {
+    let _operation = db.operation();
     let (mut pref, mut secrets) = {
         let conn = db.connexion()?;
-        (graph::lire_pref(&conn)?, graph::lire_secrets(&etat.chemin_base)?)
+        (graph::lire_pref(&conn)?, graph::lire_secrets(&etat.chemin_base())?)
     };
     let (client_id, _) = graph::client_effectif(&pref).ok_or_else(|| {
         AppError::validation(
@@ -107,7 +115,7 @@ pub async fn msgraph_connecter(
     pref.compte_nom = profil.0;
     pref.compte_email = profil.1.clone();
 
-    graph::ecrire_secrets(&etat.chemin_base, &secrets)?;
+    graph::ecrire_secrets(&etat.chemin_base(), &secrets)?;
     let conn = db.connexion()?;
     graph::ecrire_pref(&conn, &pref)?;
     // Pré-remplir l'adresse d'expédition si elle était encore vide.
@@ -117,7 +125,7 @@ pub async fn msgraph_connecter(
             [email.to_lowercase()],
         );
     }
-    parametres::lire(&conn, &etat.chemin_base)
+    parametres::lire(&conn, &etat.chemin_base())
 }
 
 #[tauri::command]
@@ -129,15 +137,16 @@ pub async fn msgraph_deconnecter(
     let mut pref = graph::lire_pref(&conn)?;
     pref.compte_nom = None;
     pref.compte_email = None;
-    graph::ecrire_secrets(&etat.chemin_base, &graph::SecretsGraph::default())?;
+    graph::ecrire_secrets(&etat.chemin_base(), &graph::SecretsGraph::default())?;
     graph::ecrire_pref(&conn, &pref)?;
-    parametres::lire(&conn, &etat.chemin_base)
+    parametres::lire(&conn, &etat.chemin_base())
 }
 
 /// Envoie un email de test à l'adresse d'expédition.
 #[tauri::command]
 pub async fn tester_email(db: State<'_, Db>, etat: State<'_, EtatEmail>) -> Resultat<String> {
-    let (canal, destinataire) = envoi::message_de_test(&*db.connexion()?, &etat.chemin_base)?;
+    let _operation = db.operation();
+    let (canal, destinataire) = envoi::message_de_test(&*db.connexion()?, &etat.chemin_base())?;
     hors_verrou(move || envoi::envoyer(&canal))
         .await?
         .map_err(|m| AppError::validation("serveur", m))?;
@@ -173,13 +182,14 @@ pub async fn supprimer_modele_email(db: State<'_, Db>, id: i64) -> Resultat<()> 
 
 #[tauri::command]
 pub async fn preparer_envoi_document(db: State<'_, Db>, etat: State<'_, EtatEmail>, id: i64, modele_id: Option<i64>) -> Resultat<PreparationEnvoi> {
-    envoi::preparer(&*db.connexion()?, &etat.chemin_base, id, modele_id)
+    envoi::preparer(&*db.connexion()?, &etat.chemin_base(), id, modele_id)
 }
 
 /// Envoie le document et son PDF ; l'envoi (réussi ou non) est inscrit au journal.
 #[tauri::command]
 pub async fn envoyer_document_vente(db: State<'_, Db>, etat: State<'_, EtatEmail>, id: i64, envoi: SaisieEnvoi) -> Resultat<DocumentDetail> {
-    let pret = envoi::preparer_message(&*db.connexion()?, &etat.chemin_base, id, &envoi)?;
+    let _operation = db.operation();
+    let pret = envoi::preparer_message(&*db.connexion()?, &etat.chemin_base(), id, &envoi)?;
     let canal = pret.canal.clone();
     let resultat = hors_verrou(move || envoi::envoyer(&canal)).await?;
     let mut conn = db.connexion()?;

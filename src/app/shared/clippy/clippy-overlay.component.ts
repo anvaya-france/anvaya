@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from "@angular/core";
 
 import { ClippySimulationService } from "../../core/clippy/simulation.service";
 import { ClippyAvatarComponent, HumeurClippy } from "./clippy-avatar.component";
 import { ClippyMarkdownPipe } from "./format-markdown.pipe";
 
 /**
- * Calque de démonstration agentique : spotlight, curseur virtuel, avatar Clippy expressif,
- * barre de progression, raccourcis clavier (← → Espace Échap) et bouton « Garder la saisie ».
+ * Calque de démonstration de Clippy : spotlight, curseur virtuel, avatar, barre de progression,
+ * raccourcis clavier (← → Espace Échap). À la fin, on reste sur la page : « Terminer » garde ce
+ * que Clippy a saisi, « Effacer » le retire, « Revenir » ramène à la page de départ.
  */
 @Component({
   selector: "app-clippy-overlay",
@@ -25,26 +26,16 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
             @if (sim.enObservation()) {
               Clippy observe le nouvel écran…
             } @else {
-              Mode simulation ({{ sim.titre() }}) - rien n'est enregistré sans votre clic
+              Démonstration ({{ sim.titre() }}) - rien n'est enregistré sans votre clic
             }
           </span>
-          @if (sim.aSaisiDonnees() && !sim.enObservation()) {
-            <button
-              type="button"
-              class="rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 px-3 py-0.5 text-xs font-semibold text-white hover:from-blue-400 hover:to-cyan-400"
-              (click)="sim.prendreLaMain()"
-              data-clippy="garder-saisie"
-            >
-              Garder la saisie
-            </button>
-          }
           <button
             type="button"
             class="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-white/20"
-            (click)="sim.quitter()"
+            (click)="sim.terminer()"
             data-clippy="quitter-bandeau"
           >
-            Quitter
+            Terminer
           </button>
         </div>
 
@@ -54,6 +45,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
         <!-- Cadre spotlight sur l'élément ciblé -->
         @if (sim.cible(); as r) {
           <div
+            data-clippy="spotlight"
             class="pointer-events-none fixed rounded-xl bg-transparent ring-2 ring-blue-500 transition-all duration-300 ease-out"
             [style.top.px]="r.top"
             [style.left.px]="r.left"
@@ -100,9 +92,9 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                 <span>Clippy analyse les champs et boutons de cet écran…</span>
               </div>
             } @else if (sim.messageErreur(); as err) {
-              <p class="text-sm font-medium text-rose-700">{{ err }}</p>
+              <p class="text-sm font-medium text-rose-700" data-clippy="erreur-simulation">{{ err }}</p>
               <div class="mt-3 flex justify-end">
-                <button type="button" class="btn btn-secondary px-3 py-1.5 text-xs" (click)="sim.quitter()">Fermer</button>
+                <button type="button" class="btn btn-secondary px-3 py-1.5 text-xs" (click)="sim.terminer()">Fermer</button>
               </div>
             } @else if (sim.actionActuelle(); as action) {
               <div class="flex items-start gap-3">
@@ -123,6 +115,9 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
               </div>
 
               <div class="mt-2 text-sm leading-relaxed text-zinc-600" [innerHTML]="action.explication | clippyMarkdown"></div>
+              @if (sim.avertissement(); as a) {
+                <p class="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900" data-clippy="avertissement">{{ a }}</p>
+              }
 
               <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
                 <div class="flex items-center gap-1.5">
@@ -145,30 +140,31 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   </button>
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                  @if (estFin() && sim.aSaisiDonnees()) {
-                    <button
-                      type="button"
-                      class="btn btn-secondary px-2.5 py-1.5 text-xs"
-                      (click)="sim.prendreLaMain()"
-                      data-clippy="garder-fin"
-                    >
-                      Garder la saisie
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                  @if (estFin() && sim.peutRevenir()) {
+                    <button type="button" class="btn btn-secondary px-2.5 py-1.5 text-xs" (click)="sim.terminer({ revenir: true })" data-clippy="revenir">
+                      Revenir à la page de départ
+                    </button>
+                  }
+                  @if (estFin() && sim.peutEffacer()) {
+                    <button type="button" class="btn btn-secondary px-2.5 py-1.5 text-xs" (click)="sim.terminer({ effacer: true })" data-clippy="effacer">
+                      Effacer la saisie
                     </button>
                   }
                   <button
+                    #boutonSuivant
                     type="button"
                     class="rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:from-blue-500 hover:to-indigo-500"
                     (click)="sim.suivant()"
                     data-clippy="suivant"
                   >
-                    {{ estFin() ? "Terminer" : "Suivant" }}
+                    {{ estFin() ? (sim.aSaisiDonnees() ? "Garder la saisie" : "Terminer") : "Suivant" }}
                   </button>
                 </div>
               </div>
 
               <p class="mt-2 text-center text-[11px] text-zinc-400">
-                ← → étapes · Espace pause · Échap quitter
+                ← → étapes · Espace pause · Échap terminer
               </p>
             }
           </div>
@@ -179,6 +175,16 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
 })
 export class ClippyOverlayComponent {
   protected readonly sim = inject(ClippySimulationService);
+  private readonly boutonSuivant = viewChild<ElementRef<HTMLButtonElement>>("boutonSuivant");
+
+  constructor() {
+    // Le clavier suit la démonstration : « Suivant » (ou « Terminer ») a le focus à chaque étape.
+    effect(() => {
+      this.sim.index();
+      const bouton = this.boutonSuivant()?.nativeElement;
+      if (bouton) queueMicrotask(() => bouton.focus({ preventScroll: true }));
+    });
+  }
 
   protected readonly estFin = computed(
     () => this.sim.progression().courant >= this.sim.progression().total && !this.sim.peutContinuer(),
@@ -222,7 +228,7 @@ export class ClippyOverlayComponent {
     if (!this.sim.active()) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      void this.sim.quitter();
+      void this.sim.terminer();
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
       void this.sim.suivant();

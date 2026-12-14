@@ -2,6 +2,7 @@ import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 
+import { DECIMALES, depuisUnites, versUnites } from "../../core/calcul/calcul";
 import { versErreurApp } from "../../core/commande";
 import { CATEGORIES_TVA, MOTIFS_EXONERATION } from "../../core/parametres/parametres.model";
 import { ParametresService } from "../../core/parametres/parametres.service";
@@ -87,6 +88,9 @@ import { NotificationService } from "../../shared/ui/notifications";
             }
           </select>
         </app-champ>
+        <app-champ class="sm:col-span-3" libelle="TVA autoliquidée sur les achats (%)" aide="Fournisseurs de l'Union européenne ou sous-traitants : TVA due par vous, à ce taux.">
+          <input id="categorie-taux-autoliquidation" class="input" formControlName="tauxAutoliquidation" inputmode="decimal" />
+        </app-champ>
         <app-champ class="sm:col-span-3" libelle="Motif d'exonération" aide="Code VATEX (ex. VATEX-EU-IC).">
           <input id="categorie-motif" class="input uppercase" formControlName="codeExoneration" list="categorie-motifs" autocomplete="off" />
           <datalist id="categorie-motifs">
@@ -169,6 +173,7 @@ export class CategoriesComptablesComponent {
     professionnelsSeulement: new FormControl(false, { nonNullable: true }),
     categorieTva: new FormControl("", { nonNullable: true }),
     codeExoneration: new FormControl("", { nonNullable: true }),
+    tauxAutoliquidation: new FormControl("20", { nonNullable: true, validators: [Validators.required] }),
     actif: new FormControl(true, { nonNullable: true }),
   });
 
@@ -191,6 +196,7 @@ export class CategoriesComptablesComponent {
       professionnelsSeulement: false,
       categorieTva: "",
       codeExoneration: "",
+      tauxAutoliquidation: "20",
       actif: true,
     });
     this.edition.set(true);
@@ -208,6 +214,7 @@ export class CategoriesComptablesComponent {
       professionnelsSeulement: k.professionnelsSeulement,
       categorieTva: k.categorieTva ?? "",
       codeExoneration: k.codeExoneration ?? "",
+      tauxAutoliquidation: depuisUnites(k.tauxAutoliquidation, DECIMALES.pourcentage),
       actif: k.actif,
     });
     this.edition.set(true);
@@ -230,6 +237,7 @@ export class CategoriesComptablesComponent {
         professionnelsSeulement: v.professionnelsSeulement,
         categorieTva: v.categorieTva || null,
         codeExoneration: v.codeExoneration.trim() || null,
+        tauxAutoliquidation: versUnites(v.tauxAutoliquidation, DECIMALES.pourcentage) ?? 2000,
         actif: v.actif,
         ordre: this.enCours?.ordre ?? 0,
         utilise: false,

@@ -20,9 +20,11 @@ import { filter, map } from "rxjs";
 import { SLOGAN } from "../core/application";
 import { ParametresService } from "../core/parametres/parametres.service";
 import { PreferencesService } from "../core/preferences.service";
+import { SocietesService } from "../core/societes/societes.service";
 import { initiales } from "../core/utils";
 import { AnvayaLogoComponent } from "../shared/anvaya-logo.component";
 import { IconComponent } from "../shared/icon.component";
+import { deplacerFocusMenu } from "./clavier-menu";
 import { CREATIONS, MENU, MenuGroupe, elementActif, filtrerMenu, groupeContient, menuVisible, sectionsVisibles } from "./menu";
 
 const CLE_OUVERTS = "ui.menu.ouverts";
@@ -48,7 +50,12 @@ export class SidebarComponent {
 
   private readonly preferences = inject(PreferencesService);
   protected readonly parametres = inject(ParametresService);
-  protected readonly nomEntreprise = computed(() => this.parametres.etat()?.nomLegal || "Votre entreprise");
+  private readonly societes = inject(SocietesService);
+  /** Comme la barre du haut : le nom donné à la création tant que l'assistant n'est pas passé. */
+  protected readonly nomEntreprise = computed(() => {
+    const etat = this.parametres.etat();
+    return (etat?.configuree && etat.nomLegal) || this.societes.active()?.nom || etat?.nomLegal || "Votre entreprise";
+  });
   protected readonly initialesEntreprise = computed(() => initiales(this.nomEntreprise()) || "?");
   private readonly router = inject(Router);
 
@@ -163,22 +170,7 @@ export class SidebarComponent {
 
   /** Flèches haut et bas, Début et Fin dans la liste « + Nouveau ». */
   protected clavierCreations(event: KeyboardEvent): void {
-    const elements = this.elementsCreation();
-    if (!elements.length) return;
-    const actuel = elements.indexOf(document.activeElement as HTMLElement);
-    const cible =
-      event.key === "ArrowDown"
-        ? (actuel + 1) % elements.length
-        : event.key === "ArrowUp"
-          ? (actuel - 1 + elements.length) % elements.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? elements.length - 1
-              : null;
-    if (cible === null) return;
-    event.preventDefault();
-    elements[cible].focus();
+    deplacerFocusMenu(event, this.elementsCreation());
   }
 
   /** Un clic en dehors du bouton et de sa liste la referme. */

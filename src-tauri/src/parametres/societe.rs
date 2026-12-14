@@ -4,7 +4,7 @@ use base64::Engine;
 use rusqlite::{named_params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use super::metiers::metier_de;
 use super::{erreur, texte};
@@ -473,8 +473,11 @@ pub async fn lire_societe(db: State<'_, Db>) -> Resultat<Societe> {
 }
 
 #[tauri::command]
-pub async fn enregistrer_societe(db: State<'_, Db>, societe: Societe) -> Resultat<Societe> {
-    enregistrer(&mut *db.connexion()?, societe)
+pub async fn enregistrer_societe(app: AppHandle, db: State<'_, Db>, societe: Societe) -> Resultat<Societe> {
+    let enregistree = enregistrer(&mut *db.connexion()?, societe)?;
+    // La liste des sociétés et le titre de la fenêtre suivent le nom.
+    crate::societes::commands::apres_fiche(&app);
+    Ok(enregistree)
 }
 
 #[tauri::command]

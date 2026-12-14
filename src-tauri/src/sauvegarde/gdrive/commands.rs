@@ -42,6 +42,7 @@ pub fn envoyer_copie_vers_drive(
     secrets: &SecretsGdrive,
     chemin_local: &Path,
     nom_distant: &str,
+    nom_dossier: &str,
     delai_sec: u64,
 ) -> Resultat<(SauvegardeDrive, String, Option<SecretsGdrive>)> {
     let (client_id, _, _) = coffre::client_effectif(pref, secrets).ok_or_else(|| {
@@ -79,7 +80,7 @@ pub fn envoyer_copie_vers_drive(
     let resultat = (|| {
         let agent = oauth::agent_http(delai_sec);
         let (token, secrets_maj) = oauth::obtenir_access_token_valide(&agent, points, &client_id, secrets)?;
-        let folder_id = api::assurer_dossier(&agent, points, &token, pref.folder_id.as_deref())?;
+        let folder_id = api::assurer_dossier(&agent, points, &token, pref.folder_id.as_deref(), nom_dossier)?;
         let creee = api::televerser_sauvegarde(&agent, points, &token, &folder_id, &chemin_a_envoyer, &nom_final)?;
         let _ = api::appliquer_rotation(&agent, points, &token, &folder_id, pref.conserver);
         Ok((creee, folder_id, secrets_maj))
@@ -97,6 +98,7 @@ pub fn synchroniser_auto_si_active(
     chemin_base: &Path,
     fichier_local: &Path,
     delai_sec: u64,
+    nom_dossier: &str,
 ) {
     let Ok(mut pref) = coffre::lire_pref(conn) else { return };
     if !pref.auto_sync {
@@ -112,7 +114,7 @@ pub fn synchroniser_auto_si_active(
         .unwrap_or_else(|| format!("anvaya-{}.sqlite", oauth::maintenant_unix()));
 
     let points = PointsAcces::default();
-    match envoyer_copie_vers_drive(&points, &pref, &secrets, fichier_local, &nom_distant, delai_sec) {
+    match envoyer_copie_vers_drive(&points, &pref, &secrets, fichier_local, &nom_distant, nom_dossier, delai_sec) {
         Ok((_, folder_id, secrets_maj)) => {
             if let Some(maj) = secrets_maj {
                 let _ = coffre::ecrire_secrets(chemin_base, &maj);
@@ -127,12 +129,19 @@ pub fn synchroniser_auto_si_active(
     }
 }
 
+/// État affiché : avec le nom du dossier Drive de la société ouverte.
+fn etat_drive(pref: &PrefGdrive, secrets: &SecretsGdrive, etat: &EtatSauvegarde) -> EtatGoogleDrive {
+    let mut resultat = coffre::construire_etat(pref, secrets);
+    resultat.dossier_nom = etat.nom_dossier_drive();
+    resultat
+}
+
 #[tauri::command]
 pub async fn gdrive_etat(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>) -> Resultat<EtatGoogleDrive> {
     let conn = db.connexion()?;
     let pref = coffre::lire_pref(&conn)?;
-    let secrets = coffre::lire_secrets(&etat.chemin_base)?;
-    Ok(coffre::construire_etat(&pref, &secrets))
+    let secrets = coffre::lire_secrets(&etat.chemin_base())?;
+    Ok(etat_drive(&pref, &secrets, &etat))
 }
 
 #[tauri::command]
@@ -142,7 +151,9 @@ pub async fn gdrive_enregistrer_config(
     config: ConfigGoogleDriveSaisie,
 ) -> Resultat<EtatGoogleDrive> {
     let conn = db.connexion()?;
-    coffre::enregistrer_config(&conn, &etat.chemin_base, &config)
+    let mut resultat = coffre::enregistrer_config(&conn, &etat.chemin_base(), &config)?;
+    resultat.dossier_nom = etat.nom_dossier_drive();
+    Ok(resultat)
 }
 
 #[tauri::command]
@@ -151,9 +162,10 @@ pub async fn gdrive_connecter(
     db: State<'_, Db>,
     etat: State<'_, EtatSauvegarde>,
 ) -> Resultat<EtatGoogleDrive> {
+    let _operation = db.operation();
     let (mut pref, mut secrets) = {
         let conn = db.connexion()?;
-        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base())?)
     };
     let (client_id, client_secret, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
         AppError::validation(
@@ -180,6 +192,7 @@ pub async fn gdrive_connecter(
 
     let client_id_bg = client_id.clone();
     let client_secret_bg = client_secret.clone();
+    let nom_dossier = etat.nom_dossier_drive();
     let (jeton, profil, folder_id) = tauri::async_runtime::spawn_blocking(move || {
         let code = oauth::attendre_callback(listener, &state, oauth::TIMEOUT_OAUTH)?;
         let agent = oauth::agent_http(30);
@@ -193,7 +206,7 @@ pub async fn gdrive_connecter(
             &verifier,
         )?;
         let profil = api::lire_utilisateur(&agent, &points, &jeton.access_token).unwrap_or((None, None));
-        let folder_id = api::assurer_dossier(&agent, &points, &jeton.access_token, None)?;
+        let folder_id = api::assurer_dossier(&agent, &points, &jeton.access_token, None, &nom_dossier)?;
         Ok::<_, AppError>((jeton, profil, folder_id))
     })
     .await
@@ -213,10 +226,10 @@ pub async fn gdrive_connecter(
     pref.compte_nom = profil.0;
     pref.compte_email = profil.1;
 
-    coffre::ecrire_secrets(&etat.chemin_base, &secrets)?;
+    coffre::ecrire_secrets(&etat.chemin_base(), &secrets)?;
     let conn = db.connexion()?;
     coffre::ecrire_pref(&conn, &pref)?;
-    Ok(coffre::construire_etat(&pref, &secrets))
+    Ok(etat_drive(&pref, &secrets, &etat))
 }
 
 #[tauri::command]
@@ -224,9 +237,10 @@ pub async fn gdrive_deconnecter(
     db: State<'_, Db>,
     etat: State<'_, EtatSauvegarde>,
 ) -> Resultat<EtatGoogleDrive> {
+    let _operation = db.operation();
     let (mut pref, mut secrets) = {
         let conn = db.connexion()?;
-        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base())?)
     };
     let token_a_revoquer = secrets.refresh_token.clone().or_else(|| secrets.access_token.clone());
 
@@ -237,7 +251,7 @@ pub async fn gdrive_deconnecter(
     pref.compte_nom = None;
     pref.compte_email = None;
 
-    coffre::ecrire_secrets(&etat.chemin_base, &secrets)?;
+    coffre::ecrire_secrets(&etat.chemin_base(), &secrets)?;
     {
         let conn = db.connexion()?;
         coffre::ecrire_pref(&conn, &pref)?;
@@ -251,7 +265,7 @@ pub async fn gdrive_deconnecter(
         .await;
     }
 
-    Ok(coffre::construire_etat(&pref, &secrets))
+    Ok(etat_drive(&pref, &secrets, &etat))
 }
 
 #[tauri::command]
@@ -259,11 +273,13 @@ pub async fn gdrive_sauvegarder(
     db: State<'_, Db>,
     etat: State<'_, EtatSauvegarde>,
 ) -> Resultat<SauvegardeDrive> {
+    let _operation = db.operation();
+    let nom_dossier = etat.nom_dossier_drive();
     let tmp = fichier_temp(&etat.dossier_donnees, "upload");
     let (mut pref, secrets, nom_distant) = {
         let conn = db.connexion()?;
         let pref = coffre::lire_pref(&conn)?;
-        let secrets = coffre::lire_secrets(&etat.chemin_base)?;
+        let secrets = coffre::lire_secrets(&etat.chemin_base())?;
         let nom = format!("anvaya-{}.sqlite", horodatage(&conn)?);
         sauvegarder_vers(&conn, &tmp)?;
         (pref, secrets, nom)
@@ -278,6 +294,7 @@ pub async fn gdrive_sauvegarder(
             &secrets,
             &tmp_bg,
             &nom_distant,
+            &nom_dossier,
             90,
         );
         let _ = fs::remove_file(&tmp_bg);
@@ -291,7 +308,7 @@ pub async fn gdrive_sauvegarder(
 
     let (creee, folder_id, secrets_maj) = res;
     if let Some(maj) = secrets_maj {
-        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+        coffre::ecrire_secrets(&etat.chemin_base(), &maj)?;
     }
     pref.folder_id = Some(folder_id);
     pref.derniere_synchro = Some(horodatage_iso_now());
@@ -305,9 +322,11 @@ pub async fn gdrive_lister(
     db: State<'_, Db>,
     etat: State<'_, EtatSauvegarde>,
 ) -> Resultat<Vec<SauvegardeDrive>> {
+    let _operation = db.operation();
+    let nom_dossier = etat.nom_dossier_drive();
     let (mut pref, secrets) = {
         let conn = db.connexion()?;
-        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base())?)
     };
     let (client_id, _, _) = match coffre::client_effectif(&pref, &secrets) {
         Some(c) if secrets.refresh_token.is_some() => c,
@@ -320,7 +339,7 @@ pub async fn gdrive_lister(
         let agent = oauth::agent_http(30);
         let (token, secrets_maj) =
             oauth::obtenir_access_token_valide(&agent, &points, &client_id, &secrets)?;
-        let folder_id = api::assurer_dossier(&agent, &points, &token, folder_existant.as_deref())?;
+        let folder_id = api::assurer_dossier(&agent, &points, &token, folder_existant.as_deref(), &nom_dossier)?;
         let liste = api::lister_sauvegardes(&agent, &points, &token, &folder_id)?;
         Ok::<_, AppError>((liste, folder_id, secrets_maj))
     })
@@ -328,7 +347,7 @@ pub async fn gdrive_lister(
     .map_err(|e| AppError::base(format!("Lecture de Google Drive interrompue : {e}")))??;
 
     if let Some(maj) = secrets_maj {
-        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+        coffre::ecrire_secrets(&etat.chemin_base(), &maj)?;
     }
     if pref.folder_id.as_deref() != Some(&folder_id) {
         pref.folder_id = Some(folder_id);
@@ -350,9 +369,10 @@ pub async fn gdrive_restaurer(
     file_id: String,
     phrase_secrete: Option<String>,
 ) -> Resultat<String> {
+    let _operation = db.operation();
     let (pref, secrets) = {
         let conn = db.connexion()?;
-        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base())?)
     };
     let (client_id, _, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
         AppError::validation("googleDrive", "Compte Google Drive non configuré.")
@@ -376,7 +396,7 @@ pub async fn gdrive_restaurer(
     })??;
 
     if let Some(maj) = secrets_maj {
-        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+        coffre::ecrire_secrets(&etat.chemin_base(), &maj)?;
     }
 
     let est_chiffre = match chiffrement::est_fichier_chiffre(&tmp) {
@@ -422,7 +442,7 @@ pub async fn gdrive_restaurer(
 
     let resultat = {
         let mut conn = db.connexion()?;
-        let dossier = dossier_sauvegardes(&conn, &etat.dossier_donnees);
+        let dossier = dossier_sauvegardes(&conn, &etat.sauvegardes_defaut());
         restaurer_depuis(&mut conn, &chemin_a_restaurer, &dossier)
     };
     let _ = fs::remove_file(&tmp);
@@ -438,9 +458,10 @@ pub async fn gdrive_supprimer(
     etat: State<'_, EtatSauvegarde>,
     file_id: String,
 ) -> Resultat<()> {
+    let _operation = db.operation();
     let (pref, secrets) = {
         let conn = db.connexion()?;
-        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base)?)
+        (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base())?)
     };
     let (client_id, _, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
         AppError::validation("googleDrive", "Compte Google Drive non configuré.")
@@ -458,7 +479,7 @@ pub async fn gdrive_supprimer(
     .map_err(|e| AppError::base(format!("Suppression Google Drive interrompue : {e}")))??;
 
     if let Some(maj) = secrets_maj {
-        coffre::ecrire_secrets(&etat.chemin_base, &maj)?;
+        coffre::ecrire_secrets(&etat.chemin_base(), &maj)?;
     }
     Ok(())
 }

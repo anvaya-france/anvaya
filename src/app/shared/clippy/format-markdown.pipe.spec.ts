@@ -20,4 +20,11 @@ describe("formaterMarkdownSur", () => {
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("&lt;img");
   });
+
+  it("fait des routes d'anvaya des liens vers l'écran, pas des autres textes", () => {
+    const html = formaterMarkdownSur("Ouvrez `/factures/nouveau` puis `npm test` ou `/inconnu`.");
+    expect(html).toContain('data-clippy-route="/factures/nouveau"');
+    expect(html).toContain("<code");
+    expect(html).not.toContain('data-clippy-route="/inconnu"');
+  });
 });

@@ -3,7 +3,7 @@
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use super::banques::{self, Banque};
 use super::metiers::metier_de;
@@ -29,6 +29,9 @@ pub struct EtatConfiguration {
     pub metier: Option<String>,
     /// Métier d'intervention (électricité, plomberie…) : « adresse d'intervention » à l'écran.
     pub intervention: bool,
+    /// « Mes articles » est vide : l'assistant propose un catalogue de départ (une société créée avec
+    /// le catalogue d'une autre l'a déjà, étape 14B).
+    pub catalogue_vide: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -51,6 +54,11 @@ pub fn etat(conn: &Connection) -> Resultat<EtatConfiguration> {
         activite: s.activite.clone(),
         intervention: s.metier.as_deref().and_then(metier_de).is_some_and(|m| m.adresse_intervention),
         metier: s.metier,
+        catalogue_vide: !conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM articles a JOIN catalogues c ON c.id = a.catalogue_id WHERE c.type = 'propre')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )?,
     })
 }
 
@@ -84,8 +92,10 @@ pub async fn etat_configuration(db: State<'_, Db>) -> Resultat<EtatConfiguration
 }
 
 #[tauri::command]
-pub async fn terminer_assistant(db: State<'_, Db>, saisie: SaisieAssistant) -> Resultat<EtatConfiguration> {
-    terminer(&mut *db.connexion()?, saisie)
+pub async fn terminer_assistant(app: AppHandle, db: State<'_, Db>, saisie: SaisieAssistant) -> Resultat<EtatConfiguration> {
+    let etat = terminer(&mut *db.connexion()?, saisie)?;
+    crate::societes::commands::apres_fiche(&app);
+    Ok(etat)
 }
 
 #[tauri::command]
@@ -118,6 +128,7 @@ mod tests {
                 journal: None,
                 par_defaut: false,
                 actif: true,
+                format_sepa: "pain.001.001.09".into(),
             }),
         }
     }

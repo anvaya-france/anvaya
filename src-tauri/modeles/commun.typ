@@ -249,6 +249,10 @@
   set par(justify: false)
   let cols = t.colonnes
   let pied = t.at("pied", default: none)
+  // Style de chaque ligne (états comptables) : "titre" (en-tête d'un compte, sur fond), "total"
+  // (sous-total en gras), rien sinon.
+  let styles = t.at("styles", default: none)
+  let style(i) = if styles == none or i >= styles.len() { none } else { styles.at(i) }
   let n = t.lignes.len()
   table(
     columns: cols.map(c => if c.largeur == none { 1fr } else { c.largeur * 1mm }),
@@ -260,7 +264,14 @@
       align: if c.droite { right } else { left },
       text(size: 7.5pt, weight: "semibold", fill: white, c.titre),
     ))),
-    ..t.lignes.flatten(),
+    ..t.lignes.enumerate().map(((i, l)) => {
+      let s = style(i)
+      if s == "titre" {
+        l.map(c => table.cell(fill: luma(244), text(weight: "bold", c)))
+      } else if s == "total" {
+        l.map(c => text(weight: "bold", c))
+      } else { l }
+    }).flatten(),
     ..(if pied != none { pied.map(c => text(weight: "bold", c)) } else { () }),
   )
   if t.totaux.len() > 0 {

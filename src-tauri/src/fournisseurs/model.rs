@@ -30,6 +30,10 @@ pub struct SaisieFournisseur {
     pub compte_charge: Option<String>,
     pub iban: Option<String>,
     pub bic: Option<String>,
+    /// Le fournisseur a opté pour la TVA sur les débits : la TVA de ses services se déduit à la
+    /// facture (comptabilité, phase 10).
+    #[serde(default)]
+    pub tva_sur_debits: bool,
 
     pub conditions_port: Option<String>,
     pub notre_numero_client: Option<String>,
@@ -75,6 +79,7 @@ pub struct FournisseurDetail {
     pub compte_charge: Option<String>,
     pub iban: Option<String>,
     pub bic: Option<String>,
+    pub tva_sur_debits: bool,
     pub conditions_port: Option<String>,
     pub notre_numero_client: Option<String>,
     pub notes: Option<String>,

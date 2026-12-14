@@ -1,9 +1,11 @@
+mod achats;
 mod ancien_nom;
 mod application;
 mod catalogue;
 mod clients;
 mod clippy;
 mod commun;
+mod compta;
 mod configurateur;
 mod db;
 mod email;
@@ -17,6 +19,7 @@ mod pdp;
 mod reglements;
 mod relances;
 mod sauvegarde;
+mod societes;
 mod tiers;
 mod ventes;
 
@@ -24,8 +27,8 @@ use std::path::PathBuf;
 
 use tauri::Manager;
 
-/// Fichier de la base, dans le dossier des données.
-const BASE: &str = "anvaya.db";
+/// Fichier de la base de la société principale, dans le dossier des données.
+const BASE: &str = societes::BASE;
 
 /// Dossier des documents (PDF) par défaut : `Documents\anvaya` (celui du nom d'avant y est
 /// renommé : `ancien_nom`). Avec `ANVAYA_DATA_DIR` (développement, tests), à côté de la base de test.
@@ -67,55 +70,49 @@ pub fn run() {
         .setup(|app| {
             let dossier = dossier_donnees(app)?;
             std::fs::create_dir_all(&dossier)?;
-            let chemin_base = dossier.join(BASE);
-            let existait = chemin_base.exists();
-            let mut conn = db::connecter(&chemin_base)?;
-            // Une copie est faite avant toute mise à jour du schéma d'une base existante.
-            if existait && db::migration_en_attente(&conn)? {
-                sauvegarde::sauvegarde_avant_migration(&conn, &dossier)?;
-            }
-            db::migrer(&mut conn)?;
-            // Fichiers joints que plus aucune ligne ne désigne (étape C7b).
-            if let Err(e) = configurateur::fichiers::nettoyer(&conn) {
-                eprintln!("Nettoyage des fichiers joints impossible : {e}");
-            }
-            // Une base neuve démarre vide : l'assistant propose un catalogue de départ (étape G2).
-            if existait {
-                if let Err(e) = sauvegarde::sauvegarde_au_demarrage(&conn, &dossier) {
-                    eprintln!("Sauvegarde au démarrage impossible : {e}");
-                }
-            }
-            app.manage(impression::commands::EtatImpression::new(dossier_documents(app, &dossier)));
             // Mot de passe SMTP : gestionnaire d'identifiants de Windows ; coffre en mémoire pour
             // une base de test (ANVAYA_DATA_DIR en développement).
             let base_de_test = cfg!(debug_assertions) && std::env::var_os("ANVAYA_DATA_DIR").is_some();
             if let Err(e) = email::coffre::initialiser(base_de_test) {
                 eprintln!("Coffre des mots de passe indisponible : {e}");
             }
-            app.manage(email::commands::EtatEmail { chemin_base: chemin_base.clone() });
+            // Plusieurs sociétés (phase 14) : la dernière ouverte, sinon la principale (`anvaya.db`).
+            let emplacements = societes::Emplacements { documents: dossier_documents(app, &dossier), dossier_donnees: dossier.clone() };
+            let mut registre = societes::Registre::charger(&dossier);
+            let (entree, avertissement) = societes::societe_de_demarrage(&emplacements, &registre);
+            let conn = societes::ouvrir_base(&emplacements.societe(&entree), entree.ouverte_le.is_some() || entree.id == societes::PRINCIPALE)?;
+            societes::noter_ouverture(&mut registre, &entree.id, &conn);
+            if let Err(e) = registre.enregistrer(&dossier) {
+                eprintln!("Registre des sociétés : {e}");
+            }
+            let societe = emplacements.societe(registre.entree(&entree.id).unwrap_or(&entree));
+            societes::commands::titre_fenetre(app.handle(), &registre, &societe.nom);
+            clippy::parametres::reprendre_ancienne_cle(&dossier, &dossier.join(BASE));
+            let courante = societes::Courante::new(societe);
+
+            app.manage(impression::commands::EtatImpression::new(courante.clone()));
+            app.manage(email::commands::EtatEmail { courante: courante.clone() });
             let url_superpdp_override = if cfg!(debug_assertions) {
                 std::env::var("ANVAYA_SUPERPDP_API_URL").ok().filter(|s| !s.trim().is_empty())
             } else {
                 None
             };
-            app.manage(pdp::commands::EtatPdp::nouveau(chemin_base.clone(), url_superpdp_override));
+            app.manage(pdp::commands::EtatPdp::nouveau(courante.clone(), url_superpdp_override));
             let url_api_override = if cfg!(debug_assertions) {
                 std::env::var("ANVAYA_CLIPPY_API_URL").ok().filter(|s| !s.trim().is_empty())
             } else {
                 None
             };
             app.manage(clippy::commands::EtatClippy {
-                chemin_base: chemin_base.clone(),
+                courante: courante.clone(),
+                dossier_donnees: dossier.clone(),
                 url_api_override,
             });
             app.manage(catalogue::import::EtatImport::default());
             app.manage(commun::adresses::EtatAdresses::default());
-            app.manage(sauvegarde::EtatSauvegarde {
-                dossier_donnees: dossier,
-                chemin_base,
-                changements_initiaux: conn.total_changes(),
-            });
-            app.manage(db::Db::new(conn));
+            app.manage(sauvegarde::EtatSauvegarde { dossier_donnees: dossier, courante: courante.clone() });
+            app.manage(societes::commands::EtatSocietes::new(emplacements, avertissement));
+            app.manage(db::Db::new(conn, courante));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -123,6 +120,7 @@ pub fn run() {
             clippy::commands::enregistrer_parametres_clippy,
             clippy::commands::tester_clippy,
             clippy::commands::clippy_discuter,
+            clippy::commands::lister_modeles_clippy,
             configurateur::fichiers::ajouter_fichier_configuration,
             configurateur::fichiers::ouvrir_fichier_configuration,
             configurateur::fichiers::enregistrer_fichier_configuration,
@@ -362,6 +360,12 @@ pub fn run() {
             sauvegarde::sauvegarder_maintenant,
             sauvegarde::restaurer,
             sauvegarde::lister_sauvegardes_auto,
+            societes::commands::lister_societes,
+            societes::commands::societe_ouverte,
+            societes::commands::ouvrir_societe,
+            societes::commands::creer_societe,
+            societes::commands::ajouter_societe_sauvegarde,
+            societes::commands::retirer_societe,
             sauvegarde::gdrive::commands::gdrive_etat,
             sauvegarde::gdrive::commands::gdrive_enregistrer_config,
             sauvegarde::gdrive::commands::gdrive_connecter,
@@ -381,6 +385,115 @@ pub fn run() {
             pdp::commands::envoyer_document_pdp,
             pdp::commands::actualiser_statut_pdp,
             pdp::commands::lister_transmissions_pdp,
+            achats::commands::lister_documents_achat,
+            achats::commands::lire_document_achat,
+            achats::commands::creer_document_achat,
+            achats::commands::modifier_document_achat,
+            achats::commands::supprimer_document_achat,
+            achats::commands::changer_etat_document_achat,
+            achats::commands::accepter_demande_prix,
+            achats::commands::dupliquer_document_achat,
+            achats::commands::preparer_ligne_achat,
+            achats::commands::proposer_commandes_fournisseurs,
+            achats::commands::creer_commandes_fournisseurs,
+            achats::commands::commandes_du_document_vente,
+            achats::commands::receptionner_commande,
+            achats::commands::valider_reception,
+            achats::commands::elements_a_recevoir,
+            achats::commands::suivi_achats_vente,
+            achats::commands::facturer_receptions,
+            achats::commands::facturer_commande_fournisseur,
+            achats::commands::enregistrer_facture_achat,
+            achats::commands::crediter_facture_achat,
+            achats::commands::mettre_a_jour_prix_achat,
+            achats::commands::joindre_piece_achat,
+            achats::commands::echeance_facture_achat,
+            achats::commands::echeances_fournisseurs_ouvertes,
+            achats::commands::avoirs_fournisseur_disponibles,
+            achats::commands::payer_fournisseur,
+            achats::commands::lister_paiements_fournisseurs,
+            achats::commands::lire_paiement_fournisseur,
+            achats::commands::supprimer_paiement_fournisseur,
+            achats::commands::debiter_paiement_fournisseur,
+            achats::commands::rembourser_avoir_fournisseur,
+            achats::commands::compte_fournisseur,
+            achats::commands::preparer_virement_sepa,
+            achats::commands::lister_virements_sepa,
+            achats::commands::lire_virement_sepa,
+            achats::commands::enregistrer_fichier_virement,
+            achats::commands::marquer_virement_exporte,
+            achats::commands::supprimer_virement_sepa,
+            achats::commands::apercu_document_achat,
+            achats::commands::apercu_fichier_achat,
+            achats::commands::preparer_envoi_achat,
+            achats::commands::envoyer_document_achat,
+            achats::commands::lister_envois_achat,
+            pdp::commands::lister_a_transmettre_pdp,
+            pdp::commands::actualiser_statuts_pdp,
+            pdp::commands::synchroniser_factures_recues_pdp,
+            pdp::commands::lister_factures_recues_pdp,
+            pdp::commands::lire_facture_recue_pdp,
+            pdp::commands::apercu_fichier_recu_pdp,
+            pdp::commands::enregistrer_fichier_recu_pdp,
+            pdp::commands::fournisseur_propose_pdp,
+            pdp::commands::lier_fournisseur_recu_pdp,
+            pdp::commands::enregistrer_facture_recue_pdp,
+            pdp::commands::repondre_facture_recue_pdp,
+            compta::commands::tableau_ecritures,
+            compta::commands::lire_ecriture,
+            compta::commands::ecritures_source,
+            compta::commands::recalculer_compta,
+            compta::commands::lire_parametres_compta,
+            compta::commands::enregistrer_parametres_compta,
+            compta::commands::referentiel_compta,
+            compta::commands::creer_ecritures,
+            compta::commands::modifier_ecriture,
+            compta::commands::supprimer_ecriture,
+            compta::commands::consultation_compte,
+            compta::commands::grand_livre,
+            compta::commands::balance_comptable,
+            compta::commands::journal_centralisateur,
+            compta::commands::detail_journal,
+            compta::commands::apercu_etat_comptable,
+            compta::commands::lettrage_compte,
+            compta::commands::lettrer_lignes,
+            compta::commands::delettrer_lignes,
+            compta::commands::lettrer_par_montant,
+            compta::commands::apercu_validation,
+            compta::commands::valider_ecritures,
+            compta::commands::concordance_compta,
+            compta::commands::exercices_compta,
+            compta::commands::creer_exercice_suivant,
+            compta::commands::avertissement_restauration,
+            compta::commands::derniere_validation_compta,
+            compta::commands::analyser_releve,
+            compta::commands::importer_releve,
+            compta::commands::releves_banque,
+            compta::commands::supprimer_releve,
+            compta::commands::tableau_rapprochement,
+            compta::commands::pointer_rapprochement,
+            compta::commands::depointer_rapprochement,
+            compta::commands::pointer_automatiquement,
+            compta::commands::pointer_anterieures,
+            compta::commands::pointer_operation,
+            compta::commands::suggestion_releve,
+            compta::commands::creer_ecriture_releve,
+            compta::commands::creer_ecritures_connues,
+            compta::commands::etat_rapprochement,
+            compta::commands::apercu_etat_rapprochement,
+            compta::commands::apercu_export_compta,
+            compta::commands::exporter_compta,
+            compta::commands::analyser_import_compta,
+            compta::commands::importer_compta,
+            compta::commands::echanges_comptables,
+            compta::commands::annuler_import_compta,
+            pdp::commands::lister_ereporting_pdp,
+            pdp::commands::ereporting_document_pdp,
+            pdp::commands::transmettre_ereporting_pdp,
+            pdp::commands::enregistrer_regime_pdp,
+            pdp::commands::apercu_ereporting_pdp,
+            pdp::commands::lire_regime_pdp,
+            pdp::commands::verifier_reception_pdp,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

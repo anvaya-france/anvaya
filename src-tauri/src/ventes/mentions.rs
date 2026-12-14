@@ -215,6 +215,10 @@ pub fn calculer(c: &Contexte<'_>) -> MentionsCalculees {
     }
 }
 
+/// Indemnité forfaitaire due par un professionnel en retard de paiement (facture et Factur-X).
+pub const INDEMNITE_RECOUVREMENT: &str =
+    "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 € (art. L441-10 et D441-5 du Code de commerce).";
+
 /// Mentions du régime de TVA (sous les totaux) : franchise, catégorie, taux, TVA sur les débits.
 fn regime_tva(c: &Contexte<'_>, m: &mut MentionsCalculees) {
     let mut ajouter = |code: &str, texte: String| m.mentions.push(Mention { code: code.into(), zone: Zone::Totaux, texte });
@@ -339,11 +343,7 @@ pub fn calculer_facture(c: &Contexte<'_>, f: &ContexteFacture) -> MentionsCalcul
             ajouter("penalites", Zone::Pied, p.to_string());
         }
         if c.parametres.indemnite_recouvrement && c.client_type != TypeClient::Particulier {
-            ajouter(
-                "indemnite",
-                Zone::Pied,
-                "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 € (art. L441-10 et D441-5 du Code de commerce).".into(),
-            );
+            ajouter("indemnite", Zone::Pied, INDEMNITE_RECOUVREMENT.into());
         }
         if let Some(e) = non_vide(Some(c.parametres.escompte.as_str())) {
             ajouter("escompte", Zone::Pied, e.to_string());
@@ -518,6 +518,7 @@ mod tests {
             cgv_facture: false,
             rib_sur_factures: true,
             dessin_configures: true,
+            tolerance_prix_achat: 0,
         }
     }
 

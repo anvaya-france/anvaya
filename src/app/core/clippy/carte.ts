@@ -1,0 +1,117 @@
+/**
+ * Carte des écrans d'anvaya pour Clippy, tirée du menu (`layout/menu.ts`) : le chemin de chaque
+ * écran dans le menu (« Bibliothèque › Référentiel › Familles d'articles »), sa route, et la
+ * recherche d'un écran d'après une question (« Où sont les familles d'articles ? »).
+ * Rien n'est recopié à la main : un écran ajouté au menu est connu de Clippy.
+ */
+import { CREATIONS, MENU, menuVisible, sectionsVisibles } from "../../layout/menu";
+
+export interface EcranCarte {
+  /** Identifiant du menu (`bibliotheque.familles`, `nouveau.devis`). */
+  id: string;
+  /** « Bibliothèque › Référentiel › Familles d'articles », « + Nouveau › Devis ». */
+  chemin: string;
+  libelle: string;
+  route: string;
+  /** Groupe du menu (`bibliotheque`), ou `nouveau` pour « + Nouveau ». */
+  groupe: string;
+  creation: boolean;
+}
+
+/** Écrans du menu et de « + Nouveau » (construits seulement). */
+export function ecransCarte(): EcranCarte[] {
+  const ecrans: EcranCarte[] = [];
+  for (const g of menuVisible(MENU, false)) {
+    for (const s of g.sections) {
+      for (const el of s.elements) {
+        const chemin = [g.libelle, s.libelle, el.libelle].filter(Boolean).join(" › ");
+        ecrans.push({ id: el.id, chemin, libelle: el.libelle, route: el.route!, groupe: g.id, creation: false });
+      }
+    }
+  }
+  for (const s of sectionsVisibles(CREATIONS)) {
+    for (const el of s.elements) {
+      ecrans.push({ id: el.id, chemin: `+ Nouveau › ${el.libelle}`, libelle: el.libelle, route: el.route!, groupe: "nouveau", creation: true });
+    }
+  }
+  return ecrans;
+}
+
+/** Lignes envoyées à Gemini : « Groupe › Section › Libellé → /route ». */
+export function lignesCarte(): string[] {
+  return ecransCarte().map((e) => `${e.chemin} → ${e.route}`);
+}
+
+/**
+ * Écran de `route` : celui qui a exactement cette route (« + Nouveau » pour `/devis/nouveau`),
+ * sinon l'entrée du menu dont la route est le plus long préfixe (`/devis/12` → Devis).
+ */
+export function ecranDeRoute(route: string): EcranCarte | null {
+  const chemin = route.split(/[?#]/)[0];
+  const ecrans = ecransCarte();
+  const exact = ecrans.find((e) => e.route === chemin);
+  if (exact) return exact;
+  let meilleur: EcranCarte | null = null;
+  for (const e of ecrans) {
+    if (!e.creation && chemin.startsWith(e.route + "/") && (!meilleur || e.route.length > meilleur.route.length)) meilleur = e;
+  }
+  return meilleur;
+}
+
+/** Routes connues (pour les liens dans les réponses de Clippy). */
+export function routeConnue(route: string): boolean {
+  return ecransCarte().some((e) => e.route === route) || /^\/parametres\/[a-z-]+$/.test(route);
+}
+
+export function normaliser(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Mots vides ignorés dans les questions et les libellés. */
+const MOTS_VIDES = new Set([
+  "a", "au", "aux", "de", "des", "du", "d", "l", "la", "le", "les", "un", "une", "et", "ou", "en", "est", "sont", "se", "trouve",
+  "trouver", "ou", "comment", "je", "j", "mes", "mon", "ma", "me", "on", "y", "pour", "sur", "dans", "par", "que", "quoi", "qui",
+  "il", "elle", "ce", "cet", "cette", "faire", "voir", "ouvrir", "aller", "acceder", "creer", "nouveau", "nouvelle", "liste",
+  "ecran", "page", "menu", "puis", "peux", "veux", "faut", "s", "t", "n", "ne", "pas", "plus", "the",
+]);
+
+function mots(s: string): string[] {
+  return normaliser(s)
+    .split(" ")
+    .filter((m) => m && !MOTS_VIDES.has(m))
+    .map((m) => (m.length > 3 && m.endsWith("s") ? m.slice(0, -1) : m));
+}
+
+/** La question demande-t-elle de créer quelque chose ? */
+export function demandeCreation(question: string): boolean {
+  return /\b(creer|cree|nouveau|nouvelle|ajouter|saisir|faire un|faire une|etablir|enregistrer un|enregistrer une)\b/.test(normaliser(question));
+}
+
+/**
+ * Écran le plus proche d'une question : chaque mot du libellé trouvé dans la question compte
+ * 3 points, un mot de la section ou du groupe 1 point ; il faut au moins un mot du libellé.
+ * Une question qui parle de créer préfère « + Nouveau ».
+ */
+export function chercherEcran(question: string): EcranCarte | null {
+  const q = new Set(mots(question));
+  if (!q.size) return null;
+  const creation = demandeCreation(question);
+  let meilleur: { e: EcranCarte; score: number } | null = null;
+  for (const e of ecransCarte()) {
+    const motsLibelle = mots(e.libelle);
+    const communs = motsLibelle.filter((m) => q.has(m)).length;
+    if (!communs) continue;
+    const contexte = mots(e.chemin.split(" › ").slice(0, -1).join(" ")).filter((m) => q.has(m)).length;
+    // Tous les mots du libellé présents : bonus (« familles d'articles » plutôt qu'« Articles »).
+    const complet = communs === motsLibelle.length ? 2 : 0;
+    const score = communs * 3 + contexte + complet + (e.creation === creation ? 1 : 0);
+    if (!meilleur || score > meilleur.score) meilleur = { e, score };
+  }
+  return meilleur?.e ?? null;
+}

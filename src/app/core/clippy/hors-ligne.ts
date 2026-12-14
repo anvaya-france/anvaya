@@ -1,3 +1,4 @@
+import { EcranCarte, chercherEcran, normaliser } from "./carte";
 import { ActionAgent, EtatEcran, ReponseClippy } from "./clippy.model";
 
 interface GuideLocal {
@@ -12,15 +13,41 @@ interface GuideLocal {
 const GUIDES_LOCAUX: readonly GuideLocal[] = [
   {
     id: "pdp",
-    motsCles: ["pdp", "superpdp", "super pdp", "facture electronique", "plateforme agreee", "peppol", "annuaire", "schematron", "fr:200", "fr:205", "bac a sable"],
-    titre: "Configurer & envoyer via Super PDP",
+    motsCles: ["pdp", "superpdp", "super pdp", "facture electronique", "plateforme agreee", "peppol", "annuaire", "schematron", "bac a sable", "adresse de reception", "client id"],
+    titre: "Facture électronique : configurer Super PDP",
     route: "/parametres/pdp",
     reponse:
-      "Pour envoyer vos factures et avoirs **Factur-X EN 16931** via **Super PDP** :\n" +
-      "- Configurez votre `Client ID` et `Client Secret` dans **Préférences › Facture électronique** (secret isolé dans le Coffre Windows).\n" +
-      "- Cliquez sur **Tester la connexion** pour détecter automatiquement **Bac à sable** ou **Production**.\n" +
-      "- Sur n'importe quelle facture ou avoir émis, cliquez sur **Envoyer via PDP** : vous pouvez vérifier l'annuaire français (`0225:SIREN`), pré-valider le Factur-X puis transmettre et suivre les statuts `fr:200` à `fr:213`.",
-    explicationNavigation: "C'est dans Préférences › Facture électronique que vous renseignez vos identifiants Super PDP et testez la connexion.",
+      "La **facture électronique** passe par la plateforme agréée **Super PDP** :\n" +
+      "- Dans **Préférences › Facture électronique**, renseignez votre `Client ID` et votre `Client Secret` (le secret reste dans le Coffre Windows), puis **Tester la connexion** : anvaya détecte le **bac à sable** ou la **production**.\n" +
+      "- Choisissez votre **régime de TVA** : il fixe le calendrier de l'e-reporting, et anvaya le transmet à Super PDP.\n" +
+      "- **Vérifier mon adresse de réception** : vos fournisseurs vous écrivent à `0225:SIREN` ; leurs factures arrivent dans **Achats › Documents › Factures reçues**.\n" +
+      "- Dès le **1er septembre 2027**, vos factures aux entreprises françaises passent par la plateforme : **Envoyer via PDP** sur la facture, ou **Ventes › Suivi › Factures à transmettre** pour en envoyer plusieurs.",
+    explicationNavigation: "C'est dans Préférences › Facture électronique que vous renseignez vos identifiants Super PDP, votre régime de TVA et vérifiez votre adresse de réception.",
+  },
+  {
+    id: "factures_a_transmettre",
+    motsCles: ["factures a transmettre", "a transmettre", "transmettre plusieurs", "actualiser les statuts", "refusee", "rejetee", "avoir interne", "fr:200", "fr:205", "fr:210", "fr:213"],
+    titre: "Suivre les factures transmises",
+    route: "/factures-a-transmettre",
+    reponse:
+      "**Ventes › Suivi › Factures à transmettre** liste les factures et avoirs aux entreprises et aux organismes publics pas encore acceptés par la plateforme :\n" +
+      "- Cochez les documents **À transmettre**, puis **Transmettre la sélection** : ils partent un par un, avec le résultat de chacun.\n" +
+      "- **Actualiser les statuts** relit les statuts de toutes vos factures en une fois (aussi à l'ouverture des listes, au plus toutes les deux minutes).\n" +
+      "- Une facture **refusée** par le client ou **rejetée** par la plateforme ne se modifie pas : annulez-la par un **avoir d'annulation** (un avoir interne, qui ne se transmet pas), puis établissez la facture corrigée.",
+    explicationNavigation: "Ventes › Suivi › Factures à transmettre : ce qui reste à transmettre, en cours, refusé ou rejeté.",
+  },
+  {
+    id: "e_reporting",
+    motsCles: ["e-reporting", "ereporting", "encaissee", "212", "vente a un particulier", "ventes aux particuliers", "paiements de particuliers", "international", "regime de tva", "date limite", "declarer"],
+    titre: "E-reporting : déclarer ventes et encaissements",
+    route: "/e-reporting",
+    reponse:
+      "**Comptabilité › États › E-reporting** montre, mois par mois, ce qui se déclare à l'administration par la plateforme :\n" +
+      "- **Encaissements (212)** : le statut « Encaissée » d'une facture à une entreprise, déjà transmise.\n" +
+      "- **Ventes aux particuliers** : une ligne par facture et par catégorie (biens, services) ; **paiements de particuliers** ; **international** (factures et paiements).\n" +
+      "- Seuls les **services** se déclarent à l'encaissement, sans option pour la TVA sur les débits ni autoliquidation ; un **chèque** compte à sa remise en banque.\n" +
+      "- Revoyez, puis **Transmettre la sélection** : seuls des montants partent, jamais le nom d'un particulier. Les dates limites suivent votre **régime de TVA**.",
+    explicationNavigation: "Comptabilité › États › E-reporting : choisissez le mois, l'onglet, cochez puis transmettez.",
   },
   {
     id: "outlook_email",
@@ -47,6 +74,32 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     explicationNavigation: "Voici l'écran Sauvegarde : sauvegardes locales en haut, sauvegarde hors site Google Drive juste en dessous.",
   },
   {
+    id: "societes",
+    motsCles: [
+      "plusieurs societes",
+      "deux societes",
+      "autre societe",
+      "deuxieme societe",
+      "seconde societe",
+      "nouvelle societe",
+      "changer de societe",
+      "plusieurs entreprises",
+      "deux entreprises",
+      "multi-societe",
+      "multisociete",
+      "reprendre le catalogue",
+      "copier le catalogue",
+    ],
+    titre: "Plusieurs sociétés",
+    route: "/societes",
+    reponse:
+      "anvaya garde **une base par société** : chacune a ses clients, ses documents, sa numérotation, sa comptabilité, ses réglages et ses sauvegardes.\n" +
+      "- **Paramètres › Sociétés** : **Nouvelle société…**, vide ou avec **le catalogue et les réglages** de la société ouverte (articles, ouvrages, catalogues fournisseurs, tarifs, TVA, plan comptable, modèles d'email… ; ni clients, ni documents, ni comptabilité) ; l'assistant de démarrage demande son identité. **Ajouter depuis une sauvegarde…** (une société venue d'un autre ordinateur), **Retirer…** (son dossier est mis de côté, rien n'est supprimé).\n" +
+      "- Pour passer de l'une à l'autre : cliquez sur le **nom de la société** en haut à droite, puis sur l'autre société. L'application se recharge sur sa base ; au prochain démarrage, la dernière ouverte s'ouvre.\n" +
+      "- Les mots de passe **e-mail**, **Super PDP** et **Google Drive** sont propres à chaque société ; la clé **Gemini** de Clippy est commune.",
+    explicationNavigation: "Paramètres › Sociétés : vos sociétés, pour en ouvrir, en créer, en ajouter ou en retirer une.",
+  },
+  {
     id: "acompte",
     motsCles: ["acompte", "facture d'acompte", "facture acompte", "30%", "386"],
     titre: "Créer une facture d'acompte",
@@ -60,7 +113,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
   },
   {
     id: "situation",
-    motsCles: ["situation", "avancement", "solde", "retenue de garantie", "travaux"],
+    motsCles: ["situation de travaux", "avancement", "retenue de garantie", "travaux"],
     titre: "Facturer une situation de travaux",
     route: "/factures/nouveau",
     reponse:
@@ -71,7 +124,7 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
   },
   {
     id: "avoir",
-    motsCles: ["avoir", "annuler une facture", "credit", "381", "rembourser"],
+    motsCles: ["avoir", "annuler une facture", "381"],
     titre: "Créer un avoir sur une facture émise",
     route: "/avoirs/nouveau",
     reponse:
@@ -161,6 +214,309 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     explicationNavigation: "Voici le formulaire de création d'un fournisseur.",
   },
   {
+    id: "commande_fournisseur",
+    motsCles: [
+      "commande fournisseur",
+      "commandes fournisseurs",
+      "commander aux fournisseurs",
+      "commander",
+      "fournitures",
+      "demande de prix",
+      "demander un prix",
+      "bon de commande",
+      "passer commande",
+      "conditionnement",
+    ],
+    titre: "Commander à un fournisseur",
+    route: "/commandes-fournisseurs",
+    reponse:
+      "Deux façons de commander :\n" +
+      "- Depuis un **devis accepté** ou une **commande client en cours** : **Commander aux fournisseurs…** propose les fournitures à commander (composants des ouvrages compris), le fournisseur principal de chaque article et la quantité arrondie à son conditionnement ; une commande en brouillon est créée par fournisseur, livrée à l'entreprise ou sur le chantier.\n" +
+      "- Directement : **Achats › Documents › Commandes fournisseurs › Nouvelle commande**, ou **Demandes de prix** pour consulter d'abord ; **Accepter et commander** transforme la réponse en commande.\n" +
+      "- Sur la commande : **Envoyer par email** (le PDF part au contact du fournisseur et la commande passe à *Envoyée*), ou **Marquer comme envoyée** si vous l'avez passée par téléphone.",
+    explicationNavigation: "Achats › Documents › Commandes fournisseurs : vos commandes, du brouillon à la clôture.",
+  },
+  {
+    id: "reception",
+    motsCles: [
+      "reception",
+      "receptionner",
+      "recevoir",
+      "a recevoir",
+      "elements a recevoir",
+      "livraison fournisseur",
+      "bon de livraison fournisseur",
+      "reliquat",
+      "reste a recevoir",
+      "commande en retard",
+      "pas encore arrive",
+    ],
+    titre: "Réceptionner une commande fournisseur",
+    route: "/elements-a-recevoir",
+    reponse:
+      "Quand la marchandise arrive :\n" +
+      "- Sur la commande envoyée, **Réceptionner** prépare une réception avec tout ce qui reste à recevoir : indiquez le **n° du bon de livraison** du fournisseur, corrigez les quantités vraiment arrivées (retirez une ligne si rien n'est venu), enregistrez, puis **Valider la réception**.\n" +
+      "- La commande passe à *Partiellement reçue* ou *Reçue* ; recevoir plus que commandé demande une confirmation.\n" +
+      "- **Achats › Documents › Éléments à recevoir** liste ce qui n'est pas encore arrivé, en retard d'abord une fois la date souhaitée passée. **Clôturer** une commande abandonne son reste.",
+    explicationNavigation: "Achats › Documents › Éléments à recevoir : ce que vos fournisseurs doivent encore livrer.",
+  },
+  {
+    id: "facture_fournisseur",
+    motsCles: [
+      "facture fournisseur",
+      "factures fournisseurs",
+      "facture d'achat",
+      "saisir une facture",
+      "avoir fournisseur",
+      "saisie rapide",
+      "carburant",
+      "joindre la facture",
+      "scan",
+      "doublon",
+      "prix d'achat",
+      "mettre a jour le prix",
+    ],
+    titre: "Saisir une facture fournisseur",
+    route: "/factures-fournisseurs",
+    reponse:
+      "Pour saisir la facture d'un fournisseur :\n" +
+      "- Depuis ce qui est livré : cochez les réceptions dans **Achats › Réceptions** puis **Facturer la sélection**, ou **Facturer** sur la réception ou la commande (les prestations comprises).\n" +
+      "- Sans détail (carburant, téléphone, loyer) : **+ Nouveau › Facture fournisseur**, puis **Saisie rapide** : un montant HT par compte et par taux.\n" +
+      "- Indiquez le **numéro** et la **date** de la facture du fournisseur (l'échéance suit ses conditions), **joignez** son PDF ou une photo, puis **Enregistrer la facture** : elle reçoit son numéro FF…, ses comptes sont figés. Un même numéro chez le même fournisseur la même année est refusé (doublon).\n" +
+      "- Payée à un autre prix que celui connu : **Mettre à jour le prix d'achat** sur la facture enregistrée. Un retour ou une remise : **Créer un avoir**.",
+    explicationNavigation: "Achats › Documents › Factures fournisseurs : vos factures d'achat, en brouillon ou enregistrées.",
+  },
+  {
+    id: "factures_recues",
+    motsCles: [
+      "factures recues",
+      "facture recue",
+      "recue par la plateforme",
+      "recues par la plateforme",
+      "facture electronique d'un fournisseur",
+      "facture electronique du fournisseur",
+      "mettre en litige",
+      "en litige",
+      "refuser la facture",
+      "refuser une facture",
+      "approuver",
+      "paiement transmis",
+      "fr:207",
+      "fr:211",
+      "motif de refus",
+    ],
+    titre: "Traiter les factures reçues",
+    route: "/factures-recues",
+    reponse:
+      "Les factures électroniques de vos fournisseurs arrivent dans **Achats › Documents › Factures reçues** (bouton **Actualiser**, ou d'elles-mêmes à l'ouverture des pages d'achat) :\n" +
+      "- Le fournisseur est reconnu par son SIREN ; sinon **Créer le fournisseur** ouvre sa fiche préremplie (nom, SIRET, TVA, adresse, IBAN).\n" +
+      "- **Enregistrer la facture d'achat** prépare une facture fournisseur en brouillon : lignes, TVA, numéro, dates, votre commande si elle est citée, le fichier reçu joint. Vérifiez-la puis **Enregistrer la facture**.\n" +
+      "- Répondez au fournisseur par la plateforme, rien ne part tout seul : **Approuver** ; **Mettre en litige…** (motif et commentaire) pour une erreur qui se corrige ; **Refuser…** (motif et commentaire, définitif : il doit émettre un avoir) ; **Paiement transmis** une fois la facture payée.",
+    explicationNavigation: "Achats › Documents › Factures reçues : les factures de vos fournisseurs arrivées par la plateforme.",
+  },
+  {
+    id: "ecritures",
+    motsCles: [
+      "ecriture comptable",
+      "ecritures comptables",
+      "ecritures",
+      "comptabilite",
+      "journal des ventes",
+      "tva sur encaissements",
+      "tva en attente",
+      "44574",
+      "contre-passation",
+      "debut de la comptabilite",
+      "ecriture provisoire",
+    ],
+    titre: "Écritures comptables",
+    route: "/ecritures",
+    reponse:
+      "anvaya tient vos écritures comptables d'après vos pièces :\n" +
+      "- Une facture ou un avoir émis, un règlement, une remise de chèques, un rejet, un remboursement, un écart de règlement, une facture ou un avoir fournisseur enregistré, un paiement fournisseur, une traite ou un virement SEPA a son écriture (journaux VE, HA, BQ, CA, OD), visible sur sa fiche et dans **Comptabilité › Écritures**.\n" +
+      "- Tant qu'elle n'est pas validée, une écriture est **provisoire** : elle suit sa pièce toute seule. Validée, elle ne change plus ; une correction donne une **contre-passation** et une nouvelle écriture.\n" +
+      "- La TVA des services attend l'encaissement en **44574** (44564 sur les achats, sauf fournisseur qui a opté pour les débits) ; une écriture de fin de mois la fait passer en 44571 (44566) pour ce qui est encaissé (payé). La TVA autoliquidée (Union européenne, sous-traitance) suit le taux de la catégorie comptable du fournisseur.\n" +
+      "- Le **début de la comptabilité dans anvaya** et les journaux se règlent dans **Préférences › Comptabilité** ; ce qui restait ouvert à ce jour (factures, avoirs, acomptes, factures fournisseurs) entre en **à-nouveaux** (journal AN). Une écriture impossible (compte manquant) est signalée en haut de la page.",
+    explicationNavigation: "Comptabilité › États › Écritures : vos écritures comptables, tenues à jour d'après vos pièces.",
+  },
+  {
+    id: "saisie_ecriture",
+    motsCles: [
+      "saisir une ecriture",
+      "saisir une ecriture comptable",
+      "ecriture manuelle",
+      "nouvelle ecriture",
+      "operation diverse",
+      "operations diverses",
+      "saisie au kilometre",
+      "frais bancaires",
+      "ecriture d'od",
+      "ecriture de salaire",
+      "remboursement d'emprunt",
+      "modifier une ecriture",
+    ],
+    titre: "Saisir une écriture comptable",
+    route: "/ecritures/nouvelle",
+    reponse:
+      "Les factures, règlements, achats et paiements font leurs écritures eux-mêmes ; saisissez le reste (frais bancaires, emprunts, salaires, dotations, à-nouveaux) :\n" +
+      "- **+ Nouveau › Écriture comptable** : journal, date, pièce, libellé, puis une ligne par compte avec un débit ou un crédit. Le total s'équilibre sous vos yeux ; **Entrée** sur la dernière ligne en ajoute une avec le montant qui équilibre.\n" +
+      "- Sur un compte 41 (clients) ou 40 (fournisseurs), indiquez le client ou le fournisseur ; il est obligatoire sur un compte collectif (411, 401). Une telle écriture ne règle aucune facture dans anvaya : pour un règlement, passez par **Règlement reçu** ou un paiement fournisseur.\n" +
+      "- **Comptabilité › Saisie › Saisie au kilomètre** : un journal et un mois, puis les lignes à la suite au clavier (jour, pièce, compte, tiers, libellé, débit, crédit) ; les lignes de même jour et même pièce forment une écriture, tout s'enregistre en une fois.\n" +
+      "- Une écriture saisie se modifie ou se supprime depuis sa fiche tant qu'elle n'est pas validée ; on ne saisit rien avant le début de la comptabilité dans anvaya ni dans une période verrouillée.",
+    explicationNavigation: "+ Nouveau › Écriture comptable, ou Comptabilité › Saisie › Saisie au kilomètre.",
+  },
+  {
+    id: "etats_comptables",
+    motsCles: [
+      "grand livre",
+      "balance generale",
+      "balance comptable",
+      "balance des fournisseurs",
+      "balance auxiliaire",
+      "consultation de compte",
+      "consulter un compte",
+      "solde d'un compte",
+      "solde du compte 512",
+      "journal centralisateur",
+      "journaux comptables",
+      "imprimer le grand livre",
+    ],
+    titre: "Grand livre, balance et journaux",
+    route: "/grand-livre",
+    reponse:
+      "Les états de la comptabilité se trouvent dans **Comptabilité › États** :\n" +
+      "- **Consultation de compte** : les mouvements d'un compte, d'un client ou d'un fournisseur sur une période, avec le solde ligne après ligne.\n" +
+      "- **Grand livre** : chaque compte d'une plage (ou chaque client, chaque fournisseur) avec son report, ses mouvements et son solde.\n" +
+      "- **Balance** : générale, clients ou fournisseurs ; solde d'ouverture, mouvements et solde de clôture de chaque compte, sous-totaux par classe.\n" +
+      "- **Journaux** : le total de chaque journal mois par mois (centralisateur) ; un double-clic montre le détail du mois.\n" +
+      "Chaque état s'imprime (**Aperçu et impression**) et s'exporte en Excel ou CSV ; la case **Écritures validées seulement** écarte les écritures provisoires. Les comptes de charges et de produits repartent de zéro au début de l'exercice.",
+    explicationNavigation: "Comptabilité › États : consultation de compte, grand livre, balance, journaux.",
+  },
+  {
+    id: "lettrage",
+    motsCles: [
+      "lettrage",
+      "lettrer",
+      "delettrer",
+      "lettrage partiel",
+      "lettrer un compte",
+      "rapprocher une facture et son reglement",
+      "code de lettrage",
+      "lettrage automatique",
+    ],
+    titre: "Lettrer les comptes",
+    route: "/lettrage",
+    reponse:
+      "Le lettrage rapproche sur un compte ce qui se solde (une facture et ses règlements) ; **Comptabilité › Contrôle › Lettrage** :\n" +
+      "- Les factures, avoirs, règlements, écarts et paiements fournisseurs se lettrent **tout seuls** d'après leurs affectations : code AA, AB…, en minuscules tant que le groupe ne se solde pas (lettrage partiel). Un tel lettrage se corrige par l'affectation de la pièce.\n" +
+      "- Pour le reste (écritures saisies, à-nouveaux), choisissez le compte et le client ou fournisseur, cochez les lignes puis **Lettrer** ; la sélection montre si elles se soldent. **Délettrer** défait un lettrage fait à la main.\n" +
+      "- **Lettrer par montant** lettre d'un coup les lignes non lettrées qui se soldent ensemble, ou une à une à montant égal (la référence de la pièce départage).\n" +
+      "Le lettrage reste possible sur une écriture validée ; la consultation de compte montre la colonne « Let. ».",
+    explicationNavigation: "Comptabilité › Contrôle › Lettrage : rapprocher factures et règlements sur un compte.",
+  },
+  {
+    id: "validation_ecritures",
+    motsCles: [
+      "valider les ecritures",
+      "validation des ecritures",
+      "valider la comptabilite",
+      "verrouiller la periode",
+      "date de verrouillage",
+      "numero definitif",
+      "cloturer le mois",
+      "concordance",
+      "creer l'exercice suivant",
+    ],
+    titre: "Valider les écritures",
+    route: "/validation-ecritures",
+    reponse:
+      "Valider rend les écritures définitives, comme le demande l'administration fiscale ; **Comptabilité › Contrôle › Validation** :\n" +
+      "- Choisissez **Valider jusqu'au** (par défaut la fin du mois dernier) : la page montre les écritures à valider par journal, ce qui bloque (une écriture impossible à faire, compte manquant) et la **concordance** de chaque compte client et fournisseur avec ses factures non payées.\n" +
+      "- **Valider…** fait d'abord une sauvegarde, puis donne à chaque écriture un numéro définitif, continu par exercice dans l'ordre des dates ; elle ne change plus (une correction passe par une nouvelle écriture ou une contre-passation).\n" +
+      "- **Verrouiller la période** (coché par défaut) : plus rien ne peut être daté de ce jour ou avant ; une pièce en retard s'inscrit au premier jour ouvert. Le verrouillage ne recule jamais.\n" +
+      "- Les exercices, leurs écritures validées et **Créer l'exercice suivant** sont dans Préférences › Exercice. Restaurer une sauvegarde d'avant une validation est signalé.",
+    explicationNavigation: "Comptabilité › Contrôle › Validation : rendre les écritures définitives et verrouiller la période.",
+  },
+  {
+    id: "rapprochement_bancaire",
+    motsCles: [
+      "rapprochement bancaire",
+      "rapprocher",
+      "releve bancaire",
+      "releve de banque",
+      "importer un releve",
+      "ofx",
+      "camt",
+      "cfonb",
+      "pointer",
+      "pointage",
+      "etat de rapprochement",
+      "frais bancaires du releve",
+    ],
+    titre: "Rapprochement bancaire",
+    route: "/rapprochement",
+    reponse:
+      "Le rapprochement compare le relevé de la banque au compte 512 ; **Trésorerie › Banque › Rapprochement bancaire** :\n" +
+      "- Choisissez la banque, puis **Importer un relevé…** : OFX, CAMT.053, CFONB 120, ou CSV dont vous indiquez les colonnes une fois (retenues pour la banque). Le même fichier est refusé, les opérations déjà importées sont écartées, le relevé doit s'équilibrer.\n" +
+      "- Onglet **À pointer** : les opérations du relevé face aux écritures du compte. L'import pointe déjà ce qui se reconnaît (même montant et une référence commune, ou seuls de ce montant à quelques jours) ; cochez le reste des deux côtés puis **Pointer** (même total).\n" +
+      "- Sur une opération sans écriture : **Écriture…** pour des frais ou des agios (le compte est retenu pour ce libellé ; **Créer les écritures connues** les refait le mois suivant), **Encaissement…** ou **Paiement…** ouvrent le formulaire prérempli, la facture citée cochée ; au retour l'opération se pointe.\n" +
+      "- **État de rapprochement** : solde de la banque, solde du compte, ce qui n'est pas pointé de part et d'autre, et l'écart (imprimable). Les écritures d'avant le premier relevé se pointent en une fois.",
+    explicationNavigation: "Trésorerie › Banque › Rapprochement bancaire : importer les relevés et les pointer avec les écritures.",
+  },
+  {
+    id: "exports_comptables",
+    motsCles: [
+      "exporter pour le comptable",
+      "export comptable",
+      "fec",
+      "fichier des ecritures comptables",
+      "ebp",
+      "sage",
+      "quadratus",
+      "cegid",
+      "importer des ecritures",
+      "import fec",
+      "reprendre les soldes",
+      "a-nouveaux du fec",
+    ],
+    titre: "Exporter pour le comptable",
+    route: "/exports-comptables",
+    reponse:
+      "Les échanges avec votre comptable sont dans **Comptabilité › Échanges › Exports et imports** :\n" +
+      "- **FEC de l'exercice** : le fichier des écritures comptables demandé par l'administration (nommé SIRENFECAAAAMMJJ.txt) ; il attend que toutes les écritures de l'exercice soient validées. Le **FEC provisoire** les prend toutes, celles pas encore validées numérotées P000001…\n" +
+      "- **EBP, Sage, Quadratus, Cegid** : les écritures validées d'une période (un journal ou tous), avec les comptes collectifs 411 et 401 ou les comptes auxiliaires des clients et fournisseurs ; **Nouvelles écritures seulement** n'envoie que ce qui n'est pas encore parti.\n" +
+      "- **Importer** : un FEC ou un tableau CSV ou Excel (Journal, Date, Pièce, Compte, Libellé, Débit, Crédit) ; choisissez le journal d'anvaya de chaque journal du fichier. Un FEC de l'exercice précédent peut aussi donner les **à-nouveaux** au début de la comptabilité. Un import pas encore validé s'annule depuis **Historique**.",
+    explicationNavigation: "Comptabilité › Échanges › Exports et imports : FEC, fichiers pour le comptable, import d'écritures.",
+  },
+  {
+    id: "paiement_fournisseur",
+    motsCles: [
+      "payer un fournisseur",
+      "payer les fournisseurs",
+      "paiement fournisseur",
+      "factures a payer",
+      "factures fournisseurs a payer",
+      "virement sepa",
+      "fichier de virement",
+      "pain.001",
+      "cheque emis",
+      "cheque debite",
+      "traite",
+      "lcr",
+      "compte fournisseur",
+      "ce que je dois",
+    ],
+    titre: "Payer un fournisseur",
+    route: "/factures-fournisseurs-a-payer",
+    reponse:
+      "Pour payer vos fournisseurs :\n" +
+      "- **Trésorerie › Fournisseurs › Factures fournisseurs à payer** liste ce qui reste dû, en retard d'abord. Cochez des factures d'un fournisseur puis **Payer la sélection…** : ses avoirs se déduisent d'abord, choisissez le moyen (chèque, virement, traite avec son échéance…) et enregistrez.\n" +
+      "- Plusieurs factures, même de fournisseurs différents : **Virement SEPA…**, la banque qui paie et la date d'exécution ; anvaya prépare un fichier pain.001 (**Enregistrer le fichier…**) à déposer sur l'espace de votre banque, puis **Marquer comme exporté**. Il faut l'IBAN du fournisseur et celui de votre banque.\n" +
+      "- Un chèque émis attend **Débité le…** (filtre « Chèques à débiter » des paiements). Un avoir remboursé par le fournisseur : **Remboursement reçu…** sur l'avoir.\n" +
+      "- L'onglet **Compte** de la fiche fournisseur donne ce que vous lui devez, à n'importe quelle date.",
+    explicationNavigation: "Trésorerie › Fournisseurs › Factures fournisseurs à payer : ce que vous devez à vos fournisseurs.",
+  },
+  {
     id: "devis",
     motsCles: ["devis", "creer un devis", "nouveau devis", "finaliser", "accepter"],
     titre: "Créer un nouveau devis",
@@ -235,6 +591,33 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
 
 const MOTS_DIAGNOSTIC = ["bloque", "erreur", "alerte", "pourquoi", "probleme", "marche pas", "valide pas", "invalide", "manque"];
 
+/** La question demande où se trouve un écran, ou comment l'ouvrir ou y créer quelque chose. */
+const MOTIF_LIEU = /\b(ou|trouver|trouve|ouvrir|aller|acceder|menu|ecran|afficher|voir|creer|cree|nouveau|nouvelle|ajouter)\b/;
+
+/** Réponse « c'est dans … » : montre l'entrée du menu, puis ouvre l'écran. */
+function reponseEcran(e: EcranCarte, ecran: EtatEcran): ReponseClippy {
+  const ici = (ecran.route || "").split("?")[0] === e.route;
+  const actions: ActionAgent[] = [
+    {
+      type: "montrer",
+      titre: e.chemin,
+      explication: e.creation
+        ? `Dans le menu, cliquez sur **+ Nouveau** puis sur **${e.libelle}**.`
+        : `Dans le menu, l'écran **${e.libelle}** se trouve ici : **${e.chemin}**.`,
+      route: e.route,
+    },
+  ];
+  if (!ici) {
+    actions.push({ type: "naviguer", titre: `Ouvrir ${e.libelle}`, explication: `Voici l'écran **${e.libelle}**.`, route: e.route });
+  }
+  return {
+    reponse: e.creation
+      ? `Pour cela : **${e.chemin}** (le bouton en haut du menu), ou le bouton « Nouveau » de la liste.`
+      : `C'est dans **${e.chemin}**.${ici ? " Vous y êtes." : ""}`,
+    plan: { titre: e.chemin, actions, continuerApres: false },
+  };
+}
+
 export function normaliserTexte(s: string): string {
   return s
     .toLowerCase()
@@ -276,7 +659,13 @@ export function repondreHorsLigne(question: string, ecran: EtatEcran): ReponseCl
     };
   }
 
-  // 2. Recherche du meilleur guide métier par score de mots-clés
+  // 2. « Où se trouve… ? », « Comment créer… ? » : l'écran du menu le plus proche.
+  const ecranMenu = chercherEcran(question);
+  if (ecranMenu && MOTIF_LIEU.test(normaliser(question))) {
+    return reponseEcran(ecranMenu, ecran);
+  }
+
+  // 3. Recherche du meilleur guide métier par score de mots-clés
   let meilleur: GuideLocal | null = null;
   let meilleurScore = 0;
 
@@ -315,6 +704,9 @@ export function repondreHorsLigne(question: string, ecran: EtatEcran): ReponseCl
         : null,
     };
   }
+
+  // 4. Aucun guide : l'écran du menu qui ressemble le plus à la question.
+  if (ecranMenu) return reponseEcran(ecranMenu, ecran);
 
   return {
     reponse:

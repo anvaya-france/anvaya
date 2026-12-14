@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from "@angular/core"
 import { NavigationEnd, Router } from "@angular/router";
 import { filter } from "rxjs";
 
-import { appeler, baseDisponible, versErreurApp } from "../commande";
+import { ErreurApp, appeler, baseDisponible, versErreurApp } from "../commande";
 import { ParametresService } from "../parametres/parametres.service";
 import {
   EtatEcran,
@@ -13,6 +13,7 @@ import {
   ReponseClippy,
   RequeteClippy,
 } from "./clippy.model";
+import { lignesCarte } from "./carte";
 import { repondreHorsLigne } from "./hors-ligne";
 import { detecterErreursVisibles, observerEcran } from "./observateur";
 import { ClippySimulationService } from "./simulation.service";
@@ -20,6 +21,27 @@ import { suggestionsPourRoute } from "./suggestions";
 
 const CLE_SESSION = "anvaya.clippy.session.v1";
 const MAX_MESSAGES_SESSION = 30;
+
+/** Gemini injoignable, trop lent ou surchargé : l'aide locale prend le relais. */
+function geminiIndisponible(err: ErreurApp): boolean {
+  return err.type === "validation" && err.champ === "gemini";
+}
+
+/**
+ * Joint à chaque action l'élément visé tel qu'il était à l'observation (balise, libellé) :
+ * la démonstration le retrouve si sa référence change (écran redessiné, plan rejoué).
+ */
+export function avecCibles(plan: PlanAgent | null, ecran: EtatEcran): PlanAgent | null {
+  if (!plan) return plan;
+  const parRef = new Map(ecran.elements.map((e) => [e.refId, e]));
+  return {
+    ...plan,
+    actions: plan.actions.map((a) => {
+      const el = a.refId ? parRef.get(a.refId) : undefined;
+      return el ? { ...a, cible: { balise: el.balise, libelle: el.libelle } } : a;
+    }),
+  };
+}
 
 const MESSAGE_BIENVENUE: MessageClippy = {
   id: "bienvenue",
@@ -154,6 +176,11 @@ export class ClippyService {
     });
   }
 
+  /** Modèles Gemini que la clé permet (`gemini-…` avec generateContent). */
+  async listerModeles(cleApi?: string): Promise<{ valeur: string; libelle: string }[]> {
+    return appeler<{ valeur: string; libelle: string }[]>("lister_modeles_clippy", { cleApi: cleApi || null });
+  }
+
   async envoyer(question: string): Promise<void> {
     const propre = question.trim();
     if (!propre || this.chargement()) return;
@@ -177,6 +204,7 @@ export class ClippyService {
       // Mode hors-ligne instantané si aucune clé API Gemini n'est enregistrée (ou hors Tauri).
       if (!baseDisponible || !reg.cleEnregistree) {
         const repLocale = repondreHorsLigne(propre, ecran);
+        repLocale.plan = avecCibles(repLocale.plan, ecran);
         this.ajouter({
           role: "model",
           texte: repLocale.reponse,
@@ -197,9 +225,11 @@ export class ClippyService {
         ecran,
         modeSuite: false,
         etapesFaites: [],
+        carte: lignesCarte(),
       };
       const rep = await appeler<ReponseClippy>("clippy_discuter", { requete });
       if (idReq !== this.requeteActiveId) return;
+      rep.plan = avecCibles(rep.plan, ecran);
 
       this.ajouter({
         role: "model",
@@ -214,12 +244,13 @@ export class ClippyService {
     } catch (e) {
       if (idReq !== this.requeteActiveId) return;
       const err = versErreurApp(e);
-      // Secours hors-ligne transparent si Gemini est injoignable (coupure réseau).
-      if (err.message.toLowerCase().includes("impossible de joindre")) {
+      // Secours hors ligne si Gemini est injoignable, trop lent ou surchargé.
+      if (geminiIndisponible(err)) {
         const secours = repondreHorsLigne(propre, ecran);
+        secours.plan = avecCibles(secours.plan, ecran);
         this.ajouter({
           role: "model",
-          texte: `*(Connexion Gemini indisponible - réponse locale de secours)*\n\n${secours.reponse}`,
+          texte: `*(${err.message} - réponse locale de secours)*\n\n${secours.reponse}`,
           plan: secours.plan,
           questionOrigine: propre,
           horsLigne: true,
@@ -265,8 +296,10 @@ export class ClippyService {
       ecran,
       modeSuite: true,
       etapesFaites,
+      carte: lignesCarte(),
     };
     const rep = await appeler<ReponseClippy>("clippy_discuter", { requete });
+    rep.plan = avecCibles(rep.plan, ecran);
     if (rep.reponse) {
       this.ajouter({ role: "model", texte: rep.reponse, plan: rep.plan, questionOrigine: question });
     }

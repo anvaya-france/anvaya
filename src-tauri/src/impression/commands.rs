@@ -18,6 +18,7 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::commun::preferences;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
+use crate::societes::Courante;
 use crate::ventes::model::DocumentDetail;
 use crate::ventes::repo;
 
@@ -25,20 +26,30 @@ use crate::ventes::repo;
 const APERCUS_MAX: usize = 10;
 
 pub struct EtatImpression {
-    /// Dossier des documents par défaut : `Documents\anvaya` (celui du nom d'avant y est renommé : `ancien_nom`).
-    pub dossier_defaut: PathBuf,
+    /// La société ouverte : son dossier des documents par défaut (`Documents\anvaya` pour la
+    /// principale, `Documents\anvaya\<nom>` pour les autres).
+    courante: Courante,
     apercus: Mutex<(u64, Vec<(String, Vec<u8>)>)>,
 }
 
 impl EtatImpression {
-    pub fn new(dossier_defaut: PathBuf) -> Self {
-        Self { dossier_defaut, apercus: Mutex::new((0, Vec::new())) }
+    pub fn new(courante: Courante) -> Self {
+        Self { courante, apercus: Mutex::new((0, Vec::new())) }
+    }
+
+    pub fn dossier_defaut(&self) -> PathBuf {
+        self.courante.lire().dossier_documents.clone()
     }
 
     pub(crate) fn garder(&self, id: i64, octets: Vec<u8>) -> String {
+        self.garder_fichier(id, octets, "pdf")
+    }
+
+    /// Un fichier à afficher : `extension` (pdf, png, jpg) donne son type au protocole `apercu`.
+    pub(crate) fn garder_fichier(&self, id: i64, octets: Vec<u8>, extension: &str) -> String {
         let mut apercus = self.apercus.lock().unwrap_or_else(|e| e.into_inner());
         apercus.0 += 1;
-        let jeton = format!("{id}-{}.pdf", apercus.0);
+        let jeton = format!("{id}-{}.{extension}", apercus.0);
         apercus.1.push((jeton.clone(), octets));
         let surplus = apercus.1.len().saturating_sub(APERCUS_MAX);
         apercus.1.drain(..surplus);
@@ -61,7 +72,19 @@ pub fn protocole_apercu(app: &AppHandle, requete: &Request<Vec<u8>>) -> Response
     let apercus = etat.apercus.lock().unwrap_or_else(|e| e.into_inner());
     match apercus.1.iter().find(|(j, _)| *j == jeton) {
         Some((_, octets)) => Response::builder()
-            .header("Content-Type", "application/pdf")
+            .header(
+                "Content-Type",
+                if jeton.ends_with(".png") {
+                    "image/png"
+                } else if jeton.ends_with(".jpg") {
+                    "image/jpeg"
+                } else if jeton.ends_with(".xml") {
+                    // Facture reçue de la plateforme en CII ou UBL (7E).
+                    "text/xml; charset=utf-8"
+                } else {
+                    "application/pdf"
+                },
+            )
             .header("Content-Disposition", "inline")
             .body(octets.clone())
             .unwrap_or_default(),
@@ -86,11 +109,11 @@ const CLE_COPIE: &str = "impression.copieAutomatique";
 pub fn reglages(conn: &Connection, etat: &EtatImpression) -> Resultat<ReglagesImpression> {
     let dossier = preferences::lire(conn, CLE_DOSSIER)?.and_then(|v| v.as_str().map(String::from)).filter(|d| !d.trim().is_empty());
     let copie = preferences::lire(conn, CLE_COPIE)?.and_then(|v| v.as_bool()).unwrap_or(true);
-    Ok(ReglagesImpression { dossier, dossier_defaut: etat.dossier_defaut.display().to_string(), copie_automatique: copie })
+    Ok(ReglagesImpression { dossier, dossier_defaut: etat.dossier_defaut().display().to_string(), copie_automatique: copie })
 }
 
 fn racine(r: &ReglagesImpression, etat: &EtatImpression) -> PathBuf {
-    r.dossier.as_ref().map(PathBuf::from).unwrap_or_else(|| etat.dossier_defaut.clone())
+    r.dossier.as_ref().map(PathBuf::from).unwrap_or_else(|| etat.dossier_defaut())
 }
 
 /// Copie le PDF figé d'un document (émis, finalisé) dans le dossier des documents si la copie

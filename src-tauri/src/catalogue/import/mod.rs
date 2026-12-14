@@ -167,6 +167,7 @@ impl EtatImport {
 
 #[tauri::command]
 pub async fn analyser_fichier_catalogue(db: State<'_, Db>, id: i64, chemin: String, lecture: Option<Lecture>) -> Resultat<InfosFichier> {
+    let _operation = db.operation();
     let memorises = {
         let conn = db.connexion()?;
         super::catalogues::lire(&conn, id)?;
@@ -195,6 +196,7 @@ pub async fn apercu_import_catalogue(
     reglages: ReglagesImport,
     partiel: bool,
 ) -> Resultat<ApercuImport> {
+    let _operation = db.operation();
     let chemin = PathBuf::from(chemin);
     let lu = etat.fichier(&chemin, &reglages).await?;
     let etat_catalogue = {
@@ -232,11 +234,12 @@ pub async fn importer_catalogue(
     partiel: bool,
     signature_apercu: String,
 ) -> Resultat<BilanImport> {
+    let _operation = db.operation();
     let chemin = PathBuf::from(chemin);
     if signature(&chemin, &reglages)? != signature_apercu {
         return Err(AppError::validation("fichier", "Le fichier a changé depuis l'aperçu : relancez l'aperçu."));
     }
     let lu = etat.fichier(&chemin, &reglages).await?;
     let mut conn = db.connexion()?;
-    application::importer(&mut conn, id, &lu, &reglages, partiel, &nom_de(&chemin), Some(&sauvegarde.dossier_donnees))
+    application::importer(&mut conn, id, &lu, &reglages, partiel, &nom_de(&chemin), Some(&sauvegarde.sauvegardes_defaut()))
 }

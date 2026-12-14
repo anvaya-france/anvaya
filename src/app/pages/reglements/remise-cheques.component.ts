@@ -14,6 +14,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { HistoriqueAuditComponent } from "../../shared/tiers/historique-audit";
+import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 
@@ -30,7 +31,7 @@ const aujourdHui = () => {
 @Component({
   selector: "app-remise-cheques",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent, HistoriqueAuditComponent],
+  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent, HistoriqueAuditComponent, EcrituresSourceComponent],
   template: `
     <a routerLink="/remises-cheques" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
@@ -167,6 +168,9 @@ const aujourdHui = () => {
       }
     </section>
 
+    @if (validee(); as r) {
+      <app-ecritures-source [sources]="['remise:' + r.id]" [version]="version()" />
+    }
     @if (remise(); as r) {
       <section class="card mt-6 p-6">
         <h2 class="mb-3 text-sm font-semibold text-zinc-900">Historique</h2>

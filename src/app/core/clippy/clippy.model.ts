@@ -24,6 +24,16 @@ export interface MessageClippy {
   horsLigne?: boolean;
 }
 
+/**
+ * Ce qu'un clic ou une saisie de Clippy peut faire sur un élément (liste blanche, docs/clippy.md) :
+ * - `navigation` : lien, entrée de menu, onglet : Clippy peut cliquer ;
+ * - `ouverture` : bouton qui ouvre seulement un panneau, un menu, une boîte de dialogue : Clippy peut cliquer ;
+ * - `champ` : champ d'un formulaire non enregistré (ou recherche, filtre, date) : Clippy peut saisir ou choisir ;
+ * - `ecriture` : tout le reste, qui pourrait enregistrer : Clippy surligne seulement ;
+ * - `repere` : zone affichée (grille, section) : à surligner.
+ */
+export type NatureElement = "navigation" | "ouverture" | "champ" | "ecriture" | "repere";
+
 export interface ElementEcran {
   refId: string;
   balise: string;
@@ -33,7 +43,9 @@ export interface ElementEcran {
   route?: string | null;
   rempli: boolean;
   invalide: boolean;
+  /** `nature === "ecriture"` (gardé pour la compatibilité). */
   mutation: boolean;
+  nature: NatureElement;
   desactive: boolean;
   coche?: boolean | null;
   selection?: string | null;
@@ -55,9 +67,17 @@ export interface RequeteClippy {
   ecran: EtatEcran;
   modeSuite: boolean;
   etapesFaites: string[];
+  /** Écrans d'anvaya tirés du menu : « Groupe › Section › Libellé → /route ». */
+  carte: string[];
 }
 
-export type TypeActionAgent = "naviguer" | "cliquer" | "saisir" | "choisir" | "surligner";
+export type TypeActionAgent = "naviguer" | "cliquer" | "saisir" | "choisir" | "surligner" | "montrer";
+
+/** L'élément visé tel qu'il était à l'observation : sert à le retrouver si sa référence a changé. */
+export interface CibleAction {
+  balise: string;
+  libelle: string;
+}
 
 export interface ActionAgent {
   type: TypeActionAgent;
@@ -66,6 +86,7 @@ export interface ActionAgent {
   refId?: string | null;
   route?: string | null;
   valeur?: string | null;
+  cible?: CibleAction | null;
 }
 
 export interface PlanAgent {
@@ -90,7 +111,6 @@ export const MODELES_GEMINI: readonly { valeur: string; libelle: string; detail:
   { valeur: "gemini-2.5-flash", libelle: "Gemini 2.5 Flash (recommandé)", detail: "Rapide, précis et économique." },
   { valeur: "gemini-2.5-flash-lite", libelle: "Gemini 2.5 Flash-Lite", detail: "Ultra-rapide et très léger en quota." },
   { valeur: "gemini-2.5-pro", libelle: "Gemini 2.5 Pro", detail: "Raisonnement approfondi pour les questions complexes." },
-  { valeur: "gemini-2.0-flash", libelle: "Gemini 2.0 Flash", detail: "Alternative rapide." },
 ];
 
 export const SUGGESTIONS_QUESTIONS: readonly string[] = [

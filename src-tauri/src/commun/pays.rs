@@ -19,6 +19,21 @@ const CODES: &[&str] = &[
     "FI", "PL", "GR", "CZ", "HU", "RO", "BG", "HR", "SI", "SK", "EE", "LV", "LT", "MT", "CY", "MA", "DZ", "TN",
 ];
 
+/// Nom en français d'un code ISO (adresse d'un fournisseur reçue par la plateforme) ; le code
+/// lui-même s'il n'est pas connu.
+pub fn nom(code: &str) -> String {
+    const NOMS: &[(&str, &str)] = &[
+        ("FR", "France"), ("BE", "Belgique"), ("CH", "Suisse"), ("LU", "Luxembourg"), ("MC", "Monaco"), ("DE", "Allemagne"),
+        ("ES", "Espagne"), ("IT", "Italie"), ("NL", "Pays-Bas"), ("PT", "Portugal"), ("AT", "Autriche"), ("IE", "Irlande"),
+        ("GB", "Royaume-Uni"), ("AD", "Andorre"), ("US", "États-Unis"), ("CA", "Canada"), ("DK", "Danemark"), ("SE", "Suède"),
+        ("NO", "Norvège"), ("FI", "Finlande"), ("PL", "Pologne"), ("GR", "Grèce"), ("CZ", "Tchéquie"), ("HU", "Hongrie"),
+        ("RO", "Roumanie"), ("BG", "Bulgarie"), ("HR", "Croatie"), ("SI", "Slovénie"), ("SK", "Slovaquie"), ("EE", "Estonie"),
+        ("LV", "Lettonie"), ("LT", "Lituanie"), ("MT", "Malte"), ("CY", "Chypre"), ("MA", "Maroc"), ("DZ", "Algérie"), ("TN", "Tunisie"),
+    ];
+    let code = code.trim().to_uppercase();
+    NOMS.iter().find(|(c, _)| *c == code).map(|(_, n)| (*n).to_string()).unwrap_or(code)
+}
+
 /// Texte en minuscules, sans accents (é → e, œ → oe…).
 pub(crate) fn sans_accents(texte: &str) -> String {
     texte
@@ -66,5 +81,8 @@ mod tests {
         assert_eq!(code_iso(Some("be")), Some("BE"));
         assert_eq!(code_iso(Some("Pays-Bas")), Some("NL"));
         assert_eq!(code_iso(Some("Atlantide")), None);
+        assert_eq!(super::nom("de"), "Allemagne");
+        assert_eq!(code_iso(Some(&super::nom("US"))), Some("US"));
+        assert_eq!(super::nom("JP"), "JP");
     }
 }

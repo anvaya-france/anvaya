@@ -39,7 +39,7 @@ pub struct CompteDefaut {
 }
 
 /// Le compte est-il référencé par un paramètre, un tiers, un article ou une famille d'articles ?
-/// (Les écritures s'ajouteront en phase 10.)
+/// Une écriture comptable aussi (phase 10).
 const UTILISE: &str = "(EXISTS (SELECT 1 FROM comptes_defaut d WHERE d.compte = c.numero)
     OR EXISTS (SELECT 1 FROM taux_tva t WHERE t.compte_collecte = c.numero OR t.compte_deductible = c.numero)
     OR EXISTS (SELECT 1 FROM moyens_paiement m WHERE m.compte = c.numero)
@@ -51,7 +51,9 @@ const UTILISE: &str = "(EXISTS (SELECT 1 FROM comptes_defaut d WHERE d.compte = 
     OR EXISTS (SELECT 1 FROM articles a WHERE a.compte_vente = c.numero)
     OR EXISTS (SELECT 1 FROM articles a WHERE a.compte_achat = c.numero)
     OR EXISTS (SELECT 1 FROM familles_articles fa WHERE fa.compte_vente = c.numero OR fa.compte_achat = c.numero)
-    OR EXISTS (SELECT 1 FROM documents_vente_lignes l WHERE l.compte_vente = c.numero))";
+    OR EXISTS (SELECT 1 FROM documents_vente_lignes l WHERE l.compte_vente = c.numero)
+    OR EXISTS (SELECT 1 FROM ecritures_lignes e WHERE e.compte = c.numero)
+    OR EXISTS (SELECT 1 FROM releves_contreparties r WHERE r.compte = c.numero))";
 
 pub fn lister(conn: &Connection) -> Resultat<Vec<Compte>> {
     let mut stmt = conn.prepare(&format!(
@@ -300,8 +302,11 @@ mod tests {
     #[test]
     fn plan_comptable_2025_charge() {
         let conn = ouvrir_en_memoire();
-        let comptes = lister(&conn).unwrap();
-        assert_eq!(comptes.len(), 851);
+        let tous = lister(&conn).unwrap();
+        // Les deux comptes de TVA en attente (0032, TVA sur les encaissements) s'ajoutent au PCG.
+        assert_eq!(tous.iter().filter(|c| c.origine == "utilisateur").map(|c| c.numero.as_str()).collect::<Vec<_>>(), ["44564", "44574"]);
+        assert_eq!(tous.iter().filter(|c| c.origine == "pcg").count(), 851);
+        let comptes = tous;
         let par_classe = comptes.iter().fold(HashMap::new(), |mut m, c| {
             *m.entry(c.classe).or_insert(0) += 1;
             m

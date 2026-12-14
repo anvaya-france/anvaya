@@ -41,6 +41,25 @@ export type Action =
 export type NatureAvoir = "annulation" | "partiel";
 /** Avancement des livraisons d'une commande. */
 export type EtatLivraison = "aucune" | "partielle" | "complete" | "sans_objet";
+/**
+ * Circuit d'une facture ou d'un avoir dans la facturation électronique (phase 12,
+ * docs/facture-electronique.md) : par la plateforme agréée (`b2b`, `b2g`), sinon e-reporting.
+ */
+export type CircuitFacture = "b2b" | "b2g" | "b2c" | "international";
+/**
+ * Où en est une facture émise auprès de la plateforme agréée. `avoir_interne` : avoir d'annulation
+ * d'une facture refusée ou rejetée, qui ne se transmet pas (spécifications DGFiP v3.2, § 3.6.4).
+ */
+export type EtatPlateforme = "non_transmise" | "en_cours" | "rejetee" | "refusee" | "acceptee" | "encaissee" | "avoir_interne";
+
+/**
+ * Date à partir de laquelle une petite entreprise émet ses factures aux entreprises françaises par
+ * une plateforme agréée (même date que `pdp::circuit::OBLIGATION_EMISSION`).
+ */
+export const OBLIGATION_EMISSION_PDP = "2027-09-01";
+
+/** Transmission obligatoire : facture datée du 1er septembre 2027 ou après, ou au secteur public (depuis 2020). */
+export const transmissionObligatoire = (circuit: CircuitFacture, date: string) => circuit === "b2g" || date >= OBLIGATION_EMISSION_PDP;
 export type ZoneMention = "entete" | "totaux" | "pied" | "signature";
 
 /**
@@ -198,6 +217,10 @@ export interface DocumentResume {
   previsionnelle: boolean;
   /** Facture émise non annulée : réglé, reste, retard (phase 6). */
   paiement: PaiementResume | null;
+  /** Facture, avoir : plateforme agréée ou e-reporting (phase 12). */
+  circuit: CircuitFacture | null;
+  /** Facture, avoir émis par la plateforme : où en est sa transmission. */
+  plateforme: EtatPlateforme | null;
   modifiable: boolean;
   supprimable: boolean;
   dupliquable: boolean;
@@ -376,6 +399,10 @@ export interface DocumentDetail {
   credit: CreditAvoir | null;
   /** Devis ou commande : acomptes reçus avant facture. */
   acomptesRecus: AcompteRecu[];
+  /** Facture, avoir : plateforme agréée ou e-reporting (phase 12). */
+  circuit: CircuitFacture | null;
+  /** Facture, avoir émis par la plateforme (`b2b`, `b2g`) : où en est sa transmission. */
+  plateforme: EtatPlateforme | null;
   emisLe: string | null;
   creeLe: string;
   modifieLe: string;
@@ -564,6 +591,120 @@ export const INFO_LIVRAISON: Record<EtatLivraison, InfoEtat> = {
   complete: { libelle: "Livrée", ...vert },
   sans_objet: { libelle: "Sans livraison", ...gris },
 };
+
+export const INFO_CIRCUIT: Record<CircuitFacture, { libelle: string; aide: string; icone: "file-check" | "landmark" }> = {
+  b2b: {
+    libelle: "Facture électronique",
+    aide: "Facture à une entreprise française : elle se transmet par la plateforme agréée (obligatoire à partir du 1er septembre 2027).",
+    icone: "file-check",
+  },
+  b2g: {
+    libelle: "Facture électronique",
+    aide: "Facture à un organisme public : elle est obligatoirement électronique (Chorus Pro) et se transmet par la plateforme agréée.",
+    icone: "file-check",
+  },
+  b2c: {
+    libelle: "E-reporting",
+    aide: "Vente à un particulier : pas de facture électronique, la vente est déclarée à l'administration (e-reporting, à partir du 1er septembre 2027).",
+    icone: "landmark",
+  },
+  international: {
+    libelle: "E-reporting",
+    aide: "Client établi hors de France : pas de facture électronique, la vente est déclarée à l'administration (e-reporting, à partir du 1er septembre 2027).",
+    icone: "landmark",
+  },
+};
+
+/**
+ * Pastille du circuit d'une facture ou d'un avoir : « à transmettre » tant qu'un document émis
+ * n'est pas transmis (ambre quand c'est obligatoire) ; « Avoir interne » gris.
+ */
+export function badgeCircuit(circuit: CircuitFacture | null, plateforme: EtatPlateforme | null, date = "") {
+  if (!circuit) return null;
+  const info = INFO_CIRCUIT[circuit];
+  if (plateforme === "avoir_interne") {
+    return { ...info, libelle: "Avoir interne", aide: "Avoir d'annulation d'une facture refusée ou rejetée : il ne se transmet pas à la plateforme.", ...gris };
+  }
+  if (plateforme === "non_transmise") {
+    return { ...info, libelle: `${info.libelle} à transmettre`, ...(transmissionObligatoire(circuit, date) ? ambre : bleu) };
+  }
+  return { ...info, ...(circuit === "b2b" || circuit === "b2g" ? bleu : gris) };
+}
+
+export const INFO_ETAT_PLATEFORME: Record<EtatPlateforme, InfoEtat> = {
+  non_transmise: { libelle: "À transmettre", ...ambre },
+  en_cours: { libelle: "En cours", ...bleu },
+  rejetee: { libelle: "Rejetée", ...rouge },
+  refusee: { libelle: "Refusée par le client", ...rouge },
+  acceptee: { libelle: "Acceptée", ...vert },
+  encaissee: { libelle: "Encaissée", ...vert },
+  avoir_interne: { libelle: "Avoir interne", ...gris },
+};
+
+/** Bandeau d'une facture ou d'un avoir émis à transmettre, refusé ou rejeté (étape 12B). */
+export interface RappelPlateforme {
+  ton: "info" | "ambre" | "rose" | "gris";
+  texte: string;
+  /** Transmettre par la plateforme ; annuler par un avoir interne ; établir la facture corrigée. */
+  actions: ("transmettre" | "avoir" | "refacturer")[];
+}
+
+/** Ce que la fiche rappelle d'un document émis à une entreprise ou à un organisme public. */
+export function rappelPlateforme(d: {
+  type: TypeDocument;
+  circuit: CircuitFacture | null;
+  plateforme: EtatPlateforme | null;
+  annulee: boolean;
+  date: string;
+}): RappelPlateforme | null {
+  if (!d.circuit || !d.plateforme) return null;
+  const avoir = d.type === "avoir";
+  switch (d.plateforme) {
+    case "avoir_interne":
+      return {
+        ton: "gris",
+        texte: "Avoir interne : il annule dans vos comptes une facture refusée ou rejetée par la plateforme. Il ne se transmet pas.",
+        actions: [],
+      };
+    case "refusee":
+    case "rejetee": {
+      const quoi = d.plateforme === "refusee" ? `${avoir ? "refusé" : "refusée"} par le client` : `${avoir ? "rejeté" : "rejetée"} par la plateforme`;
+      if (avoir) return { ton: "rose", texte: `Avoir ${quoi}. Établissez un nouvel avoir depuis la facture.`, actions: [] };
+      if (d.annulee) {
+        return {
+          ton: "rose",
+          texte: `Facture ${quoi}, annulée par un avoir interne : établissez la facture corrigée, depuis le document d'origine ou en nouvelle facture.`,
+          actions: ["refacturer"],
+        };
+      }
+      return {
+        ton: "rose",
+        texte: `Facture ${quoi}. Une facture émise ne se modifie pas : annulez-la par un avoir d'annulation (avoir interne, qui ne se transmet pas), puis établissez la facture corrigée.`,
+        actions: ["avoir"],
+      };
+    }
+    case "non_transmise": {
+      const ce = avoir ? "Cet avoir" : "Cette facture";
+      if (d.circuit === "b2g") {
+        return {
+          ton: "ambre",
+          texte: `${ce} à un organisme public est obligatoirement électronique : ${avoir ? "transmettez-le" : "transmettez-la"} par la plateforme agréée.`,
+          actions: ["transmettre"],
+        };
+      }
+      if (transmissionObligatoire(d.circuit, d.date)) {
+        return { ton: "ambre", texte: `À transmettre par la plateforme agréée : c'est obligatoire pour ${avoir ? "un avoir" : "une facture"} à une entreprise française.`, actions: ["transmettre"] };
+      }
+      return {
+        ton: "info",
+        texte: `À partir du 1er septembre 2027, les factures et avoirs aux entreprises françaises se transmettent par la plateforme agréée. ${ce} peut déjà l'être.`,
+        actions: ["transmettre"],
+      };
+    }
+    default:
+      return null;
+  }
+}
 
 /** Libellé d'un état, accordé au type (« Émise » pour une facture). */
 export const libelleEtat = (etat: EtatAffiche, type?: TypeDocument) =>
