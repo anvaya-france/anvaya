@@ -1,5 +1,5 @@
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from "@angular/cdk/drag-drop";
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
@@ -9,7 +9,9 @@ import { champsDeLAction, deplacer, deplacerQuestion, partiesModele } from "../.
 import {
   ActionRegle,
   ArticleLie,
+  CasTest,
   ElementModele,
+  EtatPublication,
   LIBELLES_ACTION,
   LIBELLES_TYPE_QUESTION,
   ModeleResume,
@@ -20,6 +22,8 @@ import {
   SaisieSousProduit,
 } from "../../core/configurateur/admin.model";
 import { ConfigurateurAdminService } from "../../core/configurateur/admin.service";
+import { EtatConfiguration, SaisieConfiguration } from "../../core/configurateur/configurateur.model";
+import { resumePublication } from "../../core/configurateur/publication.logique";
 import { ConfigurateurComponent } from "../../shared/configurateur/configurateur";
 import { ChampExpressionComponent } from "../../shared/expressions/champ-expression";
 import { IconComponent } from "../../shared/icon.component";
@@ -29,6 +33,8 @@ import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifica
 import { NotificationService } from "../../shared/ui/notifications";
 import { GrilleArticleComponent } from "./grille-article.component";
 import { ReglagesArticleComponent } from "./reglages-article.component";
+import { TestsModeleComponent } from "./tests-modele.component";
+import { VersionsModeleComponent } from "./versions-modele.component";
 
 function modeleVide(): SaisieModele {
   return {
@@ -38,6 +44,8 @@ function modeleVide(): SaisieModele {
     texteDevis: null,
     dessin: "aucun",
     actif: true,
+    gabaritCode: null,
+    imprimerCode: false,
     elements: [{ genre: "etape", id: null, code: null, libelle: "Dimensions", description: null, facultative: false, questions: [] }],
     regles: [],
   };
@@ -51,9 +59,21 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
  * étape à l'autre, règles, texte de ligne et dessin, essai. Un seul enregistrement ; les
  * erreurs s'affichent sous leur champ.
  */
+/** L'article d'un texte tapé : son id, `null` pour un texte vide, `undefined` s'il n'en est pas un. */
+function idOuNul(id: number | null, texte: string): number | null | undefined {
+  if (id !== null) return id;
+  return texte.trim() ? undefined : null;
+}
+
+/** Message d'un texte tapé dans « Article » qui n'est pas un article. */
+const articleInconnu = (t: string) => `« ${t.trim()} » n'est pas un article : choisissez-le dans la liste.`;
+
 @Component({
   selector: "app-modele-configurateur",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Pendant l'enregistrement, la page ne se modifie pas : la réponse du serveur ne remplace
+  // plus une frappe faite entre-temps (audit).
+  host: { "[attr.inert]": "envoi() ? '' : null" },
   imports: [
     FormsModule,
     RouterLink,
@@ -66,6 +86,8 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
     ConfigurateurComponent,
     ReglagesArticleComponent,
     GrilleArticleComponent,
+    TestsModeleComponent,
+    VersionsModeleComponent,
   ],
   template: `
     <a routerLink="/configurateur" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
@@ -111,6 +133,17 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
         }
       </p>
     }
+    @if (bandeau(); as b) {
+      <p
+        class="mb-4 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+        [class]="b.ton === 'alerte' ? 'border-amber-200 bg-amber-50 text-amber-900' : b.ton === 'info' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-zinc-200 bg-zinc-50 text-zinc-700'"
+        data-modele="publication"
+      >
+        <app-icon name="info" class="size-4 shrink-0" />
+        <span>{{ b.texte }}</span>
+        <button type="button" class="ml-auto shrink-0 font-medium underline" data-modele="voir-versions" (click)="onglet.set('versions')">Versions</button>
+      </p>
+    }
 
     <app-onglets class="mb-5" libelle="Modèle" [onglets]="onglets()" [(actif)]="onglet" />
 
@@ -127,12 +160,12 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
     @if (m.id && articles().length && articleEssai(); as a) {
       @if (visites().has("articles")) {
         <div [class.hidden]="onglet() !== 'articles'" data-modele="reglages">
-          <app-reglages-article [articleId]="a" />
+          <app-reglages-article [articleId]="a" [versionModele]="versionModele()" />
         </div>
       }
       @if (visites().has("prix")) {
         <div [class.hidden]="onglet() !== 'prix'" data-modele="grille">
-          <app-grille-article [articleId]="a" />
+          <app-grille-article [articleId]="a" [versionModele]="versionModele()" />
         </div>
       }
     }
@@ -241,7 +274,10 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
                   </label>
                   <label class="block text-sm sm:col-span-1">
                     <span class="font-medium text-zinc-700">Article (facultatif)</span>
-                    <input [id]="'sp-article-' + i" class="input mt-1 font-mono" list="codes-articles" [ngModel]="codeArticle(el.articleId)" (ngModelChange)="majElement(i, { articleId: idArticle($event) })" />
+                    <input [id]="'sp-article-' + i" class="input mt-1 font-mono" list="codes-articles" [ngModel]="codeArticle(el.articleId)" (ngModelChange)="majArticle(i, $event)" />
+                    @if (erreur("elements." + i + ".articleId"); as e) {
+                      <span class="mt-1 block text-xs text-red-700">{{ e }}</span>
+                    }
                   </label>
                   <label class="block text-sm sm:col-span-1">
                     <span class="font-medium text-zinc-700">Minimum</span>
@@ -283,7 +319,9 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
 
       @case ("regles") {
         <div cdkDropList (cdkDropListDropped)="deposerRegle($event)" class="space-y-4" data-modele="regles">
-          <p class="text-sm text-zinc-500">La première règle qui s'applique l'emporte : glissez pour changer l'ordre.</p>
+          <p class="text-sm text-zinc-500">
+            La première règle qui s'applique l'emporte ; les ajustements de prix s'ajoutent tous, dans cet ordre. Glissez pour changer l'ordre.
+          </p>
           @for (r of m.regles; track $index; let i = $index) {
             @let champs = champsDe(r.action);
             <div class="card grid gap-4 p-5 sm:grid-cols-6" cdkDrag [attr.data-regle]="i">
@@ -312,7 +350,7 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
               </label>
               <label class="block text-sm sm:col-span-4">
                 <span class="font-medium text-zinc-700">Condition (vide : toujours)</span>
-                <app-champ-expression [ngModel]="r.condition ?? ''" (ngModelChange)="majRegle(i, { condition: $event || null })" usage="condition" [lignes]="1" [cle]="'regle-condition-' + i" libelleAccessible="Condition de la règle" />
+                <app-champ-expression [ngModel]="r.condition ?? ''" (ngModelChange)="majRegle(i, { condition: $event || null })" usage="condition" [lignes]="1" [montants]="!!champs.montants" [cle]="'regle-condition-' + i" libelleAccessible="Condition de la règle" />
                 @if (erreur("regles." + i + ".condition"); as e) {
                   <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.condition'">{{ e }}</span>
                 }
@@ -342,7 +380,12 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
               @if (champs.valeur; as usage) {
                 <label class="block text-sm sm:col-span-4">
                   <span class="font-medium text-zinc-700">{{ champs.libelleValeur }}</span>
-                  <app-champ-expression [ngModel]="r.expression ?? ''" (ngModelChange)="majRegle(i, { expression: $event || null })" [usage]="usage" [lignes]="1" [cle]="'regle-valeur-' + i" libelleAccessible="Valeur de la règle" />
+                  <app-champ-expression [ngModel]="r.expression ?? ''" (ngModelChange)="majRegle(i, { expression: $event || null })" [usage]="usage" [lignes]="1" [montants]="!!champs.montants" [cle]="'regle-valeur-' + i" libelleAccessible="Valeur de la règle" />
+                  @if (champs.montants) {
+                    <span class="mt-1 block text-xs text-zinc-500" data-aide-montants>
+                      montant.base, montant.total (avant cette règle), montant.&lt;question&gt; ; est_standard(largeur), standard_dessous(largeur)…
+                    </span>
+                  }
                   @if (erreur("regles." + i + ".expression"); as e) {
                     <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.expression'">{{ e }}</span>
                   }
@@ -350,7 +393,7 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
               }
               @if (champs.message) {
                 <label class="block text-sm sm:col-span-6">
-                  <span class="font-medium text-zinc-700">Message (des {{ "{" }}formules{{ "}" }} sont permises)</span>
+                  <span class="font-medium text-zinc-700">{{ champs.libelleMessage ?? "Message" }} (des {{ "{" }}formules{{ "}" }} sont permises)</span>
                   <input [id]="'regle-message-' + i" class="input mt-1" [ngModel]="r.message ?? ''" (ngModelChange)="majRegle(i, { message: $event || null })" />
                   @if (erreur("regles." + i + ".message"); as e) {
                     <span class="champ-erreur" [attr.data-erreur]="'regles.' + i + '.message'">{{ e }}</span>
@@ -391,12 +434,35 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
               }
             </p>
             <label class="block text-sm">
-              <span class="font-medium text-zinc-700">Dessin</span>
+              <span class="font-medium text-zinc-700">Visuel du produit</span>
               <select id="modele-dessin" class="input mt-1" [ngModel]="m.dessin" (ngModelChange)="maj({ dessin: $event })">
-                <option value="aucun">Aucun (vignettes et récapitulatif)</option>
-                <option value="menuiserie">Menuiserie (fenêtre, porte, volet…)</option>
+                <option value="aucun">Photo de l'article (sa photo principale, s'il en a une)</option>
+                <option value="menuiserie">Menuiserie : dessin à la mesure (fenêtre, porte, volet…)</option>
               </select>
             </label>
+            <label class="block text-sm">
+              <span class="font-medium text-zinc-700">Code de configuration</span>
+              <input
+                id="modele-gabarit"
+                class="input mt-1 font-mono"
+                autocomplete="off"
+                maxlength="200"
+                [ngModel]="m.gabaritCode ?? ''"
+                (ngModelChange)="maj({ gabaritCode: $event || null })"
+                placeholder="Ex. {essence}{largeur:4}{hauteur:4}-{vantaux[1].ouverture}"
+              />
+              @if (erreur("gabaritCode"); as e) {
+                <span class="champ-erreur" data-erreur="gabaritCode">{{ e }}</span>
+              }
+            </label>
+            <p class="text-xs text-zinc-500" data-modele="aide-gabarit">{{ aideGabarit }}</p>
+            <label class="flex items-center gap-2 text-sm text-zinc-700">
+              <input id="modele-imprimer-code" type="checkbox" class="size-4 accent-brand-600" [ngModel]="m.imprimerCode ?? false" (ngModelChange)="maj({ imprimerCode: $event })" />
+              Imprimer le code sous la ligne des devis et des commandes
+            </label>
+            @if (erreur("imprimerCode"); as e) {
+              <span class="champ-erreur" data-erreur="imprimerCode">{{ e }}</span>
+            }
           </div>
           @if (m.dessin === "menuiserie") {
             <div class="card p-6" data-modele="controle-dessin">
@@ -426,9 +492,47 @@ const ACTIONS = Object.entries(LIBELLES_ACTION) as [ActionRegle, string][];
           @if (reglagesEnCours()) {
             <p class="mb-4 text-sm text-amber-800" data-modele="essai-reglages">L'essai suit les réglages et la grille enregistrés : enregistrez d'abord vos changements.</p>
           }
+          <div class="mb-4 flex flex-wrap items-center gap-3 text-sm" data-modele="essai-brouillon">
+            <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">Brouillon</span>
+            <span class="text-zinc-600">L'essai suit ce que vous avez enregistré ; les devis suivent la version publiée.</span>
+            <span class="ml-auto inline-flex items-center gap-2">
+              <input id="cas-nom" class="input w-56" placeholder="Nom du cas de test" [ngModel]="nomCas()" (ngModelChange)="nomCas.set($event)" />
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-action="enregistrer-cas-test"
+                [disabled]="!dernierEssai()?.complet || !nomCas().trim() || envoiCas() || essaiEnAttente()"
+                [attr.title]="dernierEssai()?.complet ? null : 'Complétez la configuration pour en faire un cas de test.'"
+                (click)="enregistrerCas()"
+              >
+                <app-icon name="check" class="size-4" />
+                Enregistrer comme cas de test
+              </button>
+            </span>
+          </div>
           @if (articleEssai(); as a) {
-            <app-configurateur [articleId]="a" />
+            <app-configurateur [articleId]="a" [brouillon]="true" [saisieInitiale]="saisieEssai()" (etatChange)="dernierEssai.set($event)" (attenteChange)="essaiEnAttente.set($event)" />
           }
+        }
+      }
+
+      @case ("tests") {
+        @if (modifie() || reglagesEnCours()) {
+          <p class="card p-6 text-sm text-zinc-600" data-modele="publication-modifications">
+            Enregistrez d'abord vos changements : les cas de test et la publication suivent ce qui est enregistré.
+          </p>
+        } @else if (m.id) {
+          <app-tests-modele [modeleId]="m.id" [version]="versionTests()" (ouvrir)="ouvrirCas($event)" (change)="chargerPublication()" />
+        }
+      }
+
+      @case ("versions") {
+        @if (modifie() || reglagesEnCours()) {
+          <p class="card p-6 text-sm text-zinc-600" data-modele="publication-modifications">
+            Enregistrez d'abord vos changements : les cas de test et la publication suivent ce qui est enregistré.
+          </p>
+        } @else if (m.id) {
+          <app-versions-modele [modeleId]="m.id" [version]="versionPublication()" (change)="chargerPublication()" />
         }
       }
     }
@@ -475,13 +579,43 @@ export class ModeleConfigurateurComponent implements AvecModificationsNonEnregis
         ]
       : []),
     { id: "essayer", libelle: "Essayer" },
+    ...(this.modele().id && this.articles().length
+      ? [
+          { id: "tests", libelle: "Tests" },
+          { id: "versions", libelle: "Versions" },
+        ]
+      : []),
   ]);
+  /** État de la publication (étape U2) et son bandeau. */
+  protected readonly publication = signal<EtatPublication | null>(null);
+  protected readonly bandeau = computed(() => {
+    const p = this.publication();
+    return p ? resumePublication(p) : null;
+  });
+  protected readonly versionTests = signal(0);
+  /** Incrémentée à chaque enregistrement du modèle : les onglets Articles et Prix se relisent. */
+  protected readonly versionModele = signal(0);
+  protected readonly versionPublication = signal(0);
+  /** Dernière évaluation de l'essai (le brouillon) : un cas de test se fait d'une configuration complète. */
+  protected readonly dernierEssai = signal<EtatConfiguration | null>(null);
+  /** Saisie d'un cas de test rouvert dans « Essayer ». */
+  protected readonly saisieEssai = signal<SaisieConfiguration | null>(null);
+  protected readonly nomCas = signal("");
+  protected readonly envoiCas = signal(false);
+  /** L'essai attend une évaluation : le cas de test attend aussi (audit : il gardait la
+   *  configuration d'avant la dernière frappe). */
+  protected readonly essaiEnAttente = signal(false);
   protected readonly placees = computed(() => new Set(this.modele().elements.flatMap((e) => (e.genre === "etape" ? e.questions : []))));
   protected readonly questionsLibres = computed(() => this.dictionnaire().filter((q) => !this.placees().has(q.id)));
   protected readonly questionsPlacees = computed(() => this.dictionnaire().filter((q) => this.placees().has(q.id)));
   protected readonly autresModeles = computed(() => this.modeles().filter((x) => x.id !== this.modele().id));
   protected readonly listesQuestions = computed(() => this.modele().elements.map((e, i) => (e.genre === "etape" ? `questions-${i}` : "")).filter((x) => x));
   protected readonly parties = computed(() => partiesModele(this.modele().texteDevis ?? ""));
+  /** Aide du gabarit du code (étape U5) : les accolades ne s'écrivent pas dans un modèle Angular. */
+  protected readonly aideGabarit =
+    "Vide : pas de code. Entre accolades : {question} (le code externe de la réponse, un nombre, O ou N), {largeur:4} (sur 4 chiffres), " +
+    "{pose:P/-} (oui / non), {vantaux[2].ouverture} (un sous-produit), {article}. Le code s'affiche dans l'assistant, se tape dans la cellule Code " +
+    "d'un devis ou se colle en liste, et part sur les commandes fournisseur. Les codes externes se règlent sur les réponses (Questions).";
   protected readonly nomsParents = computed(() => this.parents().map((p) => p.nom).join(", "));
 
   constructor() {
@@ -489,6 +623,12 @@ export class ModeleConfigurateurComponent implements AvecModificationsNonEnregis
     effect(() => {
       const o = this.onglet();
       if ((o === "articles" || o === "prix") && !this.visites().has(o)) this.visites.update((v) => new Set([...v, o]));
+    });
+    // Les réglages et la grille s'enregistrent dans leurs onglets : l'état de la publication est
+    // relu à chaque changement d'onglet.
+    effect(() => {
+      this.onglet();
+      untracked(() => void this.chargerPublication());
     });
     void this.demarrer();
   }
@@ -535,9 +675,57 @@ export class ModeleConfigurateurComponent implements AvecModificationsNonEnregis
       this.parents.set(parents);
       this.controleDessin.set(controleDessin);
       if (articles.length && !this.articleEssai()) this.articleEssai.set(articles[0].id);
+      await this.chargerPublication();
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
+  }
+
+  /** Relit l'état de la publication (bandeau, onglet « Versions »). */
+  protected async chargerPublication(): Promise<void> {
+    const id = this.modele().id;
+    if (!id || !this.articles().length || !this.service.disponible) {
+      this.publication.set(null);
+      return;
+    }
+    try {
+      this.publication.set(await this.service.etatPublication(id));
+    } catch (e) {
+      // Sans état, le bandeau disait « jamais publié » : l'erreur est dite (audit).
+      this.publication.set(null);
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  /** La configuration essayée (complète) devient un cas de test, à son prix actuel. */
+  protected async enregistrerCas(): Promise<void> {
+    const id = this.modele().id;
+    const e = this.dernierEssai();
+    if (!id || !e?.complet) return;
+    this.envoiCas.set(true);
+    try {
+      const c = await this.service.enregistrerCasTest(id, { articleId: e.article.id, nom: this.nomCas().trim(), saisie: e.configuration.saisie });
+      this.notifications.succes(`Cas de test « ${c.nom} » enregistré.`);
+      this.nomCas.set("");
+      this.versionTests.update((n) => n + 1);
+    } catch (x) {
+      this.notifications.erreur(versErreurApp(x).message);
+    } finally {
+      this.envoiCas.set(false);
+    }
+  }
+
+  /** Rouvre un cas de test dans « Essayer ». */
+  protected ouvrirCas(c: CasTest): void {
+    // Un cas dont l'article n'utilise plus ce modèle ne s'ouvre pas ici (audit : l'éditeur
+    // montrait alors les réglages d'un autre modèle).
+    if (!this.articles().some((a) => a.id === c.articleId)) {
+      this.notifications.info(`« ${c.nom} » : son article n'utilise plus ce modèle. Supprimez ce cas, ou rouvrez-le depuis le modèle de l'article.`);
+      return;
+    }
+    this.articleEssai.set(c.articleId);
+    this.saisieEssai.set(c.saisie);
+    this.onglet.set("essayer");
   }
 
   protected erreur(chemin: string): string | null {
@@ -584,11 +772,28 @@ export class ModeleConfigurateurComponent implements AvecModificationsNonEnregis
   }
 
   protected retirerElement(i: number): void {
+    // Les articles tapés inconnus suivent leur emplacement (audit : retirer un autre élément
+    // les oubliait, et l'article se perdait à l'enregistrement).
+    const avant = [...this.articlesInconnus];
+    this.articlesInconnus.clear();
+    for (const [k, t] of avant) if (k !== i) this.articlesInconnus.set(k > i ? k - 1 : k, t);
+    // Les messages d'erreur visent des rangs : ils changeraient d'élément (audit).
+    this.oublierErreurs();
     this.maj({ elements: this.modele().elements.filter((_, k) => k !== i) });
   }
 
   protected deposerElement(e: CdkDragDrop<unknown>): void {
+    // Les messages d'erreur visent des rangs : ils changeraient d'élément (audit).
     if (e.previousContainer !== e.container) return;
+    const rangs = deplacer(
+      this.modele().elements.map((_, k) => k),
+      e.previousIndex,
+      e.currentIndex,
+    );
+    const avant = [...this.articlesInconnus];
+    this.articlesInconnus.clear();
+    for (const [k, t] of avant) this.articlesInconnus.set(rangs.indexOf(k), t);
+    this.oublierErreurs();
     this.maj({ elements: deplacer(this.modele().elements, e.previousIndex, e.currentIndex) });
   }
 
@@ -628,10 +833,14 @@ export class ModeleConfigurateurComponent implements AvecModificationsNonEnregis
   }
 
   protected retirerRegle(i: number): void {
+    // Les messages d'erreur visent des rangs : ils changeraient d'élément (audit).
+    this.oublierErreurs();
     this.maj({ regles: this.modele().regles.filter((_, k) => k !== i) });
   }
 
   protected deposerRegle(e: CdkDragDrop<unknown>): void {
+    // Les messages d'erreur visent des rangs : ils changeraient d'élément (audit).
+    this.oublierErreurs();
     this.maj({ regles: deplacer(this.modele().regles, e.previousIndex, e.currentIndex) });
   }
 
@@ -640,18 +849,57 @@ export class ModeleConfigurateurComponent implements AvecModificationsNonEnregis
   }
 
   protected idArticle(code: string): number | null {
-    return this.catalogue.articles().find((a) => a.code.toLowerCase() === code.trim().toLowerCase())?.id ?? null;
+    const t = code.trim().toLowerCase();
+    return this.catalogue.articles().find((a) => a.code.toLowerCase() === t || a.designation.toLowerCase() === t)?.id ?? null;
+  }
+
+  /** Textes tapés dans « Article » d'un emplacement qui ne sont pas un article (rang → texte) :
+   *  l'enregistrement attend qu'ils soient corrigés (audit : l'article se perdait en silence). */
+  private readonly articlesInconnus = new Map<number, string>();
+
+  /** Oublie les erreurs, sauf celles des articles tapés inconnus : ils bloquent toujours
+   *  l'enregistrement (audit). */
+  private oublierErreurs(): void {
+    this.erreurs.set(Object.fromEntries([...this.articlesInconnus].map(([i, t]) => [`elements.${i}.articleId`, articleInconnu(t)])));
+  }
+
+  protected majArticle(i: number, texte: string): void {
+    const id = idOuNul(this.idArticle(texte), texte);
+    const cle = `elements.${i}.articleId`;
+    if (id === undefined) {
+      this.articlesInconnus.set(i, texte);
+      this.erreurs.update((e) => ({ ...e, [cle]: articleInconnu(texte) }));
+      return;
+    }
+    this.articlesInconnus.delete(i);
+    this.erreurs.update((e) => {
+      const { [cle]: _retiree, ...reste } = e;
+      void _retiree;
+      return reste;
+    });
+    this.majElement(i, { articleId: id });
   }
 
   /** Onglet où se trouve un champ en erreur. */
   private ongletDe(chemin: string): string {
     if (chemin.startsWith("regles")) return "regles";
     if (chemin.startsWith("elements")) return "etapes";
-    if (chemin === "texteDevis" || chemin === "dessin") return "texte";
+    if (["texteDevis", "dessin", "gabaritCode", "imprimerCode"].includes(chemin)) return "texte";
     return this.onglet();
   }
 
   protected async enregistrer(): Promise<void> {
+    // Des réglages ou un tableau non enregistrés viseraient peut-être des questions que ce
+    // modèle retire : ils s'enregistrent d'abord (audit : ils restaient bloqués ensuite).
+    if (this.reglagesEnCours()) {
+      this.notifications.info("Enregistrez d'abord les réglages de l'article ou son tableau de prix (onglets Articles et Prix), puis le modèle.");
+      return;
+    }
+    if (this.articlesInconnus.size) {
+      this.erreurs.set(Object.fromEntries([...this.articlesInconnus].map(([i, t]) => [`elements.${i}.articleId`, articleInconnu(t)])));
+      this.onglet.set("etapes");
+      return;
+    }
     this.erreurs.set({});
     this.envoi.set(true);
     try {
@@ -661,10 +909,13 @@ export class ModeleConfigurateurComponent implements AvecModificationsNonEnregis
       void _q;
       this.modele.set(saisie);
       this.enregistre.set(JSON.stringify(saisie));
+      this.versionModele.update((v) => v + 1);
       this.articles.set(articles);
       this.parents.set(parents);
       this.controleDessin.set(controleDessin);
       this.notifications.succes(`Modèle « ${saisie.nom} » enregistré.`);
+      void this.chargerPublication();
+      this.versionPublication.update((n) => n + 1);
       if (nouveau) await this.router.navigate(["/configurateur/modeles", saisie.id], { replaceUrl: true });
       this.modeles.set(await this.service.listerModeles());
     } catch (e) {

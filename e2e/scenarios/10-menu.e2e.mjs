@@ -51,6 +51,7 @@ const PAGES = {
   "achats.a-recevoir": ["/elements-a-recevoir", "Éléments à recevoir"],
   "bibliotheque.articles": ["/bibliotheque", "Bibliothèque"],
   "bibliotheque.tarifs-promotions": ["/tarifs-promotions", "Tarifs et promotions"],
+  "bibliotheque.operations-prix": ["/operations-prix", "Opérations sur les prix"],
   "bibliotheque.catalogues-fournisseurs": ["/catalogues-fournisseurs", "Catalogues fournisseurs"],
   "bibliotheque.configurables": ["/configurateur", "Produits configurables"],
   "bibliotheque.questions": ["/structure/questions", "Questions du configurateur"],

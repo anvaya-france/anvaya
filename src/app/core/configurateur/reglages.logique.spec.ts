@@ -3,6 +3,14 @@ import { describe, expect, it } from "vitest";
 import { ReglagesArticle } from "./admin.model";
 import { parEtape, prixDeLaReponse, reglagesVersSaisie, saisieVersReglages } from "./reglages.logique";
 
+describe("prix repris d'une réponse au prix de son article", () => {
+  it("le dit, au lieu de « sans prix » (audit)", () => {
+    const sansPrix = { mode: "aucun" as const, prix: null, formule: null };
+    const r = { reponseId: 1, code: "cle", libelle: "À clé", proposee: true, deSerie: false, prix: sansPrix, prixReponse: { mode: "article" as const, prix: null, formule: null } };
+    expect(prixDeLaReponse(r)).toBe("prix de la réponse (celui de son article)");
+  });
+});
+
 function reglages(): ReglagesArticle {
   const sansPrix = { mode: "aucun" as const, prix: null, formule: null };
   return {
@@ -22,6 +30,10 @@ function reglages(): ReglagesArticle {
         min: null,
         max: 2000.5,
         defaut: null,
+        standardsModele: [800, 1200, 1800],
+        exactesModele: false,
+        valeursStandard: null,
+        valeursExactes: null,
         liste: false,
         reponses: [],
       },
@@ -38,6 +50,10 @@ function reglages(): ReglagesArticle {
         min: null,
         max: null,
         defaut: null,
+        standardsModele: [],
+        exactesModele: false,
+        valeursStandard: null,
+        valeursExactes: null,
         liste: false,
         reponses: [
           { reponseId: 10, code: "standard", libelle: "Standard", proposee: true, deSerie: true, prix: sansPrix, prixReponse: { mode: "fixe", prix: 120_000, formule: null } },
@@ -67,6 +83,19 @@ describe("réglages d'un article", () => {
     s.questions[0].minTexte = "abc";
     s.questions[1].reponses[1].prixTexte = "";
     expect(saisieVersReglages(s).erreurs).toEqual({ "questions.0.min": "Nombre attendu.", "questions.1.reponses.1.prix": "Indiquez le prix (0 ou plus)." });
+  });
+
+  it("garde les valeurs standard de l'article, vides pour suivre le modèle (étape U3)", () => {
+    const s = reglagesVersSaisie(reglages());
+    expect(s.questions[0].standardsTexte).toBe("");
+    expect(saisieVersReglages(s).reglages.questions[0].valeursStandard).toBeNull();
+    s.questions[0].standardsTexte = "1 200 ; 900";
+    s.questions[0].valeursExactes = true;
+    const { reglages: r, erreurs } = saisieVersReglages(s);
+    expect(erreurs).toEqual({});
+    expect([r.questions[0].valeursStandard, r.questions[0].valeursExactes]).toEqual([[900, 1200], true]);
+    s.questions[0].standardsTexte = "900 ; neuf cents";
+    expect(saisieVersReglages(s).erreurs).toEqual({ "questions.0.valeursStandard": "Une valeur n'est pas un nombre : séparez-les par des points-virgules." });
   });
 
   it("range les questions par étape et lit le prix de la réponse", () => {

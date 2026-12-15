@@ -225,10 +225,13 @@ fn nombre_ecritures(lignes: &[Ligne]) -> i64 {
     ids.len() as i64
 }
 
-fn siren(conn: &Connection) -> Resultat<String> {
+pub(crate) fn siren(conn: &Connection) -> Resultat<String> {
     let siret: Option<String> = conn.query_row("SELECT siret FROM societe WHERE id = 1", [], |r| r.get(0)).unwrap_or(None);
-    match siret.filter(|s| s.len() >= 9) {
-        Some(s) => Ok(s[..9].to_string()),
+    // Les 9 premiers chiffres, comptés en caractères (audit : un SIRET avec un accent ou une
+    // espace insécable faisait planter le découpage en octets).
+    let chiffres: String = siret.unwrap_or_default().chars().filter(char::is_ascii_digit).take(9).collect();
+    match Some(chiffres).filter(|s| s.len() == 9) {
+        Some(s) => Ok(s),
         None => erreur("format", "Le SIREN de l'entreprise manque (Préférences › Société) : il nomme le fichier FEC."),
     }
 }

@@ -34,6 +34,8 @@ pub struct Dictionnaire {
     pub reponse: bool,
     /// `ligne.…` et `document.…` permis : règles de validation des devis (étape C7b).
     pub validation: bool,
+    /// `montant.…` permis : règles « ajuster le prix » du configurateur (étape U3).
+    pub montants: bool,
 }
 
 /// Type de la valeur d'une question, et s'il s'agit d'un choix unique.

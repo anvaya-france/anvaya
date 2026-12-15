@@ -120,6 +120,7 @@ pub async fn verifier_expression(
     modele_id: Option<i64>,
     ouvert: Option<bool>,
     validation: Option<bool>,
+    montants: Option<bool>,
 ) -> Resultat<Verification> {
     let mut dico = if ouvert.unwrap_or(false) {
         Dictionnaire::ouvert(HashMap::new())
@@ -129,6 +130,8 @@ pub async fn verifier_expression(
     };
     // Règles de validation des devis (étape C7b) : ligne.… et document.… permis.
     dico.validation = validation.unwrap_or(false);
+    // Règles « ajuster le prix » du configurateur (étape U3) : montant.… permis.
+    dico.montants = montants.unwrap_or(false);
     Ok(verifier_formule(&dico, &texte, usage))
 }
 

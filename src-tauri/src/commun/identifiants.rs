@@ -70,6 +70,11 @@ pub fn rna_valide(rna: &str) -> bool {
 
 /// Code APE (NAF rév. 2) : 4 chiffres et une lettre, avec ou sans point (« 16.23Z » ou « 1623Z »).
 pub fn ape_valide(ape: &str) -> bool {
+    // Que de l'ASCII : les tranches par octets ci-dessous ne coupent jamais un caractère
+    // (audit : « 123É » faisait planter l'application).
+    if !ape.is_ascii() {
+        return false;
+    }
     let sans_point: String = ape.chars().filter(|c| *c != '.').collect();
     sans_point.len() == 5
         && sans_point[..4].bytes().all(|b| b.is_ascii_digit())
@@ -108,7 +113,8 @@ pub fn bic_valide(bic: &str) -> bool {
 
 /// Identifiant créancier SEPA français : FR + 2 chiffres de clé + 3 caractères + 6 chiffres.
 pub fn ics_valide(ics: &str) -> bool {
-    ics.len() == 13
+    ics.is_ascii()
+        && ics.len() == 13
         && ics.starts_with("FR")
         && ics[2..4].bytes().all(|b| b.is_ascii_digit())
         && ics[4..7].bytes().all(|b| b.is_ascii_alphanumeric())

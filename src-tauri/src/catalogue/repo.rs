@@ -919,7 +919,7 @@ fn ecrire_paliers(tx: &Transaction<'_>, grille: i64, paliers: &[SaisiePalier]) -
 }
 
 /// Remplace les lignes d'une grille à conditions.
-fn ecrire_lignes(tx: &Transaction<'_>, grille: i64, lignes: &[SaisieLigneGrille]) -> Resultat<()> {
+pub(crate) fn ecrire_lignes(tx: &Transaction<'_>, grille: i64, lignes: &[SaisieLigneGrille]) -> Resultat<()> {
     tx.execute("DELETE FROM grilles_prix_lignes WHERE grille_id = ?1", [grille])?;
     for l in lignes {
         tx.execute(
@@ -1260,6 +1260,13 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieArticle) -> Result
     let avant = lire(&tx, id)?;
     let valeurs = verifier(&tx, &a, Some(id), Some(&avant))?;
     let code = a.code.clone().unwrap_or_else(|| avant.code.clone());
+    // Un article qu'une règle de configuration ajoute ou retire est désigné par son code
+    // (audit : renommé, la règle ne le trouvait plus, sans rien dire).
+    if !code.eq_ignore_ascii_case(&avant.code) {
+        if let Some(r) = crate::configurateur::usages::regles_visant(&tx, &avant.code, false)?.first() {
+            return erreur("code", format!("L'article « {} » est ajouté ou retiré par la {r} : changez d'abord la règle.", avant.code));
+        }
+    }
     ecrire(&tx, &a, Some(id), &code, &valeurs)?;
     let apres = lire(&tx, id)?;
     let champs = audit::champs_modifies(

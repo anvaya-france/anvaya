@@ -20,6 +20,29 @@ use crate::expression::{Etendue, Expression};
 /// Passes au plus pour que les règles et la visibilité se stabilisent.
 pub const PASSES_MAX: usize = 10;
 
+/// Sous-produits au plus par emplacement (et rang le plus grand d'un chemin).
+pub const INSTANCES_MAX: usize = 50;
+
+/// Une réponse nombre au-delà ne se lit pas (« Nombre trop grand ») : les calculs de bornes,
+/// de pas et de propositions restent loin des limites de `Decimal` (audit de l'assistant).
+pub fn nombre_max() -> Decimal {
+    Decimal::from(1_000_000_000_000_000_i64)
+}
+
+/// Le nombre s'il reste dans les limites d'une réponse.
+fn dans_les_limites(d: Decimal) -> Result<Decimal, String> {
+    if d.abs() >= nombre_max() {
+        Err("Nombre trop grand (moins d'un million de milliards).".into())
+    } else {
+        Ok(d)
+    }
+}
+
+/// `(n - depart) / pas` sans débordement ; `None` : trop grand pour le calcul.
+pub(crate) fn pas_depuis(n: Decimal, depart: Decimal, pas: Decimal) -> Option<Decimal> {
+    n.checked_sub(depart)?.checked_div(pas)
+}
+
 /// Réponses saisies, par code de question ; sous-produits par emplacement, dans l'ordre.
 /// Une question absente prend sa valeur par défaut ; `null` la laisse vide.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
@@ -29,6 +52,51 @@ pub struct SaisieConfiguration {
     pub reponses: BTreeMap<String, Json>,
     #[serde(default)]
     pub sous_produits: BTreeMap<String, Vec<SaisieConfiguration>>,
+    /// Variantes proposées au client (étape U4) : d'autres réponses, chiffrées à part, jamais
+    /// comptées dans le prix retenu. Seulement sur la saisie du produit.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variantes: Vec<VarianteSaisie>,
+}
+
+/// Une variante : un nom et les réponses qui changent, par chemin de question (« vitrage »,
+/// « vantaux[2].ouverture »), de tout type.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VarianteSaisie {
+    pub nom: String,
+    #[serde(default)]
+    pub reponses: BTreeMap<String, Json>,
+}
+
+/// « vantaux[2] » → (« vantaux », 1) ; un rang au-delà de `INSTANCES_MAX` n'existe jamais.
+pub(crate) fn emplacement(segment: &str) -> Option<(&str, usize)> {
+    let (code, reste) = segment.split_once('[')?;
+    let n: usize = reste.strip_suffix(']')?.parse().ok()?;
+    (1..=INSTANCES_MAX).contains(&n).then_some((code, n - 1))
+}
+
+impl SaisieConfiguration {
+    /// La saisie d'un nœud (« » : le produit ; « vantaux[2] »), créée au besoin.
+    pub fn noeud_mut(&mut self, chemin_noeud: &str) -> &mut SaisieConfiguration {
+        let mut s = self;
+        for segment in chemin_noeud.split('.').filter(|x| !x.is_empty()) {
+            let Some((code, rang)) = emplacement(segment) else { break };
+            let liste = s.sous_produits.entry(code.to_string()).or_default();
+            while liste.len() <= rang {
+                liste.push(SaisieConfiguration::default());
+            }
+            s = &mut liste[rang];
+        }
+        s
+    }
+
+    /// Copie avec la réponse donnée à la question du chemin (« largeur », « vantaux[2].ouverture »).
+    pub fn avec_reponse(&self, chemin: &str, valeur: Json) -> SaisieConfiguration {
+        let (noeud, code) = chemin.rsplit_once('.').unwrap_or(("", chemin));
+        let mut s = self.clone();
+        s.noeud_mut(noeud).reponses.insert(code.to_string(), valeur);
+        s
+    }
 }
 
 /// Un produit ou un sous-produit en cours d'évaluation.
@@ -65,6 +133,12 @@ pub struct Noeud<'m> {
     parent: Option<Box<ContexteSimple>>,
     /// Règles qui ne se stabilisent pas : le message.
     pub boucle: Option<String>,
+    /// Formules du nombre de sous-produits qui ne s'évaluent pas : gardées à part (audit : la
+    /// passe suivante effaçait `anomalies`, l'erreur ne se voyait jamais).
+    anomalies_nombre: Vec<String>,
+    /// Règles « fixer la réponse » qui visent une réponse impossible : la configuration ne se
+    /// valide pas (audit : la question restait verrouillée sur une autre réponse, en silence).
+    fixations_impossibles: Vec<String>,
 }
 
 impl Contexte for Noeud<'_> {
@@ -91,12 +165,15 @@ impl Contexte for Noeud<'_> {
     fn parent(&self) -> Option<&dyn Contexte> {
         self.parent.as_deref().map(|p| p as &dyn Contexte)
     }
+    fn standards(&self, question: &str) -> Vec<Decimal> {
+        self.modele.question(question).map(|q| q.standards.iter().map(|x| decimal_de(*x)).collect()).unwrap_or_default()
+    }
 }
 
 /// Contexte d'une réponse examinée (« Réponses proposées si », « disponible si ») :
 /// `reponse.code`, `reponse.designation` et `reponse.<propriété>` de son article ; le reste
 /// vient du nœud (étape G1).
-struct ContexteReponse<'a> {
+pub(crate) struct ContexteReponse<'a> {
     noeud: &'a dyn Contexte,
     code: &'a str,
     designation: Option<String>,
@@ -121,11 +198,35 @@ impl Contexte for ContexteReponse<'_> {
     fn parent(&self) -> Option<&dyn Contexte> {
         self.noeud.parent()
     }
+    fn standards(&self, question: &str) -> Vec<Decimal> {
+        self.noeud.standards(question)
+    }
 }
 
 /// Nombre écrit à la française ou non (« 1 200,5 », « 1200.5 »).
 pub fn decimal(texte: &str) -> Option<Decimal> {
-    let t: String = texte.trim().chars().filter(|c| !c.is_whitespace() && *c != '\u{a0}' && *c != '\u{202f}').collect();
+    let espace = |c: char| c.is_whitespace() || c == '\u{a0}' || c == '\u{202f}';
+    // Le signe peut être suivi d'espaces (« - 1200 ») ; plusieurs espaces comptent pour une.
+    let t = texte.trim();
+    let (signe, corps) = match t.strip_prefix('-') {
+        Some(reste) => ("-", reste.trim_start_matches(espace)),
+        None => ("", t),
+    };
+    let groupes: Vec<&str> = corps.split(espace).filter(|g| !g.is_empty()).collect();
+    // Espaces : seulement des milliers (« 1 200 », « 1 200 000 ») ; « 500 600 700 » ressemble à
+    // une liste et n'est pas lu 500 600 700 (audit).
+    if groupes.len() > 1 {
+        let premier = groupes[0];
+        let chiffres = |g: &str| !g.is_empty() && g.bytes().all(|b| b.is_ascii_digit());
+        let dernier = groupes[groupes.len() - 1];
+        let entier_du_dernier = dernier.split([',', '.']).next().unwrap_or_default();
+        let milieu_ok = groupes[1..groupes.len() - 1].iter().all(|g| g.len() == 3 && chiffres(g));
+        let premier_max = if groupes.len() > 2 { 2 } else { 3 };
+        if !(chiffres(premier) && premier.len() <= premier_max && milieu_ok && entier_du_dernier.len() == 3 && chiffres(entier_du_dernier)) {
+            return None;
+        }
+    }
+    let t = format!("{signe}{}", groupes.concat());
     t.replace(',', ".").parse::<Decimal>().ok()
 }
 
@@ -155,7 +256,9 @@ fn depuis_json(q: &Question, v: &Json) -> Result<Valeur, String> {
             l.iter().filter_map(|x| x.as_str().map(String::from).or_else(|| x.as_i64().map(|n| n.to_string()))).collect(),
         )),
         (_, Json::String(t)) => depuis_texte(q, t),
-        (TypeQuestion::Nombre, Json::Number(n)) => n.to_string().parse::<Decimal>().map(Valeur::Nombre).map_err(|_| "Nombre attendu.".into()),
+        (TypeQuestion::Nombre, Json::Number(n)) => {
+            n.to_string().parse::<Decimal>().map_err(|_| "Nombre attendu.".to_string()).and_then(dans_les_limites).map(Valeur::Nombre)
+        }
         (TypeQuestion::Booleen, Json::Bool(b)) => Ok(Valeur::Booleen(*b)),
         (TypeQuestion::ChoixUnique | TypeQuestion::Texte, Json::Number(n)) => Ok(Valeur::Texte(n.to_string())),
         // Fichier joint (étape C7b) : {"fichier": id, "nom": "plan.pdf"} ; les formules et le
@@ -173,7 +276,7 @@ fn depuis_texte(q: &Question, t: &str) -> Result<Valeur, String> {
         return Ok(Valeur::Null);
     }
     match q.type_question {
-        TypeQuestion::Nombre => decimal(t).map(Valeur::Nombre).ok_or_else(|| "Nombre attendu.".into()),
+        TypeQuestion::Nombre => decimal(t).ok_or_else(|| "Nombre attendu.".to_string()).and_then(dans_les_limites).map(Valeur::Nombre),
         TypeQuestion::Booleen => vrai(t).map(Valeur::Booleen).ok_or_else(|| "Oui ou non attendu.".into()),
         TypeQuestion::ChoixMultiple => Ok(Valeur::Liste(t.split(';').map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect())),
         _ => Ok(Valeur::Texte(t.trim().to_string())),
@@ -185,7 +288,7 @@ fn analyser(texte: &str) -> Result<Expression, String> {
 }
 
 /// Une formule renseignée (non vide).
-fn renseignee(t: &Option<String>) -> Option<&str> {
+pub(crate) fn renseignee(t: &Option<String>) -> Option<&str> {
     t.as_deref().filter(|t| !t.trim().is_empty())
 }
 
@@ -220,6 +323,8 @@ impl<'m> Noeud<'m> {
             enfants: Vec::new(),
             parent: None,
             boucle: None,
+            anomalies_nombre: Vec::new(),
+            fixations_impossibles: Vec::new(),
         }
     }
 
@@ -260,14 +365,19 @@ impl<'m> Noeud<'m> {
         verite(&v, Etendue::default()).map_err(|e| e.message)
     }
 
-    /// Condition lue pour une réponse : `reponse.<propriété>` est celle de son article.
-    pub fn tester_reponse(&self, texte: &str, r: &Reponse) -> Result<bool, String> {
-        let ctx = ContexteReponse {
+    /// Contexte où se lisent les conditions d'une réponse (`reponse.<propriété>`).
+    pub(crate) fn contexte_reponse<'a>(&'a self, r: &'a Reponse) -> ContexteReponse<'a> {
+        ContexteReponse {
             noeud: self,
             code: &r.code,
             designation: r.article_id.and_then(|a| self.catalogue.infos(a)).map(|i| i.1),
             proprietes: r.article_id.and_then(|a| self.catalogue.proprietes_de(a)),
-        };
+        }
+    }
+
+    /// Condition lue pour une réponse : `reponse.<propriété>` est celle de son article.
+    pub fn tester_reponse(&self, texte: &str, r: &Reponse) -> Result<bool, String> {
+        let ctx = self.contexte_reponse(r);
         let v = analyser(texte)?.evaluer(&ctx).map_err(|e| e.message)?;
         verite(&v, Etendue::default()).map_err(|e| e.message)
     }
@@ -306,16 +416,27 @@ impl<'m> Noeud<'m> {
 
     /// Passes jusqu'à ce que rien ne change ; vrai si quelque chose a changé.
     fn stabiliser(&mut self) -> bool {
+        // Une boucle vue à un tour précédent ne vaut plus si ce tour se stabilise (audit).
+        self.boucle = None;
         let mut change = false;
         let mut avant = self.signature();
-        for _ in 0..PASSES_MAX {
+        // Une chaîne de règles (A fixe B, qui fixe C…) demande une passe par maillon : la
+        // limite suit la taille du modèle (audit : au-delà de 9 maillons, « se contredisent »).
+        let passes = (self.modele.questions.len() + self.modele.regles.len() + 2).clamp(PASSES_MAX, 200);
+        // États déjà vus : une chaîne n'y revient jamais, une contradiction tourne en rond ; dès
+        // qu'un état revient, inutile d'attendre la limite (audit : jusqu'à 200 passes par nœud).
+        let mut vues = Vec::new();
+        for _ in 0..passes {
             self.passe();
             let apres = self.signature();
             if apres == avant {
                 return change;
             }
             change = true;
-            avant = apres;
+            if vues.contains(&apres) {
+                break;
+            }
+            vues.push(std::mem::replace(&mut avant, apres));
         }
         // Les dernières passes changent encore : les questions concernées sont citées.
         let fige = self.signature();
@@ -327,6 +448,11 @@ impl<'m> Noeud<'m> {
             .filter(|q| fige.0.get(&q.code) != self.valeurs.get(&q.code))
             .map(|q| q.libelle.as_str())
             .collect();
+        // Les variables qui changent encore aussi (audit : seules les questions étaient citées,
+        // et une boucle de variables donnait un message vide).
+        let mut variables: Vec<&str> = self.variables.iter().filter(|(k, v)| fige.2.get(*k) != Some(*v)).map(|(k, _)| k.as_str()).collect();
+        variables.sort_unstable();
+        codes.extend(variables);
         codes.dedup();
         self.boucle = Some(format!(
             "Les règles de configuration se contredisent{} : vérifiez les règles « fixer la réponse » et « visibilité ».",
@@ -335,19 +461,32 @@ impl<'m> Noeud<'m> {
         true
     }
 
+    /// Une réponse du modèle (son code exact) n'est pas grisée : sans chercher la réponse
+    /// (audit : sur 20 000 réponses, la recherche rendait la réponse par défaut quadratique).
+    fn disponible(&self, q: &Question, code_du_modele: &str) -> bool {
+        !self.indisponibles.get(&q.code).is_some_and(|s| s.contains(code_du_modele))
+    }
+
     fn reponse_disponible(&self, q: &Question, code: &str) -> bool {
-        q.reponse(code).is_some() && !self.indisponibles.get(&q.code).is_some_and(|s| s.contains(code))
+        // Le code tel qu'il est dans le modèle (audit : « Chene » passait pour disponible quand
+        // « chene » était grisée).
+        q.reponse(code).is_some_and(|r| !self.indisponibles.get(&q.code).is_some_and(|s| s.contains(&r.code)))
     }
 
     /// Valeur par défaut : réglage de l'article ou de la question, sinon réponse par défaut,
     /// sinon réponse de série (parmi les réponses disponibles).
     fn defaut(&self, q: &Question) -> Valeur {
-        if let Some(t) = q.valeur_defaut.as_deref() {
+        // Un fichier se joint sur chaque devis : une ancienne valeur par défaut (d'un article)
+        // ne le remplace pas (sixième audit : elle répondait à la question sans fichier).
+        if let Some(t) = q.valeur_defaut.as_deref().filter(|_| q.type_question != TypeQuestion::Fichier) {
             if let Ok(v) = depuis_texte(q, t) {
                 match (&v, q.type_question) {
                     (Valeur::Texte(c), TypeQuestion::ChoixUnique) if !self.reponse_disponible(q, c) => {}
+                    (Valeur::Texte(c), TypeQuestion::ChoixUnique) => return q.reponse(c).map_or(v.clone(), |r| Valeur::Texte(r.code.clone())),
                     (Valeur::Liste(l), _) => {
-                        return Valeur::Liste(l.iter().filter(|c| self.reponse_disponible(q, c)).cloned().collect());
+                        return Valeur::Liste(
+                            l.iter().filter(|c| self.reponse_disponible(q, c)).filter_map(|c| q.reponse(c).map(|r| r.code.clone())).collect(),
+                        );
                     }
                     _ => return v,
                 }
@@ -357,15 +496,15 @@ impl<'m> Noeud<'m> {
             TypeQuestion::ChoixUnique => q
                 .reponses
                 .iter()
-                .filter(|r| self.reponse_disponible(q, &r.code))
+                .filter(|r| self.disponible(q, &r.code))
                 .find(|r| r.par_defaut)
-                .or_else(|| q.reponses.iter().filter(|r| self.reponse_disponible(q, &r.code)).find(|r| r.de_serie))
+                .or_else(|| q.reponses.iter().filter(|r| self.disponible(q, &r.code)).find(|r| r.de_serie))
                 .map_or(Valeur::Null, |r| Valeur::Texte(r.code.clone())),
             TypeQuestion::ChoixMultiple => {
                 let l: Vec<String> = q
                     .reponses
                     .iter()
-                    .filter(|r| (r.par_defaut || r.de_serie) && self.reponse_disponible(q, &r.code))
+                    .filter(|r| (r.par_defaut || r.de_serie) && self.disponible(q, &r.code))
                     .map(|r| r.code.clone())
                     .collect();
                 if l.is_empty() {
@@ -471,7 +610,9 @@ impl<'m> Noeud<'m> {
         let mut valeurs = HashMap::new();
         let mut illisibles = HashMap::new();
         let mut verrous = HashMap::new();
+        let mut impossibles = Vec::new();
         for q in modele.questions.iter().filter(|q| visibles.contains(&q.code)) {
+            let regle_fixe = fixees.get(&q.code).map(|(r, _)| r.clone());
             let mut v = if let Some((regle, v)) = fixees.get(&q.code) {
                 verrous.insert(q.code.clone(), regle.clone());
                 v.clone()
@@ -489,10 +630,19 @@ impl<'m> Noeud<'m> {
             match (&v, q.type_question) {
                 (Valeur::Texte(code), TypeQuestion::ChoixUnique) => match q.reponse(code) {
                     None => {
+                        if let Some(regle) = &regle_fixe {
+                            impossibles.push(format!("Règle « {regle} » : « {code} » n'est pas une réponse de « {} » (corrigez les règles du modèle).", q.libelle));
+                        }
                         notices.push(format!("« {code} » n'est pas une réponse de « {} » : la réponse par défaut est reprise.", q.libelle));
                         v = self.defaut(q);
                     }
                     Some(r) if !self.reponse_disponible(q, &r.code) => {
+                        if let Some(regle) = &regle_fixe {
+                            impossibles.push(format!(
+                                "Règle « {regle} » : « {} » n'est pas possible pour « {} » avec ces choix (corrigez les règles du modèle).",
+                                r.libelle, q.libelle
+                            ));
+                        }
                         notices.push(format!("« {} » n'est plus possible pour « {} » avec ces choix.", r.libelle, q.libelle));
                         v = self.defaut(q);
                     }
@@ -513,6 +663,11 @@ impl<'m> Noeud<'m> {
                     v = if gardes.is_empty() { Valeur::Null } else { Valeur::Liste(gardes) };
                 }
                 _ => {}
+            }
+            // Un oui/non posé sans réponse vaut « non », comme l'écran l'affiche : formules,
+            // codes et impression le lisent pareil (décision du 2026-12-15, audit).
+            if q.type_question == TypeQuestion::Booleen && v == Valeur::Null {
+                v = Valeur::Booleen(false);
             }
             if v != Valeur::Null {
                 valeurs.insert(q.code.clone(), v);
@@ -541,6 +696,7 @@ impl<'m> Noeud<'m> {
         self.valeurs = valeurs;
         self.illisibles = illisibles;
         self.verrous = verrous;
+        self.fixations_impossibles = impossibles;
         self.libelles = libelles;
         self.proprietes = proprietes;
 
@@ -606,7 +762,7 @@ impl<'m> Noeud<'m> {
                 Ok(Valeur::Texte(t)) => decimal(&t).and_then(|d| d.floor().to_i64()).unwrap_or(sp.nombre_min),
                 Ok(_) => sp.nombre_min,
                 Err(e) => {
-                    self.anomalies.push(format!("Nombre de « {} » : {e}", sp.libelle));
+                    self.anomalies_nombre.push(format!("Nombre de « {} » : {e}", sp.libelle));
                     sp.nombre_min
                 }
             },
@@ -614,10 +770,11 @@ impl<'m> Noeud<'m> {
         let n = n.max(sp.nombre_min);
         let n = sp.nombre_max.map_or(n, |m| n.min(m));
         // Garde-fou : pas plus de 50 sous-produits par emplacement.
-        n.clamp(0, 50) as usize
+        n.clamp(0, INSTANCES_MAX as i64) as usize
     }
 
     fn construire_enfants(&mut self) {
+        self.anomalies_nombre.clear();
         let modele = self.modele;
         let instantane = self.instantane();
         let mut enfants = Vec::new();
@@ -682,6 +839,9 @@ impl<'m> Noeud<'m> {
                     });
                 if obligatoire {
                     erreurs.push((chemin, "Réponse obligatoire.".into()));
+                } else if let (TypeQuestion::ChoixMultiple, Some(min)) = (q.type_question, q.choix_min.filter(|m| *m > 0)) {
+                    // Aucune réponse : le minimum de choix vaut aussi (audit).
+                    erreurs.push((chemin, format!("Choisissez au moins {min} réponse{}.", if min > 1 { "s" } else { "" })));
                 }
                 continue;
             };
@@ -732,10 +892,11 @@ impl<'m> Noeud<'m> {
     pub fn remarques(&self, notices: &mut Vec<String>, anomalies: &mut Vec<String>, blocages: &mut Vec<String>) {
         let prefixe = |m: &String| if self.libelle.is_empty() { m.clone() } else { format!("{} : {m}", self.libelle) };
         notices.extend(self.notices.iter().map(prefixe));
-        anomalies.extend(self.anomalies.iter().map(prefixe));
+        anomalies.extend(self.anomalies.iter().chain(&self.anomalies_nombre).map(prefixe));
         if let Some(b) = &self.boucle {
             blocages.push(prefixe(b));
         }
+        blocages.extend(self.fixations_impossibles.iter().map(prefixe));
         for liste in &self.enfants {
             for e in liste {
                 e.remarques(notices, anomalies, blocages);
@@ -749,10 +910,53 @@ pub fn nombre_lisible(d: Decimal) -> String {
     texte::nombre_fr(d)
 }
 
+/// Borne ou pas d'une question, en décimal exact (« 0,1 » reste 0,1).
+pub(crate) fn decimal_de(x: f64) -> Decimal {
+    Decimal::from_f64(x).map(|d| d.round_dp(6).normalize()).unwrap_or_default()
+}
+
+/// Valeurs acceptées les plus proches d'un nombre refusé par ses bornes ou son pas
+/// (étape U1) : le minimum, le maximum ramené sur le pas, ou les deux valeurs du pas qui
+/// l'encadrent (96 par pas de 64 : 64 et 128). Vide si les bornes et le pas sont respectés.
+pub fn valeurs_proches(q: &Question, n: Decimal) -> Vec<Decimal> {
+    // Valeurs exactes (étape U3) : la valeur standard juste en dessous et juste au-dessus.
+    if q.exactes {
+        let standards: Vec<Decimal> = q.standards.iter().map(|x| decimal_de(*x)).collect();
+        if standards.contains(&n) {
+            return Vec::new();
+        }
+        let dessous = standards.iter().filter(|s| **s < n).max().copied();
+        let dessus = standards.iter().filter(|s| **s > n).min().copied();
+        return dessous.into_iter().chain(dessus).map(|x| x.normalize()).collect();
+    }
+    let min = q.valeur_min.map(decimal_de);
+    let max = q.valeur_max.map(decimal_de);
+    let pas = q.pas.map(decimal_de).filter(|p| *p > Decimal::ZERO);
+    // Le pas compte depuis le minimum, sinon depuis 0 (comme le contrôle).
+    let depart = min.unwrap_or_default();
+    // Calculs contrôlés : un nombre hors limites (fixé par une règle…) n'a pas de proposition.
+    let sur_pas = |x: Decimal, arrondi: fn(&Decimal) -> Decimal| match pas {
+        None => Some(x),
+        Some(p) => pas_depuis(x, depart, p).and_then(|k| arrondi(&k).checked_mul(p)).and_then(|y| depart.checked_add(y)),
+    };
+    let bas = |x: Decimal| sur_pas(x, Decimal::floor);
+    let haut = |x: Decimal| sur_pas(x, Decimal::ceil);
+    let accepte = |x: &Decimal| min.is_none_or(|m| *x >= m) && max.is_none_or(|m| *x <= m);
+    let candidats: Vec<Option<Decimal>> = match (min, max, pas) {
+        (Some(m), _, _) if n < m => vec![haut(m)],
+        (_, Some(m), _) if n > m => vec![bas(m)],
+        (_, _, Some(p)) if pas_depuis(n, depart, p).is_some_and(|k| !k.fract().is_zero()) => vec![bas(n), haut(n)],
+        _ => Vec::new(),
+    };
+    let mut liste: Vec<Decimal> = candidats.into_iter().flatten().filter(accepte).map(|x| x.normalize()).collect();
+    liste.dedup();
+    liste
+}
+
 /// Bornes, pas, nombre de choix, couleur, date : le message, si la valeur ne convient pas.
 fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
     let unite = q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
-    let d = |x: f64| Decimal::from_f64(x).map(|d| d.round_dp(6).normalize()).unwrap_or_default();
+    let d = decimal_de;
     match (q.type_question, v) {
         (TypeQuestion::Nombre, Valeur::Nombre(n)) => {
             if let Some(min) = q.valeur_min.map(d) {
@@ -765,10 +969,27 @@ fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
                     return Some(format!("Au plus {}{unite}.", nombre_lisible(max)));
                 }
             }
+            // Valeurs exactes (étape U3) : la liste remplace le pas.
+            if q.exactes {
+                let standards: Vec<Decimal> = q.standards.iter().map(|x| d(*x)).collect();
+                if !standards.contains(n) {
+                    let textes: Vec<String> = standards.iter().map(|x| nombre_lisible(*x)).collect();
+                    let liste = match textes.len() {
+                        0 => String::new(),
+                        1 => textes[0].clone(),
+                        k if k > 8 => format!("{}, … ou {}", textes[..6].join(", "), textes[k - 1]),
+                        k => format!("{} ou {}", textes[..k - 1].join(", "), textes[k - 1]),
+                    };
+                    return Some(format!("Valeurs standard : {liste}{unite}."));
+                }
+                return None;
+            }
             if let Some(pas) = q.pas.map(d).filter(|p| !p.is_zero()) {
                 let depart = q.valeur_min.map(d).unwrap_or_default();
-                if !((*n - depart) / pas).fract().is_zero() {
-                    return Some(format!("Par pas de {}{unite}.", nombre_lisible(pas)));
+                match pas_depuis(*n, depart, pas) {
+                    Some(k) if k.fract().is_zero() => {}
+                    Some(_) => return Some(format!("Par pas de {}{unite}.", nombre_lisible(pas))),
+                    None => return Some("Nombre trop grand (moins d'un million de milliards).".into()),
                 }
             }
             None
@@ -786,7 +1007,8 @@ fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
             (!ok).then(|| "Couleur attendue, au format #RRVVBB.".into())
         }
         (TypeQuestion::Date, Valeur::Texte(t)) => {
-            let ok = chrono::NaiveDate::parse_from_str(t, "%Y-%m-%d").is_ok();
+            // AAAA-MM-JJ exactement (audit : « 2026-1-5 » passait et se comparait mal).
+            let ok = t.len() == 10 && chrono::NaiveDate::parse_from_str(t, "%Y-%m-%d").is_ok();
             (!ok).then(|| "Date attendue (AAAA-MM-JJ).".into())
         }
         _ => None,

@@ -14,6 +14,7 @@ pub mod heritage;
 pub mod import;
 pub mod medias;
 pub mod model;
+pub mod operations_prix;
 pub mod prix;
 pub mod proprietes;
 pub mod regles;
@@ -22,10 +23,12 @@ pub mod tarification;
 pub mod tarif_fournisseur;
 pub(crate) mod repo;
 pub mod unites;
-mod validation;
+pub(crate) mod validation;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_operations_prix;
 
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};

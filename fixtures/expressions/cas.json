@@ -1855,6 +1855,184 @@
         "debut": 8,
         "contient": "Vouliez-vous dire « famille »"
       }
+    },
+    {
+      "nom": "valeur standard (étape U3)",
+      "expression": "est_standard(largeur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": 1200
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "valeur hors standard",
+      "expression": "NOT est_standard(largeur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": 1250
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "sans valeurs standard, tout est standard",
+      "expression": "est_standard(hauteur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "hauteur": 1350
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "question vide : standard (pas de majoration sur ce qui manque)",
+      "expression": "est_standard(largeur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": null
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "booleen",
+        "valeur": true
+      }
+    },
+    {
+      "nom": "valeur standard juste en dessous",
+      "expression": "standard_dessous(largeur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": 1250
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1200"
+      }
+    },
+    {
+      "nom": "valeur standard juste au-dessus",
+      "expression": "standard_dessus(largeur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": 1250
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "1800"
+      }
+    },
+    {
+      "nom": "une valeur standard est sa propre voisine",
+      "expression": "standard_dessous(largeur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": 800
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "nombre",
+        "valeur": "800"
+      }
+    },
+    {
+      "nom": "au-dessus de la dernière valeur standard : vide",
+      "expression": "standard_dessus(largeur)",
+      "dictionnaire": true,
+      "valeurs": {
+        "largeur": 2000
+      },
+      "standards": {
+        "largeur": [
+          800,
+          1200,
+          1800
+        ]
+      },
+      "attendu": {
+        "type": "vide"
+      }
+    },
+    {
+      "nom": "est_standard sur une question à choix",
+      "expression": "est_standard(ouverture)",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 13,
+        "contient": "s'applique à une question nombre"
+      }
+    },
+    {
+      "nom": "est_standard sur un calcul",
+      "expression": "est_standard(largeur + 1)",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 13,
+        "contient": "s'applique à une question nombre"
+      }
+    },
+    {
+      "nom": "montant.… hors d'une règle « ajuster le prix »",
+      "expression": "montant.base * 0.1",
+      "dictionnaire": true,
+      "erreur": {
+        "debut": 0,
+        "contient": "règle « Ajuster le prix »"
+      }
     }
   ]
 }

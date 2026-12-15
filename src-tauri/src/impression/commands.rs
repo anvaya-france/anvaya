@@ -71,23 +71,31 @@ pub fn protocole_apercu(app: &AppHandle, requete: &Request<Vec<u8>>) -> Response
     let etat = app.state::<EtatImpression>();
     let apercus = etat.apercus.lock().unwrap_or_else(|e| e.into_inner());
     match apercus.1.iter().find(|(j, _)| *j == jeton) {
-        Some((_, octets)) => Response::builder()
-            .header(
-                "Content-Type",
-                if jeton.ends_with(".png") {
-                    "image/png"
-                } else if jeton.ends_with(".jpg") {
-                    "image/jpeg"
-                } else if jeton.ends_with(".xml") {
-                    // Facture reçue de la plateforme en CII ou UBL (7E).
-                    "text/xml; charset=utf-8"
-                } else {
-                    "application/pdf"
-                },
-            )
-            .header("Content-Disposition", "inline")
-            .body(octets.clone())
-            .unwrap_or_default(),
+        Some((_, octets)) => {
+            // Facture reçue de la plateforme en CII ou UBL (7E) : montrée comme du texte, dans
+            // un document sans scripts (audit : un XML reçu pouvait porter un script XHTML et
+            // atteindre les commandes de l'application).
+            let xml = jeton.ends_with(".xml");
+            let mut r = Response::builder()
+                .header(
+                    "Content-Type",
+                    if jeton.ends_with(".png") {
+                        "image/png"
+                    } else if jeton.ends_with(".jpg") {
+                        "image/jpeg"
+                    } else if xml {
+                        "text/plain; charset=utf-8"
+                    } else {
+                        "application/pdf"
+                    },
+                )
+                .header("Content-Disposition", "inline")
+                .header("X-Content-Type-Options", "nosniff");
+            if xml {
+                r = r.header("Content-Security-Policy", "sandbox; default-src 'none'");
+            }
+            r.body(octets.clone()).unwrap_or_default()
+        }
         None => Response::builder().status(404).body(Vec::new()).unwrap_or_default(),
     }
 }

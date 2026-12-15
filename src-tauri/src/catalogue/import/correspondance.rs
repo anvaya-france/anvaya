@@ -221,16 +221,21 @@ pub fn ligne_entete(lignes: &[(usize, Vec<Cellule>)], demandee: Option<usize>) -
 
 /// Intitulés des colonnes : vides → « Colonne F », doublons → « Prix (2) ».
 pub fn intitules(entete: &[Cellule], largeur: usize) -> Vec<String> {
+    // Noms pris et prochain numéro par intitulé : linéaire (audit : mille colonnes « Prix »
+    // rendaient l'analyse cubique).
     let mut noms: Vec<String> = Vec::new();
+    let mut pris: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut suivants: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for i in 0..largeur.max(entete.len()) {
         let brut = entete.get(i).map(Cellule::texte).unwrap_or_default();
         let base = if brut.trim().is_empty() { format!("Colonne {}", lettre(i)) } else { brut.trim().to_string() };
         let mut nom = base.clone();
-        let mut n = 2;
-        while noms.iter().any(|x| x.eq_ignore_ascii_case(&nom)) {
-            nom = format!("{base} ({n})");
-            n += 1;
+        let suivant = suivants.entry(base.to_ascii_lowercase()).or_insert(2);
+        while pris.contains(&nom.to_ascii_lowercase()) {
+            nom = format!("{base} ({suivant})");
+            *suivant += 1;
         }
+        pris.insert(nom.to_ascii_lowercase());
         noms.push(nom);
     }
     noms

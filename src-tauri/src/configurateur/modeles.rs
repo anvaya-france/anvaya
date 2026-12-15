@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::controles::{self, texte};
+use super::usages;
 use crate::catalogue::catalogue_propre;
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::saisie::code_depuis_nom;
@@ -18,7 +19,7 @@ use crate::expression::syntaxe::Genre;
 use crate::expression::{Dictionnaire, Expression, Usage};
 
 const ENTITE: &str = "modele_configuration";
-pub const ACTIONS: &[&str] = &["fixer_reponse", "visibilite", "ajouter_article", "retirer_article", "bloquer", "avertir"];
+pub const ACTIONS: &[&str] = &["fixer_reponse", "visibilite", "ajouter_article", "retirer_article", "bloquer", "avertir", "ajuster_prix"];
 
 fn vrai() -> bool {
     true
@@ -88,6 +89,12 @@ pub struct SaisieModele {
     pub elements: Vec<Element>,
     #[serde(default)]
     pub regles: Vec<SaisieRegle>,
+    /// Gabarit du code de configuration (étape U5) ; vide : pas de code.
+    #[serde(default)]
+    pub gabarit_code: Option<String>,
+    /// Le code s'imprime sous la ligne des devis et des commandes.
+    #[serde(default)]
+    pub imprimer_code: bool,
 }
 
 fn aucun() -> String {
@@ -194,12 +201,12 @@ fn articles_de(conn: &Connection, modele: i64) -> Resultat<Vec<ArticleLie>> {
 }
 
 pub fn lire(conn: &Connection, id: i64) -> Resultat<ModeleDetail> {
-    let (code, nom, texte_devis, dessin, actif): (String, String, Option<String>, String, bool) = conn
+    let (code, nom, texte_devis, dessin, actif, (gabarit_code, imprimer_code)): (String, String, Option<String>, String, bool, (Option<String>, bool)) = conn
         .query_row(
-            "SELECT code, nom, texte_devis, dessin, actif FROM modeles_configuration
+            "SELECT code, nom, texte_devis, dessin, actif, gabarit_code, imprimer_code FROM modeles_configuration
               WHERE id = ?1 AND catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, (r.get(5)?, r.get(6)?))),
         )
         .optional()?
         .ok_or_else(|| AppError::validation("id", "Modèle introuvable."))?;
@@ -287,6 +294,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ModeleDetail> {
         actif,
         elements: elements.into_iter().map(|(_, _, e)| e).collect(),
         regles,
+        gabarit_code,
+        imprimer_code,
     };
     let controle_dessin = if dessin == "menuiserie" { controle_dessin(conn, &modele)? } else { Vec::new() };
     Ok(ModeleDetail { modele, questions, articles: articles_de(conn, id)?, parents, controle_dessin })
@@ -388,10 +397,13 @@ fn verifier_regles(tx: &Transaction<'_>, s: &SaisieModele, dico: &Dictionnaire, 
         if !noms.insert(nom.to_lowercase()) {
             return Err(AppError::Doublon { champ: champ("nom"), message: "Deux règles du modèle portent ce nom.".into() });
         }
+        // Les règles de ce modèle sont réécrites ensemble (noms échangés permis, audit) : seules
+        // les autres comptent.
         let prise: bool = tx.query_row(
             "SELECT EXISTS (SELECT 1 FROM regles WHERE catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')
-                             AND nom = ?1 COLLATE NOCASE AND id IS NOT ?2)",
-            rusqlite::params![nom, r.id],
+                             AND nom = ?1 COLLATE NOCASE AND id IS NOT ?2
+                             AND NOT (modele_configuration_id IS ?3 AND ?3 IS NOT NULL AND evenement = 'configuration'))",
+            rusqlite::params![nom, r.id, s.id],
             |r| r.get(0),
         )?;
         if prise {
@@ -400,8 +412,18 @@ fn verifier_regles(tx: &Transaction<'_>, s: &SaisieModele, dico: &Dictionnaire, 
         if !ACTIONS.contains(&r.action.as_str()) {
             return erreur(champ("action"), "Action inconnue.");
         }
-        controles::formule(dico, &r.condition, Usage::Condition, &champ("condition"))?;
+        // « Ajuster le prix » (étape U3) : la condition et le montant lisent aussi montant.….
+        let avec_montants = Dictionnaire { montants: true, ..dico.clone() };
+        let dico_regle = if r.action == "ajuster_prix" { &avec_montants } else { dico };
+        controles::formule(dico_regle, &r.condition, Usage::Condition, &champ("condition"))?;
         match r.action.as_str() {
+            "ajuster_prix" => {
+                if texte(&r.expression).is_none() {
+                    return erreur(champ("expression"), "Indiquez le montant à ajouter, en euros (ex. montant.base * 0.10).");
+                }
+                controles::formule(dico_regle, &r.expression, Usage::Nombre, &champ("expression"))?;
+                controles::modele_texte(dico_regle, &r.message, &champ("message"))?;
+            }
             "fixer_reponse" | "visibilite" => {
                 let Some(cible) = texte(&r.cible) else {
                     return erreur(champ("cible"), "Choisissez la question visée.");
@@ -412,7 +434,18 @@ fn verifier_regles(tx: &Transaction<'_>, s: &SaisieModele, dico: &Dictionnaire, 
                 if r.action == "visibilite" {
                     controles::formule(dico, &r.expression, Usage::Condition, &champ("expression"))?;
                 } else {
-                    controles::formule(dico, &r.expression, Usage::Valeur, &champ("expression"))?;
+                    let genre = controles::formule(dico, &r.expression, Usage::Valeur, &champ("expression"))?;
+                    // La valeur fixée a le type de la question (audit : un texte fixé à une
+                    // question nombre devenait vide à l'évaluation).
+                    if let (Some(g), Some(q)) = (genre, dico.questions.get(&cible)) {
+                        // Un nombre ou un oui/non ne se lit pas dans un texte ; un texte peut
+                        // désigner une réponse (« 2 »), une date ou des choix : laissé au moteur.
+                        use crate::expression::TypeExpr as T;
+                        let strict = matches!(q.genre, T::Nombre | T::Booleen);
+                        if strict && g != T::Inconnu && g != q.genre {
+                            return erreur(champ("expression"), format!("La valeur fixée est {}, « {cible} » attend {}.", g.libelle(), q.genre.libelle()));
+                        }
+                    }
                     let reponses = dico.questions.get(&cible).filter(|q| q.choix_unique).map(|q| q.reponses.clone());
                     if let (Some(reponses), Some(l)) = (reponses, r.expression.as_deref().and_then(litteral)) {
                         if !reponses.iter().any(|c| c.eq_ignore_ascii_case(&l)) {
@@ -425,17 +458,20 @@ fn verifier_regles(tx: &Transaction<'_>, s: &SaisieModele, dico: &Dictionnaire, 
                 let Some(cible) = texte(&r.cible) else {
                     return erreur(champ("cible"), "Choisissez l'article.");
                 };
-                let statut: Option<String> = tx
+                let statut: Option<(String, bool)> = tx
                     .query_row(
-                        "SELECT statut FROM articles WHERE code = ?1 AND catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')",
+                        "SELECT statut, modele_configuration_id IS NOT NULL FROM articles WHERE code = ?1 AND catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')",
                         [&cible],
-                        |r| r.get(0),
+                        |r| Ok((r.get(0)?, r.get(1)?)),
                     )
                     .optional()?;
-                match statut.as_deref() {
+                match statut {
                     None => return erreur(champ("cible"), format!("L'article « {cible} » n'existe pas dans « Mes articles »." )),
-                    Some(s) if s != "actif" && r.action == "ajouter_article" => {
+                    Some((s, _)) if s != "actif" && r.action == "ajouter_article" => {
                         return erreur(champ("cible"), format!("L'article « {cible} » n'est pas actif."))
+                    }
+                    Some((_, true)) if r.action == "ajouter_article" => {
+                        return erreur(champ("cible"), format!("L'article « {cible} » se configure : une règle ne peut pas l'ajouter (il demanderait sa propre configuration)."))
                     }
                     _ => {}
                 }
@@ -449,6 +485,191 @@ fn verifier_regles(tx: &Transaction<'_>, s: &SaisieModele, dico: &Dictionnaire, 
                 }
                 controles::modele_texte(dico, &r.message, &champ("message"))?;
             }
+        }
+    }
+    Ok(())
+}
+
+/// Où une formule lit les questions du modèle : directement (les formules du modèle, de ses
+/// questions et de ses articles), par un emplacement (un modèle qui le contient :
+/// `vantaux[].q`, ou `q` tout court dans une condition de `count(vantaux, …)` quand ce modèle-là
+/// ne pose pas `q`), ou par `parent.q` (un de ses sous-produits).
+enum Portee {
+    Directe,
+    Parent { emplacements: Vec<String>, poses: HashSet<String> },
+    Enfant,
+}
+
+impl Portee {
+    fn lit(&self, reference: &str, q: &str) -> bool {
+        match self {
+            Self::Directe => usages::lit_directement(reference, q),
+            Self::Parent { emplacements, poses } => {
+                emplacements.iter().any(|e| reference == format!("{e}[].{q}") || reference.starts_with(&format!("{e}[].{q}.")))
+                    || (!poses.contains(&q.to_lowercase()) && usages::lit_directement(reference, q))
+            }
+            Self::Enfant => reference == format!("parent.{q}") || reference.starts_with(&format!("parent.{q}.")),
+        }
+    }
+}
+
+/// Question retirée du modèle : refusé si une formule qui sert à ce modèle la lit encore (audit :
+/// le catalogue la connaît toujours, la formule passait et lisait « vide »). Formules vues : les
+/// règles, le texte et les sous-produits du modèle tel qu'il sera, les questions et réponses
+/// qui y restent, les tableaux de prix, compositions et éco-contributions de ses articles, les
+/// règles et le texte des modèles qui le contiennent, et ce que ses sous-produits lisent par
+/// `parent.` (voir `Portee` : une question du même code lue ailleurs pour elle-même ne compte
+/// pas).
+fn verifier_questions_retirees(tx: &Transaction<'_>, id: i64, s: &SaisieModele, gardees: &HashMap<String, i64>) -> Resultat<()> {
+    let avant: Vec<String> = tx
+        .prepare("SELECT q.code FROM modeles_etapes_questions m JOIN questions q ON q.id = m.question_id WHERE m.modele_id = ?1")?
+        .query_map([id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let retirees: Vec<String> = avant.into_iter().filter(|c| !gardees.keys().any(|g| g.eq_ignore_ascii_case(c))).collect();
+    if retirees.is_empty() {
+        return Ok(());
+    }
+    // (où, texte, modèle de texte ?, portée)
+    let mut formules: Vec<(String, String, bool, std::rc::Rc<Portee>)> = Vec::new();
+    let directe = std::rc::Rc::new(Portee::Directe);
+    for r in &s.regles {
+        for (t, modele_texte) in [(&r.condition, false), (&r.expression, false), (&r.message, true)] {
+            if let Some(t) = texte(t) {
+                formules.push((format!("la règle « {} »", r.nom.trim()), t, modele_texte, directe.clone()));
+            }
+        }
+    }
+    if let Some(t) = texte(&s.texte_devis) {
+        formules.push(("le texte du devis".into(), t, true, directe.clone()));
+    }
+    for e in &s.elements {
+        if let Element::SousProduit(sp) = e {
+            if let Some(t) = texte(&sp.expression_nombre) {
+                formules.push((format!("le nombre de « {} »", sp.libelle.trim()), t, false, directe.clone()));
+            }
+        }
+    }
+    // Formules des questions (et de leurs réponses) d'un ensemble de questions.
+    let formules_questions = |ids: &str| -> Resultat<Vec<(String, String)>> {
+        let mut v: Vec<(String, String)> = tx
+            .prepare(&format!(
+                "SELECT 'la question « ' || code || ' »', t FROM (
+                   SELECT code, visible_si AS t FROM questions WHERE id IN ({ids}) UNION ALL SELECT code, obligatoire_si FROM questions WHERE id IN ({ids})
+                   UNION ALL SELECT code, validation FROM questions WHERE id IN ({ids}) UNION ALL SELECT code, reponses_si FROM questions WHERE id IN ({ids}))
+                 WHERE t IS NOT NULL"
+            ))?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let reponses: Vec<(String, String)> = tx
+            .prepare(&format!(
+                "SELECT 'la réponse « ' || r.libelle || ' »', t FROM (
+                   SELECT id, disponible_si AS t FROM questions_reponses WHERE question_id IN ({ids})
+                   UNION ALL SELECT id, quantite FROM questions_reponses WHERE question_id IN ({ids})
+                   UNION ALL SELECT qr.id, g.formule FROM questions_reponses qr JOIN baremes b ON b.id = qr.bareme_id
+                     JOIN grilles_prix_lignes g ON g.grille_id = b.grille_id WHERE qr.question_id IN ({ids})
+                   UNION ALL SELECT qr.id, c.operande FROM questions_reponses qr JOIN baremes b ON b.id = qr.bareme_id
+                     JOIN grilles_prix_lignes g ON g.grille_id = b.grille_id JOIN grilles_prix_conditions c ON c.ligne_id = g.id
+                     WHERE qr.question_id IN ({ids})) x JOIN questions_reponses r ON r.id = x.id
+                 WHERE t IS NOT NULL"
+            ))?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        v.extend(reponses);
+        Ok(v)
+    };
+    let ids: Vec<String> = gardees.values().map(|v| v.to_string()).collect();
+    let ids = if ids.is_empty() { "0".to_string() } else { ids.join(",") };
+    formules.extend(formules_questions(&ids)?.into_iter().map(|(ou, t)| (ou, t, false, directe.clone())));
+    let articles: Vec<(String, String)> = tx
+        .prepare(&format!(
+            "SELECT 'le tableau de prix de « ' || a.code || ' »', t FROM (
+               SELECT g.formule AS t, b.id AS bareme FROM grilles_prix_lignes g JOIN baremes b ON b.grille_id = g.grille_id
+               UNION ALL SELECT c.operande, b.id FROM grilles_prix_conditions c JOIN grilles_prix_lignes g ON g.id = c.ligne_id JOIN baremes b ON b.grille_id = g.grille_id)
+               x JOIN articles_baremes ab ON ab.bareme_id = x.bareme JOIN articles a ON a.id = ab.article_id
+             WHERE a.modele_configuration_id = ?1 AND t IS NOT NULL
+             UNION ALL
+             SELECT 'le prix d''une réponse pour « ' || a.code || ' »', t FROM (
+               -- Seulement les questions gardées : les réglages d'une question retirée ne comptent
+               -- plus (relecture du cinquième audit).
+               SELECT aqr.article_id AS article, g.formule AS t FROM articles_questions_reponses aqr JOIN baremes b ON b.id = aqr.bareme_id
+                 JOIN grilles_prix_lignes g ON g.grille_id = b.grille_id WHERE aqr.question_id IN ({ids})
+               UNION ALL SELECT aqr.article_id, c.operande FROM articles_questions_reponses aqr JOIN baremes b ON b.id = aqr.bareme_id
+                 JOIN grilles_prix_lignes g ON g.grille_id = b.grille_id JOIN grilles_prix_conditions c ON c.ligne_id = g.id
+                 WHERE aqr.question_id IN ({ids}))
+               x JOIN articles a ON a.id = x.article
+             WHERE a.modele_configuration_id = ?1 AND t IS NOT NULL
+             UNION ALL
+             SELECT 'la composition de « ' || a.code || ' »', t FROM (
+               SELECT ouvrage_id AS article, expression_quantite AS t FROM articles_composants UNION ALL SELECT ouvrage_id, inclure_si FROM articles_composants
+               UNION ALL SELECT article_id, expression_montant FROM articles_eco_contributions) x JOIN articles a ON a.id = x.article
+             WHERE a.modele_configuration_id = ?1 AND t IS NOT NULL"
+        ))?
+        .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    formules.extend(articles.into_iter().map(|(ou, t)| (ou, t, false, directe.clone())));
+    // Modèles parents : leurs règles et leur texte, par leurs emplacements vers ce modèle.
+    let parents: Vec<(String, Option<String>, i64)> = tx
+        .prepare("SELECT DISTINCT m.nom, m.texte_devis, m.id FROM modeles_sous_produits s JOIN modeles_configuration m ON m.id = s.modele_id WHERE s.modele_enfant_id = ?1")?
+        .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (nom, texte_devis, parent) in parents {
+        let emplacements: Vec<String> = tx
+            .prepare("SELECT code FROM modeles_sous_produits WHERE modele_id = ?1 AND modele_enfant_id = ?2")?
+            .query_map([parent, id], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        let poses: HashSet<String> = tx
+            .prepare("SELECT lower(q.code) FROM modeles_etapes_questions m JOIN questions q ON q.id = m.question_id WHERE m.modele_id = ?1")?
+            .query_map([parent], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        let portee = std::rc::Rc::new(Portee::Parent { emplacements, poses });
+        if let Some(t) = texte_devis {
+            formules.push((format!("le texte du devis de « {nom} »"), t, true, portee.clone()));
+        }
+        let regles: Vec<(String, Option<String>, Option<String>, Option<String>)> = tx
+            .prepare("SELECT nom, condition, expression, message FROM regles WHERE modele_configuration_id = ?1")?
+            .query_map([parent], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        for (r, c, e, m) in regles {
+            for (t, modele_texte) in [(c, false), (e, false), (m, true)] {
+                if let Some(t) = t {
+                    formules.push((format!("la règle « {r} » de « {nom} »"), t, modele_texte, portee.clone()));
+                }
+            }
+        }
+    }
+    // Sous-produits du modèle tel qu'il sera : ce qu'ils lisent par `parent.`.
+    let enfant = std::rc::Rc::new(Portee::Enfant);
+    for e in &s.elements {
+        let Element::SousProduit(sp) = e else { continue };
+        let Some(m) = sp.modele_enfant_id else { continue };
+        let (nom, texte_devis): (String, Option<String>) =
+            tx.query_row("SELECT nom, texte_devis FROM modeles_configuration WHERE id = ?1", [m], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        if let Some(t) = texte_devis {
+            formules.push((format!("le texte du devis de « {nom} »"), t, true, enfant.clone()));
+        }
+        let regles: Vec<(String, Option<String>, Option<String>, Option<String>)> = tx
+            .prepare("SELECT nom, condition, expression, message FROM regles WHERE modele_configuration_id = ?1")?
+            .query_map([m], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        for (r, c, e, msg) in regles {
+            for (t, modele_texte) in [(c, false), (e, false), (msg, true)] {
+                if let Some(t) = t {
+                    formules.push((format!("la règle « {r} » de « {nom} »"), t, modele_texte, enfant.clone()));
+                }
+            }
+        }
+        let ids_enfant: Vec<String> = tx
+            .prepare("SELECT question_id FROM modeles_etapes_questions WHERE modele_id = ?1")?
+            .query_map([m], |r| r.get::<_, i64>(0))?
+            .map(|x| x.map(|v| v.to_string()))
+            .collect::<rusqlite::Result<_>>()?;
+        if !ids_enfant.is_empty() {
+            formules.extend(formules_questions(&ids_enfant.join(","))?.into_iter().map(|(ou, t)| (ou, t, false, enfant.clone())));
+        }
+    }
+    for q in &retirees {
+        if let Some((ou, t, ..)) = formules.iter().find(|(_, t, m, portee)| usages::texte_lit_si(t, *m, |r| portee.lit(r, q))) {
+            return erreur("elements", format!("La question « {q} » est encore lue par {ou} ({t}) : retirez-la d'abord de cette formule."));
         }
     }
     Ok(())
@@ -502,6 +723,17 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieModele) -> Result
         return erreur("elements", "Le modèle a au moins une étape.");
     }
     let mut codes_etapes: Vec<String> = Vec::new();
+    // Les codes déjà donnés à des étapes, où qu'elles soient dans la liste : un code construit
+    // pour une nouvelle étape les évite (audit : « Deux étapes portent ce code. » visait un
+    // champ que l'écran n'a pas).
+    let codes_donnes: Vec<String> = s
+        .elements
+        .iter()
+        .filter_map(|e| match e {
+            Element::Etape(et) => texte(&et.code).map(|c| c.to_lowercase()),
+            _ => None,
+        })
+        .collect();
     let mut placees: HashMap<i64, String> = HashMap::new();
     let mut codes_questions: HashMap<String, i64> = HashMap::new();
     let mut codes_emplacements: HashSet<String> = HashSet::new();
@@ -514,10 +746,12 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieModele) -> Result
                 };
                 let c = match texte(&et.code) {
                     Some(c) => c,
-                    None => controles::code_minuscule(&libelle, "etape", |c| Ok(codes_etapes.iter().any(|x| x == c)))?,
+                    None => controles::code_minuscule(&libelle, "etape", |c| {
+                        Ok(codes_etapes.iter().any(|x| x.eq_ignore_ascii_case(c)) || codes_donnes.contains(&c.to_lowercase()))
+                    })?,
                 };
                 if codes_etapes.iter().any(|x| x.eq_ignore_ascii_case(&c)) {
-                    return Err(AppError::Doublon { champ: format!("elements.{i}.code"), message: "Deux étapes portent ce code.".into() });
+                    return Err(AppError::Doublon { champ: format!("elements.{i}.libelle"), message: "Deux étapes portent ce code : changez le libellé de l'une d'elles.".into() });
                 }
                 codes_etapes.push(c);
                 for q in &et.questions {
@@ -610,6 +844,9 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieModele) -> Result
     }
     controles::modele_texte(&dico, &s.texte_devis, "texteDevis")?;
     verifier_regles(tx, s, &dico, &codes_questions)?;
+    if let Some(id) = s.id {
+        verifier_questions_retirees(tx, id, s, &codes_questions)?;
+    }
 
     // Écriture : le modèle, puis étapes, emplacements et règles par id.
     let id = match s.id {
@@ -640,6 +877,46 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieModele) -> Result
         Element::Etape(et) => et.id.filter(|x| etapes_avant.contains(x)),
         Element::SousProduit(sp) => sp.id.filter(|x| sous_avant.contains(x)),
     };
+    // Sous-produit renommé ou retiré : refusé si une formule hors de ce modèle lit son code
+    // (audit : `vantaux[1].largeur` d'une question ou d'une grille de prix renvoyait vide).
+    let codes_sous_avant: Vec<(i64, String)> = tx
+        .prepare("SELECT id, code FROM modeles_sous_produits WHERE modele_id = ?1")?
+        .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (sid, ancien) in &codes_sous_avant {
+        let encore = s.elements.iter().any(|e| matches!(e, Element::SousProduit(sp) if sp.code.trim().eq_ignore_ascii_case(ancien)));
+        if encore {
+            continue;
+        }
+        let u = usages::references_hors_modele(tx, ancien, Some(id))?;
+        let garde = s.elements.iter().any(|e| gardees(e) == Some(*sid) && matches!(e, Element::SousProduit(_)));
+        if !u.is_empty() {
+            let action = if garde { "changer son code" } else { "le retirer" };
+            return erreur("elements", usages::message(&format!("Le sous-produit « {ancien} »"), &u, action));
+        }
+        // Renommé : les configurations enregistrées rangent ses sous-produits par code (audit ;
+        // décision du 2026-12-15 : refusé tant qu'un devis, une commande ou un cas de test en dépend).
+        if garde {
+            let u = usages::configurations_enregistrees(tx, &[id])?;
+            if !u.is_empty() {
+                return erreur(
+                    "elements",
+                    format!(
+                        "Le sous-produit « {ancien} » a des réponses enregistrées ({}) : son code ne change pas tant que ces documents sont modifiables et que ces cas de test existent.",
+                        u.join(", ")
+                    ),
+                );
+            }
+        }
+    }
+    // Codes échangés entre étapes ou entre sous-produits gardés : d'abord des codes provisoires
+    // (index d'unicité par modèle), puis les codes définitifs (audit).
+    tx.execute("UPDATE modeles_etapes SET code = '~' || id || '~' || code WHERE modele_id = ?1", [id])?;
+    tx.execute("UPDATE modeles_sous_produits SET code = '_tmp' || id || '_' || code WHERE modele_id = ?1", [id])?;
+    tx.execute(
+        "UPDATE regles SET nom = '~' || id || '~' || nom WHERE modele_configuration_id = ?1 AND evenement = 'configuration'",
+        [id],
+    )?;
     for ancien in &etapes_avant {
         if !s.elements.iter().any(|e| matches!(e, Element::Etape(_)) && gardees(e) == Some(*ancien)) {
             tx.execute("DELETE FROM modeles_etapes WHERE id = ?1", [ancien])?;
@@ -751,6 +1028,54 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieModele) -> Result
             }
         }
     }
+    // Sous-produits au plus, à toute profondeur : ce modèle et ceux qui le contiennent.
+    let ancetres: Vec<(i64, String)> = tx
+        .prepare(
+            "WITH RECURSIVE parents(id) AS (SELECT ?1 UNION SELECT s.modele_id FROM modeles_sous_produits s JOIN parents p ON s.modele_enfant_id = p.id)
+             SELECT m.id, m.nom FROM modeles_configuration m JOIN parents p ON p.id = m.id",
+        )?
+        .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (m, nom_m) in &ancetres {
+        // La profondeur d'abord : elle borne le parcours du compte.
+        if super::modele::profondeur_en_base(tx, *m)? > super::modele::PROFONDEUR_MAX {
+            return erreur(
+                "elements",
+                format!("Sous-produits imbriqués sur plus de {} niveaux dans « {nom_m} » : regroupez des niveaux.", super::modele::PROFONDEUR_MAX),
+            );
+        }
+        super::modele::controler_sous_produits(nom_m, super::modele::sous_produits_en_base(tx, *m)?)?;
+        if super::modele::charge_en_base(tx, *m)? > super::modele::CHARGE_MAX {
+            return erreur(
+                "elements",
+                format!("« {nom_m} » serait trop long à évaluer (trop de sous-produits possibles ou de règles) : réduisez le nombre maximum d'un emplacement."),
+            );
+        }
+        if super::modele::emplacements_en_base(tx, *m)? > super::modele::EMPLACEMENTS_MAX {
+            return erreur(
+                "elements",
+                format!("« {nom_m} » charge plus de {} sous-modèles : retirez des emplacements inutilisés.", super::modele::EMPLACEMENTS_MAX),
+            );
+        }
+    }
+
+    // Code de configuration (étape U5) : contrôlé sur le modèle tel qu'il vient d'être écrit.
+    let gabarit = texte(&s.gabarit_code);
+    if s.imprimer_code && gabarit.is_none() {
+        return erreur("imprimerCode", "Écrivez d'abord le gabarit du code.");
+    }
+    tx.execute("UPDATE modeles_configuration SET gabarit_code = ?1, imprimer_code = ?2 WHERE id = ?3", rusqlite::params![gabarit, s.imprimer_code, id])?;
+    super::code::verifier_en_base(tx, id)?;
+    // Les gabarits des modèles qui contiennent celui-ci lisent ses questions (audit) : ils
+    // doivent toujours s'écrire.
+    for (m, nom_m) in ancetres.iter().filter(|(m, _)| *m != id) {
+        match super::code::verifier_en_base(tx, *m) {
+            Ok(()) => {}
+            Err(AppError::Validation { message, .. }) => return erreur("elements", format!("Code de configuration du modèle « {nom_m} » : {message}")),
+            Err(e) => return Err(e),
+        }
+    }
+
     let action = if s.id.is_some() { ActionAudit::Modification } else { ActionAudit::Creation };
     audit::tracer(tx, ENTITE, id, action, Some(&json!({ "code": code, "nom": nom, "etapes": codes_etapes })))?;
     Ok(id)
@@ -783,7 +1108,14 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
         return erreur("id", format!("Ce modèle est le sous-produit de {} : retirez-le d'abord de leurs emplacements.", noms.join(", ")));
     }
     let tx = conn.transaction()?;
+    // Images gardées pour ses versions publiées : supprimées avec elles si plus rien ne les
+    // utilise (audit de l'assistant : elles restaient orphelines).
+    let images: Vec<i64> = tx
+        .prepare("SELECT DISTINCT m.media_id FROM modeles_versions_medias m JOIN modeles_versions v ON v.id = m.version_id WHERE v.modele_id = ?1")?
+        .query_map([id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
     tx.execute("DELETE FROM modeles_configuration WHERE id = ?1", [id])?;
+    crate::catalogue::medias::supprimer_orphelins(&tx, &images)?;
     audit::tracer(&tx, ENTITE, id, ActionAudit::Suppression, Some(&json!({ "code": fiche.modele.code, "nom": fiche.modele.nom })))?;
     tx.commit()?;
     Ok(())

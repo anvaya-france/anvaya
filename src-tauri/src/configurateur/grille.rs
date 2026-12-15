@@ -1,7 +1,11 @@
 //! Prix d'un article configurable selon ses dimensions (étape C6b-2) : un tableau largeur ×
-//! hauteur à limites « jusqu'à » (≤ 800, ≤ 1 200…), écrit en grille de prix de vente de
-//! l'article (une ligne par case : `largeur ≤ L`, `> L précédente`, idem pour la hauteur) ; une
-//! case vide n'a pas de ligne (« sur demande »). Le coût : une formule (barème d'achat).
+//! hauteur écrit en grille de prix de vente de l'article, une ligne par case ; une case vide
+//! n'a pas de ligne (« sur demande »). Le coût : une formule (barème d'achat).
+//!
+//! Lecture du tableau (étape U3), déduite des opérateurs des lignes :
+//! - cote supérieure : limites « jusqu'à » (`largeur ≤ L`, `> L précédente`) ;
+//! - cote inférieure : limites « à partir de » (`largeur ≥ L`, `< L suivante`) ;
+//! - valeurs exactes : seulement les limites (`largeur = L`).
 
 use std::collections::BTreeSet;
 
@@ -23,6 +27,22 @@ use crate::expression::Usage;
 pub const NOM_GRILLE: &str = "Prix selon les dimensions";
 pub const NOM_COUT: &str = "Coût selon les dimensions";
 
+/// Limites (largeurs, hauteurs) d'un tableau de prix au plus.
+pub const LIMITES_MAX: usize = 100;
+
+/// Comment une valeur trouve sa colonne (ou sa ligne) dans le tableau (étape U3).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Lecture {
+    /// La première limite au-dessus : « jusqu'à 800 ».
+    #[default]
+    Superieure,
+    /// La dernière limite en dessous : « à partir de 800 » ; sous la première, sur demande.
+    Inferieure,
+    /// Seulement les limites elles-mêmes ; les autres valeurs sont sur demande.
+    Exacte,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GrilleDimensions {
@@ -34,6 +54,8 @@ pub struct GrilleDimensions {
     /// Une ligne par hauteur, une colonne par largeur ; 1/10 000 € HT ; vide : sur demande.
     pub prix: Vec<Vec<Option<i64>>>,
     pub formule_cout: Option<String>,
+    #[serde(default)]
+    pub lecture: Lecture,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -70,11 +92,31 @@ fn texte_limite(v: f64) -> String {
     Decimal::from_f64(v).map(|d| d.round_dp(6).normalize().to_string()).unwrap_or_else(|| v.to_string())
 }
 
-/// Grille de vente lue comme tableau : (barème, question largeur, question hauteur, limites, prix).
-type Matrice = (i64, String, String, Vec<f64>, Vec<f64>, Vec<Vec<Option<i64>>>);
+/// Grille de vente lue comme tableau : (barème, question largeur, question hauteur, limites,
+/// prix, lecture).
+type Matrice = (i64, String, String, Vec<f64>, Vec<f64>, Vec<Vec<Option<i64>>>, Lecture);
 
-/// Lit une grille comme un tableau, si chaque ligne a un prix et des conditions « jusqu'à » (ou
-/// « entre ») sur deux questions.
+/// Formule d'une case vide du tableau : pas de prix, « sur demande ».
+pub const CASE_VIDE: &str = "null";
+
+/// Limite d'un axe dans les conditions d'une ligne, et la lecture qu'elle suppose : « jusqu'à »
+/// (`inf_egal`, ou `entre` des anciennes grilles), « à partir de » (`sup_egal`), « égal ».
+fn limite_axe(conditions: &[(String, String, String, Option<String>)], axe: &str) -> Option<(f64, Lecture)> {
+    let de = |op: &str| conditions.iter().find(|c| c.0 == axe && c.1 == op);
+    if let Some(c) = de("entre") {
+        return c.3.as_deref().and_then(decimal).map(|l| (l, Lecture::Superieure));
+    }
+    if let Some(c) = de("inf_egal") {
+        return decimal(&c.2).map(|l| (l, Lecture::Superieure));
+    }
+    if let Some(c) = de("sup_egal") {
+        return decimal(&c.2).map(|l| (l, Lecture::Inferieure));
+    }
+    de("egal").and_then(|c| decimal(&c.2)).map(|l| (l, Lecture::Exacte))
+}
+
+/// Lit une grille comme un tableau, si chaque ligne a un prix et des conditions sur deux
+/// questions, toutes dans la même lecture.
 fn matrice(conn: &Connection, bareme: i64, grille: i64) -> Resultat<Option<Matrice>> {
     let lignes: Vec<(i64, Option<i64>, Option<String>, Option<i64>)> = conn
         .prepare("SELECT id, prix_base, formule, remise FROM grilles_prix_lignes WHERE grille_id = ?1 ORDER BY id")?
@@ -84,36 +126,39 @@ fn matrice(conn: &Connection, bareme: i64, grille: i64) -> Resultat<Option<Matri
         return Ok(None);
     }
     let mut axes: Vec<String> = Vec::new();
-    let mut cases: Vec<(f64, f64, i64)> = Vec::new();
+    let mut cases: Vec<(f64, f64, Option<i64>)> = Vec::new();
+    let mut lecture: Option<Lecture> = None;
     for (lid, prix, formule, remise) in lignes {
-        let (Some(prix), None, None) = (prix, formule, remise) else { return Ok(None) };
+        // Une case vide est une ligne sans prix (`CASE_VIDE`) : elle garde ses limites.
+        let prix = match (prix, formule.as_deref(), remise) {
+            (Some(p), None, None) => Some(p),
+            (None, Some(f), None) if f.trim() == CASE_VIDE => None,
+            _ => return Ok(None),
+        };
         let conditions: Vec<(String, String, String, Option<String>)> = conn
             .prepare("SELECT operande, operateur, valeur, valeur_max FROM grilles_prix_conditions WHERE ligne_id = ?1 ORDER BY id")?
             .query_map([lid], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
             .collect::<rusqlite::Result<_>>()?;
-        let mut limites: Vec<(String, f64)> = Vec::new();
-        for (operande, operateur, valeur, valeur_max) in conditions {
-            if !axes.contains(&operande) {
+        for (operande, operateur, ..) in &conditions {
+            if !["entre", "inf_egal", "sup", "sup_egal", "inf", "egal"].contains(&operateur.as_str()) {
+                return Ok(None);
+            }
+            if !axes.contains(operande) {
                 if axes.len() == 2 {
                     return Ok(None);
                 }
                 axes.push(operande.clone());
             }
-            let limite = match operateur.as_str() {
-                "entre" => valeur_max.as_deref().and_then(decimal),
-                "inf_egal" => decimal(&valeur),
-                "sup" | "sup_egal" => continue,
-                _ => return Ok(None),
-            };
-            let Some(l) = limite else { return Ok(None) };
-            limites.push((operande, l));
         }
-        if axes.len() != 2 || limites.len() != 2 {
+        if axes.len() != 2 {
             return Ok(None);
         }
-        let l = limites.iter().find(|(o, _)| *o == axes[0]).map(|x| x.1);
-        let h = limites.iter().find(|(o, _)| *o == axes[1]).map(|x| x.1);
-        let (Some(l), Some(h)) = (l, h) else { return Ok(None) };
+        let (Some((l, ll)), Some((h, lh))) = (limite_axe(&conditions, &axes[0]), limite_axe(&conditions, &axes[1])) else { return Ok(None) };
+        // Une seule lecture pour tout le tableau.
+        if ll != lh || lecture.is_some_and(|x| x != ll) {
+            return Ok(None);
+        }
+        lecture = Some(ll);
         cases.push((l, h, prix));
     }
     let tri = |v: BTreeSet<i64>| v.into_iter().map(|x| x as f64 / 1_000_000.0).collect::<Vec<f64>>();
@@ -124,9 +169,18 @@ fn matrice(conn: &Connection, bareme: i64, grille: i64) -> Resultat<Option<Matri
     for (l, h, p) in cases {
         let i = largeurs.iter().position(|x| cle(*x) == cle(l)).unwrap_or(0);
         let j = hauteurs.iter().position(|x| cle(*x) == cle(h)).unwrap_or(0);
-        prix[j][i] = Some(p);
+        prix[j][i] = p;
     }
-    Ok(Some((bareme, axes[0].clone(), axes[1].clone(), largeurs, hauteurs, prix)))
+    Ok(Some((bareme, axes[0].clone(), axes[1].clone(), largeurs, hauteurs, prix, lecture.unwrap_or_default())))
+}
+
+/// Limites du tableau de l'article, par question : ses valeurs standard quand la question n'en
+/// déclare pas (étape U3).
+pub fn limites_par_question(conn: &Connection, article_id: i64) -> Resultat<Vec<(String, Vec<f64>)>> {
+    Ok(match chercher(conn, article_id)?.0 {
+        Some((_, ql, qh, largeurs, hauteurs, ..)) => vec![(ql, largeurs), (qh, hauteurs)],
+        None => Vec::new(),
+    })
 }
 
 /// Barèmes de l'article : (id, sorte, grille).
@@ -155,10 +209,35 @@ fn cout(conn: &Connection, article_id: i64) -> Resultat<Option<(i64, String)>> {
     Ok(None)
 }
 
-/// Tableau de vente de l'article (le premier lisible), et ce qui empêche de lire les autres.
+/// Barèmes que le tableau de prix et la formule de coût représentent : le partage d'un modèle
+/// écrit les autres à part.
+pub(crate) fn baremes_representes(conn: &Connection, article_id: i64) -> Resultat<Vec<i64>> {
+    let mut ids: Vec<i64> = bareme_du_tableau(conn, article_id)?.into_iter().collect();
+    if let Some((id, _)) = cout(conn, article_id)? {
+        ids.push(id);
+    }
+    Ok(ids)
+}
+
+/// Le barème que le tableau de prix lit et écrit.
+pub(crate) fn bareme_du_tableau(conn: &Connection, article_id: i64) -> Resultat<Option<i64>> {
+    Ok(chercher(conn, article_id)?.0.map(|m| m.0))
+}
+
+/// Tableau de vente de l'article (le premier lisible, celui en vigueur aujourd'hui d'abord :
+/// audit, un tableau échu était modifié à la place du tarif du moment), et ce qui empêche de
+/// lire les autres.
 fn chercher(conn: &Connection, article_id: i64) -> Resultat<(Option<Matrice>, Option<String>)> {
     let mut autre = None;
-    for (id, sorte, grille) in baremes(conn, article_id)? {
+    let aujourdhui = crate::ventes::repo::aujourd_hui();
+    let mut liste = baremes(conn, article_id)?;
+    let mut en_vigueur: std::collections::HashMap<i64, bool> = std::collections::HashMap::new();
+    for (id, ..) in &liste {
+        let (debut, fin): (Option<String>, Option<String>) = conn.query_row("SELECT debut, fin FROM baremes WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        en_vigueur.insert(*id, debut.is_none_or(|d| d <= aujourdhui) && fin.is_none_or(|f| f >= aujourdhui));
+    }
+    liste.sort_by_key(|(id, ..)| !en_vigueur.get(id).copied().unwrap_or(false));
+    for (id, sorte, grille) in liste {
         let Some(g) = grille.filter(|_| sorte == "vente") else { continue };
         match matrice(conn, id, g)? {
             Some(m) => return Ok((Some(m), None)),
@@ -179,9 +258,16 @@ fn questions_nombre(conn: &Connection, article_id: i64) -> Resultat<Vec<Question
     let Some(modele) = modele else {
         return erreur("articleId", "Cet article n'a pas de modèle de configuration.");
     };
+    // Les questions du produit lui-même : le tableau se lit dans son contexte, sans les
+    // réponses des sous-produits (sixième audit : un axe de sous-produit ne trouvait jamais
+    // de prix).
+    let propres: std::collections::HashSet<i64> = conn
+        .prepare("SELECT question_id FROM modeles_etapes_questions WHERE modele_id = ?1")?
+        .query_map([modele], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
     Ok(questions_de_l_arbre(conn, modele)?
         .into_iter()
-        .filter(|q| q.3 == "nombre")
+        .filter(|q| q.3 == "nombre" && propres.contains(&q.0))
         .map(|q| QuestionNombre { code: q.1, libelle: q.2, unite: q.4 })
         .collect())
 }
@@ -198,8 +284,8 @@ pub fn lire(conn: &Connection, article_id: i64) -> Resultat<EtatGrille> {
         }
     };
     let (grille, existe) = match m {
-        Some((_, ql, qh, largeurs, hauteurs, prix)) => {
-            (GrilleDimensions { question_largeur: ql, question_hauteur: qh, largeurs, hauteurs, prix, formule_cout }, true)
+        Some((_, ql, qh, largeurs, hauteurs, prix, lecture)) => {
+            (GrilleDimensions { question_largeur: ql, question_hauteur: qh, largeurs, hauteurs, prix, formule_cout, lecture }, true)
         }
         None => (
             GrilleDimensions { question_largeur: defaut("largeur", 0), question_hauteur: defaut("hauteur", 1), formule_cout, ..Default::default() },
@@ -248,11 +334,17 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, g: &Grille
             if limites.is_empty() {
                 return erreur(champ, "Indiquez au moins une limite.");
             }
+            // Borné : un tableau venu d'un fichier de modèle pouvait compter des millions de cases
+            // (sixième audit : mémoire épuisée, chaque évaluation relisait tout).
+            if limites.len() > LIMITES_MAX {
+                return erreur(champ, format!("{LIMITES_MAX} limites au plus."));
+            }
             for (i, l) in limites.iter().enumerate() {
-                if !l.is_finite() || *l <= 0.0 {
-                    return erreur(format!("{champ}.{i}"), "Une limite est un nombre positif.");
+                if !l.is_finite() || *l <= 0.0 || *l > 1e9 {
+                    return erreur(format!("{champ}.{i}"), "Une limite est un nombre positif, de moins d'un milliard.");
                 }
-                if i > 0 && *l <= limites[i - 1] {
+                // Assez distinctes pour rester deux limites une fois relues (au millième).
+                if i > 0 && *l - limites[i - 1] < 0.001 {
                     return erreur(format!("{champ}.{i}"), "Les limites vont en croissant.");
                 }
             }
@@ -265,15 +357,21 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, g: &Grille
                 if p.is_some_and(|p| p < 0) {
                     return erreur(format!("prix.{j}.{i}"), "Un prix est positif ou nul.");
                 }
+                if p.is_some_and(|p| p > 100_000_000_000_000) {
+                    return erreur(format!("prix.{j}.{i}"), "Un prix de moins de dix milliards d'euros.");
+                }
             }
         }
     }
     let dico = controles::dictionnaire_large(tx)?;
     controles::formule(&dico, &g.formule_cout, Usage::FormuleGrille, "formuleCout")?;
 
-    // Tableau : l'ancien est remplacé ; un tableau vide n'en laisse aucun.
-    if let Some((ancien, ..)) = existante {
-        detacher(tx, article_id, ancien)?;
+    // Tableau : ses lignes sont réécrites dans son barème, qui garde ses réglages (dates,
+    // prix minimum, type, « prix pour » : audit, ils disparaissaient) ; un tableau vide n'en
+    // laisse aucun.
+    let ancien = existante.map(|(b, ..)| b);
+    if let (Some(b), true) = (ancien, vide) {
+        detacher(tx, article_id, b)?;
     }
     if !vide {
         let condition = |operande: &str, operateur: &str, v: f64| SaisieConditionGrille {
@@ -285,35 +383,68 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, g: &Grille
         let mut lignes = Vec::new();
         for (j, ligne) in g.prix.iter().enumerate() {
             for (i, p) in ligne.iter().enumerate() {
-                let Some(p) = p else { continue };
-                let mut conditions = vec![condition(&g.question_largeur, "inf_egal", g.largeurs[i])];
-                if i > 0 {
-                    conditions.push(condition(&g.question_largeur, "sup", g.largeurs[i - 1]));
+                let mut conditions = Vec::new();
+                for (question, limites, k) in [(&g.question_largeur, &g.largeurs, i), (&g.question_hauteur, &g.hauteurs, j)] {
+                    match g.lecture {
+                        Lecture::Superieure => {
+                            conditions.push(condition(question, "inf_egal", limites[k]));
+                            if k > 0 {
+                                conditions.push(condition(question, "sup", limites[k - 1]));
+                            }
+                        }
+                        Lecture::Inferieure => {
+                            conditions.push(condition(question, "sup_egal", limites[k]));
+                            if k + 1 < limites.len() {
+                                conditions.push(condition(question, "inf", limites[k + 1]));
+                            }
+                        }
+                        Lecture::Exacte => conditions.push(condition(question, "egal", limites[k])),
+                    }
                 }
-                conditions.push(condition(&g.question_hauteur, "inf_egal", g.hauteurs[j]));
-                if j > 0 {
-                    conditions.push(condition(&g.question_hauteur, "sup", g.hauteurs[j - 1]));
-                }
-                lignes.push(SaisieLigneGrille { prix: Some(*p), conditions, ..Default::default() });
+                // Case vide : une ligne sans prix, pour que la colonne ou la ligne entièrement
+                // vides gardent leurs limites (audit de l'assistant : elles disparaissaient, et
+                // la colonne voisine s'étendait à leurs tailles).
+                lignes.push(match p {
+                    Some(p) => SaisieLigneGrille { prix: Some(*p), conditions, ..Default::default() },
+                    None => SaisieLigneGrille { formule: Some(CASE_VIDE.into()), conditions, ..Default::default() },
+                });
             }
         }
-        lier(tx, article_id, &SaisieBareme { nom: Some(NOM_GRILLE.into()), sorte: SorteBareme::Vente, lignes, ..Default::default() })?;
+        match ancien {
+            Some(b) => {
+                let grille: Option<i64> = tx.query_row("SELECT grille_id FROM baremes WHERE id = ?1", [b], |r| r.get(0))?;
+                let grille = grille.ok_or_else(|| crate::error::AppError::base("Tableau de prix sans grille."))?;
+                tx.execute("DELETE FROM grilles_prix_lignes WHERE grille_id = ?1", [grille])?;
+                repo::ecrire_lignes(tx, grille, &lignes)?;
+            }
+            None => lier(tx, article_id, &SaisieBareme { nom: Some(NOM_GRILLE.into()), sorte: SorteBareme::Vente, lignes, ..Default::default() })?,
+        }
     }
-    // Coût : la formule seule remplace l'ancienne ; vide, il n'y en a plus.
-    if let Some((ancien, _)) = cout(tx, article_id)? {
-        detacher(tx, article_id, ancien)?;
-    }
-    if let Some(f) = texte(&g.formule_cout) {
-        lier(
-            tx,
-            article_id,
-            &SaisieBareme {
-                nom: Some(NOM_COUT.into()),
-                sorte: SorteBareme::Achat,
-                lignes: vec![SaisieLigneGrille { formule: Some(f), ..Default::default() }],
-                ..Default::default()
-            },
-        )?;
+    // Coût : la formule seule remplace l'ancienne, dans son barème (sixième audit : recréé à
+    // chaque enregistrement, il changeait d'ordre et le modèle paraissait « modifié ») ; vide,
+    // il n'y en a plus.
+    match (cout(tx, article_id)?, texte(&g.formule_cout)) {
+        (Some((_, ancienne)), Some(f)) if ancienne == f => {}
+        (Some((bareme, _)), Some(f)) => {
+            tx.execute(
+                "UPDATE grilles_prix_lignes SET formule = ?1 WHERE grille_id = (SELECT grille_id FROM baremes WHERE id = ?2)",
+                rusqlite::params![f, bareme],
+            )?;
+        }
+        (Some((bareme, _)), None) => detacher(tx, article_id, bareme)?,
+        (None, Some(f)) => {
+            lier(
+                tx,
+                article_id,
+                &SaisieBareme {
+                    nom: Some(NOM_COUT.into()),
+                    sorte: SorteBareme::Achat,
+                    lignes: vec![SaisieLigneGrille { formule: Some(f), ..Default::default() }],
+                    ..Default::default()
+                },
+            )?;
+        }
+        (None, None) => {}
     }
     audit::tracer(tx, "article", article_id, ActionAudit::Modification, Some(&json!({ "champs": ["grille de prix"] })))?;
     Ok(())

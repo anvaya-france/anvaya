@@ -89,11 +89,12 @@
                     formControlName="code"
                     aria-label="Code"
                     autocomplete="off"
-                    [readOnly]="!!indication(ligne)?.articleFige || !!sous"
+                    [readOnly]="!!indication(ligne)?.articleFige || !!sous || !!ligne.controls.meta.value.configuration"
+                    [attr.title]="ligne.controls.meta.value.configuration ? 'Produit configuré : reconfigurez-le, ou supprimez la ligne pour changer d\'article.' : null"
                     cdkOverlayOrigin
                     #origine="cdkOverlayOrigin"
                     [attr.role]="articles() ? 'combobox' : null"
-                    [attr.aria-expanded]="articles() ? recherche()?.index === i && resultats().length > 0 : null"
+                    [attr.aria-expanded]="articles() ? recherche()?.index === i && (resultats().length > 0 || codeLisible()) : null"
                     [attr.placeholder]="articles() && !sous ? 'Chercher…' : null"
                     [attr.data-ligne]="i"
                     data-col="code"
@@ -104,7 +105,7 @@
                   <ng-template
                     cdkConnectedOverlay
                     [cdkConnectedOverlayOrigin]="origine"
-                    [cdkConnectedOverlayOpen]="recherche()?.index === i && resultats().length > 0"
+                    [cdkConnectedOverlayOpen]="recherche()?.index === i && (resultats().length > 0 || codeLisible())"
                     [cdkConnectedOverlayPositions]="positions"
                     [cdkConnectedOverlayMinWidth]="384"
                   >
@@ -137,6 +138,18 @@
                             }
                             / {{ o.article.unite }}
                           </span>
+                        </li>
+                      }
+                      @if (codeLisible()) {
+                        <li
+                          role="option"
+                          class="flex cursor-pointer items-baseline gap-2 bg-brand-50 px-3 py-1.5"
+                          aria-selected="true"
+                          data-option-code
+                          (mousedown)="$event.preventDefault(); lireCode(i)"
+                        >
+                          <span class="flex-1 text-zinc-900">Lire « {{ recherche()?.texte?.trim() }} » comme code de configuration</span>
+                          <span class="text-xs text-zinc-400">Entrée</span>
                         </li>
                       }
                     </ul>
@@ -174,6 +187,9 @@
                   @if (!sous && ligne.controls.meta.value.configuration) {
                     <p class="px-2 pb-1" [attr.data-ligne-configuree]="i">
                       <span class="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700">Configuré</span>
+                      @if (ligne.controls.meta.value.configuration.variantes?.length; as n) {
+                        <span class="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700" [attr.data-ligne-variantes]="i">{{ n }} {{ n > 1 ? "variantes" : "variante" }}</span>
+                      }
                     </p>
                   }
                 </td>

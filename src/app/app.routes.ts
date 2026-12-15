@@ -626,6 +626,11 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/bibliotheque/bibliotheque.component").then((m) => m.BibliothequeComponent),
       },
       {
+        path: "operations-prix",
+        title: titre("Opérations sur les prix"),
+        loadComponent: () => import("./pages/bibliotheque/operations-prix.component").then((m) => m.OperationsPrixComponent),
+      },
+      {
         path: "tarifs-promotions",
         title: titre("Tarifs et promotions"),
         loadComponent: () =>
@@ -711,6 +716,7 @@ export const routes: Routes = [
       {
         path: "structure/variables",
         title: titre("Variables du configurateur"),
+        canDeactivate: [quitterSansEnregistrer],
         loadComponent: () =>
           import("./pages/structure/variables-configurateur.component").then((m) => m.VariablesConfigurateurComponent),
       },

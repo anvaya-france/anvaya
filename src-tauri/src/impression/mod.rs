@@ -54,8 +54,9 @@ pub(crate) fn logo(conn: &Connection) -> Resultat<Option<(&'static str, Vec<u8>)
 type DessinLigne = (i64, String, Vec<u8>, f64);
 
 /// Dessins des produits configurés à imprimer : devis et commandes, si le réglage le veut ;
-/// lignes de premier niveau dont la copie de configuration a un dessin dessinable.
-fn dessins(d: &DocumentDetail, parametres: &documents::ParametresDocuments) -> Vec<DessinLigne> {
+/// lignes de premier niveau dont la copie de configuration a un dessin dessinable, ou la photo
+/// de l'article (modèle sans dessin) quand elle est encore là.
+fn dessins(conn: &Connection, d: &DocumentDetail, parametres: &documents::ParametresDocuments) -> Vec<DessinLigne> {
     if !parametres.dessin_configures || !matches!(d.type_document, TypeDocument::Devis | TypeDocument::CommandeClient) {
         return Vec::new();
     }
@@ -63,19 +64,38 @@ fn dessins(d: &DocumentDetail, parametres: &documents::ParametresDocuments) -> V
         .iter()
         .filter(|l| l.rattachement.is_none())
         .filter_map(|l| {
-            let dessin: crate::configurateur::dessin::Dessin = serde_json::from_value(l.configuration.as_ref()?.get("dessin")?.clone()).ok()?;
-            let svg = crate::configurateur::dessin_svg::svg(&dessin)?;
-            let largeur = crate::configurateur::dessin_svg::largeur_imprimee(&dessin, DESSIN_COTE_MAX);
-            Some((l.id, format!("/dessins/{}.svg", l.id), svg.into_bytes(), largeur))
+            let copie = l.configuration.as_ref()?;
+            if let Some(dessin) = copie.get("dessin").and_then(|v| serde_json::from_value::<crate::configurateur::dessin::Dessin>(v.clone()).ok()) {
+                let svg = crate::configurateur::dessin_svg::svg(&dessin)?;
+                let largeur = crate::configurateur::dessin_svg::largeur_imprimee(&dessin, DESSIN_COTE_MAX);
+                return Some((l.id, format!("/dessins/{}.svg", l.id), svg.into_bytes(), largeur));
+            }
+            photo_imprimee(conn, l.id, copie.get("photo")?.as_i64()?)
         })
         .collect()
+}
+
+/// Largeur imprimée de la photo d'un produit configuré (mm).
+const PHOTO_LARGEUR: f64 = 35.0;
+
+/// La photo d'un produit configuré, si son média existe encore et que l'impression sait la lire.
+fn photo_imprimee(conn: &Connection, ligne: i64, media: i64) -> Option<DessinLigne> {
+    let (octets, type_mime, _) = crate::catalogue::medias::contenu(conn, media).ok()??;
+    let extension = match type_mime.as_str() {
+        "image/png" => "png",
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        _ => return None,
+    };
+    Some((ligne, format!("/photos/{ligne}.{extension}"), octets, PHOTO_LARGEUR))
 }
 
 /// Rend le PDF d'un document avec l'émetteur donné (figé ou actuel).
 pub fn rendre_document(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Resultat<Rendu> {
     let parametres = documents::lire(conn)?;
     let logo = logo(conn)?;
-    let dessins = dessins(d, &parametres);
+    let dessins = dessins(conn, d, &parametres);
     let ident = format!("anvaya/{}/{}", d.type_document.as_str(), d.id);
     let date = d.emis_le.clone().unwrap_or_else(|| d.modifie_le.clone());
     let rendre = |logo: Option<&(&'static str, Vec<u8>)>, dessins: &[DessinLigne]| -> Resultat<Rendu> {

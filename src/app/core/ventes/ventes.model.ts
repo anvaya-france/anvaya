@@ -306,6 +306,8 @@ export interface SuiviLigne {
   reste: number;
   disponible: number;
   livrable: boolean;
+  /** Commande : déjà facturée (sa configuration est figée). */
+  facturee?: boolean;
 }
 
 export interface ElementALivrer {
@@ -461,6 +463,21 @@ export interface ContexteLignes {
   clientId: number | null;
   tarifId: number | null;
   date: string | null;
+}
+
+/** Une ligne d'une liste de codes de configuration collée (étape U5) ; quantité en millièmes. */
+export interface CodeColle {
+  texte: string;
+  quantite: number | null;
+  /** La ligne telle que collée quand une quantité en a été détachée : essayée d'abord comme code. */
+  brut?: string;
+}
+
+/** Ce que donne un code collé : la ligne préparée, ou pourquoi elle ne l'est pas. */
+export interface LigneDeCode {
+  texte: string;
+  ligne: LignePreparee | null;
+  erreur: string | null;
 }
 
 /** Article à préparer ; un article configurable porte les réponses de l'assistant (étape C7a). */

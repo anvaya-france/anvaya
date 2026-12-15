@@ -1,4 +1,5 @@
 import { depuisUnites, versUnites } from "../calcul/calcul";
+import { ecrireValeursStandard, lireValeursStandard } from "./admin.logique";
 import { ReglageQuestion, ReglageReponse, ReglagesArticle, ValeurVariable } from "./admin.model";
 import { montant, nombreSaisi } from "./configurateur.logique";
 
@@ -13,6 +14,8 @@ export interface ReponseReglee extends ReglageReponse {
 export interface QuestionReglee extends Omit<ReglageQuestion, "reponses"> {
   minTexte: string;
   maxTexte: string;
+  /** Valeurs standard propres à l'article, tapées ; vide : celles du modèle (étape U3). */
+  standardsTexte: string;
   reponses: ReponseReglee[];
 }
 
@@ -32,6 +35,7 @@ export function reglagesVersSaisie(r: ReglagesArticle): ReglagesSaisis {
       ...q,
       minTexte: texteNombre(q.min),
       maxTexte: texteNombre(q.max),
+      standardsTexte: ecrireValeursStandard(q.valeursStandard),
       reponses: q.reponses.map((x) => ({ ...x, prixTexte: x.prix.mode === "fixe" && x.prix.prix !== null ? depuisUnites(x.prix.prix, 4) : "" })),
     })),
   };
@@ -47,11 +51,14 @@ export function saisieVersReglages(s: ReglagesSaisis): { reglages: ReglagesArtic
     return n;
   };
   const questions: ReglageQuestion[] = s.questions.map((q, i) => {
-    const { minTexte, maxTexte, ...reste } = q;
+    const { minTexte, maxTexte, standardsTexte, ...reste } = q;
+    const standards = standardsTexte.trim() ? lireValeursStandard(standardsTexte) : null;
+    if (standardsTexte.trim() && standards === null) erreurs[`questions.${i}.valeursStandard`] = "Une valeur n'est pas un nombre : séparez-les par des points-virgules.";
     return {
       ...reste,
       min: nombre(minTexte, `questions.${i}.min`),
       max: nombre(maxTexte, `questions.${i}.max`),
+      valeursStandard: standards,
       defaut: q.defaut?.trim() || null,
       reponses: q.reponses.map(({ prixTexte, ...x }, k) => {
         if (x.prix.mode !== "fixe") return { ...x, prix: { mode: x.prix.mode, prix: null, formule: x.prix.mode === "formule" ? x.prix.formule : null } };
@@ -82,6 +89,9 @@ export function prixDeLaReponse(r: ReglageReponse): string {
       return r.prixReponse.prix ? `prix de la réponse (+ ${montant(r.prixReponse.prix)})` : "prix de la réponse (compris)";
     case "formule":
       return "prix de la réponse (formule)";
+    // Au prix de son article (audit : affiché « sans prix »).
+    case "article":
+      return "prix de la réponse (celui de son article)";
     default:
       return "sans prix";
   }

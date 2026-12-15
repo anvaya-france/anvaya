@@ -180,7 +180,12 @@ pub fn depuis_octets(nom: &str, octets: Vec<u8>) -> Resultat<FichierMedia> {
         return erreur("fichier", "Le fichier dépasse 10 Mo : réduisez-le, ou ajoutez plutôt un lien.");
     }
     let (type_media, mime) = type_media(&octets, nom);
-    Ok(FichierMedia { nom: nom.to_string(), octets, type_media: type_media.to_string(), mime: mime.to_string() })
+    if type_media == "image" {
+        crate::commun::fichiers::controler_image(&octets).map_err(|m| AppError::validation("fichier", m))?;
+    }
+    // Nom nettoyé (caractères invisibles ou interdits, longueur) : il revient à l'écran, à
+    // l'export et dans le nom des copies temporaires.
+    Ok(FichierMedia { nom: nom_sur(nom), octets, type_media: type_media.to_string(), mime: mime.to_string() })
 }
 
 /// Range un fichier dans la médiathèque du catalogue propre, une seule fois par contenu
@@ -204,14 +209,16 @@ pub fn stocker(tx: &Transaction<'_>, f: &FichierMedia) -> Resultat<i64> {
     })
 }
 
-/// Supprime les médias qui ne servent plus (ni article, ni famille, ni réponse du configurateur).
+/// Supprime les médias qui ne servent plus (ni article, ni famille, ni réponse du configurateur,
+/// ni version publiée d'un modèle).
 pub fn supprimer_orphelins(tx: &Transaction<'_>, ids: &[i64]) -> Resultat<()> {
     for id in ids {
         tx.execute(
             "DELETE FROM medias WHERE id = ?1
                AND NOT EXISTS (SELECT 1 FROM articles_medias WHERE media_id = ?1)
                AND NOT EXISTS (SELECT 1 FROM familles_articles WHERE image_id = ?1)
-               AND NOT EXISTS (SELECT 1 FROM questions_reponses WHERE media_id = ?1)",
+               AND NOT EXISTS (SELECT 1 FROM questions_reponses WHERE media_id = ?1)
+               AND NOT EXISTS (SELECT 1 FROM modeles_versions_medias WHERE media_id = ?1)",
             [id],
         )?;
     }
@@ -319,7 +326,8 @@ pub fn retirer(conn: &mut Connection, article_id: i64, media_id: i64) -> Resulta
         "DELETE FROM medias WHERE id = ?1
             AND NOT EXISTS (SELECT 1 FROM articles_medias WHERE media_id = ?1)
             AND NOT EXISTS (SELECT 1 FROM familles_articles WHERE image_id = ?1)
-            AND NOT EXISTS (SELECT 1 FROM questions_reponses WHERE media_id = ?1)",
+            AND NOT EXISTS (SELECT 1 FROM questions_reponses WHERE media_id = ?1)
+            AND NOT EXISTS (SELECT 1 FROM modeles_versions_medias WHERE media_id = ?1)",
         [media_id],
     )?;
     tracer(&tx, article_id, json!({ "champs": ["medias"], "media": nom, "action": "retrait" }))?;
@@ -348,6 +356,8 @@ pub fn protocole_media(app: &AppHandle, requete: &Request<Vec<u8>>) -> Response<
             // Un id peut être repris après une suppression : toujours revalider.
             .header("Cache-Control", "no-cache")
             .header("X-Content-Type-Options", "nosniff")
+            // Ouvert comme une page (et non dans une <img>), un média ne lance aucun script.
+            .header("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'")
             .body(octets)
             .unwrap_or_default(),
         _ => introuvable(),
@@ -413,20 +423,27 @@ pub async fn ouvrir_media(app: AppHandle, db: State<'_, Db>, media_id: i64) -> R
     };
     let ouvrir = |e: tauri_plugin_opener::Error| AppError::validation("media", format!("Le média n'a pas pu être ouvert : {e}"));
     if let Some(url) = lien {
+        // Seulement une adresse web (audit : `file:` ou un protocole de Windows lancerait un programme).
+        let minuscules = url.trim().to_lowercase();
+        if !(minuscules.starts_with("https://") || minuscules.starts_with("http://")) {
+            return erreur("media", "Ce lien n'est pas une adresse web (https://…) : il ne s'ouvre pas.");
+        }
         return app.opener().open_url(url, None::<&str>).map_err(ouvrir);
     }
     let Some((nom, octets)) = fichier else { return erreur("id", "Média introuvable.") };
-    let dossier = std::env::temp_dir().join("anvaya").join("Medias");
-    std::fs::create_dir_all(&dossier).map_err(|e| AppError::validation("media", format!("Dossier temporaire inaccessible : {e}")))?;
-    let chemin = dossier.join(nom);
-    std::fs::write(&chemin, octets).map_err(|e| AppError::validation("media", format!("Copie impossible : {e}")))?;
+    if !crate::commun::fichiers::ouvrable(&nom) {
+        return erreur("media", crate::commun::fichiers::refus_ouverture(&nom));
+    }
+    let chemin = crate::commun::fichiers::copie_temporaire("Medias", &nom, &octets)
+        .map_err(|e| AppError::validation("media", format!("Copie impossible (le fichier est peut-être encore ouvert) : {e}")))?;
     app.opener().open_path(chemin.display().to_string(), None::<&str>).map_err(ouvrir)
 }
 
 /// Enregistre un média embarqué sous le chemin choisi.
 #[tauri::command]
 pub async fn enregistrer_media(db: State<'_, Db>, media_id: i64, chemin: String) -> Resultat<()> {
-    let Some((octets, _, _)) = contenu(&*db.connexion()?, media_id)? else { return erreur("id", "Ce média est un lien : rien à enregistrer.") };
+    let Some((octets, _, nom)) = contenu(&*db.connexion()?, media_id)? else { return erreur("id", "Ce média est un lien : rien à enregistrer.") };
+    crate::commun::fichiers::meme_extension(&nom, &chemin).map_err(|m| AppError::validation("chemin", m))?;
     std::fs::write(&chemin, octets).map_err(|e| AppError::validation("chemin", format!("Enregistrement impossible : {e}")))
 }
 

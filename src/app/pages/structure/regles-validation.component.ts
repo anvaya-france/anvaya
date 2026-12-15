@@ -223,7 +223,8 @@ export class ReglesValidationComponent {
         nom: v.nom.trim(),
         priorite: Math.trunc(Number(v.priorite) || 0),
         actif: v.actif,
-        condition: v.condition.trim() || null,
+        // Le champ de formule vidé donne `null` (audit : l'enregistrement plantait).
+        condition: v.condition?.trim() || null,
         action: v.action,
         message: v.message.trim(),
       });

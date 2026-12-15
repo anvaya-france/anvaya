@@ -70,6 +70,7 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
             <tr>
               <th>Article</th>
               <th>Modèle</th>
+              <th>Publication</th>
               <th class="text-right">Étapes</th>
               <th class="text-right">Questions</th>
               <th><span class="sr-only">Actions</span></th>
@@ -90,6 +91,9 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
                   @if (!p.modeleActif) {
                     <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600">Désactivé</span>
                   }
+                </td>
+                <td [attr.data-publication]="p.code" [class]="p.version === null ? 'text-zinc-500' : 'text-zinc-900'">
+                  {{ p.version === null ? "Jamais publié" : "Version " + p.version }}
                 </td>
                 <td class="text-right tabular-nums">{{ p.etapes }}</td>
                 <td class="text-right tabular-nums">{{ p.questions }}</td>
@@ -263,6 +267,9 @@ export class ProduitsConfigurablesComponent {
       const repris = b.repris.length ? `, ${b.repris.length} déjà là (repris)` : "";
       const renommes = b.renommes.length ? ` Renommé : ${b.renommes.join(", ")}.` : "";
       this.notifications.succes(`Modèle « ${b.modele} » importé : ${questions}, ${articles}${repris}.${renommes}`);
+      if (b.differences?.length) {
+        this.notifications.info(`Repris tel quel dans cette base, différent du fichier : ${b.differences.join(" ; ")}.`);
+      }
       await this.router.navigate(["/configurateur/modeles", b.modeleId]);
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);

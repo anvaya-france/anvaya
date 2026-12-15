@@ -54,6 +54,10 @@ import { NotificationService } from "../../shared/ui/notifications";
         <app-icon name="layout-dashboard" class="size-4" />
         Nouvel ouvrage
       </a>
+      <a routerLink="/operations-prix" [queryParams]="famillePourPrix()" class="btn btn-secondary" data-bibliotheque="operations-prix">
+        <app-icon name="percent" class="size-4" />
+        Changer les prix…
+      </a>
       <a routerLink="/bibliotheque/nouveau" class="btn btn-primary" data-bibliotheque="nouvel-article">
         <app-icon name="plus" class="size-4" />
         Nouvel article
@@ -265,6 +269,11 @@ export class BibliothequeComponent {
   private readonly notifications = inject(NotificationService);
 
   protected readonly famille = signal<SelectionFamille>("toutes");
+  /** « Changer les prix… » (étape U6) : la famille ouverte devient la sélection de l'opération. */
+  protected readonly famillePourPrix = computed(() => {
+    const f = this.famille();
+    return typeof f === "number" ? { famille: f } : {};
+  });
   protected readonly info = (a: ArticleResume) => INFO_NATURE[a.nature];
   protected readonly cle = (a: ArticleResume) => a.id;
 

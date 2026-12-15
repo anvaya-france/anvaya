@@ -23,7 +23,7 @@ The filter field (« Filtrer le menu… ») searches group, section and entry la
 | | Fournisseurs | Factures fournisseurs à payer (`/factures-fournisseurs-a-payer`), Paiements fournisseurs (`/paiements-fournisseurs`), Virements SEPA (`/virements-sepa`) (phase 7D) |
 | **Achats** | Fournisseurs | Fournisseurs (`/fournisseurs`), Contacts fournisseurs (`/contacts-fournisseurs`) |
 | | Documents | Demandes de prix (`/demandes-prix`), Commandes fournisseurs (`/commandes-fournisseurs`) (phase 7A), Réceptions (`/receptions`), Éléments à recevoir (`/elements-a-recevoir`) (phase 7B), Factures fournisseurs (`/factures-fournisseurs`), Avoirs fournisseurs (`/avoirs-fournisseurs`) (phase 7C), Factures reçues (`/factures-recues`, phase 7E) ([achats.md](achats.md)) |
-| **Bibliothèque** | | Articles (`/bibliotheque`), Tarifs et promotions (`/tarifs-promotions`), Catalogues fournisseurs (`/catalogues-fournisseurs`) |
+| **Bibliothèque** | | Articles (`/bibliotheque`), Tarifs et promotions (`/tarifs-promotions`), Opérations sur les prix (`/operations-prix`), Catalogues fournisseurs (`/catalogues-fournisseurs`) |
 | | Configurateur | Produits configurables (`/configurateur`), Questions (`/structure/questions`), Variables (`/structure/variables`) |
 | | Référentiel | Familles d'articles, Propriétés des articles, Unités de vente, Listes de tarifs, Règles de prix et de devis, Barème éco-contribution (`/structure/...`) |
 | **Comptabilité** | Saisie | Écriture comptable (`/ecritures/nouvelle`), Saisie au kilomètre (`/ecritures/saisie`) (phase 10C, [comptabilite.md](comptabilite.md)) |

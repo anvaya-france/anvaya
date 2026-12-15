@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
@@ -27,9 +27,12 @@ const PREFIXE_SECURITE: &str = "avant-restauration-";
 const PREFIXE_MIGRATION: &str = "avant-mise-a-jour-";
 const PREFIXE_IMPORT: &str = "avant-import-";
 const PREFIXE_VALIDATION: &str = "avant-validation-";
+const PREFIXE_PRIX: &str = "avant-prix-";
 const CONSERVER_PAR_DEFAUT: usize = 10;
 /// Copies faites avant un import de catalogue gardées (chaque import peut être rejoué).
 const CONSERVER_AVANT_IMPORT: usize = 3;
+/// Copies faites avant une opération sur les prix gardées (étape U6).
+const CONSERVER_AVANT_PRIX: usize = 3;
 /// Copies faites avant une validation comptable gardées (une par mois : une année).
 const CONSERVER_AVANT_VALIDATION: usize = 12;
 const DELAI_SAUVEGARDE_DEMARRAGE: Duration = Duration::from_secs(7 * 24 * 3600);
@@ -132,14 +135,74 @@ pub fn verifier_sauvegarde(chemin: &Path) -> Resultat<i64> {
     Ok(version)
 }
 
+/// Réglages propres à ce poste et à ses connexions, gardés à la restauration.
+const PREFERENCES_DU_POSTE: &[&str] = &[
+    "sauvegarde.dossier",
+    "sauvegarde.conserver",
+    "sauvegarde.gdrive",
+    "impression.dossier",
+    "impression.copieAutomatique",
+    "email.graph",
+    "pdp.superpdp",
+];
+
+/// La connexion d'envoi des emails de ce poste (serveur, port, sécurité, identifiant), s'il en a
+/// une : son mot de passe, gardé par le poste, ne part pas vers le serveur d'une sauvegarde venue
+/// d'ailleurs. L'expéditeur et la signature restent ceux de la sauvegarde (relecture du sixième
+/// audit : un nouveau poste les perdait).
+fn parametres_email(conn: &Connection) -> Resultat<Vec<(String, rusqlite::types::Value)>> {
+    let ligne: Option<(Option<String>, rusqlite::types::Value, rusqlite::types::Value, rusqlite::types::Value)> = conn
+        .query_row("SELECT serveur, port, securite, utilisateur FROM parametres_email WHERE id = 1", [], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })
+        .optional()?;
+    Ok(match ligne {
+        Some((Some(serveur), port, securite, utilisateur)) if !serveur.trim().is_empty() => vec![
+            ("serveur".into(), rusqlite::types::Value::Text(serveur)),
+            ("port".into(), port),
+            ("securite".into(), securite),
+            ("utilisateur".into(), utilisateur),
+        ],
+        _ => Vec::new(),
+    })
+}
+
+fn remettre_parametres_email(conn: &Connection, valeurs: Vec<(String, rusqlite::types::Value)>) -> Resultat<()> {
+    for (colonne, valeur) in valeurs {
+        // Noms de colonnes lus dans le schéma de cette base, jamais dans la sauvegarde.
+        conn.execute(&format!("UPDATE parametres_email SET \"{}\" = ?1 WHERE id = 1", colonne.replace('"', "\"\"")), [valeur])?;
+    }
+    Ok(())
+}
+
 /// Remplace la base par la sauvegarde `chemin`, après une copie de sécurité dans `dossier_securite`.
 /// Renvoie le chemin de la copie de sécurité.
 pub fn restaurer_depuis(conn: &mut Connection, chemin: &Path, dossier_securite: &Path) -> Resultat<PathBuf> {
     verifier_sauvegarde(chemin)?;
     let securite = dossier_securite.join(format!("{PREFIXE_SECURITE}{}.sqlite", horodatage(conn)?));
     sauvegarder_vers(conn, &securite)?;
+    // Les réglages de ce poste et de ses connexions (dossiers, Google Drive, messagerie, PDP) :
+    // une sauvegarde venue d'ailleurs ne les impose pas (audits : un dossier réseau recevait
+    // les données, le chiffrement Drive se désactivait, un serveur SMTP recevait le mot de passe).
+    let mut gardees = Vec::new();
+    for cle in PREFERENCES_DU_POSTE {
+        gardees.push((*cle, preferences::lire(conn, cle)?));
+    }
+    let email = parametres_email(conn)?;
     conn.restore("main", chemin, None::<fn(rusqlite::backup::Progress)>)?;
     db::migrer(conn)?;
+    // Déclencheurs et vues reposés tels que cette version les crée : une base modifiée ne retire
+    // pas la protection des factures émises ni du journal (audit).
+    db::reposer_declencheurs(conn)?;
+    for (cle, valeur) in gardees {
+        match valeur {
+            Some(v) => preferences::ecrire(conn, cle, &v)?,
+            None => {
+                conn.execute("DELETE FROM preferences WHERE cle = ?1", [cle])?;
+            }
+        }
+    }
+    remettre_parametres_email(conn, email)?;
     Ok(securite)
 }
 
@@ -168,7 +231,7 @@ fn nombre_a_conserver(conn: &Connection) -> usize {
 /// `auto-2026-12-10-153012.sqlite` → `2026-12-10T15:30:12`.
 fn date_du_nom(nom: &str) -> Option<String> {
     let base = nom.strip_suffix(".sqlite")?;
-    let horo = [PREFIXE_AUTO, PREFIXE_SECURITE, PREFIXE_MIGRATION, PREFIXE_IMPORT, PREFIXE_VALIDATION]
+    let horo = [PREFIXE_AUTO, PREFIXE_SECURITE, PREFIXE_MIGRATION, PREFIXE_IMPORT, PREFIXE_VALIDATION, PREFIXE_PRIX]
         .iter()
         .find_map(|prefixe| base.strip_prefix(prefixe))?;
     let (date, heure) = (horo.get(0..10)?, horo.get(11..17)?);
@@ -197,6 +260,8 @@ pub fn lister_sauvegardes(dossier: &Path) -> Vec<InfoSauvegarde> {
                 "avant_import"
             } else if nom.starts_with(PREFIXE_VALIDATION) {
                 "avant_validation"
+            } else if nom.starts_with(PREFIXE_PRIX) {
+                "avant_prix"
             } else {
                 return None;
             };
@@ -286,6 +351,38 @@ pub fn sauvegarde_avant_validation(conn: &Connection, defaut: &Path) -> Resultat
     };
     let copies: Vec<InfoSauvegarde> = lister_sauvegardes(&dossier).into_iter().filter(|s| s.origine == "avant_validation").collect();
     for ancienne in copies.iter().skip(CONSERVER_AVANT_VALIDATION) {
+        let _ = fs::remove_file(&ancienne.chemin);
+    }
+    Ok(chemin)
+}
+
+/// Avant une opération sur les prix (étape U6) : copie de la base, les 3 dernières gardées. Si
+/// le dossier choisi est inaccessible, la copie va dans le dossier par défaut ; sans copie
+/// possible, rien n'est écrit. Hors de toute transaction.
+pub fn sauvegarde_avant_prix(conn: &Connection, defaut: &Path, operation: i64) -> Resultat<PathBuf> {
+    // Le numéro de l'opération dans le nom : deux opérations appliquées dans la même seconde
+    // (à l'ouverture) ont chacune leur copie (audit).
+    let nom = format!("{PREFIXE_PRIX}{}-{operation}.sqlite", horodatage(conn)?);
+    let dossier = dossier_sauvegardes(conn, defaut);
+    let (dossier, chemin) = match sauvegarder_vers(conn, &dossier.join(&nom)) {
+        Ok(()) => (dossier.clone(), dossier.join(&nom)),
+        Err(_) => {
+            let secours = defaut.to_path_buf();
+            sauvegarder_vers(conn, &secours.join(&nom))?;
+            (secours.clone(), secours.join(&nom))
+        }
+    };
+    // Dans la copie, l'opération n'est pas appliquée : restaurée, la copie ne la réapplique
+    // pas à l'ouverture suivante (audit : restaurer pour annuler la refaisait).
+    {
+        let copie = Connection::open(&chemin)?;
+        copie.execute(
+            "UPDATE operations_prix SET etat = 'annulee', annulee_le = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?1 AND etat = 'programmee'",
+            [operation],
+        )?;
+    }
+    let copies: Vec<InfoSauvegarde> = lister_sauvegardes(&dossier).into_iter().filter(|s| s.origine == "avant_prix").collect();
+    for ancienne in copies.iter().skip(CONSERVER_AVANT_PRIX) {
         let _ = fs::remove_file(&ancienne.chemin);
     }
     Ok(chemin)

@@ -65,6 +65,12 @@ describe("lignes des documents de vente", () => {
     expect(coutTotal(lignes.getRawValue())).toBe(27_200);
   });
 
+  it("compte le coût d'une ligne de situation au prorata de son montant, comme en Rust", () => {
+    // 10 u × 1 000 €, coût 600 €/u ; situation à 30 % : 3 000 € facturés, 1 800 € de coût.
+    const ligne = creerLigne("article", { id: 2, taux: 2000 }, { quantite: "10", prixUnitaire: "1000", meta: { coutUnitaire: 6_000_000, montant: 300_000 } });
+    expect(coutTotal([ligne.getRawValue()])).toBe(180_000);
+  });
+
   it("relit une ligne enregistrée dans la grille", () => {
     const ligne: LigneVente = {
       id: 9,

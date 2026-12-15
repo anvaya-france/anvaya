@@ -337,6 +337,12 @@ pub fn ouvrir_base(societe: &SocieteOuverte, sauvegarde_demarrage: bool) -> Resu
     if let Err(e) = crate::configurateur::fichiers::nettoyer(&conn) {
         eprintln!("Nettoyage des fichiers joints impossible : {e}");
     }
+    // Opérations sur les prix programmées dont la date est atteinte (étape U6).
+    for r in crate::catalogue::operations_prix::appliquer_programmees(&mut conn, Some(&societe.dossier_sauvegardes)) {
+        if let Err(e) = r {
+            eprintln!("Opération sur les prix programmée non appliquée : {e}");
+        }
+    }
     // Une base neuve démarre vide : l'assistant propose un catalogue de départ (étape G2).
     if existait
         && sauvegarde_demarrage

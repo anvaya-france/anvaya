@@ -6,6 +6,9 @@ use rust_decimal::Decimal;
 use super::lexique::{decouper, Jeton, JetonPos};
 use super::{Etendue, ErreurExpression, ResultatExpr, LONGUEUR_MAX, PROFONDEUR_MAX};
 
+/// Opérateurs binaires enchaînés au plus dans une formule (la profondeur de l'arbre).
+pub const CHAINE_MAX: usize = 200;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpBinaire {
     Plus,
@@ -132,9 +135,16 @@ impl Expression {
                 _ => None,
             })
             .collect();
-        let mut analyseur = Analyseur { jetons, position: 0, profondeur: 0 };
+        let mut analyseur = Analyseur { jetons, position: 0, profondeur: 0, chaine: 0 };
         let racine = analyseur.ou()?;
         analyseur.fin_attendue()?;
+        // La profondeur réelle de l'arbre, et non le nombre total d'opérations : des opérations
+        // réparties dans plusieurs groupes ou arguments restent permises (audit : 200 opérations
+        // au total refusaient des formules ordinaires). Une chaîne `a OR b OR …` reste bornée à
+        // 200 maillons, comme avant.
+        if hauteur(&racine) > CHAINE_MAX {
+            return erreur(racine.etendue, format!("Formule trop longue : {CHAINE_MAX} opérations enchaînées au plus."));
+        }
         Ok(Self { texte: texte.to_string(), racine, virgules_decimales })
     }
 
@@ -155,6 +165,28 @@ impl Expression {
 }
 
 /// Visite chaque nœud (préfixe).
+/// Opérations enchaînées sur le plus long chemin de l'arbre (`+ - * / AND OR`) : comme
+/// l'ancien compteur, `a OR b OR …` en compte un par maillon ; les comparaisons, appels,
+/// parenthèses et signes n'en ajoutent pas (l'analyse les borne déjà à `PROFONDEUR_MAX`).
+/// Sixième audit : la hauteur complète refusait une chaîne de 200 maillons.
+fn hauteur(noeud: &Noeud) -> usize {
+    let comparaison = |op: &OpBinaire| {
+        matches!(op, OpBinaire::Egal | OpBinaire::Different | OpBinaire::Inf | OpBinaire::InfEgal | OpBinaire::Sup | OpBinaire::SupEgal)
+    };
+    match &noeud.genre {
+        Genre::Unaire(_, n) => hauteur(n),
+        Genre::Binaire(op, g, d) if comparaison(op) => hauteur(g).max(hauteur(d)),
+        Genre::Binaire(_, g, d) => 1 + hauteur(g).max(hauteur(d)),
+        Genre::Dans(g, cible) => hauteur(g).max(match cible {
+            CibleDans::Liste(l) => l.iter().map(hauteur).max().unwrap_or(0),
+            CibleDans::Valeur(n) => hauteur(n),
+        }),
+        Genre::Appel { arguments, .. } => arguments.iter().map(hauteur).max().unwrap_or(0),
+        Genre::Reference(r) => r.index.as_deref().map_or(0, hauteur),
+        Genre::Nombre(_) | Genre::Texte(_) | Genre::Booleen(_) | Genre::Nul => 0,
+    }
+}
+
 pub fn parcourir(noeud: &Noeud, visite: &mut impl FnMut(&Noeud)) {
     visite(noeud);
     match &noeud.genre {
@@ -184,6 +216,9 @@ struct Analyseur {
     jetons: Vec<JetonPos>,
     position: usize,
     profondeur: usize,
+    /// Opérateurs enchaînés (`1+1+…`) : chacun ajoute un niveau à l'arbre (audit : ils
+    /// échappaient à la limite d'imbrication).
+    chaine: usize,
 }
 
 fn erreur<T>(etendue: Etendue, message: impl Into<String>) -> ResultatExpr<T> {
@@ -232,6 +267,17 @@ impl Analyseur {
         self.profondeur -= 1;
     }
 
+    /// Un opérateur de plus dans une chaîne : l'arbre gagne un niveau.
+    /// Garde-fou du nombre total d'opérations (la longueur de la formule le borne déjà) ; la
+    /// profondeur, elle, est contrôlée sur l'arbre construit.
+    fn enchainer(&mut self) -> ResultatExpr<()> {
+        self.chaine += 1;
+        if self.chaine > super::LONGUEUR_MAX {
+            return erreur(self.courant().etendue, format!("Formule trop longue : {CHAINE_MAX} opérations enchaînées au plus."));
+        }
+        Ok(())
+    }
+
     /// Message pour une virgule mal placée : décimale écrite à la française, ou virgule en trop.
     fn message_virgule(&self) -> &'static str {
         let i = self.position;
@@ -266,6 +312,7 @@ impl Analyseur {
         while self.voir() == &Jeton::Ou {
             self.avancer();
             let d = self.et()?;
+            self.enchainer()?;
             g = binaire(OpBinaire::Ou, g, d);
         }
         Ok(g)
@@ -276,6 +323,7 @@ impl Analyseur {
         while self.voir() == &Jeton::Et {
             self.avancer();
             let d = self.non()?;
+            self.enchainer()?;
             g = binaire(OpBinaire::Et, g, d);
         }
         Ok(g)
@@ -373,6 +421,7 @@ impl Analyseur {
             };
             self.avancer();
             let d = self.multiplicative()?;
+            self.enchainer()?;
             g = binaire(op, g, d);
         }
     }
@@ -387,6 +436,7 @@ impl Analyseur {
             };
             self.avancer();
             let d = self.unaire()?;
+            self.enchainer()?;
             g = binaire(op, g, d);
         }
     }

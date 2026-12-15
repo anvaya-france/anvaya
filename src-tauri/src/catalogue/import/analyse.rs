@@ -192,7 +192,14 @@ pub fn extraire(feuille: &Feuille, reglages: &ReglagesImport) -> Resultat<Fichie
                 erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), "Prix négatif.".into(), true);
                 None
             }
-            Some(p) => valeurs::en_unites(p, 4),
+            Some(p) => match valeurs::en_unites(p, 4) {
+                Some(v) => Some(v),
+                // Trop grand pour être gardé : refusé sur sa ligne, pas importé « sans prix ».
+                None => {
+                    erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), "Prix trop grand.".into(), true);
+                    None
+                }
+            },
         };
         let brut_qt = cellule(Champ::QuantitePrix);
         let quantite_prix = if brut_qt.est_vide() {
@@ -206,6 +213,13 @@ pub fn extraire(feuille: &Feuille, reglages: &ReglagesImport) -> Resultat<Fichie
                 }
             }
         };
+        // Prix ramené à l'unité hors des limites (prix énorme pour une quantité minuscule) :
+        // refusé au lieu de déborder en un prix faux (audit).
+        if let (Some(t), Some(q)) = (prix, quantite_prix) {
+            if i64::try_from(diviser_arrondi(t as i128 * 1000, q as i128)).is_err() {
+                erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), "Prix trop grand pour sa quantité.".into(), true);
+            }
+        }
         let ean = match valeurs::ean(&cellule(Champ::Ean)) {
             Ok(e) => e,
             Err(m) => {

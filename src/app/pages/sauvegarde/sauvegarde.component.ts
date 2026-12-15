@@ -35,6 +35,7 @@ const LIBELLES_ORIGINE: Record<string, string> = {
   avant_mise_a_jour: "Avant mise à jour",
   avant_import: "Avant import",
   avant_validation: "Avant validation comptable",
+  avant_prix: "Avant opération sur les prix",
 };
 
 @Component({

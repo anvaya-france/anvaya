@@ -1,5 +1,5 @@
 import { depuisUnites, versUnites } from "../calcul/calcul";
-import { GrilleDimensions } from "./admin.model";
+import { GrilleDimensions, LectureGrille } from "./admin.model";
 
 /**
  * Tableau largeur × hauteur en cours de saisie (étape C6b-2) : textes tels que tapés (nombres
@@ -14,6 +14,8 @@ export interface GrilleSaisie {
   /** `prix[ligne][colonne]`, en euros HT. */
   prix: string[][];
   formuleCout: string;
+  /** Lecture du tableau (étape U3). */
+  lecture: LectureGrille;
 }
 
 /** Nombre tapé à la française (« 1 200,5 ») ; `null` s'il ne se lit pas. */
@@ -37,6 +39,7 @@ export function grilleVersSaisie(g: GrilleDimensions): GrilleSaisie {
       return p === null || p === undefined ? "" : depuisUnites(p, 4);
     })),
     formuleCout: g.formuleCout ?? "",
+    lecture: g.lecture ?? "superieure",
   };
 }
 
@@ -64,7 +67,7 @@ export function saisieVersGrille(s: GrilleSaisie): { grille: GrilleDimensions; e
     }),
   );
   return {
-    grille: { questionLargeur: s.questionLargeur, questionHauteur: s.questionHauteur, largeurs, hauteurs, prix, formuleCout: s.formuleCout.trim() || null },
+    grille: { questionLargeur: s.questionLargeur, questionHauteur: s.questionHauteur, largeurs, hauteurs, prix, formuleCout: s.formuleCout.trim() || null, lecture: s.lecture },
     erreurs,
   };
 }
@@ -122,9 +125,22 @@ export function collerBloc(s: GrilleSaisie, ligne: number, colonne: number, text
   return r;
 }
 
-/** « jusqu'à 800 », « de 800 à 1 200 » : la bande d'une limite. */
-export function libelleBande(limites: string[], i: number, unite: string | null): string {
+/**
+ * La bande d'une limite selon la lecture du tableau (étape U3) : « jusqu'à 800 », « de 800 à
+ * 1 200 » (cote supérieure) ; « de 800 à moins de 1 200 », « à partir de 2 400 » (cote
+ * inférieure) ; « = 800 » (valeurs exactes).
+ */
+export function libelleBande(limites: string[], i: number, unite: string | null, lecture: LectureGrille = "superieure"): string {
   const u = unite ? ` ${unite}` : "";
-  const haut = limites[i]?.trim() || "?";
-  return i === 0 ? `jusqu'à ${haut}${u}` : `de ${limites[i - 1]?.trim() || "?"} à ${haut}${u}`;
+  const ici = limites[i]?.trim() || "?";
+  if (lecture === "exacte") return `= ${ici}${u}`;
+  if (lecture === "inferieure") {
+    return i === limites.length - 1 ? `à partir de ${ici}${u}` : `de ${ici} à moins de ${limites[i + 1]?.trim() || "?"}${u}`;
+  }
+  return i === 0 ? `jusqu'à ${ici}${u}` : `de ${limites[i - 1]?.trim() || "?"} à ${ici}${u}`;
+}
+
+/** Symbole devant une limite dans l'en-tête du tableau. */
+export function symboleLecture(lecture: LectureGrille): string {
+  return lecture === "exacte" ? "=" : lecture === "inferieure" ? "≥" : "≤";
 }

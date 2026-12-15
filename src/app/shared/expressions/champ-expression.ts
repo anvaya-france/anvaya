@@ -77,6 +77,8 @@ export class ChampExpressionComponent implements ControlValueAccessor, Validator
   readonly ouvert = input(false);
   /** Règle de validation des devis : ligne.… et document.… permis (étape C7b). */
   readonly validation = input(false);
+  /** Règle « ajuster le prix » du configurateur : montant.… permis (étape U3). */
+  readonly montants = input(false);
   readonly lignes = input(2);
   readonly placeholder = input("");
   readonly libelleAccessible = input("Formule");
@@ -127,7 +129,12 @@ export class ChampExpressionComponent implements ControlValueAccessor, Validator
   private async controler(): Promise<void> {
     const texte = this.texte();
     try {
-      const v = await this.service.verifier(texte, this.usage(), { modeleId: this.modeleId(), ouvert: this.ouvert(), validation: this.validation() });
+      const v = await this.service.verifier(texte, this.usage(), {
+        modeleId: this.modeleId(),
+        ouvert: this.ouvert(),
+        validation: this.validation(),
+        montants: this.montants(),
+      });
       if (texte !== this.texte()) return; // saisie modifiée entre-temps
       this.verifie = texte;
       this.verification.set(v);

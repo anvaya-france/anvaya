@@ -4,16 +4,21 @@ import { appeler, baseDisponible } from "../commande";
 import {
   BilanExport,
   BilanImportModele,
+  CasTest,
   EtatGrille,
+  EtatPublication,
   GrilleDimensions,
   ModeleDetail,
   ModeleResume,
   QuestionDetail,
   QuestionResume,
   ReglagesArticle,
+  ResultatCas,
+  SaisieCasTest,
   SaisieModele,
   SaisieQuestion,
   VariableConfigurateur,
+  VersionModele,
 } from "./admin.model";
 
 /** Administration du configurateur (étape C6b) : questions, variables, modèles. */
@@ -84,5 +89,35 @@ export class ConfigurateurAdminService {
   }
   importerModele(chemin: string): Promise<BilanImportModele> {
     return appeler<BilanImportModele>("importer_modele", { chemin });
+  }
+
+  // Étape U2 : brouillon, cas de test, publication datée et retour arrière.
+  etatPublication(modeleId: number): Promise<EtatPublication> {
+    return appeler<EtatPublication>("etat_publication_modele", { modeleId });
+  }
+  publier(modeleId: number, dateEffet: string | null, note: string | null): Promise<VersionModele> {
+    return appeler<VersionModele>("publier_modele", { modeleId, dateEffet, note });
+  }
+  republier(versionId: number, dateEffet: string | null, note: string | null): Promise<VersionModele> {
+    return appeler<VersionModele>("republier_version_modele", { versionId, dateEffet, note });
+  }
+  annulerVersion(versionId: number): Promise<void> {
+    return appeler<void>("annuler_version_modele", { versionId });
+  }
+  listerCasTest(modeleId: number): Promise<CasTest[]> {
+    return appeler<CasTest[]>("lister_cas_test", { modeleId });
+  }
+  enregistrerCasTest(modeleId: number, cas: SaisieCasTest): Promise<CasTest> {
+    return appeler<CasTest>("enregistrer_cas_test", { modeleId, cas });
+  }
+  supprimerCasTest(id: number): Promise<void> {
+    return appeler<void>("supprimer_cas_test", { id });
+  }
+  accepterPrixCasTest(id: number): Promise<CasTest> {
+    return appeler<CasTest>("accepter_prix_cas_test", { id });
+  }
+  /** Rejoue les cas de test sur le brouillon, ou sur une version publiée. */
+  lancerCasTest(modeleId: number, versionId: number | null = null): Promise<ResultatCas[]> {
+    return appeler<ResultatCas[]>("lancer_cas_test", { modeleId, versionId });
   }
 }

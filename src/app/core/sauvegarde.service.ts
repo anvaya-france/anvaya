@@ -18,7 +18,7 @@ export interface InfoSauvegarde {
   taille: number;
   /** Date locale `AAAA-MM-JJTHH:MM:SS`. */
   date: string | null;
-  origine: "automatique" | "avant_restauration" | "avant_mise_a_jour" | "avant_import" | "avant_validation";
+  origine: "automatique" | "avant_restauration" | "avant_mise_a_jour" | "avant_import" | "avant_validation" | "avant_prix";
 }
 
 export interface EtatGoogleDrive {

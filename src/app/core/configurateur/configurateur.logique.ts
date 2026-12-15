@@ -1,5 +1,5 @@
 import { enEuros } from "../catalogue/calcul-catalogue";
-import { EtapeEtat, FichierReponse, QuestionEtat, ReponseEtat, SaisieConfiguration, ValeurReponse } from "./configurateur.model";
+import { EtapeEtat, FichierReponse, QuestionEtat, ReponseEtat, SaisieConfiguration, ValeurReponse, VarianteSaisie } from "./configurateur.model";
 
 export function saisieVide(): SaisieConfiguration {
   return { reponses: {}, sousProduits: {} };
@@ -42,7 +42,16 @@ export function reponseSaisie(saisie: SaisieConfiguration, chemin: string): Vale
 
 /** Nombre tapé à la française (« 1 200,5 ») ; `null` s'il n'est pas lisible. */
 export function nombreSaisi(texte: string): number | null {
-  const t = texte.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+  // Espaces : seulement des milliers (« 1 200 », « 1 200 000 ») ; « 500 600 700 » ressemble à
+  // une liste et n'est pas lu 500 600 700 (audit).
+  // Comme en Rust (`etat::decimal`) : le signe peut être suivi d'espaces, plusieurs espaces
+  // comptent pour une.
+  const brut = texte
+    .trim()
+    .replace(/^-[\s\u00a0\u202f]+/, "-")
+    .replace(/[\s\u00a0\u202f]+/g, " ");
+  if (brut.includes(" ") && !/^-?(\d{1,3} \d{3}|\d{1,2}( \d{3}){2,})([.,]\d+)?$/.test(brut)) return null;
+  const t = brut.replace(/ /g, "").replace(",", ".");
   if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
   return Number(t);
 }
@@ -99,13 +108,35 @@ export function tailleLisible(octets: number): string {
   return `${Math.max(1, Math.round(octets / 1024))} Ko`;
 }
 
-/** Bornes d'une question numérique : « Entre 400 et 2 400 mm ». */
+/** Bornes d'une question numérique : « Entre 400 et 2 400 mm », « …, par pas de 64 Go ». */
 export function bornes(q: QuestionEtat): string | null {
   const u = q.unite ? ` ${q.unite}` : "";
-  if (q.min !== null && q.max !== null) return `Entre ${nombreLisible(q.min)} et ${nombreLisible(q.max)}${u}`;
-  if (q.min !== null) return `Au moins ${nombreLisible(q.min)}${u}`;
-  if (q.max !== null) return `Au plus ${nombreLisible(q.max)}${u}`;
-  return null;
+  const pas = q.pas !== null && q.pas > 0 && q.pas !== 1 ? `par pas de ${nombreLisible(q.pas)}${u}` : null;
+  let texte: string | null = null;
+  if (q.min !== null && q.max !== null) texte = `Entre ${nombreLisible(q.min)} et ${nombreLisible(q.max)}${u}`;
+  else if (q.min !== null) texte = `Au moins ${nombreLisible(q.min)}${u}`;
+  else if (q.max !== null) texte = `Au plus ${nombreLisible(q.max)}${u}`;
+  if (pas) return texte ? `${texte}, ${pas}` : pas.charAt(0).toUpperCase() + pas.slice(1);
+  return texte;
+}
+
+/** Ce qui s'écrit quand aucune raison ne s'affiche (mode client, formule à revoir). */
+export const SANS_MOTIF = "Indisponible avec ces choix.";
+
+/**
+ * Raisons affichées pour une réponse grisée (étape U1) : en mode client, les formules citées
+ * telles quelles sont masquées ; s'il ne reste rien, une phrase générale.
+ */
+export function motifsAffiches(r: ReponseEtat, modeClient: boolean): string[] {
+  const motifs = (r.indisponibilite?.motifs ?? []).filter((m) => !modeClient || !m.technique).map((m) => m.texte);
+  return motifs.length ? motifs : [SANS_MOTIF];
+}
+
+/** Réponse à donner à la question pour choisir `r` (ajoutée aux autres pour un choix multiple). */
+export function valeurAvec(q: QuestionEtat, r: ReponseEtat): ValeurReponse {
+  if (q.type !== "choix_multiple") return r.code;
+  const actuelles = Array.isArray(q.valeur) ? q.valeur : [];
+  return actuelles.includes(r.code) ? actuelles : [...actuelles, r.code];
 }
 
 /** Toutes les questions d'une étape, sous-produits compris. */
@@ -147,4 +178,148 @@ export function filtrerReponses<R extends Pick<ReponseEtat, "code" | "libelle" |
 /** « × 2 » sur la vignette d'une réponse comptée plusieurs fois ; vide pour 1. */
 export function libelleQuantite(quantite: number | null): string | null {
   return quantite === null || quantite === 1 ? null : `× ${nombreLisible(quantite)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Variantes (étape U4) : d'autres réponses, gardées dans la saisie, chiffrées à part.
+// ---------------------------------------------------------------------------
+
+/** Les réponses saisies à plat, par chemin (« largeur », « vantaux[2].ouverture »). */
+export function reponsesAPlat(saisie: SaisieConfiguration, prefixe = ""): Record<string, ValeurReponse> {
+  const r: Record<string, ValeurReponse> = {};
+  for (const [code, v] of Object.entries(saisie.reponses)) r[prefixe + code] = v;
+  for (const [code, liste] of Object.entries(saisie.sousProduits)) {
+    liste.forEach((s, i) => Object.assign(r, reponsesAPlat(s, `${prefixe}${code}[${i + 1}].`)));
+  }
+  return r;
+}
+
+/**
+ * Ce qui change de `reference` à `courante`, par chemin. Une réponse retirée (revenue à sa
+ * valeur par défaut) prend la valeur que donne `valeur` (la valeur évaluée), sinon vide.
+ */
+export function changementsDeSaisie(
+  reference: SaisieConfiguration,
+  courante: SaisieConfiguration,
+  valeur: (chemin: string) => ValeurReponse | undefined,
+): Record<string, ValeurReponse> {
+  const avant = reponsesAPlat(reference);
+  const apres = reponsesAPlat(courante);
+  const r: Record<string, ValeurReponse> = {};
+  for (const chemin of new Set([...Object.keys(avant), ...Object.keys(apres)])) {
+    if (JSON.stringify(avant[chemin]) === JSON.stringify(apres[chemin])) continue;
+    r[chemin] = chemin in apres ? apres[chemin] : (valeur(chemin) ?? null);
+  }
+  return r;
+}
+
+/** La saisie sans ses variantes (la configuration retenue seule). */
+export function sansVariantes(saisie: SaisieConfiguration): SaisieConfiguration {
+  const { variantes: _, ...reste } = saisie;
+  return reste;
+}
+
+function avecListe(saisie: SaisieConfiguration, liste: VarianteSaisie[]): SaisieConfiguration {
+  return liste.length ? { ...saisie, variantes: liste } : sansVariantes(saisie);
+}
+
+/** Ajoute une variante à la fin. */
+export function avecVariante(saisie: SaisieConfiguration, v: VarianteSaisie): SaisieConfiguration {
+  return avecListe(saisie, [...(saisie.variantes ?? []), { nom: v.nom.trim(), reponses: v.reponses }]);
+}
+
+export function sansVariante(saisie: SaisieConfiguration, rang: number): SaisieConfiguration {
+  return avecListe(saisie, (saisie.variantes ?? []).filter((_, i) => i !== rang));
+}
+
+export function varianteRenommee(saisie: SaisieConfiguration, rang: number, nom: string): SaisieConfiguration {
+  return avecListe(saisie, (saisie.variantes ?? []).map((v, i) => (i === rang ? { ...v, nom: nom.trim() } : v)));
+}
+
+/**
+ * « Retenir » une variante : ses réponses deviennent celles de la configuration retenue, et les
+ * réponses qu'elles remplacent (valeurs évaluées, défauts compris) deviennent une variante à sa
+ * place, nommée `nomPrecedente`. Rien n'est perdu : retenir celle-ci revient en arrière.
+ */
+export function retenirVariante(
+  saisie: SaisieConfiguration,
+  rang: number,
+  valeur: (chemin: string) => ValeurReponse | undefined,
+  nomPrecedente: string,
+): SaisieConfiguration {
+  const liste = saisie.variantes ?? [];
+  const v = liste[rang];
+  if (!v) return saisie;
+  let suite = sansVariantes(saisie);
+  const precedentes: Record<string, ValeurReponse> = {};
+  for (const [chemin, nouvelle] of Object.entries(v.reponses)) {
+    precedentes[chemin] = valeur(chemin) ?? reponseSaisie(saisie, chemin) ?? null;
+    suite = avecReponse(suite, chemin, nouvelle);
+  }
+  const autres = liste.map((x, i) => (i === rang ? { nom: nomPrecedente.trim(), reponses: precedentes } : x));
+  return avecListe(suite, autres);
+}
+
+/** Question d'une configuration évaluée, depuis son chemin. */
+export function questionAuChemin(etapes: EtapeEtat[], chemin: string): QuestionEtat | null {
+  for (const e of etapes) {
+    const q = questionsDeLEtape(e).find((x) => x.chemin === chemin);
+    if (q) return q;
+  }
+  return null;
+}
+
+/** Nom proposé pour une variante : la réponse choisie quand une seule change ; sinon « Variante n ». */
+export function nomPropose(etapes: EtapeEtat[], chemins: string[], rang: number): string {
+  if (chemins.length === 1) {
+    const q = questionAuChemin(etapes, chemins[0]);
+    const texte = q ? valeurLisible(q) : "-";
+    if (texte !== "-") return texte;
+  }
+  return `Variante ${rang}`;
+}
+
+/** Écart de prix d'une variante : « + 165,30 € », « − 90,00 € », « même prix ». */
+export function ecartLisible(ecart: number): string {
+  if (ecart === 0) return "même prix";
+  return `${ecart > 0 ? "+" : "−"} ${montant(Math.abs(ecart))}`;
+}
+
+/** Écart de délai : « + 1 semaine », « − 3 jours » ; vide sans écart. */
+export function ecartDelaiLisible(jours: number): string {
+  if (jours === 0) return "";
+  return `${jours > 0 ? "+" : "−"} ${delaiLisible(Math.abs(jours))}`;
+}
+
+// ---------------------------------------------------------------------------
+// Codes de configuration (étape U5).
+// ---------------------------------------------------------------------------
+
+/**
+ * Une liste de codes collée, une ligne par code : « 3 × CH12001450 », « 3x CH12001450 »,
+ * « CH12001450;3 » ou deux colonnes d'un tableur (code, quantité). Quantité en millièmes ;
+ * `null` : 1. Les lignes vides sont ignorées.
+ */
+export function lireListeCodes(texte: string): { texte: string; quantite: number | null; brut?: string }[] {
+  const quantite = (t: string) => {
+    const n = nombreSaisi(t);
+    return n === null || n <= 0 ? null : Math.round(n * 1000);
+  };
+  return texte
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l)
+    .map((l) => {
+      // « x » suivi d'un espace seulement : « 1200x1450 » est un code.
+      const avant = /^(\d+(?:[.,]\d+)?)\s*(?:[×*]|[xX](?=\s))\s*(\S.*)$/.exec(l);
+      // La ligne entière part aussi : « 1200×1450 » peut être un code (le serveur l'essaie d'abord).
+      if (avant && quantite(avant[1]) !== null) return { texte: avant[2].trim(), quantite: quantite(avant[1]), brut: l };
+      // Quantité après la dernière tabulation ou le dernier « ; » : sans expression régulière
+      // (audit : une ligne pleine de tabulations figeait l'écran).
+      const sep = Math.max(l.lastIndexOf("\t"), l.lastIndexOf(";"));
+      const tete = sep > 0 ? l.slice(0, sep).trim() : "";
+      const queue = sep > 0 ? l.slice(sep + 1).trim() : "";
+      if (tete && /^\d+(?:[.,]\d+)?$/.test(queue) && quantite(queue) !== null) return { texte: tete, quantite: quantite(queue), brut: l };
+      return { texte: l, quantite: null };
+    });
 }

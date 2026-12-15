@@ -12,6 +12,41 @@ pub async fn evaluer_configuration(db: State<'_, Db>, demande: DemandeConfigurat
     evaluer(&*db.connexion()?, &demande)
 }
 
+/// Ce qui rend possible une réponse grisée, ou la valeur acceptée la plus proche d'un nombre
+/// refusé (`reponse` vide) (étape U1).
+#[tauri::command]
+pub async fn debloquer_configuration(
+    db: State<'_, Db>,
+    demande: DemandeConfiguration,
+    chemin: String,
+    reponse: Option<String>,
+) -> Resultat<super::deblocage::ResultatDeblocage> {
+    super::deblocage::debloquer(&*db.connexion()?, &demande, &chemin, reponse.as_deref())
+}
+
+/// Lit un code de configuration (étape U5) : avec le gabarit de l'article donné, ou, sans
+/// article, avec ceux de tous les produits configurables.
+#[tauri::command]
+pub async fn lire_code_configuration(
+    db: State<'_, Db>,
+    texte: String,
+    article_id: Option<i64>,
+    date: Option<String>,
+    brouillon: Option<bool>,
+) -> Resultat<super::code::CodeLu> {
+    super::code::lire_code(&*db.connexion()?, &texte, article_id, date.as_deref(), brouillon.unwrap_or(false))
+}
+
+/// Lignes de vente configurées depuis une liste de codes collée (étape U5).
+#[tauri::command]
+pub async fn preparer_lignes_codes(
+    db: State<'_, Db>,
+    contexte: crate::ventes::model::ContexteLignes,
+    codes: Vec<super::code::CodeColle>,
+) -> Resultat<Vec<super::code::LigneDeCode>> {
+    super::code::preparer_lignes(&*db.connexion()?, &contexte, &codes)
+}
+
 #[tauri::command]
 pub async fn lister_produits_configurables(db: State<'_, Db>) -> Resultat<Vec<ProduitConfigurable>> {
     lister(&*db.connexion()?)
@@ -138,4 +173,55 @@ pub async fn exporter_modele(db: State<'_, Db>, id: i64, chemin: String) -> Resu
 #[tauri::command]
 pub async fn importer_modele(db: State<'_, Db>, chemin: String) -> Resultat<BilanImportModele> {
     partage::importer(&mut *db.connexion()?, std::path::Path::new(&chemin))
+}
+
+// --- Brouillon, cas de test, publication (étape U2) ----------------------------------------
+
+use super::cas_test::{self, CasTest, ResultatCas, SaisieCasTest};
+use super::publication::{self, EtatPublication, VersionModele};
+
+#[tauri::command]
+pub async fn etat_publication_modele(db: State<'_, Db>, modele_id: i64) -> Resultat<EtatPublication> {
+    publication::etat(&*db.connexion()?, modele_id)
+}
+
+#[tauri::command]
+pub async fn publier_modele(db: State<'_, Db>, modele_id: i64, date_effet: Option<String>, note: Option<String>) -> Resultat<VersionModele> {
+    publication::publier(&mut *db.connexion()?, modele_id, date_effet.as_deref(), note.as_deref())
+}
+
+#[tauri::command]
+pub async fn republier_version_modele(db: State<'_, Db>, version_id: i64, date_effet: Option<String>, note: Option<String>) -> Resultat<VersionModele> {
+    publication::republier(&mut *db.connexion()?, version_id, date_effet.as_deref(), note.as_deref())
+}
+
+#[tauri::command]
+pub async fn annuler_version_modele(db: State<'_, Db>, version_id: i64) -> Resultat<()> {
+    publication::annuler_programmee(&mut *db.connexion()?, version_id)
+}
+
+#[tauri::command]
+pub async fn lister_cas_test(db: State<'_, Db>, modele_id: i64) -> Resultat<Vec<CasTest>> {
+    cas_test::lister(&*db.connexion()?, modele_id)
+}
+
+#[tauri::command]
+pub async fn enregistrer_cas_test(db: State<'_, Db>, modele_id: i64, cas: SaisieCasTest) -> Resultat<CasTest> {
+    cas_test::enregistrer(&mut *db.connexion()?, modele_id, cas)
+}
+
+#[tauri::command]
+pub async fn supprimer_cas_test(db: State<'_, Db>, id: i64) -> Resultat<()> {
+    cas_test::supprimer(&mut *db.connexion()?, id)
+}
+
+#[tauri::command]
+pub async fn accepter_prix_cas_test(db: State<'_, Db>, id: i64) -> Resultat<CasTest> {
+    cas_test::accepter_prix(&mut *db.connexion()?, id)
+}
+
+/// Rejoue les cas de test sur le brouillon, ou sur une version publiée.
+#[tauri::command]
+pub async fn lancer_cas_test(db: State<'_, Db>, modele_id: i64, version_id: Option<i64>) -> Resultat<Vec<ResultatCas>> {
+    cas_test::lancer(&*db.connexion()?, modele_id, version_id)
 }

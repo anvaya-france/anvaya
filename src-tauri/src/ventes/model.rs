@@ -428,6 +428,10 @@ pub struct SuiviLigne {
     pub disponible: i64,
     /// Ligne suivie par les livraisons (marchandises, ouvrages, lignes libres hors temps et forfaits).
     pub livrable: bool,
+    /// Commande : déjà facturée (facture émise ou en brouillon) ; sa configuration est figée
+    /// (sixième audit : « Configurer » restait proposé, puis l'enregistrement échouait).
+    #[serde(default)]
+    pub facturee: bool,
 }
 
 /// Suivi d'une ligne de facture (par rapport à sa ligne de contrat) ou d'avoir (par rapport à

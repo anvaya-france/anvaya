@@ -49,6 +49,9 @@ export interface IndicationLigne {
   articleFige: boolean;
   /** Ligne déjà livrée ou en préparation : elle ne se supprime pas. */
   suppressionInterdite: boolean;
+  /** Commande déjà facturée : sa configuration se voit, elle ne se change plus (sa quantité,
+   *  si : sixième audit). */
+  configurationFigee?: boolean;
 }
 
 /** Colonnes saisissables, dans l'ordre de tabulation. */
@@ -139,6 +142,10 @@ export class GrilleLignesComponent {
   readonly sousLigneRetiree = output<{ parent: string; rattachement: RattachementLigne }>();
   /** Produit configuré (étape C7a) : rouvrir l'assistant, ou voir la configuration (ligne reprise). */
   readonly configurer = output<{ index: number; lectureSeule: boolean }>();
+  /** Un texte sans article qui le porte se propose comme code de configuration (étape U5). */
+  readonly lectureCodes = input(false);
+  /** « Lire comme code de configuration » : le document le relit et ouvre l'assistant. */
+  readonly codeSaisi = output<{ index: number; texte: string }>();
 
   /** Incrémenté à chaque changement des lignes. */
   private readonly version = signal(0);
@@ -182,6 +189,12 @@ export class GrilleLignesComponent {
     const articles = this.articles();
     if (!r || !articles || !r.texte.trim()) return [];
     return fusionnerResultats(filtrerArticles(articles, r.texte), this.rechercheFournisseurs.pour(`${r.index}|${r.texte}`));
+  });
+
+  /** Aucun article ne correspond au texte tapé : il peut se lire comme code de configuration. */
+  protected readonly codeLisible = computed(() => {
+    const r = this.recherche();
+    return this.lectureCodes() && !!r && r.texte.trim().length >= 2 && this.resultats().length === 0;
   });
 
   constructor() {
@@ -242,7 +255,8 @@ export class GrilleLignesComponent {
     if (meta.rattachement || ligne.controls.type.value !== "article") return null;
     const configurable = !!meta.configuration || (meta.articleId !== null && this.configurables().has(meta.articleId));
     if (!configurable) return null;
-    if (this.articles() && !this.indication(ligne)?.articleFige) return "configurer";
+    const i = this.indication(ligne);
+    if (this.articles() && !i?.articleFige && !i?.configurationFigee) return "configurer";
     return meta.configuration ? "voir" : null;
   }
 
@@ -326,7 +340,9 @@ export class GrilleLignesComponent {
 
   protected rechercher(i: number, texte: string): void {
     const ligne = this.lignes().at(i);
-    if (!this.articles() || this.indication(ligne)?.articleFige || this.rattachement(ligne)) return;
+    // Un produit configuré garde son code : une frappe effaçait sa configuration et ses
+    // sous-lignes (audit) ; on le reconfigure, ou on supprime la ligne.
+    if (!this.articles() || this.indication(ligne)?.articleFige || this.rattachement(ligne) || ligne.controls.meta.value.configuration) return;
     if (ligne.controls.type.value === "article") {
       // Le code ne correspond plus à l'article : la ligne devient une ligne libre, sans ses sous-lignes.
       const fin = finDeGroupe(this.lignes().getRawValue(), i);
@@ -340,6 +356,12 @@ export class GrilleLignesComponent {
   protected clavierCode(e: KeyboardEvent, i: number): void {
     const r = this.recherche();
     const n = this.resultats().length;
+    if (r?.index === i && e.key === "Enter" && this.codeLisible()) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.lireCode(i);
+      return;
+    }
     if (!r || r.index !== i || !n) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       this.recherche.set({ ...r, actif: (r.actif + (e.key === "ArrowDown" ? 1 : n - 1)) % n });
@@ -352,6 +374,13 @@ export class GrilleLignesComponent {
     }
     e.preventDefault();
     e.stopPropagation();
+  }
+
+  /** Le texte tapé, lu comme code de configuration par le document (étape U5). */
+  protected lireCode(i: number): void {
+    const texte = this.recherche()?.texte.trim();
+    this.fermerRecherche();
+    if (texte) this.codeSaisi.emit({ index: i, texte });
   }
 
   protected fermerRecherche(): void {

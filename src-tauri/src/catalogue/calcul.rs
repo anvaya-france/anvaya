@@ -88,8 +88,10 @@ fn est_nul(v: &i64) -> bool {
     *v == 0
 }
 
+/// Arrondi au plus proche, ramené dans les limites d'un `i64` (jamais de débordement).
 fn arrondir(numerateur: i128, diviseur: i128) -> i64 {
-    diviser_arrondi(numerateur, diviseur) as i64
+    let x = diviser_arrondi(numerateur, diviseur);
+    i64::try_from(x).unwrap_or(if x < 0 { i64::MIN } else { i64::MAX })
 }
 
 /// Montant d'une ligne de composition : prix × quantité × (1 + perte), arrondi.

@@ -221,30 +221,48 @@ impl Catalogue {
     /// Éco-contribution de l'article pour une sous-ligne de document : une entrée par filière
     /// (montant plus de 0) ; en « somme des composants », une seule, celle des composants.
     pub fn eco_detail(&self, article_id: i64) -> Resultat<Vec<EcoDetail>> {
-        let Some(a) = self.articles.get(&article_id) else { return Ok(Vec::new()) };
+        Ok(self.eco_detail_au(article_id, None)?.0)
+    }
+
+    /// Comme `eco_detail`, les formules lisant les réponses d'une configuration (audit : elles
+    /// valaient 0 € sur un produit configuré) ; et les filières dont la formule ne donne rien.
+    pub fn eco_detail_au(
+        &self,
+        article_id: i64,
+        reponses: Option<&std::collections::HashMap<String, crate::expression::Valeur>>,
+    ) -> Resultat<(Vec<EcoDetail>, Vec<String>)> {
+        let Some(a) = self.articles.get(&article_id) else { return Ok((Vec::new(), Vec::new())) };
         let mode = self.familles.reglages(a.famille_id, a.mode, a.coefficient, None).mode;
         if mode == ModePrix::Composants {
             let montant = self.evaluer(article_id)?.eco_contribution;
-            return Ok((montant > 0)
-                .then(|| EcoDetail { filiere: "composants".into(), code: None, libelle: None, montant })
-                .into_iter()
-                .collect());
+            return Ok(((montant > 0).then(|| EcoDetail { filiere: "composants".into(), code: None, libelle: None, montant }).into_iter().collect(), Vec::new()));
         }
-        let montants = self.eco_lignes(article_id);
+        let montants = self.eco_lignes_avec(article_id, reponses);
         let lignes = self.eco.get(&article_id).map(Vec::as_slice).unwrap_or(&[]);
-        Ok(lignes
-            .iter()
-            .zip(montants)
-            .filter_map(|(l, m)| {
-                m.filter(|m| *m > 0).map(|montant| EcoDetail { filiere: l.filiere.clone(), code: l.code.clone(), libelle: l.libelle.clone(), montant })
-            })
-            .collect())
+        let echecs = lignes.iter().zip(&montants).filter(|(l, m)| l.expression.is_some() && m.is_none()).map(|(l, _)| l.filiere.clone()).collect();
+        Ok((
+            lignes
+                .iter()
+                .zip(montants)
+                .filter_map(|(l, m)| {
+                    m.filter(|m| *m > 0).map(|montant| EcoDetail { filiere: l.filiere.clone(), code: l.code.clone(), libelle: l.libelle.clone(), montant })
+                })
+                .collect(),
+            echecs,
+        ))
     }
 
     /// Montant de chaque ligne d'éco-contribution de l'article (1/10 000 € par unité) ; vide
     /// quand la formule ne donne pas de valeur.
     pub fn eco_lignes(&self, article_id: i64) -> Vec<Option<i64>> {
-        let ctx = self.contexte(article_id, 1000);
+        self.eco_lignes_avec(article_id, None)
+    }
+
+    fn eco_lignes_avec(&self, article_id: i64, reponses: Option<&std::collections::HashMap<String, crate::expression::Valeur>>) -> Vec<Option<i64>> {
+        let mut ctx = self.contexte(article_id, 1000);
+        if let Some(r) = reponses {
+            ctx.reponses = r.clone();
+        }
         self.eco
             .get(&article_id)
             .map(|lignes| {
@@ -301,6 +319,12 @@ impl Catalogue {
         }
     }
 
+    /// Remplace les barèmes d'un article (ceux figés par une version publiée de son modèle de
+    /// configuration, étape U2).
+    pub fn remplacer_baremes(&mut self, article_id: i64, baremes: Vec<Bareme>) {
+        self.baremes.insert(article_id, baremes);
+    }
+
     /// Le coût de l'article vient-il d'un barème d'achat ?
     pub fn cout_par_bareme(&self, article_id: i64) -> bool {
         let Some(a) = self.articles.get(&article_id) else { return false };
@@ -313,8 +337,19 @@ impl Catalogue {
     /// d'achat qui s'applique (une grille peut lire les dimensions), sinon prix d'achat.
     pub fn cout_au_contexte(&self, id: i64, ctx: &ContexteTarif) -> Option<i64> {
         let a = self.articles.get(&id)?;
+        // Ouvrage ou kit : pas de prix d'achat propre, son coût vient de sa composition
+        // (`evaluer`) ; 0 le sous-estimait (audit de l'assistant).
+        if a.prix_achat.is_none() && !self.composants(id).is_empty() {
+            return None;
+        }
         let achat = a.prix_achat.unwrap_or(0);
         Some(tarification::cout_achat(self.baremes(id), achat, ctx).unwrap_or(achat))
+    }
+
+    /// Mode de prix d'un article du catalogue propre (celui de sa famille s'il n'en a pas).
+    pub fn mode_prix(&self, id: i64) -> Option<ModePrix> {
+        let a = self.articles.get(&id)?;
+        Some(self.familles.reglages(a.famille_id, a.mode, a.coefficient, None).mode)
     }
 
     /// Code, désignation et nature d'un article chargé.

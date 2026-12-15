@@ -42,6 +42,7 @@ describe("menu", () => {
       "Éléments à recevoir",
       "Articles",
       "Tarifs et promotions",
+      "Opérations sur les prix",
       "Catalogues fournisseurs",
       "Produits configurables",
       "Questions",

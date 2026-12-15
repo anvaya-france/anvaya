@@ -426,3 +426,192 @@ mod fichiers {
         let _ = std::fs::remove_dir_all(&dossier);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Deuxième audit de l'assistant de chiffrage.
+// ---------------------------------------------------------------------------
+
+mod audit {
+    use super::*;
+    use crate::catalogue::regles::{self, ActionPrix, RegleDePrix};
+
+    /// M2 : une ligne déjà transmise au fournisseur garde sa configuration ; sa quantité reste libre.
+    #[test]
+    fn configuration_commandee_figee() {
+        let mut b = base();
+        let p = preparer(&b, b.fenetre, 1_000, Some(avec_pose())).unwrap();
+        let d = repo::creer(&mut b.conn, devis(b.client, a_plat(&p, 0))).unwrap();
+        let fournisseur = crate::fournisseurs::repo::creer(
+            &mut b.conn,
+            crate::fournisseurs::model::SaisieFournisseur { raison_sociale: Some("Menuiserie du Jura".into()), ..Default::default() },
+        )
+        .unwrap()
+        .id;
+        b.conn
+            .execute(
+                "INSERT INTO documents_achat (type, numero, date, etat, fournisseur_id, fournisseur_code, fournisseur_nom)
+                 VALUES ('commande_fournisseur', 'CF-0001', '2026-12-15', 'envoyee', ?1, 'F1', 'Menuiserie du Jura')",
+                [fournisseur],
+            )
+            .unwrap();
+        let achat = b.conn.last_insert_rowid();
+        b.conn
+            .execute(
+                "INSERT INTO documents_achat_lignes (document_id, ordre, type, article_id, designation, quantite, ligne_vente_id) VALUES (?1, 1, 'article', ?2, 'Fenêtre', 1000, ?3)",
+                [achat, b.fenetre, d.lignes[0].id],
+            )
+            .unwrap();
+        // Autre largeur : refusée.
+        let autre = preparer(&b, b.fenetre, 1_000, Some(json!({ "reponses": { "largeur": 1000, "hauteur": 1450, "pose": true } }))).unwrap();
+        let mut s = SaisieDocument::depuis(&d);
+        s.lignes[0].configuration = autre.ligne.configuration.clone();
+        let (champ, m) = erreur(repo::modifier(&mut b.conn, d.id, s).unwrap_err());
+        assert_eq!(champ, "lignes.0.configuration");
+        assert!(m.contains("déjà transmise au fournisseur (CF-0001)"), "{m}");
+        // La quantité change : permis.
+        let mut s = SaisieDocument::depuis(&d);
+        s.lignes[0].quantite = 2_000;
+        assert!(repo::modifier(&mut b.conn, d.id, s).is_ok());
+        // Commande annulée : la configuration change de nouveau.
+        b.conn.execute("UPDATE documents_achat SET etat = 'annulee' WHERE id = ?1", [achat]).unwrap();
+        let d = repo::lire(&b.conn, d.id).unwrap();
+        let mut s = SaisieDocument::depuis(&d);
+        s.lignes[0].configuration = autre.ligne.configuration.clone();
+        assert!(repo::modifier(&mut b.conn, d.id, s).is_ok());
+    }
+
+    /// M3 : les unités offertes d'un produit configuré n'ont pas de copie : elles sont celles de
+    /// leur ligne (la commande fournisseur lit la configuration de la ligne).
+    #[test]
+    fn unites_offertes_sans_copie() {
+        let mut b = base();
+        regles::enregistrer(
+            &mut b.conn,
+            RegleDePrix {
+                id: None,
+                nom: "1 fenêtre offerte par 3".into(),
+                priorite: 0,
+                actif: true,
+                condition: Some("article.code = 'FEN-BOIS-SM'".into()),
+                action: ActionPrix::QuantiteOfferte,
+                expression: Some("floor(quantite / 3)".into()),
+                bareme_id: None,
+            },
+        )
+        .unwrap();
+        let p = preparer(&b, b.fenetre, 3_000, Some(avec_pose())).unwrap();
+        let offerte = p.sous_lignes.iter().find(|s| s.ligne.rattachement == Some(Rattachement::QuantiteOfferte)).expect("unité offerte");
+        assert!(offerte.ligne.configuration.is_none());
+        // Le devis s'enregistre (la sous-ligne est dispensée de copie) et se commande.
+        let d = repo::creer(&mut b.conn, devis(b.client, a_plat(&p, 0))).unwrap();
+        etat(&mut b.conn, d.id, Action::Finaliser).unwrap();
+        let d = etat(&mut b.conn, d.id, Action::Accepter).unwrap();
+        let menuisier = crate::fournisseurs::repo::creer(
+            &mut b.conn,
+            crate::fournisseurs::model::SaisieFournisseur { raison_sociale: Some("Menuiserie du Jura".into()), ..Default::default() },
+        )
+        .unwrap()
+        .id;
+        b.conn.execute("INSERT INTO articles_fournisseurs (article_id, fournisseur_id, prix_achat, principal) VALUES (?1, ?2, 1, 1)", [b.fenetre, menuisier]).unwrap();
+        let prop = crate::achats::transferts::proposer_commandes(&b.conn, d.id).unwrap();
+        let ligne_offerte = d.lignes.iter().find(|l| l.rattachement == Some(Rattachement::QuantiteOfferte)).unwrap().id;
+        let proposee = prop.lignes.iter().find(|l| l.ligne_vente_id == ligne_offerte).expect("unités offertes à commander");
+        assert_eq!(proposee.designation, d.lignes[0].designation, "le texte de la configuration de la ligne");
+    }
+
+    /// M11 : les avertissements de la configuration suivent la ligne préparée.
+    #[test]
+    fn avertissements_de_la_configuration_transmis() {
+        let b = base();
+        let p = preparer(&b, b.fenetre, 1_000, Some(json!({ "reponses": { "largeur": 2000, "hauteur": 1500, "pose": true } }))).unwrap();
+        assert!(p.avertissements.iter().any(|a| a == "FEN-BOIS-SM : Au-delà de 2,5 m², prévoir deux poseurs."), "{:?}", p.avertissements);
+    }
+
+    fn fournisseur(b: &mut Base) -> i64 {
+        crate::fournisseurs::repo::creer(
+            &mut b.conn,
+            crate::fournisseurs::model::SaisieFournisseur { raison_sociale: Some("Menuiserie du Jura".into()), ..Default::default() },
+        )
+        .unwrap()
+        .id
+    }
+
+    /// Troisième audit (2, 7) : commandée au fournisseur depuis le devis, la ligne de la commande
+    /// client tirée du devis garde sa configuration ; facturée, aussi.
+    #[test]
+    fn configuration_figee_par_famille_et_facture() {
+        let mut b = base();
+        let p = preparer(&b, b.fenetre, 1_000, Some(avec_pose())).unwrap();
+        let autre = preparer(&b, b.fenetre, 1_000, Some(json!({ "reponses": { "largeur": 1000, "hauteur": 1450, "pose": true } }))).unwrap();
+        let d = repo::creer(&mut b.conn, devis(b.client, a_plat(&p, 0))).unwrap();
+        etat(&mut b.conn, d.id, Action::Finaliser).unwrap();
+        let c = transferts::transformer(&mut b.conn, d.id, TypeDocument::CommandeClient).unwrap();
+        let f = fournisseur(&mut b);
+        b.conn
+            .execute(
+                "INSERT INTO documents_achat (type, numero, date, etat, fournisseur_id, fournisseur_code, fournisseur_nom)
+                 VALUES ('commande_fournisseur', 'CF-0002', '2026-12-15', 'envoyee', ?1, 'F1', 'Menuiserie du Jura')",
+                [f],
+            )
+            .unwrap();
+        let achat = b.conn.last_insert_rowid();
+        b.conn
+            .execute(
+                "INSERT INTO documents_achat_lignes (document_id, ordre, type, article_id, designation, quantite, ligne_vente_id) VALUES (?1, 1, 'article', ?2, 'Fenêtre', 1000, ?3)",
+                [achat, b.fenetre, d.lignes[0].id],
+            )
+            .unwrap();
+        let mut s = SaisieDocument::depuis(&c);
+        s.lignes[0].configuration = autre.ligne.configuration.clone();
+        let (_, m) = erreur(repo::modifier(&mut b.conn, c.id, s).unwrap_err());
+        assert!(m.contains("déjà transmise au fournisseur (CF-0002)"), "{m}");
+        // Commande fournisseur annulée, mais commande client facturée (brouillon) : figée aussi.
+        b.conn.execute("UPDATE documents_achat SET etat = 'annulee' WHERE id = ?1", [achat]).unwrap();
+        transferts::facturer(&mut b.conn, c.id, demande(NatureFacture::Standard)).unwrap();
+        let c = repo::lire(&b.conn, c.id).unwrap();
+        let mut s = SaisieDocument::depuis(&c);
+        s.lignes[0].configuration = autre.ligne.configuration.clone();
+        let (_, m) = erreur(repo::modifier(&mut b.conn, c.id, s).unwrap_err());
+        assert!(m.contains("déjà facturée"), "{m}");
+    }
+
+    /// Troisième audit (3) : une ligne configurée « sur demande » à 0 € garde l'avertissement.
+    #[test]
+    fn configuration_sur_demande_signalee() {
+        let mut b = base();
+        let p = preparer(&b, b.fenetre, 1_000, Some(avec_pose())).unwrap();
+        let mut lignes = a_plat(&p, 0);
+        lignes[0].prix_unitaire = 0;
+        if let Some(c) = lignes[0].configuration.as_mut() {
+            c["surDemande"] = json!(true);
+        }
+        let d = repo::creer(&mut b.conn, devis(b.client, lignes)).unwrap();
+        assert!(d.avertissements.iter().any(|a| a == "Ligne 1 : prix sur demande, à indiquer."), "{:?}", d.avertissements);
+    }
+
+    /// Troisième audit (16) : la copie porte une description pour le fabricant, avec toutes les
+    /// réponses (imprimées ou non) ; la commande fournisseur la reprend.
+    #[test]
+    fn description_pour_le_fabricant() {
+        let mut b = base();
+        b.conn.execute("UPDATE questions SET imprimer_devis = 0 WHERE code = 'poignee'", []).unwrap();
+        let p = preparer(&b, b.fenetre, 1_000, Some(json!({ "reponses": { "largeur": 1200, "hauteur": 1450, "poignee": "cle" } }))).unwrap();
+        assert!(!p.ligne.description.as_deref().unwrap_or_default().contains("Poignée"), "pas imprimée pour le client");
+        let fab: Vec<String> = serde_json::from_value(p.ligne.configuration.as_ref().unwrap()["descriptionFabrication"].clone()).unwrap();
+        assert!(fab.iter().any(|l| l.starts_with("Poignée")), "{fab:?}");
+        let d = repo::creer(&mut b.conn, devis(b.client, a_plat(&p, 0))).unwrap();
+        etat(&mut b.conn, d.id, Action::Finaliser).unwrap();
+        let d = etat(&mut b.conn, d.id, Action::Accepter).unwrap();
+        let f = fournisseur(&mut b);
+        b.conn.execute("INSERT INTO articles_fournisseurs (article_id, fournisseur_id, prix_achat, principal) VALUES (?1, ?2, 1, 1)", [b.fenetre, f]).unwrap();
+        let prop = crate::achats::transferts::proposer_commandes(&b.conn, d.id).unwrap();
+        let choix = vec![crate::achats::model::ChoixCommande { ligne_vente_id: prop.lignes[0].ligne_vente_id, article_id: b.fenetre, fournisseur_id: f, quantite: 1_000 }];
+        let cf = crate::achats::transferts::creer_commandes(
+            &mut b.conn,
+            crate::achats::model::DemandeCommandes { document_vente_id: d.id, lieu_livraison: crate::achats::LieuLivraison::Entreprise, date_livraison: None, lignes: choix },
+        )
+        .unwrap();
+        let a = crate::achats::repo::lire(&b.conn, cf[0].id).unwrap();
+        assert!(a.lignes[0].description.as_deref().is_some_and(|x| x.contains("Poignée")), "{:?}", a.lignes[0].description);
+    }
+}

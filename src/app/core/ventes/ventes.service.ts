@@ -4,6 +4,7 @@ import { appeler, baseDisponible } from "../commande";
 import {
   AFacturer,
   Action,
+  CodeColle,
   ContexteLignes,
   DemandeFacture,
   DemandeLigne,
@@ -14,6 +15,7 @@ import {
   DocumentResume,
   ElementALivrer,
   InfosClientDocument,
+  LigneDeCode,
   LignePreparee,
   SaisieDocument,
   TypeDocument,
@@ -35,6 +37,8 @@ export class VentesService {
 
   preparerLignes = (contexte: ContexteLignes, demandes: DemandeLigne[]) =>
     appeler<LignePreparee[]>("preparer_lignes_vente", { contexte, demandes });
+  /** Lignes configurées depuis une liste de codes collée (étape U5). */
+  preparerLignesCodes = (contexte: ContexteLignes, codes: CodeColle[]) => appeler<LigneDeCode[]>("preparer_lignes_codes", { contexte, codes });
 
   creer = (saisie: SaisieDocument) => appeler<DocumentDetail>("creer_document_vente", { saisie });
   modifier = (id: number, saisie: SaisieDocument) => appeler<DocumentDetail>("modifier_document_vente", { id, saisie });

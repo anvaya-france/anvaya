@@ -1,10 +1,10 @@
-import { TypeQuestion } from "./configurateur.model";
+import { SaisieConfiguration, TypeQuestion } from "./configurateur.model";
 
 /** Administration du configurateur (étape C6b) : miroir de src-tauri/src/configurateur/{questions,variables,modeles}.rs. */
 
 /** « article » : le prix de vente de l'article de la réponse (étape G1). */
 export type ModePrixReponse = "aucun" | "fixe" | "formule" | "article";
-export type CibleCouleur = "teinte" | "interieure" | "exterieure" | "les_deux";
+export type CibleCouleur = "teinte" | "interieure" | "exterieure" | "les_deux" | "differentes";
 
 export interface PrixReponse {
   mode: ModePrixReponse;
@@ -19,6 +19,8 @@ export interface DessinReponse {
   vantaux: number | null;
   couleur: string | null;
   cibleCouleur: CibleCouleur | null;
+  /** Couleur extérieure quand elle diffère de l'intérieure (`cibleCouleur` = « differentes »). */
+  couleurExterieure?: string | null;
   remplissage: string | null;
   poignee: string | null;
   croisillonsH: number | null;
@@ -48,6 +50,8 @@ export interface SaisieReponse {
   /** Quantité (formule, ex. nombre_barrettes) ; vide : 1. */
   quantite: string | null;
   articlesRegles?: number;
+  /** Code de la réponse dans un code de configuration (étape U5), unique dans la question. */
+  codeExterne?: string | null;
 }
 
 export interface SaisieQuestion {
@@ -74,6 +78,10 @@ export interface SaisieQuestion {
   reponsesSi: string | null;
   /** Réponses tirées de cette famille du catalogue. */
   familleId: number | null;
+  /** Valeurs standard d'une question nombre (étape U3) ; vide : les limites du tableau de prix. */
+  valeursStandard: number[];
+  /** Seules les valeurs standard sont acceptées. */
+  valeursExactes: boolean;
   reponses: SaisieReponse[];
 }
 
@@ -138,7 +146,7 @@ export interface SaisieSousProduit {
 
 export type ElementModele = SaisieEtape | SaisieSousProduit;
 
-export type ActionRegle = "fixer_reponse" | "visibilite" | "ajouter_article" | "retirer_article" | "bloquer" | "avertir";
+export type ActionRegle = "fixer_reponse" | "visibilite" | "ajouter_article" | "retirer_article" | "bloquer" | "avertir" | "ajuster_prix";
 
 export interface SaisieRegle {
   id: number | null;
@@ -160,6 +168,10 @@ export interface SaisieModele {
   actif: boolean;
   elements: ElementModele[];
   regles: SaisieRegle[];
+  /** Gabarit du code de configuration (étape U5) ; vide : pas de code. */
+  gabaritCode?: string | null;
+  /** Le code s'imprime sous la ligne des devis et des commandes. */
+  imprimerCode?: boolean;
 }
 
 export interface QuestionPlacee {
@@ -213,6 +225,7 @@ export const LIBELLES_ACTION: Record<ActionRegle, string> = {
   retirer_article: "Retirer un article",
   bloquer: "Bloquer (message)",
   avertir: "Avertir (message)",
+  ajuster_prix: "Ajuster le prix",
 };
 
 /** Ouvertures du dessin (g / d : paumelles à gauche / à droite, vu de l'intérieur). */
@@ -264,6 +277,12 @@ export interface ReglageQuestion {
   min: number | null;
   max: number | null;
   defaut: string | null;
+  /** Lecture seule : valeurs standard du modèle (la question, sinon le tableau de prix), étape U3. */
+  standardsModele: number[];
+  exactesModele: boolean;
+  /** Propres à l'article ; `null` : celles du modèle. */
+  valeursStandard: number[] | null;
+  valeursExactes: boolean | null;
   liste: boolean;
   reponses: ReglageReponse[];
 }
@@ -293,7 +312,11 @@ export interface GrilleDimensions {
   /** Une ligne par hauteur, une colonne par largeur ; 1/10 000 € HT ; vide : sur demande. */
   prix: (number | null)[][];
   formuleCout: string | null;
+  /** Lecture du tableau (étape U3) : cote supérieure (« jusqu'à »), inférieure (« à partir de ») ou valeurs exactes. */
+  lecture?: LectureGrille;
 }
+
+export type LectureGrille = "superieure" | "inferieure" | "exacte";
 
 export interface QuestionNombre {
   code: string;
@@ -318,6 +341,8 @@ export interface BilanImportModele {
   crees: string[];
   repris: string[];
   renommes: string[];
+  /** Ce qui diffère entre le fichier et ce qui a été repris de la base (le modèle suit la base). */
+  differences: string[];
   articlesCrees: number;
   questionsCreees: number;
   modelesCrees: number;
@@ -329,4 +354,72 @@ export interface BilanExport {
   questions: number;
   produits: number;
   images: number;
+}
+
+// --- Brouillon, cas de test, publication (étape U2) ----------------------------------------
+
+export type EtatVersion = "en_vigueur" | "programmee" | "ancienne";
+
+/** Version publiée d'un modèle. */
+export interface VersionModele {
+  id: number;
+  numero: number;
+  /** AAAA-MM-JJ. */
+  dateEffet: string;
+  publieLe: string;
+  note: string | null;
+  /** Republication : la version reprise. */
+  sourceNumero: number | null;
+  articles: number;
+  etat: EtatVersion;
+}
+
+export interface PublicationArticle {
+  articleId: number;
+  code: string;
+  designation: string;
+  /** Version en vigueur aujourd'hui ; `null` : jamais publié (les devis suivent le brouillon). */
+  version: number | null;
+  /** Le brouillon diffère de la version en vigueur. */
+  modifie: boolean;
+}
+
+export interface EtatPublication {
+  aujourdhui: string;
+  versions: VersionModele[];
+  articles: PublicationArticle[];
+}
+
+/** Configuration de référence d'un modèle et son prix attendu. */
+export interface CasTest {
+  id: number;
+  articleId: number;
+  articleCode: string;
+  articleDesignation: string;
+  nom: string;
+  saisie: SaisieConfiguration;
+  /** Millièmes. */
+  quantite: number;
+  /** Prix catalogue HT unitaire attendu (1/10 000 €). */
+  prixAttendu: number;
+  modifieLe: string;
+}
+
+export interface SaisieCasTest {
+  articleId: number;
+  nom: string;
+  saisie: SaisieConfiguration;
+  quantite?: number | null;
+}
+
+export type StatutCas = "ok" | "ecart" | "incomplet" | "erreur" | "hors_modele";
+
+export interface ResultatCas {
+  casId: number;
+  nom: string;
+  articleDesignation: string;
+  prixAttendu: number;
+  prixObtenu: number | null;
+  statut: StatutCas;
+  message: string | null;
 }

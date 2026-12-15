@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 
 import { ecranDeRoute, normaliser } from "./carte";
+import { GardeDemoClippy } from "./garde-demo";
 import {
   ActionAgent,
   EtatEcran,
@@ -51,7 +52,7 @@ export class ClippySimulationService {
   readonly cible = signal<RectangleCible | null>(null);
   readonly curseur = signal<{ x: number; y: number }>({ x: 80, y: 80 });
   /** Laisse Clippy quitter une page qu'il a lui-même remplie sans « Quitter sans enregistrer ? ». */
-  readonly ignorerGarde = signal(false);
+  readonly ignorerGarde = inject(GardeDemoClippy).ignorer;
   /** Route où la démonstration a commencé, et route actuelle (pour les boutons de fin). */
   readonly routeOrigine = signal("/tableau");
   private readonly routeCourante = signal("/tableau");

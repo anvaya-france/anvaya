@@ -51,6 +51,11 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0034_lettrage_validation.sql"),
     include_str!("../migrations/0035_releves_bancaires.sql"),
     include_str!("../migrations/0036_echanges_comptables.sql"),
+    include_str!("../migrations/0037_publication_modeles.sql"),
+    include_str!("../migrations/0038_majorations.sql"),
+    include_str!("../migrations/0039_codes_configuration.sql"),
+    include_str!("../migrations/0040_operations_prix.sql"),
+    include_str!("../migrations/0041_operations_prix_cles.sql"),
 ];
 
 /// Base de la société ouverte, partagée entre les commandes Tauri (phase 14 : une base par
@@ -185,6 +190,31 @@ pub fn ouvrir_en_memoire() -> Connection {
     conn.pragma_update(None, "foreign_keys", "ON").expect("clés étrangères");
     migrer(&mut conn).expect("migrations");
     conn
+}
+
+/// Repose les déclencheurs et les vues tels que les migrations de cette version les créent :
+/// ceux d'une base venue d'ailleurs (restaurée) sont retirés (audit : une base modifiée pouvait
+/// retirer la protection des factures émises, ou en ajouter un qui réécrit les montants).
+pub fn reposer_declencheurs(conn: &mut Connection) -> rusqlite::Result<()> {
+    let mut neuve = Connection::open_in_memory()?;
+    migrer(&mut neuve)?;
+    let attendus: Vec<String> = neuve
+        .prepare("SELECT sql FROM sqlite_master WHERE type IN ('view', 'trigger') AND sql IS NOT NULL ORDER BY type = 'trigger', rowid")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let presents: Vec<(String, String)> = conn
+        .prepare("SELECT type, name FROM sqlite_master WHERE type IN ('view', 'trigger') ORDER BY type = 'view'")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let tx = conn.transaction()?;
+    for (genre, nom) in presents {
+        let genre = if genre == "view" { "VIEW" } else { "TRIGGER" };
+        tx.execute_batch(&format!("DROP {genre} IF EXISTS \"{}\"", nom.replace('"', "\"\"")))?;
+    }
+    for sql in attendus {
+        tx.execute_batch(&sql)?;
+    }
+    tx.commit()
 }
 
 /// Version du schéma attendue par cette version de l'application.

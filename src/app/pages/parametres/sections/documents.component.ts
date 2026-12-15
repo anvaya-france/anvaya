@@ -155,7 +155,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
           </label>
           <label class="flex items-center gap-2 text-sm text-zinc-700">
             <input type="checkbox" class="size-4 accent-brand-600" formControlName="dessinConfigures" data-parametre="dessin-configures" />
-            Imprimer le dessin des produits configurés (menuiseries) sous leur ligne, sur les devis et les commandes
+            Imprimer le dessin ou la photo des produits configurés sous leur ligne, sur les devis et les commandes
           </label>
         </div>
       </app-section-formulaire>

@@ -33,6 +33,44 @@ pub fn formule(dico: &Dictionnaire, t: &Option<String>, usage: Usage, champ: &st
     Ok(Some(genre))
 }
 
+/// Formule de prix d'une réponse : elle est calculée comme une ligne de tableau de prix, avec
+/// les réponses et les dimensions de son produit, sans ses sous-produits ni les valeurs standard
+/// (audit : `count(vantaux)` ou `est_standard(largeur)` y valaient 0 ou vrai, sans rien dire).
+pub fn formule_prix_reponse(dico: &Dictionnaire, t: &Option<String>, champ: &str) -> Resultat<()> {
+    let Some(t) = texte(t) else { return Ok(()) };
+    let Ok(e) = Expression::analyser(&t) else { return Ok(()) };
+    let mut refus: Option<String> = None;
+    crate::expression::syntaxe::parcourir(&e.racine, &mut |n| {
+        let motif = match &n.genre {
+            // count(question à choix multiple) compte les réponses choisies : permis.
+            crate::expression::syntaxe::Genre::Appel { nom, arguments, .. }
+                if ["count", "sum", "min", "max"].contains(&nom.as_str())
+                    && !matches!(arguments.first().map(|a| &a.genre), Some(crate::expression::syntaxe::Genre::Reference(r))
+                        if r.index.is_none() && r.champ.is_none() && dico.questions.contains_key(&r.racine)) =>
+            {
+                Some(format!("{nom}() compte les sous-produits"))
+            }
+            crate::expression::syntaxe::Genre::Appel { nom, .. } if nom == "est_standard" || nom.starts_with("standard_") => {
+                Some(format!("{nom}() lit les valeurs standard"))
+            }
+            crate::expression::syntaxe::Genre::Reference(r) if r.index.is_some() || dico.sous_produits.contains(&r.racine) => {
+                Some(format!("« {} » est un sous-produit", r.racine))
+            }
+            _ => None,
+        };
+        if refus.is_none() {
+            refus = motif;
+        }
+    });
+    match refus {
+        Some(m) => Err(AppError::validation(
+            champ,
+            format!("Le prix d'une réponse ne voit que les réponses et les dimensions de son produit : {m}. Utilisez plutôt une règle « Ajuster le prix » du modèle."),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// Vérifie un modèle de texte : accolades, puis chaque partie `{…}`.
 pub fn modele_texte(dico: &Dictionnaire, t: &Option<String>, champ: &str) -> Resultat<()> {
     let Some(t) = texte(t) else { return Ok(()) };

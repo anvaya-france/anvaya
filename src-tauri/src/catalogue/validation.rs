@@ -278,78 +278,97 @@ fn valider(a: &SaisieArticle) -> Resultat<()> {
 
     let mut ids = HashSet::new();
     for (i, b) in a.baremes.iter().enumerate() {
-        let champ = |c: &str| format!("baremes.{i}.{c}");
         if b.id.is_some_and(|id| !ids.insert(id)) {
             return erreur(format!("baremes.{i}"), "Ce barème figure deux fois.");
         }
-        if b.sorte == SorteBareme::Achat && a.nature == Nature::Ouvrage {
-            return erreur(champ("sorte"), "Un ouvrage n'a pas de barème d'achat : son coût est la somme de ses composants.");
-        }
-        if !b.lignes.is_empty() {
-            for (j, l) in b.lignes.iter().enumerate() {
-                let c = |x: &str| format!("baremes.{i}.lignes.{j}.{x}");
-                match (l.prix, l.remise, &l.formule) {
-                    (None, None, None) => return erreur(c("prix"), "Indiquez un prix, une remise ou une formule."),
-                    (_, Some(_), _) if l.prix.is_some() || l.formule.is_some() => {
-                        return erreur(c("remise"), "Une remise seule, sans prix ni formule.")
-                    }
-                    (Some(p), _, _) if p < 0 => return erreur(c("prix"), "Prix négatif."),
-                    (None, Some(r), None) if !(1..=10_000).contains(&r) => return erreur(c("remise"), "La remise va de 0,01 à 100 %."),
-                    _ => {}
-                }
-                for (k, cond) in l.conditions.iter().enumerate() {
-                    let cc = |x: &str| format!("baremes.{i}.lignes.{j}.conditions.{k}.{x}");
-                    if cond.operande.is_empty() {
-                        return erreur(cc("operande"), "Indiquez ce qui est comparé (ex. quantite, client.tarif).");
-                    }
-                    if !OPERATEURS.contains(&cond.operateur.as_str()) {
-                        return erreur(cc("operateur"), "Opérateur inconnu.");
-                    }
-                    if cond.valeur.is_empty() {
-                        return erreur(cc("valeur"), "Indiquez la valeur.");
-                    }
-                    if cond.operateur == "entre" && cond.valeur_max.is_none() {
-                        return erreur(cc("valeurMax"), "Indiquez la valeur maximale.");
-                    }
-                    if cond.operateur == "dans" && serde_json::from_str::<Vec<serde_json::Value>>(&cond.valeur).is_err() {
-                        return erreur(cc("valeur"), "Indiquez une liste de valeurs (ex. ob; fixe).");
-                    }
-                }
-            }
-        } else if b.paliers.is_empty() {
-            prix_ou_remise(b.prix, b.remise, &champ("prix"), &champ("remise"))?;
-        } else {
-            let mut seuils = HashSet::new();
-            for (j, palier) in b.paliers.iter().enumerate() {
-                let c = |x: &str| format!("baremes.{i}.paliers.{j}.{x}");
-                prix_ou_remise(palier.prix, palier.remise, &c("prix"), &c("remise"))?;
-                if palier.quantite_min < 0 {
-                    return erreur(c("quantiteMin"), "Quantité positive.");
-                }
-                if !seuils.insert(palier.quantite_min) {
-                    return erreur(c("quantiteMin"), "Ce palier figure déjà.");
-                }
-            }
-        }
-        if b.prix_pour.is_some_and(|p| p <= 0) {
-            return erreur(champ("prixPour"), "Quantité supérieure à zéro (ex. 100 pour un prix au cent).");
-        }
-        if b.prix_min.is_some_and(|p| p < 0) {
-            return erreur(champ("prixMin"), "Prix minimal positif.");
-        }
-        for (c, d) in [("debut", &b.debut), ("fin", &b.fin)] {
-            if d.as_deref().is_some_and(|d| !date_valide(d)) {
-                return erreur(champ(c), "Date invalide.");
-            }
-        }
-        if let (Some(debut), Some(fin)) = (&b.debut, &b.fin) {
-            if fin < debut {
-                return erreur(champ("fin"), "La fin précède le début.");
-            }
-        }
+        verifier_bareme(i, b, a.nature)?;
     }
     Ok(())
 }
+
+/// Un barème (fiche article, ou fichier de modèle importé : sixième audit, il n'était pas
+/// contrôlé) ; ses erreurs visent `baremes.<i>.…`.
+pub fn verifier_bareme(i: usize, b: &crate::catalogue::model::SaisieBareme, nature: Nature) -> Resultat<()> {
+    let champ = |c: &str| format!("baremes.{i}.{c}");
+    let a_nature = nature;
+    if b.sorte == SorteBareme::Achat && a_nature == Nature::Ouvrage {
+        return erreur(champ("sorte"), "Un ouvrage n'a pas de barème d'achat : son coût est la somme de ses composants.");
+    }
+    if !b.lignes.is_empty() {
+        for (j, l) in b.lignes.iter().enumerate() {
+            let c = |x: &str| format!("baremes.{i}.lignes.{j}.{x}");
+            match (l.prix, l.remise, &l.formule) {
+                (None, None, None) => return erreur(c("prix"), "Indiquez un prix, une remise ou une formule."),
+                (_, Some(_), _) if l.prix.is_some() || l.formule.is_some() => {
+                    return erreur(c("remise"), "Une remise seule, sans prix ni formule.")
+                }
+                (Some(p), _, _) if p < 0 => return erreur(c("prix"), "Prix négatif."),
+                (None, Some(r), None) if !(1..=10_000).contains(&r) => return erreur(c("remise"), "La remise va de 0,01 à 100 %."),
+                _ => {}
+            }
+            for (k, cond) in l.conditions.iter().enumerate() {
+                let cc = |x: &str| format!("baremes.{i}.lignes.{j}.conditions.{k}.{x}");
+                if cond.operande.is_empty() {
+                    return erreur(cc("operande"), "Indiquez ce qui est comparé (ex. quantite, client.tarif).");
+                }
+                if !OPERATEURS.contains(&cond.operateur.as_str()) {
+                    return erreur(cc("operateur"), "Opérateur inconnu.");
+                }
+                if cond.valeur.is_empty() {
+                    return erreur(cc("valeur"), "Indiquez la valeur.");
+                }
+                if cond.operateur == "entre" && cond.valeur_max.is_none() {
+                    return erreur(cc("valeurMax"), "Indiquez la valeur maximale.");
+                }
+                if cond.operateur == "dans" && serde_json::from_str::<Vec<serde_json::Value>>(&cond.valeur).is_err() {
+                    return erreur(cc("valeur"), "Indiquez une liste de valeurs (ex. ob; fixe).");
+                }
+            }
+        }
+    } else if b.paliers.is_empty() {
+        prix_ou_remise(b.prix, b.remise, &champ("prix"), &champ("remise"))?;
+    } else {
+        let mut seuils = HashSet::new();
+        for (j, palier) in b.paliers.iter().enumerate() {
+            let c = |x: &str| format!("baremes.{i}.paliers.{j}.{x}");
+            prix_ou_remise(palier.prix, palier.remise, &c("prix"), &c("remise"))?;
+            if palier.quantite_min < 0 {
+                return erreur(c("quantiteMin"), "Quantité positive.");
+            }
+            if !seuils.insert(palier.quantite_min) {
+                return erreur(c("quantiteMin"), "Ce palier figure déjà.");
+            }
+        }
+    }
+    if b.prix_pour.is_some_and(|p| p <= 0) {
+        return erreur(champ("prixPour"), "Quantité supérieure à zéro (ex. 100 pour un prix au cent).");
+    }
+    if b.prix_min.is_some_and(|p| p < 0) {
+        return erreur(champ("prixMin"), "Prix minimal positif.");
+    }
+    for (c, d) in [("debut", &b.debut), ("fin", &b.fin)] {
+        if d.as_deref().is_some_and(|d| !date_valide(d)) {
+            return erreur(champ(c), "Date invalide.");
+        }
+    }
+    if let (Some(debut), Some(fin)) = (&b.debut, &b.fin) {
+        if fin < debut {
+            return erreur(champ("fin"), "La fin précède le début.");
+        }
+    }
+    // Bornes : au-delà, les calculs de prix déborderaient (sixième audit).
+    let trop = |p: Option<i64>| p.is_some_and(|p| p > PRIX_MAX);
+    if trop(b.prix) || trop(b.prix_min) || b.paliers.iter().any(|p| trop(p.prix)) || b.lignes.iter().any(|l| trop(l.prix)) {
+        return erreur(champ("prix"), "Un prix de moins de dix milliards d'euros.");
+    }
+    if b.prix_pour.is_some_and(|p| p > 1_000_000_000) {
+        return erreur(champ("prixPour"), "Un million d'unités au plus.");
+    }
+    Ok(())
+}
+
+/// Prix d'un barème au plus (1/10 000 € : dix milliards d'euros).
+const PRIX_MAX: i64 = 100_000_000_000_000;
 
 /// Opérateurs des conditions de grille.
 pub const OPERATEURS: [&str; 8] = ["egal", "different", "sup", "sup_egal", "inf", "inf_egal", "entre", "dans"];

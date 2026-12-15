@@ -64,12 +64,16 @@ import { RecapitulatifConfigurationComponent } from "./recapitulatif-configurati
               [etapeInitiale]="saisieInitiale() ? 'recapitulatif' : 'premiere'"
               [(modeClient)]="modeClient"
               (etatChange)="etat.set($event)"
+              (preparationChange)="preparation.set($event)"
+              (attenteChange)="attente.set($event)"
             />
           }
         </div>
         @if (!lectureSeule()) {
           <footer class="flex flex-wrap items-center justify-end gap-3 border-t border-zinc-200 bg-white px-5 py-3">
-            @if (etat(); as e) {
+            @if (preparation()) {
+              <p class="mr-auto text-sm text-zinc-600" data-configuration-ligne="variante-en-cours">Gardez ou annulez la variante en préparation avant d'appliquer.</p>
+            } @else if (etat(); as e) {
               @if (!e.complet) {
                 <p class="mr-auto text-sm text-zinc-600" data-configuration-ligne="incomplete">
                   {{ e.blocages[0] ?? "Configuration incomplète : répondez aux questions signalées." }}
@@ -79,7 +83,7 @@ import { RecapitulatifConfigurationComponent } from "./recapitulatif-configurati
               }
             }
             <button type="button" class="btn btn-secondary" data-configuration-ligne="annuler" (click)="fermer.emit()">Annuler</button>
-            <button type="button" class="btn btn-primary" data-configuration-ligne="appliquer" [disabled]="!etat()?.complet" (click)="appliquerEtat()">
+            <button type="button" class="btn btn-primary" data-configuration-ligne="appliquer" [disabled]="!etat()?.complet || preparation() || attente()" (click)="appliquerEtat()">
               <app-icon name="check" class="size-4" />
               Appliquer à la ligne
             </button>
@@ -110,6 +114,10 @@ export class ConfigurationLigneComponent {
   readonly fermer = output<void>();
 
   protected readonly etat = signal<EtatConfiguration | null>(null);
+  /** Une variante se prépare dans l'assistant (étape U4). */
+  protected readonly preparation = signal(false);
+  /** Un changement attend son évaluation : « Appliquer » attend l'état à jour (audit). */
+  protected readonly attente = signal(true);
 
   constructor() {
     afterNextRender(() => this.dialogue().nativeElement.showModal());
@@ -117,6 +125,6 @@ export class ConfigurationLigneComponent {
 
   protected appliquerEtat(): void {
     const e = this.etat();
-    if (e?.complet) this.appliquer.emit(e.configuration.saisie);
+    if (e?.complet && !this.preparation() && !this.attente()) this.appliquer.emit(e.configuration.saisie);
   }
 }

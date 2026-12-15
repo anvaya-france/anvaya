@@ -3,6 +3,40 @@ import { describe, expect, it } from "vitest";
 import { creerBareme, listeVersTexte, modeEffectif, reglagesFamille, texteVersListe, versSaisieBareme } from "./baremes";
 import { FamilleArticle } from "./catalogue.model";
 
+describe("nombres saisis dans un barème", () => {
+  it("refuse une saisie illisible au lieu de l'ignorer (audit)", () => {
+    const b = creerBareme("vente", { prix: 100_000 });
+    b.controls.prixPour.setValue("1OO");
+    b.controls.prixMin.setValue("abc");
+    b.controls.priorite.setValue("2,5");
+    expect([b.controls.prixPour.invalid, b.controls.prixMin.invalid, b.controls.priorite.invalid]).toEqual([true, true, true]);
+    b.controls.prixPour.setValue("0");
+    expect(b.controls.prixPour.invalid).toBe(true);
+    b.controls.prixPour.setValue("100");
+    expect(b.controls.prixPour.valid).toBe(true);
+    // La valeur cachée (calcul par quantité) ne bloque pas.
+    b.controls.valeur.setValue("abc");
+    expect(b.controls.valeur.invalid).toBe(true);
+    b.controls.calcul.setValue("paliers");
+    expect(b.controls.valeur.valid).toBe(true);
+  });
+
+  it("ne bloque pas sur des paliers cachés, et contrôle une remise à 2 décimales", () => {
+    const b = creerBareme("vente", { paliers: [{ quantiteMin: 10_000, prix: 90_000, remise: null }] });
+    b.controls.paliers.at(0).controls.valeur.setValue("abc");
+    expect(b.invalid).toBe(true);
+    b.controls.calcul.setValue("prix");
+    b.controls.valeur.setValue("12");
+    expect(b.valid).toBe(true);
+    expect(versSaisieBareme(b.getRawValue()).paliers).toEqual([]);
+    b.controls.calcul.setValue("remise");
+    b.controls.valeur.setValue("12,345");
+    expect(b.controls.valeur.invalid).toBe(true);
+    b.controls.valeur.setValue("12,34");
+    expect(b.controls.valeur.valid).toBe(true);
+  });
+});
+
 const famille = (id: number, parentId: number | null, autres: Partial<FamilleArticle> = {}): FamilleArticle => ({
   id,
   parentId,

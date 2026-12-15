@@ -259,7 +259,7 @@ fn partage_au_format_2() {
     let (conn, _) = avec(Exemple::Pc);
     let modele = id(&conn, "SELECT id FROM modeles_configuration WHERE code = 'PC'");
     let f = partage::exporter(&conn, modele).unwrap();
-    assert_eq!(f.version, 2);
+    assert_eq!(f.version, partage::VERSION, "exporté au format courant (3 depuis l'étape U3), les champs du format 2 compris");
     assert!(f.proprietes.iter().any(|p| p.code == "socket" && p.type_donnee == "liste" && p.valeurs.len() == 2));
     let cpu = f.articles.iter().find(|a| a.code == "CPU-I5-14400F").unwrap();
     assert_eq!((cpu.proprietes.get("socket").map(String::as_str), cpu.proprietes.get("graphique_integre").map(String::as_str)), (Some("lga1700"), Some("false")));

@@ -33,8 +33,10 @@ use crate::expression::{TypeExpr, Usage};
 /// Les fichiers exportés avant le renommage (`ancien_nom::ANCIEN_FORMAT_CONFIGURATEUR`) se lisent aussi.
 pub const FORMAT: &str = "anvaya-configurateur";
 /// 1 : étape C6b-2 ; 2 : étape G1 (propriétés, prix de l'article, quantités, familles,
-/// « Réponses proposées si »). Les deux se lisent.
-pub const VERSION: i64 = 2;
+/// « Réponses proposées si ») ; 3 : étape U3 (valeurs standard, lecture du tableau de prix,
+/// règles « ajuster le prix ») et U5 (codes externes des réponses, gabarit du code). Toutes se
+/// lisent.
+pub const VERSION: i64 = 4;
 
 fn vrai() -> bool {
     true
@@ -67,6 +69,104 @@ pub struct FamilleFichier {
     /// Taux en % (« 20 », « 5.5 »).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tva: Option<String>,
+    /// Calcul du prix de vente des articles de la famille (format 4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode_prix: Option<ModePrix>,
+    /// Coefficient sur le prix de revient (« 1.35 »).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coefficient: Option<String>,
+}
+
+/// Éco-contribution d'un article, par filière : un montant en euros par unité, ou une formule.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EcoFichier {
+    pub filiere: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub montant: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formule: Option<String>,
+}
+
+/// Composant d'un ouvrage : l'article (dans le fichier ou déjà dans la base), sa quantité pour
+/// une unité de l'ouvrage (« 2.5 »), sa perte (centièmes de %), sa formule et sa condition.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ComposantFichier {
+    pub article: String,
+    pub quantite: String,
+    #[serde(default)]
+    pub perte: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formule: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inclure_si: Option<String>,
+    #[serde(default)]
+    pub facultatif: bool,
+    #[serde(default)]
+    pub imprimer: bool,
+}
+
+/// Ligne d'un barème à grille : un prix (euros) ou une remise (centièmes de %), une formule,
+/// et ses conditions.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LigneBaremeFichier {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prix: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remise: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formule: Option<String>,
+    #[serde(default)]
+    pub priorite: i64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<crate::catalogue::model::SaisieConditionGrille>,
+}
+
+/// Barème de vente d'un article (autre que son tableau de prix) : prix pour `prix_pour`
+/// unités, remise, prix minimal, période, priorité, lignes de grille.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BaremeFichier {
+    pub nom: String,
+    #[serde(rename = "type")]
+    pub type_bareme: crate::catalogue::tarification::TypeBareme,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prix: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remise: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prix_pour: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prix_min: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub debut: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fin: Option<String>,
+    #[serde(default)]
+    pub priorite: i64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lignes: Vec<LigneBaremeFichier>,
+}
+
+/// Comment un article se vend (format 4 ; audit : le partage le perdait) : mode de prix (vide :
+/// celui de sa famille), coefficient, perte, éco-contributions, composition et barèmes de vente.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VenteFichier {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode_prix: Option<ModePrix>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coefficient: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub perte: Option<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub eco: Vec<EcoFichier>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub composants: Vec<ComposantFichier>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub baremes: Vec<BaremeFichier>,
 }
 
 /// Article simple nommé par le modèle (poignée, main-d'œuvre…) ; prix en euros HT.
@@ -91,6 +191,8 @@ pub struct ArticleFichier {
     /// Valeurs des propriétés, par code (nombre au point, oui / non, code d'une valeur de liste).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub proprietes: BTreeMap<String, String>,
+    #[serde(flatten, default)]
+    pub vente: VenteFichier,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -171,6 +273,9 @@ pub struct ReponseFichier {
     pub variables: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<ImageFichier>,
+    /// Code de la réponse dans un code de configuration (étape U5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_externe: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -216,6 +321,11 @@ pub struct QuestionFichier {
     /// Code de la famille d'où viennent les réponses.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub famille: Option<String>,
+    /// Valeurs standard d'une question nombre (format 3).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub valeurs_standard: Vec<f64>,
+    #[serde(default, skip_serializing_if = "faux")]
+    pub valeurs_exactes: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reponses: Vec<ReponseFichier>,
 }
@@ -286,6 +396,11 @@ pub struct ModeleFichier {
     pub sous_produits: Vec<SousProduitFichier>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub regles: Vec<RegleFichier>,
+    /// Gabarit du code de configuration et son impression (étape U5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gabarit_code: Option<String>,
+    #[serde(default, skip_serializing_if = "faux")]
+    pub imprimer_code: bool,
 }
 
 /// Tableau largeur × hauteur : limites « jusqu'à », prix en euros HT (vide : sur demande).
@@ -298,6 +413,25 @@ pub struct GrilleFichier {
     pub hauteurs: Vec<f64>,
     /// Une ligne par hauteur, une colonne par largeur.
     pub prix: Vec<Vec<Option<String>>>,
+    /// Lecture du tableau (format 3) ; absente : cote supérieure.
+    #[serde(default, skip_serializing_if = "lecture_par_defaut")]
+    pub lecture: grille::Lecture,
+    /// Réglages du barème du tableau (format 4 ; audit, ils se perdaient) : type, prix pour N
+    /// unités, prix minimum, période.
+    #[serde(default, rename = "type")]
+    pub type_bareme: crate::catalogue::tarification::TypeBareme,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prix_pour: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prix_min: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub debut: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fin: Option<String>,
+}
+
+fn lecture_par_defaut(l: &grille::Lecture) -> bool {
+    *l == grille::Lecture::Superieure
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -313,6 +447,11 @@ pub struct ReglageQuestionFichier {
     /// Liste limitée aux réponses proposées.
     #[serde(default, skip_serializing_if = "faux")]
     pub liste: bool,
+    /// Valeurs standard et valeurs exactes propres à l'article (format 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valeurs_standard: Option<Vec<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valeurs_exactes: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -378,6 +517,8 @@ pub struct ProduitFichier {
     pub reglages: ReglagesFichier,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub proprietes: BTreeMap<String, String>,
+    #[serde(flatten, default)]
+    pub vente: VenteFichier,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -416,6 +557,9 @@ pub struct BilanImportModele {
     pub repris: Vec<String>,
     /// Règles renommées parce que leur nom était pris.
     pub renommes: Vec<String>,
+    /// Ce qui diffère entre le fichier et ce qui a été repris de la base (prix, codes, formules) :
+    /// le modèle importé suit la base (audit : rien ne le disait).
+    pub differences: Vec<String>,
     /// Articles simples et produits.
     pub articles_crees: usize,
     pub questions_creees: usize,
@@ -430,6 +574,14 @@ pub struct BilanExport {
     pub questions: usize,
     pub produits: usize,
     pub images: usize,
+}
+
+/// Le message d'une erreur, sans son préfixe technique.
+fn message_erreur(e: AppError) -> String {
+    match e {
+        AppError::Validation { message, .. } | AppError::Doublon { message, .. } => message,
+        autre => autre.to_string(),
+    }
 }
 
 fn refus(message: impl Into<String>) -> AppError {
@@ -459,6 +611,234 @@ fn euros_opt(t: &Option<String>, quoi: &str) -> Resultat<Option<i64>> {
 
 fn taux_texte(taux: i64) -> String {
     Decimal::new(taux, 2).normalize().to_string()
+}
+
+/// Millièmes (coefficient, quantité) écrits « 1.35 », relus.
+fn milliemes_texte(v: i64) -> String {
+    Decimal::new(v, 3).normalize().to_string()
+}
+
+fn milliemes(t: &str, quoi: &str) -> Resultat<i64> {
+    vers_unites(t, 3).filter(|v| *v > 0).ok_or_else(|| refus(format!("Rien n'a été importé. {quoi} : nombre « {t} » illisible.")))
+}
+
+/// Ce qui diffère entre une question reprise de la base et celle du fichier : réponses absentes,
+/// prix, codes externes, quantités, bornes.
+fn differences_question(conn: &Connection, id: i64, q: &QuestionFichier) -> Resultat<Vec<String>> {
+    let ici = questions::lire(conn, id)?.question;
+    let mut d = Vec::new();
+    let prix_lisible = |prix: Option<i64>, formule: Option<String>, article: bool| match (prix, formule, article) {
+        (_, _, true) => "le prix de l'article".to_string(),
+        (_, Some(f), _) => format!("la formule {f}"),
+        (Some(p), None, _) => format!("{} €", euros_texte(p)),
+        (None, None, _) => "aucun prix".to_string(),
+    };
+    for rf in &q.reponses {
+        let Some(r) = ici.reponses.iter().find(|r| r.code.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(&rf.code))) else {
+            d.push(format!("question « {} » : la réponse « {} » du fichier n'existe pas ici", q.code, rf.code));
+            continue;
+        };
+        let (prix_ici, formule_ici, article_ici) = match r.prix.mode {
+            ModePrixReponse::Fixe => (r.prix.prix, None, false),
+            ModePrixReponse::Formule => (None, texte(&r.prix.formule), false),
+            ModePrixReponse::Article => (None, None, true),
+            ModePrixReponse::Aucun => (None, None, false),
+        };
+        let prix_fichier = rf.prix.as_deref().and_then(|t| vers_unites(t, 4));
+        if prix_ici != prix_fichier || formule_ici != texte(&rf.formule) || article_ici != rf.prix_article {
+            d.push(format!(
+                "question « {} », réponse « {} » : {} ici, {} dans le fichier",
+                q.code,
+                rf.code,
+                prix_lisible(prix_ici, formule_ici, article_ici),
+                prix_lisible(prix_fichier, texte(&rf.formule), rf.prix_article)
+            ));
+        }
+        if texte(&r.code_externe) != texte(&rf.code_externe) {
+            d.push(format!("question « {} », réponse « {} » : code externe différent", q.code, rf.code));
+        }
+        if texte(&r.quantite) != texte(&rf.quantite) {
+            d.push(format!("question « {} », réponse « {} » : quantité différente", q.code, rf.code));
+        }
+    }
+    if ici.valeur_min != q.min || ici.valeur_max != q.max || texte(&ici.valeur_defaut) != texte(&q.defaut) {
+        d.push(format!("question « {} » : bornes ou valeur par défaut différentes", q.code));
+    }
+    Ok(d)
+}
+
+/// Comment l'article se vend (voir `VenteFichier`), sans les barèmes `exclus` (son tableau de
+/// prix et sa formule de coût, écrits à part) ; et les articles de sa composition.
+fn vente_fichier(conn: &Connection, id: i64, exclus: &[i64]) -> Resultat<(VenteFichier, Vec<i64>)> {
+    // Le mode tel que l'article le voit : « somme des composants » est rangé à part
+    // (`prix_compose`, audit : il revenait « prix propre » à l'import).
+    let (mode, coefficient, perte): (Option<String>, Option<i64>, i64) = conn.query_row(
+        &format!("SELECT {}, coefficient, perte_defaut FROM articles WHERE id = ?1", crate::catalogue::mode_prix_sql("")),
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
+    let mut v = VenteFichier {
+        mode_prix: mode.and_then(|m| serde_json::from_value(serde_json::Value::String(m)).ok()),
+        coefficient: coefficient.map(milliemes_texte),
+        perte: (perte > 0).then_some(perte),
+        ..Default::default()
+    };
+    v.eco = conn
+        .prepare(
+            "SELECT e.filiere, coalesce(e.montant, s.montant), e.expression_montant FROM articles_eco_contributions e
+               LEFT JOIN eco_contributions s ON s.id = e.eco_contribution_id WHERE e.article_id = ?1 ORDER BY e.filiere",
+        )?
+        .query_map([id], |r| {
+            let (montant, formule): (Option<i64>, Option<String>) = (r.get(1)?, r.get(2)?);
+            Ok(EcoFichier { filiere: r.get(0)?, montant: if formule.is_some() { None } else { montant.map(euros_texte) }, formule })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut composants_ids = Vec::new();
+    let composants: Vec<(ComposantFichier, i64)> = conn
+        .prepare(
+            "SELECT a.code, c.article_id, c.quantite, c.perte, c.expression_quantite, c.inclure_si, c.facultatif, c.imprimer_devis
+               FROM articles_composants c JOIN articles a ON a.id = c.article_id WHERE c.ouvrage_id = ?1 ORDER BY c.ordre, c.id",
+        )?
+        .query_map([id], |r| {
+            Ok((
+                ComposantFichier {
+                    article: r.get(0)?,
+                    quantite: milliemes_texte(r.get(2)?),
+                    perte: r.get(3)?,
+                    formule: r.get(4)?,
+                    inclure_si: r.get(5)?,
+                    facultatif: r.get(6)?,
+                    imprimer: r.get(7)?,
+                },
+                r.get(1)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    for (c, a) in composants {
+        composants_ids.push(a);
+        v.composants.push(c);
+    }
+    let baremes: Vec<(i64, String, String, Option<i64>, Option<i64>, i64, Option<i64>, Option<String>, Option<String>, i64, Option<i64>)> = conn
+        .prepare(
+            "SELECT b.id, b.nom, b.type, b.prix_base, b.remise, b.prix_pour, b.prix_min, b.debut, b.fin, b.priorite, b.grille_id
+               FROM articles_baremes ab JOIN baremes b ON b.id = ab.bareme_id WHERE ab.article_id = ?1 AND b.sorte = 'vente' ORDER BY b.id",
+        )?
+        .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (b, nom, genre, prix, remise, pour, prix_min, debut, fin, priorite, grille) in baremes {
+        if exclus.contains(&b) {
+            continue;
+        }
+        let mut lignes = Vec::new();
+        if let Some(g) = grille {
+            let lues: Vec<(i64, Option<i64>, Option<i64>, Option<String>, i64)> = conn
+                .prepare("SELECT id, prix_base, remise, formule, priorite FROM grilles_prix_lignes WHERE grille_id = ?1 ORDER BY id")?
+                .query_map([g], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            for (ligne, prix, remise, formule, priorite) in lues {
+                let conditions = conn
+                    .prepare("SELECT operande, operateur, valeur, valeur_max FROM grilles_prix_conditions WHERE ligne_id = ?1 ORDER BY id")?
+                    .query_map([ligne], |r| {
+                        Ok(crate::catalogue::model::SaisieConditionGrille { operande: r.get(0)?, operateur: r.get(1)?, valeur: r.get(2)?, valeur_max: r.get(3)? })
+                    })?
+                    .collect::<rusqlite::Result<_>>()?;
+                lignes.push(LigneBaremeFichier { prix: prix.map(euros_texte), remise, formule, priorite, conditions });
+            }
+        }
+        v.baremes.push(BaremeFichier {
+            nom,
+            type_bareme: serde_json::from_value(serde_json::Value::String(genre)).unwrap_or_default(),
+            prix: prix.map(euros_texte),
+            remise,
+            prix_pour: (pour != 1000).then_some(pour),
+            prix_min: prix_min.map(euros_texte),
+            debut,
+            fin,
+            priorite,
+            lignes,
+        });
+    }
+    Ok((v, composants_ids))
+}
+
+/// Écrit ce que `vente_fichier` a lu sur l'article créé (les articles de sa composition existent
+/// déjà : la composition s'écrit après tous les articles).
+fn ecrire_vente(tx: &Transaction<'_>, id: i64, v: &VenteFichier, quoi: &str, format4: bool) -> Resultat<()> {
+    let coefficient = v.coefficient.as_deref().map(|c| milliemes(c, quoi)).transpose()?;
+    // Un fichier d'avant le format 4 ne dit rien : l'article reste à prix fixe, comme avant.
+    if format4 {
+        let (mode, compose) = match v.mode_prix {
+            Some(m) => m.colonnes(),
+            None => (None, "propre"),
+        };
+        tx.execute(
+            "UPDATE articles SET mode_prix = ?1, prix_compose = ?2, coefficient = ?3, perte_defaut = ?4 WHERE id = ?5",
+            rusqlite::params![mode, compose, coefficient, v.perte.unwrap_or(0).clamp(0, 10_000), id],
+        )?;
+    }
+    for e in &v.eco {
+        let montant = euros_opt(&e.montant, quoi)?;
+        let formule = texte(&e.formule);
+        if montant.is_none() && formule.is_none() {
+            continue;
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO articles_eco_contributions (article_id, filiere, montant, expression_montant) VALUES (?1, ?2, ?3, ?4)",
+            rusqlite::params![id, e.filiere, if formule.is_some() { None } else { montant }, formule],
+        )
+        .map_err(|e2| refus(format!("Rien n'a été importé. {quoi} : éco-contribution « {} » refusée ({e2}).", e.filiere)))?;
+    }
+    for (ordre, c) in v.composants.iter().enumerate() {
+        let article = article_par_code(tx, &c.article)?.ok_or_else(|| refus(format!("Rien n'a été importé. {quoi} : composant « {} » absent.", c.article)))?;
+        tx.execute(
+            "INSERT INTO articles_composants (ouvrage_id, article_id, quantite, expression_quantite, inclure_si, perte, facultatif, imprimer_devis, ordre)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            rusqlite::params![
+                id,
+                article,
+                milliemes(&c.quantite, quoi)?,
+                texte(&c.formule),
+                texte(&c.inclure_si),
+                c.perte.clamp(0, 10_000),
+                c.facultatif,
+                c.imprimer,
+                ordre as i64
+            ],
+        )?;
+    }
+    for b in &v.baremes {
+        let mut lignes = Vec::new();
+        for l in &b.lignes {
+            lignes.push(crate::catalogue::model::SaisieLigneGrille {
+                prix: euros_opt(&l.prix, quoi)?,
+                remise: l.remise,
+                formule: texte(&l.formule),
+                priorite: l.priorite,
+                conditions: l.conditions.clone(),
+            });
+        }
+        let saisie = crate::catalogue::model::SaisieBareme {
+            nom: Some(b.nom.clone()),
+            sorte: crate::catalogue::tarification::SorteBareme::Vente,
+            type_bareme: b.type_bareme,
+            prix: euros_opt(&b.prix, quoi)?,
+            remise: b.remise,
+            prix_pour: b.prix_pour,
+            prix_min: euros_opt(&b.prix_min, quoi)?,
+            debut: b.debut.clone(),
+            fin: b.fin.clone(),
+            priorite: b.priorite,
+            lignes,
+            ..Default::default()
+        };
+        // Les contrôles de la fiche article (sixième audit : un fichier pouvait poser un prix qui
+        // débordait dans les calculs, des dates illisibles…).
+        crate::catalogue::validation::verifier_bareme(0, &saisie, crate::catalogue::Nature::Fourniture)
+            .map_err(dans(format!("{quoi}, barème « {} »", b.nom)))?;
+        let bareme = repo::inserer_bareme(tx, &saisie).map_err(dans(format!("{quoi}, barème « {} »", b.nom)))?;
+        tx.execute("INSERT INTO articles_baremes (article_id, bareme_id) VALUES (?1, ?2)", [id, bareme])?;
+    }
+    Ok(())
 }
 
 fn taux_tva(conn: &Connection, pourcent: &str) -> Resultat<Option<i64>> {
@@ -548,25 +928,45 @@ fn question_par_code(conn: &Connection, code: &str) -> Resultat<Option<(i64, Str
     Ok(Some((id, genre, reponses)))
 }
 
-/// Nom de règle libre dans le catalogue (et parmi `pris`) : le nom, sinon « nom (2) »…
-fn nom_libre(conn: &Connection, nom: &str, pris: &mut HashSet<String>) -> Resultat<String> {
-    let occupe = |n: &str, pris: &HashSet<String>| -> Resultat<bool> {
-        let base: bool = conn.query_row(
-            "SELECT EXISTS (SELECT 1 FROM regles WHERE nom = ?1 COLLATE NOCASE AND catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre'))",
-            [n],
-            |r| r.get(0),
-        )?;
-        Ok(base || pris.contains(&n.to_lowercase()))
-    };
-    let mut choisi = nom.trim().to_string();
-    let mut rang = 2;
-    while occupe(&choisi, pris)? {
-        choisi = format!("{} ({rang})", nom.trim());
-        rang += 1;
-    }
-    pris.insert(choisi.to_lowercase());
-    Ok(choisi)
+/// Noms de règles déjà pris (catalogue propre, puis ceux donnés pendant l'opération), lus une
+/// seule fois : un fichier de mille règles au même nom ne relance pas mille fois la recherche
+/// (audit).
+struct NomsPris {
+    noms: HashSet<String>,
+    /// Prochain rang à essayer pour un nom (en minuscules).
+    rangs: HashMap<String, u32>,
 }
+
+impl NomsPris {
+    fn charger(conn: &Connection) -> Resultat<Self> {
+        // Mis en minuscules par Rust, comme les noms cherchés (le lower() de SQLite ne touche
+        // pas « É »).
+        let noms = conn
+            .prepare("SELECT nom FROM regles WHERE catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')")?
+            .query_map([], |r| r.get::<_, String>(0))?
+            .map(|n| n.map(|n| n.to_lowercase()))
+            .collect::<rusqlite::Result<HashSet<_>>>()?;
+        Ok(Self { noms, rangs: HashMap::new() })
+    }
+}
+
+/// Nom de règle libre : le nom, sinon « nom (2) »…
+fn nom_libre(nom: &str, pris: &mut NomsPris) -> String {
+    let base = nom.trim();
+    let mut choisi = base.to_string();
+    let rang = pris.rangs.entry(base.to_lowercase()).or_insert(2);
+    while pris.noms.contains(&choisi.to_lowercase()) {
+        choisi = format!("{base} ({rang})");
+        *rang += 1;
+    }
+    pris.noms.insert(choisi.to_lowercase());
+    choisi
+}
+
+/// Taille maximale d'un fichier de modèle (images comprises, en base64).
+const FICHIER_MAX: u64 = 64 * 1024 * 1024;
+/// Nombre maximal de règles d'un modèle importé.
+pub const REGLES_IMPORT_MAX: usize = 2000;
 
 /// Lit un fichier de modèle (format et version contrôlés).
 pub fn lire_json(t: &str) -> Resultat<FichierModele> {
@@ -585,6 +985,10 @@ pub fn lire_json(t: &str) -> Resultat<FichierModele> {
 
 /// Importe un fichier de modèle ; rien n'est créé en cas d'erreur.
 pub fn importer(conn: &mut Connection, chemin: &Path) -> Resultat<BilanImportModele> {
+    let taille = std::fs::metadata(chemin).map_err(|e| refus(format!("Fichier illisible : {e}")))?.len();
+    if taille > FICHIER_MAX {
+        return Err(refus("Ce fichier dépasse 64 Mo : ce n'est pas un modèle exporté par anvaya."));
+    }
     let t = std::fs::read_to_string(chemin).map_err(|e| refus(format!("Fichier illisible : {e}")))?;
     let fichier = lire_json(&t)?;
     let tx = conn.transaction()?;
@@ -601,6 +1005,18 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     }
     if modele_par_code(tx, &f.modele)?.is_some() {
         c.push(format!("le modèle « {} » existe déjà", f.modele));
+    }
+    // Les composants des ouvrages : dans le fichier, ou déjà dans la base.
+    let dans_le_fichier: HashSet<String> = f.articles.iter().map(|a| a.code.to_lowercase()).chain(f.produits.iter().map(|p| p.code.to_lowercase())).collect();
+    for (code, vente) in f.articles.iter().map(|a| (&a.code, &a.vente)).chain(f.produits.iter().map(|p| (&p.code, &p.vente))) {
+        for comp in &vente.composants {
+            if !dans_le_fichier.contains(&comp.article.to_lowercase()) && article_par_code(tx, &comp.article)?.is_none() {
+                c.push(format!("le composant « {} » de « {code} » manque", comp.article));
+            }
+        }
+    }
+    for m in f.modeles.iter().filter(|m| m.regles.len() > REGLES_IMPORT_MAX) {
+        c.push(format!("le modèle « {} » a {} règles (au plus {REGLES_IMPORT_MAX})", m.code, m.regles.len()));
     }
     let mut produits_vus = HashSet::new();
     for p in &f.produits {
@@ -817,7 +1233,11 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             Some(p) => famille_par_code(tx, p)?,
             None => None,
         };
-        familles::enregistrer(tx, FamilleArticle { code: Some(x.code.clone()), parent_id, nom: x.nom.clone(), taux_tva_id, actif: true, ..Default::default() })
+        let coefficient = x.coefficient.as_deref().map(|c| milliemes(c, &format!("Famille « {} »", x.nom))).transpose()?;
+        familles::enregistrer(
+            tx,
+            FamilleArticle { code: Some(x.code.clone()), parent_id, nom: x.nom.clone(), taux_tva_id, mode_prix: x.mode_prix, coefficient, actif: true, ..Default::default() },
+        )
             .map_err(dans(format!("Famille « {} »", x.nom)))?;
         bilan.crees.push(format!("famille « {} »", x.nom));
     }
@@ -852,9 +1272,22 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             None => Ok(None),
         }
     };
+    // Comment chaque article créé se vend : écrit quand tous les articles existent (composition).
+    let mut ventes: Vec<(i64, &VenteFichier, String)> = Vec::new();
     for a in &f.articles {
-        if article_par_code(tx, &a.code)?.is_some() {
+        if let Some(ici) = article_par_code(tx, &a.code)? {
             bilan.repris.push(format!("article « {} »", a.code));
+            // Repris tel qu'il est ici : un prix ou un mode de vente différent est signalé.
+            let (prix_vente, mode, coefficient): (Option<i64>, Option<String>, Option<i64>) =
+                tx.query_row(&format!("SELECT prix_vente, {}, coefficient FROM articles WHERE id = ?1", crate::catalogue::mode_prix_sql("")), [ici], |r| {
+                    Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+                })?;
+            let mode_ici: Option<ModePrix> = mode.and_then(|m| serde_json::from_value(serde_json::Value::String(m)).ok());
+            let prix_fichier = a.prix_vente.as_deref().and_then(|t| vers_unites(t, 4));
+            let coefficient_fichier = a.vente.coefficient.as_deref().and_then(|t| vers_unites(t, 3));
+            if prix_vente != prix_fichier || (f.version >= 4 && (mode_ici != a.vente.mode_prix || coefficient != coefficient_fichier)) {
+                bilan.differences.push(format!("article « {} » : son prix ou son mode de vente diffère du fichier", a.code));
+            }
             continue;
         }
         let quoi = format!("Article « {} »", a.code);
@@ -862,7 +1295,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             Some(t) => taux_tva(tx, t)?,
             None => None,
         };
-        repo::creer_dans(
+        let id = repo::creer_dans(
             tx,
             SaisieArticle {
                 code: Some(a.code.clone()),
@@ -879,7 +1312,8 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                 ..Default::default()
             },
         )
-        .map_err(dans(quoi))?;
+        .map_err(dans(quoi.clone()))?;
+        ventes.push((id, &a.vente, quoi));
         bilan.crees.push(format!("article « {} »", a.code));
         bilan.articles_crees += 1;
     }
@@ -889,6 +1323,21 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
     for v in &f.variables {
         if variable_par_code(tx, &v.code)?.is_some() {
             bilan.repris.push(format!("variable « {} »", v.code));
+            let (genre, defaut, expression): (String, Option<String>, Option<String>) =
+                tx.query_row("SELECT type, valeur_defaut, expression FROM variables WHERE code = ?1", [&v.code], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+            if genre != v.type_donnee || texte(&defaut) != texte(&v.defaut) || texte(&expression) != texte(&v.expression) {
+                let decrire = |d: &Option<String>, e: &Option<String>| match (texte(e), texte(d)) {
+                    (Some(e), _) => format!("formule {e}"),
+                    (None, Some(d)) => format!("valeur {d}"),
+                    (None, None) => "vide".to_string(),
+                };
+                bilan.differences.push(format!(
+                    "variable « {} » : {} ici, {} dans le fichier",
+                    v.code,
+                    decrire(&defaut, &expression),
+                    decrire(&v.defaut, &v.expression)
+                ));
+            }
             continue;
         }
         controles::code_valide(&v.code, "code").map_err(dans(format!("Variable « {} »", v.code)))?;
@@ -899,6 +1348,12 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             Some(u) => unite(tx, u)?,
             None => None,
         };
+        // Valeur par défaut du bon type, comme dans l'éditeur (audit de l'assistant).
+        if let Some(d) = texte(&v.defaut) {
+            if super::etat::valeur_typee(&v.type_donnee, &d) == crate::expression::Valeur::Null {
+                return Err(refus(format!("Rien n'a été importé. Variable « {} » : valeur par défaut « {d} » ({} attendu).", v.code, v.type_donnee)));
+            }
+        }
         tx.execute(
             "INSERT INTO variables (catalogue_id, code, type, unite_id, valeur_defaut, expression, description) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             rusqlite::params![catalogue, v.code, v.type_donnee, unite_id, texte(&v.defaut), texte(&v.expression), texte(&v.description)],
@@ -916,11 +1371,17 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             (q.code.clone(), QuestionDico { genre, choix_unique, reponses: q.reponses.iter().map(|r| r.code.clone()).collect() })
         })
         .collect();
+    // Le dictionnaire du catalogue et du fichier, construit une fois pour tout l'import.
+    let mut dico_import = controles::dictionnaire_large(tx)?;
+    for (c, q) in &en_plus {
+        dico_import.questions.entry(c.clone()).or_insert_with(|| q.clone());
+    }
     let mut questions_ids: HashMap<String, i64> = HashMap::new();
     for q in &f.questions {
         if let Some((id, ..)) = question_par_code(tx, &q.code)? {
             questions_ids.insert(q.code.clone(), id);
             bilan.repris.push(format!("question « {} »", q.code));
+            bilan.differences.extend(differences_question(tx, id, q)?);
             continue;
         }
         let quoi = format!("Question « {} »", q.code);
@@ -930,6 +1391,10 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             let media_id = match &r.image {
                 None => None,
                 Some(img) => {
+                    // Taille contrôlée avant de décoder (4 caractères base64 pour 3 octets).
+                    if img.base64.trim().len() as u64 > medias::TAILLE_MAX / 3 * 4 + 8 {
+                        return Err(refus(format!("Rien n'a été importé. {quoi_r} : l'image dépasse 10 Mo.")));
+                    }
                     let octets = base64::engine::general_purpose::STANDARD
                         .decode(img.base64.trim())
                         .map_err(|_| refus(format!("Rien n'a été importé. {quoi_r} : image illisible.")))?;
@@ -969,6 +1434,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                 variables,
                 quantite: r.quantite.clone(),
                 articles_regles: 0,
+                code_externe: r.code_externe.clone(),
             });
         }
         let saisie = SaisieQuestion {
@@ -999,9 +1465,11 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                 Some(fam) => famille_par_code(tx, fam)?,
                 None => None,
             },
+            valeurs_standard: q.valeurs_standard.clone(),
+            valeurs_exactes: q.valeurs_exactes,
             reponses,
         };
-        let (id, _) = questions::enregistrer_dans_avec(tx, &saisie, &en_plus).map_err(dans(quoi))?;
+        let (id, _) = questions::enregistrer_dans_dico(tx, &saisie, &en_plus, Some(&mut dico_import)).map_err(dans(quoi))?;
         questions_ids.insert(q.code.clone(), id);
         bilan.crees.push(format!("question « {} »", q.code));
         bilan.questions_creees += 1;
@@ -1009,12 +1477,30 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
 
     // Modèles : les sous-produits déjà là sont repris ; le modèle partagé est créé.
     let mut modeles_ids: HashMap<String, i64> = HashMap::new();
-    let mut regles_prises: HashSet<String> = HashSet::new();
+    let mut regles_prises = NomsPris::charger(tx)?;
     for m in &f.modeles {
         if m.code != f.modele {
             if let Some(id) = modele_par_code(tx, &m.code)? {
                 modeles_ids.insert(m.code.clone(), id);
                 bilan.repris.push(format!("modèle « {} »", m.code));
+                if let Some(ici) = exporter(tx, id)?.modeles.into_iter().find(|x| x.code.eq_ignore_ascii_case(&m.code)) {
+                    let mut parts = Vec::new();
+                    if ici.etapes != m.etapes {
+                        parts.push("ses étapes");
+                    }
+                    if ici.sous_produits != m.sous_produits {
+                        parts.push("ses sous-produits");
+                    }
+                    if ici.regles != m.regles {
+                        parts.push("ses règles");
+                    }
+                    if texte(&ici.texte_devis) != texte(&m.texte_devis) || texte(&ici.gabarit_code) != texte(&m.gabarit_code) {
+                        parts.push("son texte ou son code");
+                    }
+                    if !parts.is_empty() {
+                        bilan.differences.push(format!("modèle « {} » : {} diffèrent du fichier (celui d'ici est gardé)", m.code, parts.join(", ")));
+                    }
+                }
                 continue;
             }
         }
@@ -1056,7 +1542,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         elements.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
         let mut regles = Vec::new();
         for r in &m.regles {
-            let nom = nom_libre(tx, &r.nom, &mut regles_prises)?;
+            let nom = nom_libre(&r.nom, &mut regles_prises);
             if nom != r.nom.trim() {
                 bilan.renommes.push(format!("règle « {} » → « {nom} »", r.nom.trim()));
             }
@@ -1080,6 +1566,8 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             actif: m.actif,
             elements: elements.into_iter().map(|(_, _, e)| e).collect(),
             regles,
+            gabarit_code: m.gabarit_code.clone(),
+            imprimer_code: m.imprimer_code,
         };
         let id = modeles::enregistrer_dans(tx, &saisie).map_err(dans(quoi))?;
         modeles_ids.insert(m.code.clone(), id);
@@ -1114,6 +1602,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             },
         )
         .map_err(dans(quoi.clone()))?;
+        ventes.push((id, &p.vente, quoi.clone()));
         if let Some(d) = p.delai_jours {
             tx.execute("UPDATE articles SET delai_jours = ?1 WHERE id = ?2", [d.max(0), id])?;
         }
@@ -1124,6 +1613,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                 g.question_hauteur = x.question_hauteur.clone();
                 g.largeurs = x.largeurs.clone();
                 g.hauteurs = x.hauteurs.clone();
+                g.lecture = x.lecture;
                 g.prix = x
                     .prix
                     .iter()
@@ -1131,9 +1621,24 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                     .collect::<Resultat<Vec<_>>>()?;
             }
             grille::enregistrer_dans(tx, id, &g).map_err(dans(format!("{quoi}, tableau de prix")))?;
+            if let (Some(x), Some(b)) = (&p.grille, grille::bareme_du_tableau(tx, id)?) {
+                let genre = serde_json::to_value(x.type_bareme).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| "public".into());
+                tx.execute(
+                    "UPDATE baremes SET type = ?1, prix_pour = ?2, prix_min = ?3, debut = ?4, fin = ?5 WHERE id = ?6",
+                    rusqlite::params![genre, x.prix_pour.unwrap_or(1000).max(1), euros_opt(&x.prix_min, &quoi)?, texte(&x.debut), texte(&x.fin), b],
+                )
+                .map_err(|e| refus(format!("Rien n'a été importé. {quoi}, tableau de prix : réglages refusés ({e}).")))?;
+            }
         }
         if !p.reglages.est_vide() {
-            let r = reglages_depuis(tx, &p.reglages, &questions_ids, &quoi)?;
+            let mut r = reglages_depuis(tx, &p.reglages, &questions_ids, &quoi)?;
+            // Réglages de questions que l'article ne règle plus (sous-produit qui a son propre
+            // article) : ignorés plutôt que de refuser tout le fichier (relecture du sixième audit).
+            let modele_article: Option<i64> = tx.query_row("SELECT modele_configuration_id FROM articles WHERE id = ?1", [id], |x| x.get(0))?;
+            if let Some(m) = modele_article {
+                let arbre: HashSet<i64> = reglages::questions_de_l_arbre(tx, m)?.into_iter().map(|q| q.0).collect();
+                r.questions.retain(|q| arbre.contains(&q.question_id));
+            }
             reglages::enregistrer_dans(tx, id, &r).map_err(dans(format!("{quoi}, réglages")))?;
         }
         bilan.crees.push(format!("article « {} »", p.code));
@@ -1141,6 +1646,15 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         bilan.produit_ids.push(id);
         bilan.produits.push(p.designation.clone());
     }
+
+    for (id, vente, quoi) in ventes {
+        ecrire_vente(tx, id, vente, &quoi, f.version >= 4)?;
+    }
+    // Compositions importées : circulaires ou trop profondes avec celles de la base, elles sont
+    // refusées comme dans la fiche article (audit : rien ne les contrôlait).
+    crate::catalogue::evaluation::Catalogue::charger(tx)?
+        .evaluer_tout()
+        .map_err(|e| refus(format!("Rien n'a été importé. {}", message_erreur(e))))?;
 
     // Formules des variables créées : vérifiées maintenant que tout est là.
     let dico = controles::dictionnaire_large(tx)?;
@@ -1192,6 +1706,8 @@ fn reglages_depuis(tx: &Transaction<'_>, r: &ReglagesFichier, questions_ids: &Ha
             max: q.and_then(|q| q.max),
             defaut: q.and_then(|q| q.defaut.clone()),
             liste: q.is_some_and(|q| q.liste),
+            valeurs_standard: q.and_then(|q| q.valeurs_standard.clone()),
+            valeurs_exactes: q.and_then(|q| q.valeurs_exactes),
             reponses,
             ..Default::default()
         });
@@ -1270,12 +1786,17 @@ fn article_fichier(conn: &Connection, id: i64) -> Resultat<(ArticleFichier, Opti
                     prix_achat: r.get::<_, Option<i64>>(7)?.map(euros_texte),
                     prix_vente: r.get::<_, Option<i64>>(8)?.map(euros_texte),
                     proprietes: BTreeMap::new(),
+                    vente: VenteFichier::default(),
                 },
                 r.get::<_, Option<i64>>(9)?,
             ))
         },
     )?;
     a.proprietes = proprietes_article(conn, id)?;
+    // Tous ses barèmes de vente, tableau compris ; un produit configurable écrit son tableau
+    // à part (`grille`) et le retire de ceux-ci (audit : le tableau d'un article simple se
+    // perdait).
+    a.vente = vente_fichier(conn, id, &[])?.0;
     Ok((a, famille))
 }
 
@@ -1361,7 +1882,18 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
                 actif: r.actif,
             });
         }
-        modeles_fichier.push(ModeleFichier { code, nom: m.nom, dessin: m.dessin, texte_devis: m.texte_devis, actif: m.actif, etapes, sous_produits, regles });
+        modeles_fichier.push(ModeleFichier {
+            code,
+            nom: m.nom,
+            dessin: m.dessin,
+            texte_devis: m.texte_devis,
+            actif: m.actif,
+            etapes,
+            sous_produits,
+            regles,
+            gabarit_code: m.gabarit_code,
+            imprimer_code: m.imprimer_code,
+        });
     }
 
     // Questions et réponses (images en base64).
@@ -1405,6 +1937,7 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
                 delai: r.delai,
                 variables,
                 image,
+                code_externe: r.code_externe.clone(),
             });
         }
         let unite: Option<String> = match q.unite_id {
@@ -1435,6 +1968,8 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
                 Some(f) => conn.query_row("SELECT code FROM familles_articles WHERE id = ?1", [f], |r| r.get(0)).optional()?,
                 None => None,
             },
+            valeurs_standard: q.valeurs_standard,
+            valeurs_exactes: q.valeurs_exactes,
             reponses,
         });
     }
@@ -1451,18 +1986,41 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
         let delai_jours: Option<i64> = conn.query_row("SELECT delai_jours FROM articles WHERE id = ?1", [id], |r| r.get(0))?;
         let etat = grille::lire(conn, *id)?;
         textes.extend(etat.grille.formule_cout.clone());
-        let grille = etat.existe.then(|| GrilleFichier {
-            question_largeur: etat.grille.question_largeur.clone(),
-            question_hauteur: etat.grille.question_hauteur.clone(),
-            largeurs: etat.grille.largeurs.clone(),
-            hauteurs: etat.grille.hauteurs.clone(),
-            prix: etat.grille.prix.iter().map(|l| l.iter().map(|p| p.map(euros_texte)).collect()).collect(),
+        let reglages_tableau: Option<(String, i64, Option<i64>, Option<String>, Option<String>)> = match grille::bareme_du_tableau(conn, *id)? {
+            Some(b) => conn
+                .query_row("SELECT type, prix_pour, prix_min, debut, fin FROM baremes WHERE id = ?1", [b], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+                .optional()?,
+            None => None,
+        };
+        let grille = etat.existe.then(|| {
+            let (genre, pour, minimum, debut, fin) = reglages_tableau.clone().unwrap_or_else(|| ("public".into(), 1000, None, None, None));
+            GrilleFichier {
+                question_largeur: etat.grille.question_largeur.clone(),
+                question_hauteur: etat.grille.question_hauteur.clone(),
+                largeurs: etat.grille.largeurs.clone(),
+                hauteurs: etat.grille.hauteurs.clone(),
+                prix: etat.grille.prix.iter().map(|l| l.iter().map(|p| p.map(euros_texte)).collect()).collect(),
+                lecture: etat.grille.lecture,
+                type_bareme: serde_json::from_value(serde_json::Value::String(genre)).unwrap_or_default(),
+                prix_pour: (pour != 1000).then_some(pour),
+                prix_min: minimum.map(euros_texte),
+                debut,
+                fin,
+            }
         });
         let lus = reglages::lire(conn, *id)?;
         let mut r = ReglagesFichier::default();
         for q in &lus.questions {
-            if q.min.is_some() || q.max.is_some() || texte(&q.defaut).is_some() || q.liste {
-                r.questions.push(ReglageQuestionFichier { question: q.code.clone(), min: q.min, max: q.max, defaut: texte(&q.defaut), liste: q.liste });
+            if q.min.is_some() || q.max.is_some() || texte(&q.defaut).is_some() || q.liste || q.valeurs_standard.is_some() || q.valeurs_exactes.is_some() {
+                r.questions.push(ReglageQuestionFichier {
+                    question: q.code.clone(),
+                    min: q.min,
+                    max: q.max,
+                    defaut: texte(&q.defaut),
+                    liste: q.liste,
+                    valeurs_standard: q.valeurs_standard.clone(),
+                    valeurs_exactes: q.valeurs_exactes,
+                });
             }
             for x in &q.reponses {
                 let propre = x.prix.mode != ModePrixReponse::Aucun;
@@ -1501,6 +2059,7 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
             formule_cout: etat.grille.formule_cout,
             reglages: r,
             proprietes: a.proprietes,
+            vente: vente_fichier(conn, *id, &grille::baremes_representes(conn, *id)?)?.0,
         });
     }
 
@@ -1550,9 +2109,24 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
     }
     let variables: Vec<VariableFichier> = catalogue.into_iter().filter(|v| variables_nommees.contains(&v.code)).collect();
 
-    // Articles nommés (hors produits du modèle) et familles.
+    // Articles nommés (hors produits du modèle) et familles ; les articles de leurs
+    // compositions, à toute profondeur.
     for c in &codes_articles {
         articles.extend(article_par_code(conn, c)?);
+    }
+    let mut a_voir: Vec<i64> = articles.iter().copied().chain(produits_ids.iter().copied()).collect();
+    let mut vus: HashSet<i64> = HashSet::new();
+    while let Some(a) = a_voir.pop() {
+        if !vus.insert(a) {
+            continue;
+        }
+        let composants: Vec<i64> = conn.prepare("SELECT article_id FROM articles_composants WHERE ouvrage_id = ?1")?.query_map([a], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        for c in composants {
+            if !produits_ids.contains(&c) {
+                articles.insert(c);
+            }
+            a_voir.push(c);
+        }
     }
     let mut articles_fichier = Vec::new();
     for id in articles.iter().filter(|a| !produits_ids.contains(a)) {
@@ -1567,10 +2141,10 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
         if !vues.insert(id) {
             return Ok(());
         }
-        let (code, nom, taux, parent): (String, String, Option<i64>, Option<i64>) = conn.query_row(
-            "SELECT f.code, f.nom, t.taux, f.parent_id FROM familles_articles f LEFT JOIN taux_tva t ON t.id = f.taux_tva_id WHERE f.id = ?1",
+        let (code, nom, taux, parent, mode, coefficient): (String, String, Option<i64>, Option<i64>, Option<String>, Option<i64>) = conn.query_row(
+            "SELECT f.code, f.nom, t.taux, f.parent_id, f.mode_prix, f.coefficient FROM familles_articles f LEFT JOIN taux_tva t ON t.id = f.taux_tva_id WHERE f.id = ?1",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
         )?;
         let code_parent = match parent {
             Some(p) => {
@@ -1579,7 +2153,14 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
             }
             None => None,
         };
-        liste.push(FamilleFichier { code, nom, parent: code_parent, tva: taux.map(taux_texte) });
+        liste.push(FamilleFichier {
+            code,
+            nom,
+            parent: code_parent,
+            tva: taux.map(taux_texte),
+            mode_prix: mode.and_then(|m| serde_json::from_value(serde_json::Value::String(m)).ok()),
+            coefficient: coefficient.map(milliemes_texte),
+        });
         Ok(())
     }
     let mut vues = HashSet::new();
@@ -1620,6 +2201,14 @@ pub fn exporter(conn: &Connection, modele_id: i64) -> Resultat<FichierModele> {
 pub fn exporter_vers(conn: &Connection, modele_id: i64, chemin: &Path) -> Resultat<BilanExport> {
     let f = exporter(conn, modele_id)?;
     let json = serde_json::to_string_pretty(&f).map_err(|e| AppError::base(e.to_string()))?;
+    // L'import refuse au-delà : l'export aussi, en le disant (sixième audit : le fichier se
+    // créait, puis l'import disait « pas un modèle exporté par anvaya »).
+    if json.len() as u64 > FICHIER_MAX {
+        return Err(AppError::validation(
+            "fichier",
+            format!("Le fichier dépasserait {} Mo (images comprises) : allégez les images des réponses, puis réessayez.", FICHIER_MAX / 1024 / 1024),
+        ));
+    }
     std::fs::write(chemin, json).map_err(|e| refus(format!("Écriture impossible : {e}")))?;
     Ok(BilanExport {
         fichier: chemin.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
@@ -1652,10 +2241,10 @@ pub fn dupliquer(conn: &mut Connection, modele_id: i64) -> Resultat<ModeleDetail
             Element::SousProduit(sp) => sp.id = None,
         }
     }
-    let mut pris = HashSet::new();
+    let mut pris = NomsPris::charger(conn)?;
     for r in &mut s.regles {
         r.id = None;
-        r.nom = nom_libre(conn, &format!("{} (copie)", r.nom.trim()), &mut pris)?;
+        r.nom = nom_libre(&format!("{} (copie)", r.nom.trim()), &mut pris);
     }
     let tx = conn.transaction()?;
     let id = modeles::enregistrer_dans(&tx, &s)?;

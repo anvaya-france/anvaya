@@ -141,6 +141,17 @@
     linebreak()
     text(size: 7.5pt, fill: gris, multi(l.description))
   }
+  // Code de configuration (étape U5), si le modèle le demande.
+  if l.at("codeConfiguration", default: none) != none {
+    linebreak()
+    text(size: 7.5pt, fill: gris, l.codeConfiguration)
+  }
+  // Variantes d'un produit configuré (étape U4) : proposées, hors du total.
+  let variantes = l.at("variantes", default: ())
+  if variantes.len() > 0 {
+    linebreak()
+    text(size: 7.5pt, style: "italic", fill: gris, multi(variantes))
+  }
   // Dessin d'un produit configuré (étape C7b), sous la description.
   if l.at("dessin", default: none) != none {
     block(above: 4pt, below: 2pt, image(l.dessin, width: l.dessinLargeur * 1mm))

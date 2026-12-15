@@ -8,6 +8,7 @@ export function dessinVide(): DessinReponse {
     vantaux: null,
     couleur: null,
     cibleCouleur: null,
+    couleurExterieure: null,
     remplissage: null,
     poignee: null,
     croisillonsH: null,
@@ -31,8 +32,20 @@ export function champsDeLAction(action: ActionRegle): {
   valeur: UsageExpression | null;
   libelleValeur: string;
   message: boolean;
+  /** Libellé du champ message ; `montants` : montant.… permis (règle « ajuster le prix », étape U3). */
+  libelleMessage?: string;
+  montants?: boolean;
 } {
   switch (action) {
+    case "ajuster_prix":
+      return {
+        cible: null,
+        valeur: "nombre",
+        libelleValeur: "Montant ajouté, en euros (ex. montant.base * 0.10)",
+        message: true,
+        libelleMessage: "Libellé dans le détail du prix (vide : le nom de la règle)",
+        montants: true,
+      };
     case "fixer_reponse":
       return { cible: "question", valeur: "valeur", libelleValeur: "Réponse fixée (ex. 'cle')", message: false };
     case "visibilite":
@@ -90,4 +103,32 @@ export function partiesModele(texte: string): { texte: string; formule: boolean 
   courant += texte.slice(dernier);
   if (courant) parties.push({ texte: courant, formule: false });
   return parties;
+}
+
+/**
+ * Valeurs standard tapées « 800 ; 1 200 ; 1800,5 » (étape U3) : nombres croissants sans
+ * doublon ; `null` si une valeur n'est pas un nombre.
+ */
+export function lireValeursStandard(texte: string): number[] | null {
+  const morceaux = texte
+    .split(";")
+    .map((m) => m.trim())
+    .filter((m) => m !== "");
+  const valeurs: number[] = [];
+  for (const m of morceaux) {
+    // « 800, 1200 » ou « 800 1200 » sont deux valeurs mal séparées, pas un nombre (audit :
+    // elles devenaient 800,12 ou 8001200) ; « 1 200 » et « 1 800,5 » restent des nombres.
+    if (/,\s/.test(m) || (m.match(/,/g)?.length ?? 0) > 1) return null;
+    const groupes = m.split(/[\s\u00a0\u202f]+/);
+    if (groupes.length > 1 && !groupes.slice(1).every((g, k) => (k === groupes.length - 2 ? /^\d{3}(,\d+)?$/ : /^\d{3}$/).test(g))) return null;
+    const n = groupes.join("").replace(",", ".");
+    if (!/^-?\d+(\.\d+)?$/.test(n)) return null;
+    valeurs.push(Number(n));
+  }
+  return [...new Set(valeurs)].sort((a, b) => a - b);
+}
+
+/** Valeurs standard écrites pour être relues : « 800 ; 1 200 ; 1 800,5 ». */
+export function ecrireValeursStandard(valeurs: readonly number[] | null | undefined): string {
+  return (valeurs ?? []).map((v) => v.toLocaleString("fr-FR", { maximumFractionDigits: 6 }).replace(/ /g, " ")).join(" ; ");
 }

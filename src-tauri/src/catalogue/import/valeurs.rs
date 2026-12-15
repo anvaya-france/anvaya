@@ -79,7 +79,8 @@ pub fn decimal_cellule(c: &Cellule, virgule_decimale: bool) -> Option<Decimal> {
 /// Entier aux `decimales` décimales (prix ×10⁴, quantité ×10³…), arrondi au plus proche
 /// (demi loin de zéro) ; vide si trop grand.
 pub fn en_unites(d: Decimal, decimales: u32) -> Option<i64> {
-    (d * Decimal::from(10_i64.pow(decimales))).round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero).to_i64()
+    // Multiplication protégée : une cellule de 28 chiffres plantait l'import (audit).
+    d.checked_mul(Decimal::from(10_i64.pow(decimales)))?.round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero).to_i64()
 }
 
 /// L'écriture scientifique d'Excel (« 3,16514E+12 ») : un code ou un EAN perdu.

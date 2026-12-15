@@ -12,6 +12,7 @@ import {
   retirerColonne,
   retirerLigne,
   saisieVersGrille,
+  symboleLecture,
 } from "./grille.logique";
 
 function grille(): GrilleSaisie {
@@ -93,5 +94,18 @@ describe("tableau de prix largeur × hauteur", () => {
     const l = ["800", "1200"];
     expect(libelleBande(l, 0, "mm")).toBe("jusqu'à 800 mm");
     expect(libelleBande(l, 1, null)).toBe("de 800 à 1200");
+  });
+
+  it("nomme les bandes selon la lecture du tableau (étape U3)", () => {
+    const l = ["800", "1200"];
+    expect([libelleBande(l, 0, "mm", "inferieure"), libelleBande(l, 1, "mm", "inferieure")]).toEqual(["de 800 à moins de 1200 mm", "à partir de 1200 mm"]);
+    expect(libelleBande(l, 1, null, "exacte")).toBe("= 1200");
+    expect([symboleLecture("superieure"), symboleLecture("inferieure"), symboleLecture("exacte")]).toEqual(["≤", "≥", "="]);
+  });
+
+  it("garde la lecture du tableau à l'aller et au retour", () => {
+    const s = grille();
+    expect(s.lecture).toBe("superieure");
+    expect(saisieVersGrille({ ...s, lecture: "exacte" }).grille.lecture).toBe("exacte");
   });
 });

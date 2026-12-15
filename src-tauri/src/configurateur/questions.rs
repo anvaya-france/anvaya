@@ -51,8 +51,11 @@ pub struct DessinReponse {
     pub ouverture: Option<String>,
     pub vantaux: Option<i64>,
     pub couleur: Option<String>,
-    /// teinte (le bois), interieure, exterieure, les_deux.
+    /// teinte (le bois), interieure, exterieure, les_deux, differentes.
     pub cible_couleur: Option<String>,
+    /// Couleur extérieure quand elle diffère de l'intérieure (`cible_couleur` = differentes).
+    #[serde(default)]
+    pub couleur_exterieure: Option<String>,
     pub remplissage: Option<String>,
     pub poignee: Option<String>,
     pub croisillons_h: Option<i64>,
@@ -118,6 +121,9 @@ pub struct SaisieReponse {
     /// Lecture seule : articles qui ont des réglages pour cette réponse.
     #[serde(default, skip_deserializing)]
     pub articles_regles: i64,
+    /// Code de la réponse dans un code de configuration (étape U5), unique dans la question.
+    #[serde(default)]
+    pub code_externe: Option<String>,
 }
 
 fn vrai() -> bool {
@@ -155,6 +161,13 @@ pub struct SaisieQuestion {
     /// Réponses tirées de cette famille du catalogue (et de ses sous-familles).
     #[serde(default)]
     pub famille_id: Option<i64>,
+    /// Valeurs standard d'une question nombre (étape U3) ; vide : celles du tableau de prix de
+    /// chaque article, s'il en a un.
+    #[serde(default)]
+    pub valeurs_standard: Vec<f64>,
+    /// Seules les valeurs standard sont acceptées.
+    #[serde(default)]
+    pub valeurs_exactes: bool,
     #[serde(default)]
     pub reponses: Vec<SaisieReponse>,
 }
@@ -257,18 +270,22 @@ pub(crate) fn prix_de(conn: &Connection, bareme: Option<i64>) -> Resultat<PrixRe
 pub(crate) fn dessin_depuis(valeurs: &HashMap<String, String>) -> DessinReponse {
     let v = |c: &str| valeurs.get(c).cloned();
     let n = |c: &str| valeurs.get(c).and_then(|x| super::etat::decimal(x)).and_then(|d| rust_decimal::prelude::ToPrimitive::to_i64(&d));
-    let (couleur, cible) = match (v("dessin_couleur_int"), v("dessin_couleur_ext"), v("dessin_couleur")) {
-        (Some(i), Some(e), _) if i.eq_ignore_ascii_case(&e) => (Some(i), Some("les_deux")),
-        (Some(i), _, _) => (Some(i), Some("interieure")),
-        (None, Some(e), _) => (Some(e), Some("exterieure")),
-        (None, None, Some(t)) => (Some(t), Some("teinte")),
-        _ => (None, None),
+    // Deux couleurs différentes restent deux couleurs (audit : l'extérieure se perdait au
+    // premier enregistrement de la réponse).
+    let (couleur, cible, couleur_exterieure) = match (v("dessin_couleur_int"), v("dessin_couleur_ext"), v("dessin_couleur")) {
+        (Some(i), Some(e), _) if i.eq_ignore_ascii_case(&e) => (Some(i), Some("les_deux"), None),
+        (Some(i), Some(e), _) => (Some(i), Some("differentes"), Some(e)),
+        (Some(i), None, _) => (Some(i), Some("interieure"), None),
+        (None, Some(e), _) => (Some(e), Some("exterieure"), None),
+        (None, None, Some(t)) => (Some(t), Some("teinte"), None),
+        _ => (None, None, None),
     };
     DessinReponse {
         ouverture: v("dessin_ouverture"),
         vantaux: n("dessin_vantaux"),
         couleur,
         cible_couleur: cible.map(String::from),
+        couleur_exterieure,
         remplissage: v("dessin_remplissage"),
         poignee: v("dessin_poignee"),
         croisillons_h: n("dessin_croisillons_h"),
@@ -291,6 +308,10 @@ pub(crate) fn valeurs_dessin(d: &DessinReponse) -> Vec<(&'static str, String)> {
             "teinte" => v.push(("dessin_couleur", c.clone())),
             "interieure" => v.push(("dessin_couleur_int", c.clone())),
             "exterieure" => v.push(("dessin_couleur_ext", c.clone())),
+            "differentes" => {
+                v.push(("dessin_couleur_int", c.clone()));
+                v.push(("dessin_couleur_ext", d.couleur_exterieure.clone().filter(|e| !e.trim().is_empty()).unwrap_or_else(|| c.clone())));
+            }
             _ => {
                 v.push(("dessin_couleur_int", c.clone()));
                 v.push(("dessin_couleur_ext", c.clone()));
@@ -333,7 +354,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<QuestionDetail> {
     let mut q = conn
         .query_row(
             "SELECT id, code, type, libelle, aide, exemple, obligatoire, obligatoire_si, visible_si, validation, choix_min, choix_max,
-                    unite_id, valeur_min, valeur_max, pas, valeur_defaut, imprimer_devis, libelle_devis, reponses_si, famille_id
+                    unite_id, valeur_min, valeur_max, pas, valeur_defaut, imprimer_devis, libelle_devis, reponses_si, famille_id,
+                    valeurs_standard, valeurs_exactes
                FROM questions WHERE id = ?1 AND catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')",
             [id],
             |r| {
@@ -359,6 +381,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<QuestionDetail> {
                     libelle_devis: r.get(18)?,
                     reponses_si: r.get(19)?,
                     famille_id: r.get(20)?,
+                    valeurs_standard: r.get::<_, Option<String>>(21)?.map(|j| super::modele::valeurs_standard(&j)).unwrap_or_default(),
+                    valeurs_exactes: r.get(22)?,
                     reponses: Vec::new(),
                 })
             },
@@ -368,7 +392,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<QuestionDetail> {
     let lues: Vec<(i64, SaisieReponse, (Option<i64>, bool))> = conn
         .prepare(
             "SELECT id, code, libelle, description, par_defaut, disponible_si, article_id, delai_supplementaire_jours, media_id, bareme_id,
-                    (SELECT count(*) FROM articles_questions_reponses a WHERE a.reponse_id = r.id), prix_article, quantite
+                    (SELECT count(*) FROM articles_questions_reponses a WHERE a.reponse_id = r.id), prix_article, quantite, code_externe
                FROM questions_reponses r WHERE question_id = ?1 ORDER BY ordre, id",
         )?
         .query_map([id], |r| {
@@ -386,6 +410,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<QuestionDetail> {
                     media_id: r.get(8)?,
                     articles_regles: r.get(10)?,
                     quantite: r.get(12)?,
+                    code_externe: r.get(13)?,
                     ..Default::default()
                 },
                 (r.get(9)?, r.get::<_, bool>(11)?),
@@ -447,10 +472,17 @@ fn verifier_dessin(d: &DessinReponse, champ: &str) -> Resultat<()> {
     dans(&d.imposte_ouverture, OUVERTURES, "imposteOuverture", "Ouverture")?;
     dans(&d.remplissage, REMPLISSAGES, "remplissage", "Valeur")?;
     dans(&d.poignee, &["standard", "cle", "aucune"], "poignee", "Poignée")?;
-    dans(&d.cible_couleur, &["teinte", "interieure", "exterieure", "les_deux"], "cibleCouleur", "Valeur")?;
+    // « differentes » : l'intérieur, et l'extérieur d'une autre couleur (audit : la valeur
+    // proposée par l'écran était refusée ici).
+    dans(&d.cible_couleur, &["teinte", "interieure", "exterieure", "les_deux", "differentes"], "cibleCouleur", "Valeur")?;
     if let Some(c) = &d.couleur {
         if !hex(c) {
             return erreur(format!("{champ}.couleur"), "Couleur attendue au format #RRVVBB.");
+        }
+    }
+    if let Some(c) = d.couleur_exterieure.as_ref().filter(|c| !c.trim().is_empty()) {
+        if !hex(c) {
+            return erreur(format!("{champ}.couleurExterieure"), "Couleur attendue au format #RRVVBB.");
         }
     }
     if d.vantaux.is_some_and(|n| !(1..=8).contains(&n)) {
@@ -504,6 +536,17 @@ fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieQuestion) -> Resultat<(i64, 
 /// Comme `enregistrer_dans`, les formules pouvant aussi nommer `en_plus` : les questions d'un
 /// modèle importé, pas encore créées.
 pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en_plus: &HashMap<String, QuestionDico>) -> Resultat<(i64, Vec<String>)> {
+    enregistrer_dans_dico(tx, s, en_plus, None)
+}
+
+/// Comme `enregistrer_dans_avec`, avec le dictionnaire d'un import déjà construit (complété au
+/// fil des questions) : l'import ne le relit pas pour chaque question (audit : quadratique).
+pub(crate) fn enregistrer_dans_dico(
+    tx: &Transaction<'_>,
+    s: &SaisieQuestion,
+    en_plus: &HashMap<String, QuestionDico>,
+    partage: Option<&mut crate::expression::Dictionnaire>,
+) -> Resultat<(i64, Vec<String>)> {
     let catalogue = catalogue_propre(tx)?;
     let Some(libelle) = texte(&Some(s.libelle.clone())) else {
         return erreur("libelle", "Le libellé de la question est obligatoire.");
@@ -555,6 +598,33 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
             if !u.is_empty() {
                 return erreur("code", usages::message(&format!("La question « {ancien} »"), &u, "changer son code"));
             }
+            let regles = usages::regles_visant(tx, ancien, true)?;
+            if let Some(r) = regles.first() {
+                return erreur("code", format!("La question « {ancien} » est visée par la {r} : changez d'abord sa cible."));
+            }
+            // Un gabarit de code la cite aussi par son code (audit de l'assistant).
+            let gabarits = super::code::modeles_qui_citent(tx, ancien)?;
+            if !gabarits.is_empty() {
+                let noms = gabarits.iter().map(|(_, n)| format!("« {n} »")).collect::<Vec<_>>().join(", ");
+                return erreur("code", format!("La question « {ancien} » est lue par le code de configuration de {noms} : changez d'abord le gabarit."));
+            }
+            // Les configurations enregistrées rangent leurs réponses par code : renommée, la
+            // question reprendrait sa valeur par défaut sans prévenir (audit ; décision du
+            // 2026-12-15 : refusé tant qu'un devis, une commande ou un cas de test en dépend).
+            let modeles: Vec<i64> = tx
+                .prepare("SELECT DISTINCT modele_id FROM modeles_etapes_questions WHERE question_id = ?1")?
+                .query_map([a.question.id.unwrap_or_default()], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            let u = usages::configurations_enregistrees(tx, &modeles)?;
+            if !u.is_empty() {
+                return erreur(
+                    "code",
+                    format!(
+                        "La question « {ancien} » a des réponses enregistrées ({}) : son code ne change pas tant que ces documents sont modifiables et que ces cas de test existent.",
+                        u.join(", ")
+                    ),
+                );
+            }
         }
         if a.question.type_question != s.type_question {
             let u = usages::references_a(tx, ancien)?;
@@ -564,7 +634,20 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
         }
     }
 
-    // Bornes et choix.
+    // Bornes et choix : dans les limites d'une réponse (audit de l'assistant : au-delà, les
+    // calculs de pas et de propositions déborderaient).
+    let limite = 1e15;
+    for (champ, v) in [("valeurMin", s.valeur_min), ("valeurMax", s.valeur_max), ("pas", s.pas)] {
+        if v.is_some_and(|x| !x.is_finite() || x.abs() >= limite) {
+            return erreur(champ, "Un nombre de moins d'un million de milliards.");
+        }
+    }
+    if s.pas.is_some_and(|p| p > 0.0 && p < 0.000_001) {
+        return erreur("pas", "Le pas est d'au moins 0,000001.");
+    }
+    if s.valeurs_standard.iter().any(|v| v.abs() >= limite) {
+        return erreur("valeursStandard", "Un nombre de moins d'un million de milliards.");
+    }
     if let (Some(min), Some(max)) = (s.valeur_min, s.valeur_max) {
         if max < min {
             return erreur("valeurMax", "Le maximum est plus petit que le minimum.");
@@ -572,6 +655,14 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
     }
     if s.pas.is_some_and(|p| p <= 0.0) {
         return erreur("pas", "Le pas est un nombre positif.");
+    }
+    // Valeurs standard (étape U3) : des nombres dans les bornes.
+    if genre == TypeQuestion::Nombre {
+        for (i, v) in s.valeurs_standard.iter().enumerate() {
+            if !v.is_finite() || s.valeur_min.is_some_and(|m| *v < m) || s.valeur_max.is_some_and(|m| *v > m) {
+                return erreur(format!("valeursStandard.{i}"), "Une valeur standard est un nombre compris entre le minimum et le maximum.");
+            }
+        }
     }
     if genre.est_choix() {
         if s.reponses.len() + nouveaux_articles.len() < 2 {
@@ -594,8 +685,11 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
                 return erreur("choixMax", "Le maximum est plus petit que le minimum.");
             }
         }
-        if s.choix_max.is_some_and(|m| m < 1 || m as usize > s.reponses.len()) {
-            return erreur("choixMax", format!("Entre 1 et {} (le nombre de réponses).", s.reponses.len()));
+        // Les réponses tirées de la famille comptent aussi (audit : au premier enregistrement,
+        // elles n'existaient pas encore et le maximum était refusé).
+        let nombre = s.reponses.len() + nouveaux_articles.len();
+        if s.choix_max.is_some_and(|m| m < 1 || m as usize > nombre) {
+            return erreur("choixMax", format!("Entre 1 et {nombre} (le nombre de réponses)."));
         }
     }
     if genre == TypeQuestion::ChoixUnique && s.reponses.iter().filter(|r| r.par_defaut).count() > 1 {
@@ -604,17 +698,29 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
 
     // Codes des réponses : uniques, construits à partir du libellé quand ils sont vides.
     let mut codes: Vec<String> = Vec::new();
+    let mut vus: HashSet<String> = HashSet::new();
     let mut pris: HashSet<String> = s.reponses.iter().filter_map(|r| texte(&r.code)).map(|c| c.to_lowercase()).collect();
     for (i, r) in s.reponses.iter().enumerate() {
         if texte(&Some(r.libelle.clone())).is_none() {
             return erreur(format!("reponses.{i}.libelle"), "Le libellé de la réponse est obligatoire.");
         }
         let c = code_reponse(&r.code, &r.libelle, &pris)?;
-        if codes.iter().any(|x| x.eq_ignore_ascii_case(&c)) {
+        if !vus.insert(c.to_lowercase()) {
             return Err(AppError::Doublon { champ: format!("reponses.{i}.code"), message: "Deux réponses portent ce code.".into() });
         }
         pris.insert(c.to_lowercase());
         codes.push(c);
+    }
+    // Codes externes (étape U5) : ce qui s'écrit dans un code de configuration ; uniques.
+    let mut externes: HashSet<String> = HashSet::new();
+    for (i, r) in s.reponses.iter().enumerate() {
+        let Some(c) = texte(&r.code_externe) else { continue };
+        if c.chars().count() > 30 || c.contains(['{', '}']) {
+            return erreur(format!("reponses.{i}.codeExterne"), "30 caractères au plus, sans accolades.");
+        }
+        if !externes.insert(c.to_lowercase()) {
+            return Err(AppError::Doublon { champ: format!("reponses.{i}.codeExterne"), message: "Deux réponses portent ce code externe.".into() });
+        }
     }
     // Valeur par défaut : du bon type (un code de réponse pour un choix) ; jamais pour un
     // fichier joint (étape C7b : on joint un fichier sur chaque devis).
@@ -623,8 +729,8 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
     }
     if let Some(d) = texte(&s.valeur_defaut) {
         let ok = match genre {
-            TypeQuestion::ChoixUnique => codes.iter().any(|c| c.eq_ignore_ascii_case(&d)),
-            TypeQuestion::ChoixMultiple => d.split(';').map(str::trim).filter(|x| !x.is_empty()).all(|x| codes.iter().any(|c| c.eq_ignore_ascii_case(x))),
+            TypeQuestion::ChoixUnique => vus.contains(&d.to_lowercase()),
+            TypeQuestion::ChoixMultiple => d.split(';').map(str::trim).filter(|x| !x.is_empty()).all(|x| vus.contains(&x.to_lowercase())),
             TypeQuestion::Nombre => super::etat::decimal(&d).is_some(),
             TypeQuestion::Booleen => ["oui", "non", "1", "0", "true", "false", "vrai", "faux"].contains(&d.to_lowercase().as_str()),
             TypeQuestion::Couleur => hex(&d),
@@ -640,18 +746,58 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
             };
             return erreur("valeurDefaut", format!("Valeur par défaut : {attendu} est attendu."));
         }
+        // Dans les limites de la question (audit : une valeur par défaut hors bornes rendait
+        // chaque configuration neuve invalide).
+        if genre == TypeQuestion::Nombre {
+            if let Some(m) = defaut_hors_bornes(&d, s.valeur_min, s.valeur_max) {
+                return erreur("valeurDefaut", m);
+            }
+        }
+        if genre == TypeQuestion::ChoixMultiple {
+            let n = d.split(';').map(str::trim).filter(|x| !x.is_empty()).count() as i64;
+            if s.choix_max.is_some_and(|m| n > m) || s.choix_min.is_some_and(|m| n < m) {
+                return erreur("valeurDefaut", "Valeur par défaut : le nombre de réponses sort des limites de choix de la question.");
+            }
+        }
+    }
+    // Articles réglés : leur valeur par défaut (la leur, sinon celle de la question) dans leurs
+    // bornes (les leurs, sinon celles de la question), une fois la question changée (audit).
+    if let (TypeQuestion::Nombre, Some(qid)) = (genre, s.id) {
+        let reglages: Vec<(String, Option<f64>, Option<f64>, Option<String>)> = tx
+            .prepare(
+                "SELECT a.code, x.valeur_min, x.valeur_max, x.valeur_defaut FROM articles_questions x JOIN articles a ON a.id = x.article_id
+                  WHERE x.question_id = ?1 ORDER BY a.code",
+            )?
+            .query_map([qid], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let defaut_change = ancienne.as_ref().is_some_and(|a| texte(&a.question.valeur_defaut) != texte(&s.valeur_defaut));
+        for (article, min, max, defaut) in reglages {
+            let Some(d) = texte(&defaut).or_else(|| texte(&s.valeur_defaut)) else { continue };
+            if let Some(m) = defaut_hors_bornes(&d, min.or(s.valeur_min), max.or(s.valeur_max)) {
+                let champ = if defaut_change { "valeurDefaut" } else { "valeurMin" };
+                return erreur(champ, format!("Pour l'article « {article} » : {}", m.replacen("Valeur par défaut", "la valeur par défaut", 1)));
+            }
+        }
     }
 
     // Formules : le dictionnaire de tout le catalogue, la question elle-même comprise.
-    let mut dico = controles::dictionnaire_large(tx)?;
+    let mut propre;
+    let dico_mut: &mut crate::expression::Dictionnaire = match partage {
+        Some(d) => d,
+        None => {
+            propre = controles::dictionnaire_large(tx)?;
+            for (c, q) in en_plus {
+                propre.questions.entry(c.clone()).or_insert_with(|| q.clone());
+            }
+            &mut propre
+        }
+    };
     if let Some(a) = &ancien_code {
-        dico.questions.remove(a);
-    }
-    for (c, q) in en_plus {
-        dico.questions.entry(c.clone()).or_insert_with(|| q.clone());
+        dico_mut.questions.remove(a);
     }
     let (genre_dico, choix_unique) = type_question(&s.type_question);
-    dico.questions.insert(code.clone(), QuestionDico { genre: genre_dico, choix_unique, reponses: codes.clone() });
+    dico_mut.questions.insert(code.clone(), QuestionDico { genre: genre_dico, choix_unique, reponses: codes.clone() });
+    let dico: &crate::expression::Dictionnaire = dico_mut;
     controles::formule(&dico, &s.visible_si, Usage::Condition, "visibleSi")?;
     controles::formule(&dico, &s.obligatoire_si, Usage::Condition, "obligatoireSi")?;
     controles::formule(&dico, &s.validation, Usage::Condition, "validation")?;
@@ -681,6 +827,7 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
                     return erreur(format!("reponses.{i}.prix"), "Indiquez la formule du prix (en euros).");
                 }
                 controles::formule(&dico, &r.prix.formule, Usage::FormuleGrille, &format!("reponses.{i}.prix"))?;
+                controles::formule_prix_reponse(&dico, &r.prix.formule, &format!("reponses.{i}.prix"))?;
             }
         }
         if r.delai < 0 {
@@ -727,7 +874,8 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
             let suite = s.reponses.iter().position(|x| x.id == r.id);
             let change = suite.map(|k| !codes[k].eq_ignore_ascii_case(&ancien));
             if suite.is_none() || change == Some(true) {
-                let u = usages::litteraux_de(tx, &question, &ancien)?;
+                let mut u = usages::litteraux_de(tx, &question, &ancien)?;
+                u.extend(usages::reponse_nommee(tx, &question, &ancien)?);
                 if !u.is_empty() {
                     let champ = suite.map_or("reponses".to_string(), |k| format!("reponses.{k}.code"));
                     let action = if suite.is_none() { "la retirer" } else { "changer son code" };
@@ -792,6 +940,16 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
             tx.last_insert_rowid()
         }
     };
+    // Valeurs standard d'une question nombre (étape U3), croissantes et sans doublon.
+    let (standards, exactes) = if genre == TypeQuestion::Nombre {
+        let mut v: Vec<f64> = s.valeurs_standard.clone();
+        v.sort_by(|a, b| a.total_cmp(b));
+        v.dedup();
+        ((!v.is_empty()).then(|| serde_json::to_string(&v).unwrap_or_default()), s.valeurs_exactes)
+    } else {
+        (None, false)
+    };
+    tx.execute("UPDATE questions SET valeurs_standard = ?1, valeurs_exactes = ?2 WHERE id = ?3", rusqlite::params![standards, exactes, id])?;
 
     // Réponses retirées : leurs barèmes ; puis les réponses gardées, par id, et les nouvelles.
     let mut medias_avant: Vec<i64> = Vec::new();
@@ -807,7 +965,30 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
                 tx.execute("DELETE FROM questions_reponses WHERE id = ?1", [rid])?;
             }
         }
+        // Une liste limitée d'un article qui n'a plus aucune réponse ne proposerait plus rien :
+        // elle redevient « toutes les réponses » (sixième audit : la question restait vide).
+        let videes: Vec<String> = tx
+            .prepare(
+                "SELECT a.code FROM articles_questions q JOIN articles a ON a.id = q.article_id
+                  WHERE q.question_id = ?1 AND q.filtre_reponses = 'liste'
+                    AND NOT EXISTS (SELECT 1 FROM articles_questions_reponses r WHERE r.article_id = q.article_id AND r.question_id = q.question_id)",
+            )?
+            .query_map([id], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        if !videes.is_empty() {
+            tx.execute(
+                "UPDATE articles_questions SET filtre_reponses = 'toutes' WHERE question_id = ?1 AND filtre_reponses = 'liste'
+                   AND NOT EXISTS (SELECT 1 FROM articles_questions_reponses r WHERE r.article_id = articles_questions.article_id AND r.question_id = ?1)",
+                [id],
+            )?;
+            remarques.push(format!("Liste limitée vidée pour {} : toutes les réponses lui sont de nouveau proposées.", videes.join(", ")));
+        }
     }
+    // Codes échangés entre réponses gardées (A ↔ B) : codes provisoires d'abord, l'index
+    // d'unicité de la question refuserait sinon la première mise à jour (audit).
+    // Le code externe passe par « vide » (un code provisoire plus long dépasserait ses 30
+    // caractères) ; chaque réponse reprend le sien juste après.
+    tx.execute("UPDATE questions_reponses SET code = '~' || id || '~' || code, code_externe = NULL WHERE question_id = ?1", [id])?;
     for (ordre, (r, rcode)) in s.reponses.iter().zip(&codes).enumerate() {
         let bareme = match r.prix.mode {
             ModePrixReponse::Aucun | ModePrixReponse::Article => None,
@@ -839,14 +1020,15 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
             r.delai,
             r.prix.mode == ModePrixReponse::Article,
             texte(&r.quantite),
+            texte(&r.code_externe),
         ];
         let rid = match r.id.filter(|rid| ancienne.as_ref().is_some_and(|a| a.question.reponses.iter().any(|x| x.id == Some(*rid)))) {
             Some(rid) => {
                 tx.execute(
                     "UPDATE questions_reponses SET code = ?1, libelle = ?2, description = ?3, par_defaut = ?4, disponible_si = ?5,
                             ordre = ?6, article_id = ?7, bareme_id = ?8, media_id = ?9, delai_supplementaire_jours = ?10,
-                            prix_article = ?11, quantite = ?12
-                      WHERE id = ?13",
+                            prix_article = ?11, quantite = ?12, code_externe = ?13
+                      WHERE id = ?14",
                     rusqlite::params_from_iter(valeurs.iter().copied().chain(std::iter::once(&rid as &dyn rusqlite::ToSql))),
                 )?;
                 rid
@@ -855,8 +1037,8 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
                 tx.execute(
                     &format!(
                         "INSERT INTO questions_reponses (question_id, code, libelle, description, par_defaut, disponible_si, ordre,
-                                article_id, bareme_id, media_id, delai_supplementaire_jours, prix_article, quantite)
-                         VALUES ({id}, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
+                                article_id, bareme_id, media_id, delai_supplementaire_jours, prix_article, quantite, code_externe)
+                         VALUES ({id}, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
                     ),
                     valeurs,
                 )?;
@@ -918,9 +1100,31 @@ pub(crate) fn enregistrer_dans_avec(tx: &Transaction<'_>, s: &SaisieQuestion, en
         controles::supprimer_bareme(tx, b)?;
     }
     medias::supprimer_orphelins(tx, &medias_avant)?;
+    // Les codes de configuration qui citent la question (étape U5) s'écrivent toujours.
+    for (modele, nom) in super::code::modeles_qui_citent(tx, &code)? {
+        match super::code::verifier_en_base(tx, modele) {
+            Ok(()) => {}
+            Err(AppError::Validation { message, .. }) => return erreur("reponses", format!("Code de configuration du modèle « {nom} » : {message}")),
+            Err(e) => return Err(e),
+        }
+    }
     let action = if s.id.is_some() { ActionAudit::Modification } else { ActionAudit::Creation };
     audit::tracer(tx, ENTITE, id, action, Some(&json!({ "code": code, "libelle": libelle, "reponses": codes })))?;
     Ok((id, remarques))
+}
+
+/// Valeur par défaut d'un nombre hors des bornes : le message.
+pub(crate) fn defaut_hors_bornes(d: &str, min: Option<f64>, max: Option<f64>) -> Option<String> {
+    use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
+    let n = super::etat::decimal(d)?.to_f64()?;
+    let lisible = |x: f64| rust_decimal::Decimal::from_f64(x).map_or_else(|| x.to_string(), super::etat::nombre_lisible);
+    if let Some(m) = min.filter(|m| n < *m) {
+        return Some(format!("Valeur par défaut : au moins {}.", lisible(m)));
+    }
+    if let Some(m) = max.filter(|m| n > *m) {
+        return Some(format!("Valeur par défaut : au plus {}.", lisible(m)));
+    }
+    None
 }
 
 /// Supprime une question qui n'est ni dans un modèle ni lue par une formule.

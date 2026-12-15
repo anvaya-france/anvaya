@@ -12,13 +12,14 @@ export class ExpressionService {
    * codes du catalogue (et les sous-produits du modèle `modeleId`) ; `validation` : ligne.… et
    * document.… permis (règles de validation des devis).
    */
-  verifier = (texte: string, usage: UsageExpression, options: { modeleId?: number | null; ouvert?: boolean; validation?: boolean } = {}) =>
+  verifier = (texte: string, usage: UsageExpression, options: { modeleId?: number | null; ouvert?: boolean; validation?: boolean; montants?: boolean } = {}) =>
     appeler<VerificationExpression>("verifier_expression", {
       texte,
       usage,
       modeleId: options.modeleId ?? null,
       ouvert: options.ouvert ?? false,
       validation: options.validation ?? false,
+      montants: options.montants ?? false,
     });
 
   /** Essaie une formule avec des valeurs saisies (vide, oui/non, nombre, « a; b » pour une liste, texte). */

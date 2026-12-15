@@ -38,6 +38,13 @@ fn contexte(c: &Value) -> ContexteSimple {
     if c["parent"].is_object() {
         ctx.parent = Some(Box::new(contexte(&c["parent"])));
     }
+    // Valeurs standard des questions nombre (étape U3).
+    if let Some(s) = c["standards"].as_object() {
+        ctx.standards = s
+            .iter()
+            .map(|(k, l)| (k.clone(), l.as_array().unwrap().iter().map(|x| Decimal::from_str(&x.to_string()).unwrap()).collect()))
+            .collect();
+    }
     ctx
 }
 

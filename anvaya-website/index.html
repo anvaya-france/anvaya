@@ -6,7 +6,7 @@
     <title>anvaya® - Logiciel libre de devis et facturation Factur-X</title>
     <meta
       name="description"
-      content="Logiciel open source gratuit de devis et factures Factur-X EN 16931, 100 % local et sans abonnement, pour petites entreprises, micro-entrepreneurs et artisans."
+      content="Logiciel open source gratuit de devis, factures Factur-X EN 16931, achats et comptabilité (FEC), 100 % local et sans abonnement, pour petites entreprises, micro-entrepreneurs et artisans."
     />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="author" content="anvaya" />
@@ -19,7 +19,7 @@
     <meta property="og:title" content="anvaya® - Logiciel libre de devis et facturation Factur-X" />
     <meta
       property="og:description"
-      content="Logiciel de bureau open source (GNU GPL v3), 0 € à vie et 100 % local : devis, factures Factur-X EN 16931, envoi Super PDP, sauvegarde Google Drive chiffrée et assistant Clippy (F1)."
+      content="Logiciel de bureau open source (GNU GPL v3), 0 € à vie et 100 % local : devis, factures Factur-X EN 16931, envoi Super PDP, achats, comptabilité et FEC, plusieurs sociétés, sauvegarde Google Drive chiffrée et assistant Clippy (F1)."
     />
     <meta property="og:url" content="https://anvaya.fr/" />
     <meta property="og:image" content="https://anvaya.fr/og-anvaya.png" />
@@ -30,7 +30,7 @@
     <meta name="twitter:title" content="anvaya® - Logiciel libre de devis et facturation Factur-X" />
     <meta
       name="twitter:description"
-      content="Devis, factures Factur-X EN 16931 et gestion commerciale 100 % locale, open source (GNU GPL v3), 0 € à vie et sans abonnement."
+      content="Devis, factures Factur-X EN 16931, achats et comptabilité 100 % locaux, open source (GNU GPL v3), 0 € à vie et sans abonnement."
     />
     <meta name="twitter:image" content="https://anvaya.fr/og-anvaya.png" />
     <meta name="color-scheme" content="light dark" />
@@ -92,7 +92,7 @@
             "downloadUrl": "https://github.com/anvaya-france/anvaya/releases/download/v0.2.0/anvaya_0.2.0_x64-setup.exe",
             "image": "https://anvaya.fr/og-anvaya.png",
             "publisher": { "@id": "https://anvaya.fr/#organization" },
-            "description": "Logiciel de bureau open source (GNU GPL v3) de devis, facturation Factur-X EN 16931 et gestion commerciale 100 % locale pour petites entreprises, micro-entrepreneurs et artisans.",
+            "description": "Logiciel de bureau open source (GNU GPL v3) de devis, facturation Factur-X EN 16931, achats, comptabilité générale et gestion commerciale 100 % locale pour petites entreprises, micro-entrepreneurs et artisans.",
             "offers": {
               "@type": "Offer",
               "price": "0",
@@ -101,8 +101,13 @@
             "featureList": [
               "Devis, commandes, bons de livraison, factures et avoirs",
               "Suivi des règlements, remises de chèques, balance âgée et relances d'impayés",
+              "Achats : demandes de prix, commandes et réceptions fournisseurs, factures fournisseurs, paiements et virements SEPA",
+              "Comptabilité générale : écritures automatiques, saisie, lettrage, validation, grand livre, balance et journaux",
+              "Rapprochement bancaire (relevés OFX, CAMT.053, CFONB et CSV)",
+              "Export FEC et exports vers EBP, Sage, Quadratus et Cegid",
               "Facturation électronique Factur-X EN 16931 native",
-              "Envoi direct vers Super PDP (Plateforme Agréée)",
+              "Envoi direct vers Super PDP (Plateforme Agréée), e-reporting et réception des factures fournisseurs",
+              "Plusieurs sociétés : une base par société",
               "Gestion clients, fournisseurs et catalogues FAB-DIS / Excel",
               "Configurateur de produits sur mesure",
               "Sauvegarde locale automatique et Google Drive chiffrée zéro-connaissance",
@@ -134,7 +139,23 @@
                 "name": "Mes factures sont-elles prêtes pour la réforme Factur-X 2026–2027 ?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Oui : chaque facture et chaque avoir émis est un véritable PDF Factur-X conforme à la norme EN 16931 avec envoi direct vers Super PDP intégré. Si vous utilisez déjà une autre Plateforme Agréée, notre support peut mettre en place sa connexion."
+                  "text": "Oui : chaque facture et chaque avoir émis est un véritable PDF Factur-X conforme à la norme EN 16931 avec envoi direct vers Super PDP intégré, suivi des statuts, e-reporting des ventes aux particuliers et des encaissements, et réception des factures de vos fournisseurs. Si vous utilisez déjà une autre Plateforme Agréée, notre support peut mettre en place sa connexion."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Puis-je tenir ma comptabilité et l'envoyer à mon expert-comptable ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Oui. Vos ventes, achats et règlements passent tout seuls en écritures comptables ; vous saisissez le reste, lettrez, rapprochez vos relevés bancaires et validez vos écritures. Vous produisez le FEC demandé par l'administration et exportez vos écritures vers EBP, Sage, Quadratus ou Cegid pour votre expert-comptable."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Puis-je gérer plusieurs sociétés avec anvaya ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Oui, autant que vous voulez et toujours à 0 € : chaque société a sa base, ses numéros, sa comptabilité, ses sauvegardes et ses connexions. Vous passez de l'une à l'autre d'un clic, et une nouvelle société peut repartir du catalogue et des réglages d'une autre."
                 }
               },
               {
@@ -262,8 +283,9 @@
               <p class="lead">
                 <strong>anvaya</strong> est un logiciel de bureau open source pensé pour les <strong>petites entreprises,
                 micro-entrepreneurs et artisans</strong> : devis, factures <strong>Factur-X EN 16931</strong> avec envoi
-                direct <strong>Super PDP</strong>, clients, catalogues d'articles et prestations - jusqu'aux besoins
-                spécifiques comme le configurateur sur mesure ou le <strong>BTP</strong>, directement sur votre poste.
+                direct <strong>Super PDP</strong>, achats, <strong>comptabilité</strong> (FEC, rapprochement bancaire),
+                clients, catalogues d'articles et prestations - jusqu'aux besoins spécifiques comme le configurateur sur
+                mesure, le <strong>BTP</strong> ou plusieurs sociétés, directement sur votre poste.
               </p>
 
               <div class="hero-actions">
@@ -664,7 +686,7 @@
         <div class="wrap">
           <div class="section-head">
             <p class="eyebrow">01 / Fonctionnalités</p>
-            <h2>L'essentiel de la gestion commerciale, sans superflu.</h2>
+            <h2>De la gestion commerciale à la comptabilité, sans superflu.</h2>
             <p class="lead">
               Chaque écran privilégie la clarté, la saisie clavier rapide et le respect des obligations légales
               françaises - tout fonctionne localement sur votre ordinateur.
@@ -680,8 +702,36 @@
               <h3>Chaîne de ventes complète</h3>
               <p>
                 Devis, commandes, bons de livraison avec restes à livrer, acomptes, factures, avoirs et échéanciers -
-                jusqu'aux factures d'avancement et situations pour le <strong>BTP</strong>. Numérotation continue et
-                documents émis inaltérables.
+                jusqu'aux factures d'avancement et situations pour le <strong>BTP</strong>. Règlements, remises de
+                chèques et relances d'impayés suivent. Numérotation continue et documents émis inaltérables.
+              </p>
+            </article>
+
+            <article class="card">
+              <svg viewBox="0 0 24 24" class="card-icon" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                <path d="M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                <circle cx="17" cy="18" r="2" />
+                <circle cx="7" cy="18" r="2" />
+              </svg>
+              <h3>Achats &amp; fournisseurs</h3>
+              <p>
+                Demandes de prix, commandes fournisseurs préparées depuis vos devis, réceptions partielles, factures et
+                avoirs fournisseurs, échéancier, paiements et <strong>virements SEPA</strong> - jusqu'aux factures de vos
+                fournisseurs reçues par la plateforme.
+              </p>
+            </article>
+
+            <article class="card">
+              <svg viewBox="0 0 24 24" class="card-icon" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+              <h3>Comptabilité générale &amp; FEC</h3>
+              <p>
+                Ventes, achats et règlements passent tout seuls en écritures. Saisie au kilomètre, lettrage, validation,
+                grand livre, balance, <strong>rapprochement bancaire</strong> (OFX, CAMT.053, CFONB, CSV) et
+                <strong>FEC</strong>, plus des exports vers EBP, Sage, Quadratus ou Cegid pour votre expert-comptable.
               </p>
             </article>
 
@@ -747,6 +797,20 @@
                 sauvegardes automatiques, copie hors site optionnelle sur <strong>votre propre Google Drive</strong>
                 <strong>chiffrée sur votre PC avant l'envoi</strong> (zéro-connaissance avec votre phrase secrète ou clé
                 de récupération : même Google ne peut rien lire) et exports Excel / CSV.
+              </p>
+            </article>
+
+            <article class="card">
+              <svg viewBox="0 0 24 24" class="card-icon" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+                <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+                <path d="M10 6h4M10 10h4M10 14h4M10 18h4" />
+              </svg>
+              <h3>Plusieurs sociétés</h3>
+              <p>
+                Deux structures, une reprise d'entreprise ? Chaque société a sa base, ses numéros, sa comptabilité et ses
+                sauvegardes ; on passe de l'une à l'autre d'un clic, et une nouvelle société peut repartir du catalogue
+                et des réglages d'une autre. Sans second abonnement, évidemment.
               </p>
             </article>
           </div>
@@ -1278,13 +1342,16 @@
               <h2>Factur-X EN 16931 natif et envoi direct vers votre PDP.</h2>
               <p class="lead">
                 Chaque facture et chaque avoir émis produit un véritable <strong>PDF Factur-X</strong>, prêt à être
-                contrôlé puis transmis en un clic vers <strong>Super PDP</strong> (Plateforme Agréée).
+                contrôlé puis transmis en un clic vers <strong>Super PDP</strong> (Plateforme Agréée), et suivi jusqu'à
+                son encaissement.
               </p>
               <ul class="points">
                 <li><strong>Blocage préventif :</strong> <span>une mention obligatoire manquante empêche l'émission sans gaspiller de numéro.</span></li>
                 <li><strong>Tous les régimes français :</strong> <span>franchise en base micro-entreprise (art. 293 B), TVA normale/réduite, UE (<code>K</code>), export (<code>G</code>) et autoliquidation BTP (<code>AE</code>).</span></li>
                 <li><strong>Règles DGFiP :</strong> <span>acomptes <code>386</code> déduits en lignes négatives, avoirs <code>381</code> et adressage français <code>0225:SIREN</code>.</span></li>
                 <li><strong>Connecteur Super PDP intégré :</strong> <span>vérification de l'annuaire français, contrôle de conformité avant envoi, mode Bac à sable / Production et suivi des statuts <code>fr:200</code>–<code>fr:213</code>.</span></li>
+                <li><strong>Transmission &amp; e-reporting :</strong> <span>factures à transmettre envoyées en lot, statut «&nbsp;Encaissée&nbsp;», e-reporting des ventes aux particuliers et des encaissements selon votre régime de TVA.</span></li>
+                <li><strong>Factures reçues :</strong> <span>celles de vos fournisseurs arrivent par la plateforme, s'affichent, deviennent une facture d'achat en un clic et reçoivent votre réponse («&nbsp;Approuvée&nbsp;», «&nbsp;En litige&nbsp;», «&nbsp;Refusée&nbsp;»).</span></li>
               </ul>
 
               <div class="pdp-choice-note" role="note">
@@ -1539,6 +1606,16 @@
                   <td data-label="Logiciels Cloud"><span class="cmp-mark is-mid" aria-hidden="true">–</span><div>Réforme obligatoire = nouvelle ligne sur la facture<small>Facturation électronique bien verrouillée dans leur jardin clôturé, aux tarifs qu'ils décideront demain</small></div></td>
                 </tr>
                 <tr>
+                  <th scope="row">Comptabilité &amp; expert-comptable</th>
+                  <td class="col-anvaya" data-label="anvaya®"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Comptabilité incluse, sans «&nbsp;module&nbsp;» en supplément</strong><small>Écritures automatiques, lettrage, rapprochement bancaire, FEC et exports EBP, Sage, Quadratus, Cegid</small></div></td>
+                  <td data-label="Logiciels Cloud"><span class="cmp-mark is-no" aria-hidden="true">×</span><div>«&nbsp;Module comptabilité&nbsp;» en option, forcément<small>Et l'export pour votre expert-comptable ? Disponible dans la formule juste au-dessus, comme d'habitude</small></div></td>
+                </tr>
+                <tr>
+                  <th scope="row">Plusieurs sociétés</th>
+                  <td class="col-anvaya" data-label="anvaya®"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Autant de sociétés que vous voulez, toujours 0&nbsp;€</strong><small>Une base par société, un clic pour passer de l'une à l'autre, le catalogue repris si vous le souhaitez</small></div></td>
+                  <td data-label="Logiciels Cloud"><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Deuxième société, deuxième abonnement<small>Et un identifiant de plus à retenir, pour la même personne qui fait les mêmes devis</small></div></td>
+                </tr>
+                <tr>
                   <th scope="row">Accompagnement &amp; formation</th>
                   <td class="col-anvaya" data-label="anvaya®"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><div><strong>Clippy intégré (<code>F1</code>) + Humains à l'écoute</strong><small>Assistant hors ligne (+ IA optionnelle) inclus, et vraie équipe humaine joignable selon votre besoin (1er échange gratuit)</small></div></td>
                   <td data-label="Logiciels Cloud"><span class="cmp-mark is-no" aria-hidden="true">×</span><div>Un chatbot qui tourne en rond ou un stage à 1 200 €<small>«&nbsp;Avez-vous essayé de vider votre cache ?&nbsp;» - sinon, achetez deux jours de formation pour cliquer sur «&nbsp;Nouveau devis&nbsp;»</small></div></td>
@@ -1748,10 +1825,31 @@
                 norme <strong>EN 16931</strong> (adressage électronique français <code>0225:SIREN</code> inclus).
                 L'envoi direct vers <strong>Super PDP</strong> - choisie comme l'une des Plateformes Agréées les plus
                 économiques du marché - est déjà intégré (annuaire français, contrôle avant envoi, bac à sable ou
-                production et suivi <code>fr:200</code> à <code>fr:213</code>). Et si vous utilisez déjà une autre
+                production et suivi <code>fr:200</code> à <code>fr:213</code>), avec l'e-reporting des ventes aux
+                particuliers et des encaissements, et la réception des factures de vos fournisseurs. Et si vous utilisez déjà une autre
                 Plateforme Agréée, vous pouvez
                 <a href="./contact.html?sujet=Factur-X+%26+Plateforme+Agr%C3%A9%C3%A9e+%28PDP%29&detail=Mise+en+place+de+ma+Plateforme+Agr%C3%A9%C3%A9e+%28PDP%29+existante">contacter notre support</a>
                 pour sa mise en place.
+              </p>
+            </details>
+
+            <details>
+              <summary>Puis-je tenir ma comptabilité et l'envoyer à mon expert-comptable ?</summary>
+              <p>
+                Oui. Vos ventes, achats et règlements passent tout seuls en <strong>écritures comptables</strong> ; vous
+                saisissez le reste, lettrez, rapprochez vos relevés bancaires (OFX, CAMT.053, CFONB ou CSV) et validez vos
+                écritures. Vous produisez le <strong>FEC</strong> demandé par l'administration et exportez vos écritures
+                vers <strong>EBP, Sage, Quadratus ou Cegid</strong> pour votre expert-comptable.
+              </p>
+            </details>
+
+            <details>
+              <summary>Puis-je gérer plusieurs sociétés avec anvaya ?</summary>
+              <p>
+                Oui, autant que vous voulez et toujours à <strong>0&nbsp;€</strong> : chaque société a sa base, ses numéros, sa
+                comptabilité, ses sauvegardes et ses connexions (e-mail, Super PDP, Google Drive). Vous passez de l'une à
+                l'autre d'un clic dans la barre du haut, et une nouvelle société peut repartir du catalogue et des
+                réglages d'une autre.
               </p>
             </details>
 

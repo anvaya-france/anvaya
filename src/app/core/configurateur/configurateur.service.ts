@@ -1,7 +1,18 @@
 import { Injectable } from "@angular/core";
 
 import { appeler, baseDisponible } from "../commande";
-import { BilanExemple, DemandeConfiguration, EtatConfiguration, Exemple, ExempleDisponible, FichierJoint, ProduitConfigurable } from "./configurateur.model";
+import { choisirFichierAEnregistrer } from "../dialogues";
+import {
+  BilanExemple,
+  CodeLu,
+  DemandeConfiguration,
+  EtatConfiguration,
+  Exemple,
+  ExempleDisponible,
+  FichierJoint,
+  ProduitConfigurable,
+  ResultatDeblocage,
+} from "./configurateur.model";
 
 /** Configurateur (étape C6) : le serveur évalue toute la configuration à chaque changement. */
 @Injectable({ providedIn: "root" })
@@ -10,6 +21,22 @@ export class ConfigurateurService {
 
   evaluer(demande: DemandeConfiguration): Promise<EtatConfiguration> {
     return appeler<EtatConfiguration>("evaluer_configuration", { demande });
+  }
+
+  /**
+   * Ce qui rend possible la réponse grisée `reponse` de la question `chemin` ; sans réponse,
+   * la valeur acceptée la plus proche du nombre refusé de cette question (étape U1).
+   */
+  debloquer(demande: DemandeConfiguration, chemin: string, reponse: string | null): Promise<ResultatDeblocage> {
+    return appeler<ResultatDeblocage>("debloquer_configuration", { demande, chemin, reponse });
+  }
+
+  /**
+   * Relit un code de configuration (étape U5) : avec le gabarit de l'article donné, ou, sans
+   * article, avec ceux de tous les produits configurables ; `date` : celle du document.
+   */
+  lireCode(texte: string, articleId: number | null, date: string | null = null, brouillon = false): Promise<CodeLu> {
+    return appeler<CodeLu>("lire_code_configuration", { texte, articleId, date, brouillon });
   }
 
   lister(): Promise<ProduitConfigurable[]> {
@@ -27,7 +54,20 @@ export class ConfigurateurService {
   ajouterFichier(chemin: string): Promise<FichierJoint> {
     return appeler<FichierJoint>("ajouter_fichier_configuration", { chemin });
   }
-  ouvrirFichier(fichier: number, nom: string | null = null): Promise<void> {
-    return appeler<void>("ouvrir_fichier_configuration", { fichier, nom });
+  /** Ouvre une copie temporaire ; refusé pour un type qui pourrait lancer un programme. */
+  ouvrirFichier(fichier: number): Promise<void> {
+    return appeler<void>("ouvrir_fichier_configuration", { fichier });
+  }
+  /** « Enregistrer sous… » d'un fichier joint (même extension) ; le chemin choisi, `null` si annulé. */
+  async enregistrerFichierSous(fichier: number, nom: string): Promise<string | null> {
+    const extension = nom.includes(".") ? nom.split(".").pop()! : "";
+    const chemin = await choisirFichierAEnregistrer({
+      titre: "Enregistrer le fichier joint",
+      nomParDefaut: nom,
+      filtres: extension ? [{ name: `Fichier .${extension}`, extensions: [extension] }] : [],
+    });
+    if (!chemin) return null;
+    await appeler<void>("enregistrer_fichier_configuration", { fichier, chemin });
+    return chemin;
   }
 }

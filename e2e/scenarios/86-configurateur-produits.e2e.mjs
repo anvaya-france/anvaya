@@ -1,7 +1,8 @@
 // Configurateur pour tout produit (étape G1) : exemple « PC assemblé » (prix des articles du
 // catalogue, quantité des barrettes, compatibilité socket et puissance, réponse retirée),
 // réponses tirées d'une famille mises à jour avec un nouvel article, exemple « Vélo sur
-// mesure » (pastilles de couleur, carbone + porte-bagages bloqué).
+// mesure » (pastilles de couleur, carbone + porte-bagages bloqué). Réponses grisées expliquées
+// (étape U1) : le socket, la puissance, et les processeurs qui rendent la carte mère possible.
 import { pause } from "../cdp.mjs";
 
 const espaces = (t) => (t ?? "").replace(/[\s  ]+/g, " ").trim();
@@ -26,7 +27,20 @@ async function reponse(page, question, code) {
   await pause(400);
 }
 
-const grisee = (page, question, code) => page.js(`document.querySelector('[data-question="${question}"] [data-reponse="${code}"]')?.getAttribute('aria-disabled') === 'true'`);
+/** Réponse grisée (indisponible avec ces choix ; une réponse fixée par une règle ne l'est pas). */
+const grisee = (page, question, code) => page.js(`document.querySelector('[data-question="${question}"] [data-reponse="${code}"]')?.dataset.indisponible === 'true'`);
+
+/** Ouvre l'explication d'une réponse grisée ; rend ses raisons et ce qui la rend possible. */
+async function pourquoi(page, question, code) {
+  await page.cliquer(`[data-question="${question}"] [data-reponse="${code}"]`);
+  await page.attendre(`document.querySelector('[data-explication="${question}"] [data-deblocage], [data-explication="${question}"] [data-deblocage-aucun]')`, { delai: 6000 }).catch(() => {});
+  return page.js(`(() => {
+    const panneau = document.querySelector('[data-explication="${question}"]');
+    if (!panneau) return null;
+    const textes = (s) => [...panneau.querySelectorAll(s)].map(e => e.textContent.replace(/[\\s  ]+/g, ' ').trim());
+    return { motifs: textes('[data-motif]'), deblocages: [...panneau.querySelectorAll('[data-deblocage]')].map(b => b.dataset.deblocage), textes: textes('[data-deblocage]') };
+  })()`);
+}
 
 async function ajouterExemple(page, exemple, produit, verifier) {
   await page.aller("/configurateur");
@@ -49,7 +63,17 @@ export default async function (page, { verifier, capture }) {
   await etape(page, "carte_mere");
   verifier("carte mère AM5 grisée avec un processeur LGA 1700", await grisee(page, "carte_mere", "cm-b650m"));
   verifier("carte mère Z790 proposée", !(await grisee(page, "carte_mere", "cm-z790")));
+  // Pourquoi ? Le socket ; ce qui la rend possible : un processeur AM5.
+  const socket = await pourquoi(page, "carte_mere", "cm-b650m");
+  verifier("pourquoi : le socket du processeur", socket?.motifs?.[0] === "Socket : LGA 1700, comme « Processeur » (cette réponse : AM5)", JSON.stringify(socket));
+  verifier(
+    "ce qui la rend possible : des processeurs AM5",
+    !!socket?.deblocages?.length && socket.deblocages.every((c) => c === "processeur") && socket.textes.every((t) => t.includes("AMD")),
+    JSON.stringify(socket),
+  );
   await capture("compatibilite");
+  await page.cliquer('[data-explication="carte_mere"] [data-explication-fermer]');
+  verifier("explication refermée", !(await page.js(`!!document.querySelector('[data-explication]')`)));
   await reponse(page, "carte_mere", "cm-z790");
   await etape(page, "memoire");
   verifier("barrettes « × 2 »", espaces(await page.texte('[data-quantite="ram-d5-16"]')) === "× 2", await page.texte('[data-quantite="ram-d5-16"]'));
@@ -66,6 +90,9 @@ export default async function (page, { verifier, capture }) {
   );
   await etape(page, "alimentation");
   verifier("550 W grisée (125 + 320 + 150 W)", await grisee(page, "alimentation", "alim-550"));
+  const puissance = await pourquoi(page, "alimentation", "alim-550");
+  verifier("pourquoi : la puissance qu'il faut", puissance?.motifs?.[0] === "Puissance (W) : au moins 595 (cette réponse : 550)", JSON.stringify(puissance));
+  await page.cliquer('[data-explication="alimentation"] [data-explication-fermer]');
 
   // 3. Un nouveau processeur dans la famille : « Mettre à jour depuis la famille » l'ajoute
   await page.aller("/bibliotheque/nouveau");

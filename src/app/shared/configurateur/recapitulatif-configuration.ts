@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
 
 import { AjoutConfiguration, ConfigurationLigne, SousProduitCopie } from "../../core/configurateur/configurateur.model";
-import { delaiLisible, montant, nombreLisible, tailleLisible } from "../../core/configurateur/configurateur.logique";
+import { delaiLisible, ecartLisible, montant, nombreLisible, tailleLisible } from "../../core/configurateur/configurateur.logique";
 import { ConfigurateurService } from "../../core/configurateur/configurateur.service";
 import { versErreurApp } from "../../core/commande";
 import { NotificationService } from "../ui/notifications";
 import { Vue } from "../../core/configurateur/dessin";
 import { DessinMenuiserieComponent } from "./dessin-menuiserie";
+import { PhotoProduitComponent } from "./photo-produit";
 
 /** Une ligne « libellé : réponses » d'une instance de sous-produit, sous-produits imbriqués compris. */
 function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle: string; texte: string }[] {
@@ -27,14 +28,17 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
 @Component({
   selector: "app-recapitulatif-configuration",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DessinMenuiserieComponent],
+  imports: [DessinMenuiserieComponent, PhotoProduitComponent],
   template: `
     @let c = configuration();
-    <div class="grid items-start gap-6" [class]="c.dessin ? 'lg:grid-cols-[minmax(0,1fr)_25rem]' : ''" data-recapitulatif-configuration>
+    <div class="grid items-start gap-6" [class]="c.dessin || c.photo ? 'lg:grid-cols-[minmax(0,1fr)_25rem]' : ''" data-recapitulatif-configuration>
       <div class="card space-y-5 p-6">
         <div>
           <p class="text-base font-medium text-zinc-900" data-recapitulatif="texte">{{ c.texte }}</p>
-          <p class="mt-1 text-xs text-zinc-500">Modèle « {{ c.modele.nom }} », configuré le {{ dateLisible() }} ; cette copie ne change plus.</p>
+          @if (c.code) {
+            <p class="mt-1 text-sm text-zinc-700" data-recapitulatif="code">Code : <span class="font-mono font-medium text-zinc-900">{{ c.code }}</span></p>
+          }
+          <p class="mt-1 text-xs text-zinc-500">Modèle « {{ c.modele.nom }} »{{ c.modele.version ? ", version " + c.modele.version.numero : "" }}, configuré le {{ dateLisible() }} ; cette copie ne change plus.</p>
         </div>
         <dl class="space-y-1 text-sm" data-recapitulatif="reponses">
           @for (r of c.reponses; track r.question) {
@@ -63,7 +67,7 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
             }
             <div class="flex justify-between gap-3 border-t border-zinc-100 pt-1 font-medium">
               <dt>Prix du produit HT</dt>
-              <dd class="tabular-nums" data-recapitulatif="prix-unitaire">{{ montant(c.prixUnitaire) }}</dd>
+              <dd class="tabular-nums" data-recapitulatif="prix-unitaire">{{ c.surDemande ? "Sur demande" : montant(c.prixUnitaire) }}</dd>
             </div>
             @if (c.ecoContribution) {
               <div class="flex justify-between gap-3 text-zinc-600">
@@ -92,13 +96,32 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
                   <span class="text-zinc-600">{{ f.libelle }} :</span>
                   <span class="text-zinc-900">{{ f.nom }}</span>
                   <span class="text-xs text-zinc-500">{{ tailleLisible(f.taille) }}</span>
-                  <button type="button" class="text-xs font-medium text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="f.question" (click)="ouvrir(f.fichier, f.nom)">Ouvrir</button>
+                  <button type="button" class="text-xs font-medium text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="f.question" (click)="ouvrir(f.fichier)">Ouvrir</button>
+                  <button type="button" class="text-xs font-medium text-brand-700 hover:underline" [attr.data-enregistrer-fichier]="f.question" (click)="enregistrer(f.fichier, f.nom)">Enregistrer sous…</button>
                 </li>
               }
             </ul>
           </div>
         }
         <p class="text-sm text-zinc-700" data-recapitulatif="delai">Délai : {{ delaiLisible(c.delaiJours) }}</p>
+        @if (c.variantes?.length) {
+          <div>
+            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">Variantes proposées (hors du total, écart par unité)</h3>
+            <ul class="space-y-1 text-sm" data-recapitulatif="variantes">
+              @for (v of c.variantes; track $index) {
+                <li [attr.data-recapitulatif-variante]="$index">
+                  <span class="font-medium text-zinc-900">{{ v.nom }}</span>
+                  <span class="text-zinc-600"> : {{ v.changements.join(", ") }}</span>
+                  @if (v.possible) {
+                    <span class="tabular-nums text-zinc-900">, {{ ecartTexte(v.ecartClient ?? v.ecartCatalogue ?? null) }}</span>
+                  } @else {
+                    <span class="block text-xs text-red-700">{{ v.motif }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
         @if (!modeClient() && c.nomenclature.length) {
           <div>
             <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">Articles (pour une unité)</h3>
@@ -127,6 +150,10 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
           </div>
           <app-dessin-menuiserie [dessin]="d" [vue]="vue()" />
         </div>
+      } @else if (c.photo; as p) {
+        <div class="card p-4" data-recapitulatif="photo">
+          <app-photo-produit [media]="p" [texte]="c.article.designation" />
+        </div>
       }
     </div>
   `,
@@ -148,13 +175,26 @@ export class RecapitulatifConfigurationComponent {
 
   protected readonly montant = montant;
   protected readonly delaiLisible = delaiLisible;
+  /** Écart d'une variante pour une unité, au prix du client de la copie. */
+  protected ecartTexte(ecart: number | null): string {
+    if (ecart === null) return "prix sur demande";
+    return ecart === 0 ? "même prix" : `${ecartLisible(ecart)} HT`;
+  }
   protected readonly nombreLisible = nombreLisible;
   protected readonly abs = Math.abs;
   protected readonly tailleLisible = tailleLisible;
 
-  protected async ouvrir(fichier: number, nom: string): Promise<void> {
+  protected async ouvrir(fichier: number): Promise<void> {
     try {
-      await this.service.ouvrirFichier(fichier, nom);
+      await this.service.ouvrirFichier(fichier);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected async enregistrer(fichier: number, nom: string): Promise<void> {
+    try {
+      if (await this.service.enregistrerFichierSous(fichier, nom)) this.notifications.succes("Fichier enregistré.");
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }

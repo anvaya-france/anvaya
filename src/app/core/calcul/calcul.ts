@@ -70,7 +70,7 @@ export interface ResultatCalcul {
 export const aUnMontant = (type: TypeLigne) => type === "article" || type === "libre";
 
 /** Division entière arrondie au plus proche, la moitié s'éloignant de zéro. */
-function diviserArrondi(numerateur: bigint, diviseur: bigint): bigint {
+export function diviserArrondi(numerateur: bigint, diviseur: bigint): bigint {
   const demi = diviseur / 2n;
   return numerateur >= 0n ? (numerateur + demi) / diviseur : -((-numerateur + demi) / diviseur);
 }

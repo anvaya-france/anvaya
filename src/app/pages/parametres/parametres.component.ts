@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { PagesAffichees } from "../../shared/ui/garde-modifications";
 
 /** Paramètres › Préférences : sous-menu à gauche (comme l'arbre des préférences d'OpenConcerto). */
 @Component({
@@ -29,12 +30,13 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
         </ul>
       </nav>
       <div class="min-w-0">
-        <router-outlet />
+        <router-outlet (activate)="pages.ajouter($event)" (deactivate)="pages.retirer($event)" />
       </div>
     </div>
   `,
 })
 export class ParametresComponent {
+  protected readonly pages = inject(PagesAffichees);
   protected readonly sections = [
     { route: "societe", libelle: "Société" },
     { route: "exercice", libelle: "Exercice" },

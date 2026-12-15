@@ -72,7 +72,7 @@ import { ChampComponent } from "../ui/champ";
                 <input [id]="prefixe() + '-pour-' + i" class="input text-right" formControlName="prixPour" inputmode="decimal" placeholder="1" />
               </app-champ>
               @if (sorte() === "vente") {
-                <app-champ class="sm:col-span-1" libelle="Prix minimum (€)">
+                <app-champ class="sm:col-span-1" libelle="Prix unitaire minimum (€)" aide="Par unité vendue, même quand le prix est donné pour 100 ou 1000.">
                   <input [id]="prefixe() + '-min-' + i" class="input text-right" formControlName="prixMin" inputmode="decimal" />
                 </app-champ>
               } @else {

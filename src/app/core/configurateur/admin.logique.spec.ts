@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { champsDeLAction, deplacer, deplacerQuestion, dessinVide, partiesModele, visuelDeReponse } from "./admin.logique";
+import {
+  champsDeLAction,
+  deplacer,
+  deplacerQuestion,
+  dessinVide,
+  ecrireValeursStandard,
+  lireValeursStandard,
+  partiesModele,
+  visuelDeReponse,
+} from "./admin.logique";
 import { ElementModele } from "./admin.model";
 
 describe("administration du configurateur", () => {
@@ -40,5 +49,22 @@ describe("administration du configurateur", () => {
       { texte: "largeur", formule: true },
       { texte: " mm {x}", formule: false },
     ]);
+  });
+});
+
+describe("valeurs standard (étape U3)", () => {
+  it("lit une liste tapée à la française, triée et sans doublon", () => {
+    expect(lireValeursStandard("1 200 ; 800 ;1800,5; 800")).toEqual([800, 1200, 1800.5]);
+    expect(lireValeursStandard("  ")).toEqual([]);
+    expect(lireValeursStandard("800 ; douze")).toBeNull();
+    // Valeurs mal séparées : refusées, pas lues comme un seul nombre (audit).
+    expect(lireValeursStandard("800 1200 1800")).toBeNull();
+    expect(lireValeursStandard("800, 1200")).toBeNull();
+    expect(lireValeursStandard("1 800,5 ; 2 400")).toEqual([1800.5, 2400]);
+  });
+  it("écrit une liste relisible", () => {
+    expect(ecrireValeursStandard([800, 1200, 1800.5])).toBe("800 ; 1 200 ; 1 800,5");
+    expect(ecrireValeursStandard(null)).toBe("");
+    expect(lireValeursStandard(ecrireValeursStandard([64, 128, 12500]))).toEqual([64, 128, 12500]);
   });
 });

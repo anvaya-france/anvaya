@@ -105,11 +105,25 @@ fn cellule_csv(valeur: &Value, colonne: &ColonneExport) -> String {
         (Value::Number(n), _) => nombre_fr(n.as_f64().unwrap_or(0.0), None),
         (Value::String(s), TypeColonne::Date) => match date_iso(s) {
             Some((a, m, j)) => format!("{j:02}/{m:02}/{a:04}"),
-            None => s.clone(),
+            None => sans_formule(s),
         },
-        (Value::String(s), _) => s.clone(),
+        (Value::String(s), _) => sans_formule(s),
         (Value::Bool(b), _) => if *b { "Oui" } else { "Non" }.to_string(),
         (autre, _) => autre.to_string(),
+    }
+}
+
+/// Un texte qui commence comme une formule de tableur (= + - @, tabulation) est précédé d'une
+/// apostrophe : Excel l'affiche au lieu de l'évaluer (audit : une désignation venue d'un tarif
+/// fournisseur ou d'un modèle importé pouvait s'exécuter à l'ouverture du CSV).
+pub(crate) fn sans_formule(s: &str) -> String {
+    // Tout texte qui commence par = + - @ (ou une tabulation) : sans l'apostrophe, Excel le lit
+    // comme une formule (« - Pose comprise » affichait #NOM?) ; elle reste visible dans un CSV
+    // (relecture du sixième audit : risque accepté, cosmétique).
+    if s.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+        format!("'{s}")
+    } else {
+        s.to_string()
     }
 }
 

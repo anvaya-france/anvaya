@@ -14,6 +14,7 @@ import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ChampComponent } from "../../shared/ui/champ";
 import { ConfirmationService } from "../../shared/ui/confirmation";
+import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifications";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { NotificationService } from "../../shared/ui/notifications";
 
@@ -113,7 +114,7 @@ const TYPES: [VariableConfigurateur["type"], string][] = [
     </ng-template>
   `,
 })
-export class VariablesConfigurateurComponent {
+export class VariablesConfigurateurComponent implements AvecModificationsNonEnregistrees {
   private readonly service = inject(ConfigurateurAdminService);
   protected readonly catalogue = inject(CatalogueService);
   private readonly confirmation = inject(ConfirmationService);
@@ -151,13 +152,32 @@ export class VariablesConfigurateurComponent {
     this.variables.set(await this.service.listerVariables());
   }
 
-  protected nouvelle(): void {
+  protected async nouvelle(): Promise<void> {
+    // Comme « Modifier » : la saisie en cours ne se perd pas sans prévenir (audit).
+    if (this.modificationsNonEnregistrees() && !(await this.abandonner())) return;
     this.enCours = null;
     this.form.reset({ type: "nombre" });
     this.edition.set(true);
   }
 
-  protected modifier(v: VariableConfigurateur): void {
+  private abandonner(): Promise<boolean> {
+    return this.confirmation.confirmer({
+      titre: "Abandonner la modification en cours ?",
+      message: "La variable que vous modifiez n'est pas enregistrée.",
+      libelleConfirmer: "Abandonner",
+      libelleAnnuler: "Continuer la saisie",
+      danger: true,
+    });
+  }
+
+  /** Une variable en cours de modification (audit : quitter la page la perdait). */
+  modificationsNonEnregistrees(): boolean {
+    return this.edition() && this.form.dirty;
+  }
+
+  protected async modifier(v: VariableConfigurateur): Promise<void> {
+    // « Modifier » une autre ligne remplaçait la saisie en cours sans prévenir (audit).
+    if (this.modificationsNonEnregistrees() && v.id !== this.enCours && !(await this.abandonner())) return;
     this.enCours = v.id;
     this.form.reset({
       code: v.code,
@@ -177,7 +197,8 @@ export class VariablesConfigurateurComponent {
       return;
     }
     const v = this.form.getRawValue();
-    const texte = (t: string) => (t.trim() ? t.trim() : null);
+    // Le champ de formule vidé donne `null` (audit : l'enregistrement plantait).
+    const texte = (t: string | null | undefined) => t?.trim() || null;
     try {
       await this.service.enregistrerVariable({
         id: this.enCours,

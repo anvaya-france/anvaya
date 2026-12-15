@@ -447,6 +447,19 @@ fn offertes_detachees(tx: &Transaction<'_>, lignes: &mut [SaisieLigne]) -> Resul
     Ok(())
 }
 
+/// Coût d'une ligne en centimes : quantité × coût unitaire ; une ligne au montant imposé
+/// (situation) au prorata de ce montant sur le total de la ligne (règle reprise en TypeScript,
+/// `coutTotal`).
+pub fn cout_ligne(quantite: i64, cout_unitaire: i64, ligne: &LigneCalcul) -> i64 {
+    let plein = diviser_arrondi(quantite as i128 * cout_unitaire as i128, 100_000) as i64;
+    let Some(montant) = ligne.montant else { return plein };
+    let base = calcul::total_ligne(&LigneCalcul { montant: None, ..*ligne });
+    if base <= 0 {
+        return 0;
+    }
+    diviser_arrondi(plein as i128 * montant as i128, base as i128) as i64
+}
+
 /// Copie de configuration acceptée sur une ligne (étape C7a) : version 1, du même article, avec
 /// sa saisie, 256 Ko au plus.
 fn copie_lisible(c: &serde_json::Value, article_id: i64) -> bool {
@@ -631,7 +644,9 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
                 }
                 // Produit configurable (étape C7a) : une ligne nouvelle, ou dont l'article change,
                 // porte la copie de sa configuration (les lignes déjà enregistrées restent telles quelles).
-                Some((_, _, designation, true)) if nouvel_article && l.configuration.is_none() => {
+                Some((_, _, designation, true))
+                    if nouvel_article && l.configuration.is_none() && l.rattachement != Some(Rattachement::QuantiteOfferte) =>
+                {
                     return erreur(
                         format!("lignes.{i}.code"),
                         format!("Ligne {numero} : « {designation} » se configure : utilisez « Configurer » sur sa ligne."),
@@ -666,10 +681,13 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
     for (l, total) in lignes.iter_mut().zip(&resultat.totaux_lignes) {
         l.total_ht = *total;
     }
+    // Coût d'une ligne au montant imposé (situation) : au prorata de ce montant sur le total de
+    // la ligne, comme dans l'éditeur (audit : l'éditeur comptait tout le coût, le document rien).
     let total_cout = lignes
         .iter()
-        .filter(|l| l.saisie.type_ligne.a_un_montant() && l.saisie.montant.is_none())
-        .filter_map(|l| l.saisie.cout_unitaire.map(|c| diviser_arrondi(l.saisie.quantite as i128 * c as i128, 100_000) as i64))
+        .zip(&entree)
+        .filter(|(l, _)| l.saisie.type_ligne.a_un_montant())
+        .filter_map(|(l, e)| l.saisie.cout_unitaire.map(|c| cout_ligne(l.saisie.quantite, c, e)))
         .sum();
 
     Ok(Prepare {
@@ -950,7 +968,20 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieDocument) -> Resul
     if saisie.client_id.is_some_and(|c| c != avant.client_id) && lie {
         return erreur("clientId", "Ce document est lié à d'autres documents : son client ne peut plus changer.");
     }
-    let p = preparer(&tx, avant.type_document, saisie, Base::Modification(&avant))?;
+    let mut p = preparer(&tx, avant.type_document, saisie, Base::Modification(&avant))?;
+    let saisies: Vec<SaisieLigne> = p.lignes.iter().map(|l| l.saisie.clone()).collect();
+    // Ligne figée dont seule la quantité a changé : elle garde sa configuration (et son texte
+    // s'il venait de la nouvelle), même si le modèle a changé depuis (relecture du sixième audit).
+    for i in verifier_configurations_commandees(&tx, &avant, &saisies)? {
+        let Some(a) = p.lignes[i].saisie.id.and_then(|id| avant.lignes.iter().find(|x| x.id == id)) else { continue };
+        let nouvelle = p.lignes[i].saisie.configuration.take();
+        let texte_de = |c: &Option<serde_json::Value>, cle: &str| c.as_ref().and_then(|v| v.get(cle)).cloned();
+        if texte_de(&nouvelle, "texte").and_then(|t| t.as_str().map(String::from)).is_some_and(|t| t == p.lignes[i].saisie.designation) {
+            p.lignes[i].saisie.designation = a.designation.clone();
+            p.lignes[i].saisie.description = a.description.clone();
+        }
+        p.lignes[i].saisie.configuration = a.configuration.clone();
+    }
     let saisies: Vec<SaisieLigne> = p.lignes.iter().map(|l| l.saisie.clone()).collect();
     match avant.type_document {
         TypeDocument::CommandeClient => {
@@ -1012,6 +1043,91 @@ pub(super) fn reenregistrer_avec(tx: &Transaction<'_>, id: i64, saisie: SaisieDo
 
 /// Une ligne de commande déjà facturée ne descend pas sous ce qui est facturé (ou réservé) ;
 /// à l'avancement, son montant ne descend pas sous ce qui est déjà facturé.
+/// Une ligne configurée déjà reprise dans un document d'achat (commande ou demande de prix
+/// fournisseur non annulée) garde sa configuration : le fournisseur fabrique ce qu'il a reçu
+/// (audit). La quantité et le prix restent libres.
+/// Les réponses qu'une configuration a vraiment retenues (sans libellés) : une réponse devenue
+/// impossible est remplacée par le moteur sans que la saisie change (sixième audit).
+fn reponses_retenues(v: &serde_json::Value) -> serde_json::Value {
+    match v {
+        serde_json::Value::Object(o) => serde_json::Value::Object(
+            o.iter()
+                .filter(|(k, _)| ["question", "valeur", "code", "instances", "reponses", "sousProduits"].contains(&k.as_str()))
+                .map(|(k, x)| (k.clone(), reponses_retenues(x)))
+                .collect(),
+        ),
+        serde_json::Value::Array(l) => serde_json::Value::Array(l.iter().map(reponses_retenues).collect()),
+        autre => autre.clone(),
+    }
+}
+
+/// Refuse une configuration changée sur une ligne figée (livrée, facturée, transmise au
+/// fournisseur) ; renvoie les lignes figées dont la saisie n'a pas changé mais dont les réponses
+/// retenues diffèrent (modèle changé depuis) : elles gardent leur configuration.
+fn verifier_configurations_commandees(conn: &Connection, avant: &DocumentDetail, lignes: &[SaisieLigne]) -> Resultat<Vec<usize>> {
+    let mut garder = Vec::new();
+    // La saisie, et les réponses retenues (un changement de quantité peut en remplacer une).
+    let saisie_de = |c: &Option<serde_json::Value>| {
+        c.as_ref().map(|v| (v.get("saisie").cloned(), v.get("reponses").map(reponses_retenues), v.get("sousProduits").map(reponses_retenues)))
+    };
+    let mut contrat = None;
+    for (i, l) in lignes.iter().enumerate() {
+        let Some(id) = l.id else { continue };
+        let Some(a) = avant.lignes.iter().find(|x| x.id == id) else { continue };
+        if a.configuration.is_none() || saisie_de(&a.configuration) == saisie_de(&l.configuration) {
+            continue;
+        }
+        let meme_saisie = a.configuration.as_ref().and_then(|c| c.get("saisie")) == l.configuration.as_ref().and_then(|c| c.get("saisie"));
+        let mut verrou: Option<String> = None;
+        // Déjà livrée ou facturée (commande client) : le client a reçu ou payé cette
+        // configuration (audit : la facture disait A, la suite de la chaîne B).
+        if avant.suivi.iter().any(|s| s.ligne_id == id && s.livre + s.en_preparation > 0) {
+            verrou = Some(format!("Ligne {} : déjà livrée ou en préparation, sa configuration ne peut plus changer.", i + 1));
+        }
+        if verrou.is_none() && avant.type_document == TypeDocument::CommandeClient {
+            if contrat.is_none() {
+                contrat = Some(facturation::du_contrat(conn, avant.id, None)?);
+            }
+            if contrat.as_ref().and_then(|e| e.ligne(id)).is_some_and(|c| c.qte_emise + c.qte_brouillon > 0 || c.ht_emis + c.ht_brouillon > 0) {
+                verrou = Some(format!(
+                    "Ligne {} : déjà facturée, sa configuration ne peut plus changer. Ajoutez une nouvelle ligne pour l'autre configuration.",
+                    i + 1
+                ));
+            }
+        }
+        // Toute la famille de la ligne : la ligne de devis dont elle vient, ou celles tirées
+        // d'elle (audit : une commande passée depuis le devis ne protégeait pas la commande client).
+        if verrou.is_none() {
+            let achat: Option<String> = conn
+                .query_row(
+                    &format!(
+                        "SELECT coalesce(d.numero, 'brouillon') FROM documents_vente_lignes v
+                           JOIN documents_achat_lignes al ON al.ligne_vente_id IN {famille}
+                           JOIN documents_achat d ON d.id = al.document_id
+                          WHERE v.id = ?1 AND d.etat NOT IN ('annulee', 'refusee') ORDER BY d.id LIMIT 1",
+                        famille = crate::achats::suivi::famille_sql("v"),
+                    ),
+                    [id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            if let Some(numero) = achat {
+                verrou = Some(format!(
+                    "Ligne {} : déjà transmise au fournisseur ({numero}) : sa configuration ne peut plus changer. Annulez d'abord le document fournisseur, ou ajoutez une nouvelle ligne.",
+                    i + 1
+                ));
+            }
+        }
+        match verrou {
+            // Seule la quantité a changé : la ligne garde sa configuration.
+            Some(_) if meme_saisie => garder.push(i),
+            Some(message) => return erreur(format!("lignes.{i}.configuration"), message),
+            None => {}
+        }
+    }
+    Ok(garder)
+}
+
 fn verifier_commande_facturee(conn: &Connection, avant: &DocumentDetail, lignes: &[SaisieLigne]) -> Resultat<()> {
     let e = facturation::du_contrat(conn, avant.id, None)?;
     for (i, l) in lignes.iter().enumerate() {
@@ -1278,6 +1394,10 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
     };
     if d.type_document == TypeDocument::CommandeClient {
         d.livraison = Some(suivi::etat_livraison(&d.suivi));
+        let contrat = facturation::du_contrat(conn, id, None)?;
+        for s in &mut d.suivi {
+            s.facturee = contrat.ligne(s.ligne_id).is_some_and(|c| c.qte_emise + c.qte_brouillon > 0 || c.ht_emis + c.ht_brouillon > 0);
+        }
     }
     if matches!(d.type_document, TypeDocument::Facture | TypeDocument::Avoir) {
         d.facturation = facturation::suivi_document(conn, &d)?;
@@ -1364,10 +1484,13 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
                 let ids: Vec<i64> = d.lignes.iter().filter_map(|l| l.article_id).collect();
                 catalogue.ajouter_fournisseurs(conn, &ids)?;
                 for (i, l) in d.lignes.iter().enumerate() {
+                    // Une ligne configurée suit sa copie (un sous-produit sans prix rend toute la
+                    // configuration « sur demande », audit), les autres l'article du catalogue.
+                    let copie_sur_demande = l.configuration.as_ref().and_then(|c| c.get("surDemande")).and_then(serde_json::Value::as_bool);
                     let sur_demande = l.type_ligne == TypeLigne::Article
                         && l.prix_unitaire == 0
                         && l.rattachement != Some(Rattachement::QuantiteOfferte)
-                        && l.article_id.and_then(|a| catalogue.evaluer(a).ok()).is_some_and(|e| e.sur_demande);
+                        && copie_sur_demande.unwrap_or_else(|| l.article_id.and_then(|a| catalogue.evaluer(a).ok()).is_some_and(|e| e.sur_demande));
                     if sur_demande {
                         d.avertissements.push(format!("Ligne {} : prix sur demande, à indiquer.", i + 1));
                     }

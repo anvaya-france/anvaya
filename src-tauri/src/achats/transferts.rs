@@ -110,6 +110,72 @@ pub fn dupliquer(conn: &mut Connection, id: i64) -> Resultat<DocumentAchat> {
 
 /// Article qui se commande à un fournisseur : simple, fourniture, produit ou sous-traitance (la
 /// main-d'œuvre et les prestations sont celles de l'entreprise).
+/// Produit configuré (étapes C7a, U5) : le code de sa configuration (sinon celui de la ligne) et
+/// son texte, pour que le fournisseur sache quoi fabriquer.
+/// Unités offertes d'un produit configuré : la configuration est celle de leur ligne (audit :
+/// la sous-ligne n'en porte plus de copie, et une ancienne copie pouvait être dépassée).
+fn source_configuration<'a>(l: &'a crate::ventes::model::Ligne, lignes: &'a [crate::ventes::model::Ligne]) -> &'a crate::ventes::model::Ligne {
+    if l.rattachement == Some(crate::ventes::rattachement::Rattachement::QuantiteOfferte) {
+        if let Some(p) = l.ligne_rattachee_id.and_then(|p| lignes.iter().find(|x| x.id == p)) {
+            if p.configuration.is_some() && p.article_id == l.article_id {
+                return p;
+            }
+        }
+    }
+    l
+}
+
+/// Composants d'une unité d'un ouvrage configuré : sa nomenclature configurée (composants
+/// gardés, à leurs quantités, et articles des réponses), sans les articles ajoutés par les règles
+/// qui ont leur propre sous-ligne ; `None` sans copie de configuration.
+fn nomenclature_configuree(l: &crate::ventes::model::Ligne) -> Option<Vec<(i64, i64)>> {
+    let nomenclature = l.configuration.as_ref()?.get("nomenclature")?.as_array()?;
+    let mut liste: Vec<(i64, i64)> = Vec::new();
+    for x in nomenclature {
+        let ajout = x.get("ajout").and_then(serde_json::Value::as_bool).unwrap_or(false)
+            || x.get("origine").and_then(serde_json::Value::as_str).is_some_and(|o| o.contains("Règle « "));
+        let (Some(article), Some(q)) = (x.get("articleId").and_then(serde_json::Value::as_i64), x.get("quantite").and_then(serde_json::Value::as_i64)) else { continue };
+        if ajout || q <= 0 {
+            continue;
+        }
+        match liste.iter_mut().find(|(a, _)| *a == article) {
+            Some(e) => e.1 = e.1.saturating_add(q),
+            None => liste.push((article, q)),
+        }
+    }
+    Some(liste)
+}
+
+/// Description d'une ligne configurée pour le fabricant : toutes les réponses et tous les
+/// sous-produits ; si le vendeur a retouché la description du devis (une note, une finition),
+/// elle suit (audit : elle se perdait).
+fn description_fournisseur(l: &crate::ventes::model::Ligne) -> Option<String> {
+    let lignes = |cle: &str| {
+        l.configuration
+            .as_ref()
+            .and_then(|c| c.get(cle))
+            .and_then(serde_json::Value::as_array)
+            .map(|x| x.iter().filter_map(serde_json::Value::as_str).collect::<Vec<_>>().join("\n"))
+            .filter(|t| !t.is_empty())
+    };
+    let devis = l.description.clone().filter(|d| !d.trim().is_empty());
+    match lignes("descriptionFabrication") {
+        None => devis,
+        Some(f) => match devis.filter(|d| Some(d.as_str()) != lignes("description").as_deref()) {
+            Some(retouchee) => Some(format!("{f}\n{retouchee}")),
+            None => Some(f),
+        },
+    }
+}
+
+fn configuree(l: &crate::ventes::model::Ligne) -> Option<(String, String)> {
+    let c = l.configuration.as_ref()?;
+    // Le code de configuration seulement : sans lui, chacun garde sa référence (la nôtre dans
+    // la liste à commander, celle du fournisseur sur sa commande : sixième audit).
+    let code = c.get("code").and_then(serde_json::Value::as_str).map(str::to_string).unwrap_or_default();
+    Some((code, l.designation.clone()))
+}
+
 fn commandable(type_article: &str, nature: &str) -> bool {
     type_article == "simple" && matches!(nature, "fourniture" | "produit" | "sous_traitance")
 }
@@ -226,12 +292,16 @@ pub fn proposer_commandes(conn: &Connection, document_vente_id: i64) -> Resultat
     }
     let mut lignes = Vec::new();
     let mut avertissements = Vec::new();
-    let mut ajouter = |conn: &Connection, ligne_vente_id: i64, article_id: i64, quantite: i64, ouvrage: Option<String>| -> Resultat<()> {
+    let mut ajouter = |conn: &Connection, ligne_vente_id: i64, article_id: i64, quantite: i64, ouvrage: Option<String>, configuree: Option<(String, String)>| -> Resultat<()> {
         let (code, designation, unite): (String, String, Option<String>) = conn.query_row(
             "SELECT a.code, a.designation, u.code FROM articles a LEFT JOIN unites u ON u.id = a.unite_id WHERE a.id = ?1",
             [article_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
+        let (code, designation) = match configuree {
+            Some((c, d)) => (if c.is_empty() { code } else { c }, d.lines().next().unwrap_or_default().to_string()),
+            None => (code, designation),
+        };
         let commandee = deja.get(&(ligne_vente_id, article_id)).copied().unwrap_or(0);
         let reste = quantite - commandee;
         if reste <= 0 {
@@ -261,13 +331,46 @@ pub fn proposer_commandes(conn: &Connection, document_vente_id: i64) -> Resultat
         }
         let (type_article, nature): (String, String) =
             conn.query_row("SELECT type, nature FROM articles WHERE id = ?1", [article_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let source = source_configuration(l, &d.lignes);
         if commandable(&type_article, &nature) {
-            ajouter(conn, l.id, article_id, l.quantite, None)?;
+            ajouter(conn, l.id, article_id, l.quantite, None, configuree(source))?;
+        } else if let (true, Some(nomenclature)) = (type_article == "compose", nomenclature_configuree(source)) {
+            // Ouvrage configuré : les composants de sa configuration, pas ceux du catalogue
+            // (audit : options retirées commandées, quantités du catalogue).
+            let ouvrage = l.designation.lines().next().unwrap_or_default().to_string();
+            let mut besoins: Vec<(i64, i64)> = Vec::new();
+            let mut a_la_main = false;
+            for (composant, q) in nomenclature {
+                let besoin = ((l.quantite as i128 * q as i128 + 999) / 1000).min(i64::MAX as i128) as i64;
+                let (type_c, nature_c): (String, String) =
+                    conn.query_row("SELECT type, nature FROM articles WHERE id = ?1", [composant], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                let ajouts = if type_c == "compose" {
+                    let (sous, main) = composants(conn, composant, besoin, 1)?;
+                    a_la_main |= main;
+                    sous
+                } else if commandable(&type_c, &nature_c) {
+                    vec![(composant, besoin)]
+                } else {
+                    Vec::new()
+                };
+                for (article, q) in ajouts {
+                    match besoins.iter_mut().find(|(a, _)| *a == article) {
+                        Some(e) => e.1 = e.1.saturating_add(q),
+                        None => besoins.push((article, q)),
+                    }
+                }
+            }
+            for (composant, quantite) in besoins {
+                ajouter(conn, l.id, composant, quantite, Some(ouvrage.clone()), None)?;
+            }
+            if a_la_main {
+                avertissements.push(format!("« {ouvrage} » : des composants dépendent de formules ou d'options, ajoutez-les à la main sur la commande."));
+            }
         } else if type_article == "compose" {
             let (composants, a_la_main) = composants(conn, article_id, l.quantite, 0)?;
             let ouvrage = l.designation.lines().next().unwrap_or_default().to_string();
             for (composant, quantite) in composants {
-                ajouter(conn, l.id, composant, quantite, Some(ouvrage.clone()))?;
+                ajouter(conn, l.id, composant, quantite, Some(ouvrage.clone()), None)?;
             }
             if a_la_main {
                 avertissements.push(format!("« {ouvrage} » : des composants dépendent de formules ou d'options, ajoutez-les à la main sur la commande."));
@@ -325,17 +428,31 @@ pub fn creer_commandes(conn: &mut Connection, demande: DemandeCommandes) -> Resu
         let mut lignes = Vec::with_capacity(choix.len());
         for c in choix {
             let p = repo::preparer_ligne(&tx, Some(fournisseur_id), c.article_id)?;
+            // Produit configuré : son code, son texte et ses réponses ; au coût configuré.
+            let vendue = d.lignes.iter().find(|l| l.id == c.ligne_vente_id && l.article_id == Some(c.article_id)).map(|l| source_configuration(l, &d.lignes));
+            let (code, designation, description, prix_unitaire, remise) = match vendue.and_then(|l| configuree(l).map(|x| (l, x))) {
+                Some((l, (code, designation))) => (
+                    Some(code).filter(|x| !x.is_empty()).or(p.code),
+                    designation,
+                    // La description pour le fabricant (toutes les réponses, tous les
+                    // sous-produits), sinon celle du devis (copies d'avant).
+                    description_fournisseur(l),
+                    l.cout_unitaire.unwrap_or(p.prix_unitaire),
+                    if l.cout_unitaire.is_some() { 0 } else { p.remise },
+                ),
+                None => (p.code, p.designation, p.description, p.prix_unitaire, p.remise),
+            };
             lignes.push(SaisieLigneAchat {
                 type_ligne: TypeLigne::Article,
                 article_id: Some(c.article_id),
-                code: p.code,
-                designation: p.designation,
-                description: p.description,
+                code,
+                designation,
+                description,
                 unite: p.unite,
                 nature: p.nature,
                 quantite: c.quantite,
-                prix_unitaire: p.prix_unitaire,
-                remise: p.remise,
+                prix_unitaire,
+                remise,
                 taux_tva_id: p.taux_tva_id,
                 compte_achat: p.compte_achat,
                 ligne_vente_id: Some(c.ligne_vente_id),

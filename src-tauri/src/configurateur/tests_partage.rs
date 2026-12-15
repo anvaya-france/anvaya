@@ -401,3 +401,59 @@ fn copie_d_un_modele() {
     assert!(e.prix.sur_demande);
     assert!(e.blocages.is_empty() && e.anomalies.is_empty(), "{:?} {:?}", e.blocages, e.anomalies);
 }
+
+/// Troisième audit (15) : le fichier emporte comment un article se vend (coefficient,
+/// éco-contribution) ; l'import les écrit.
+#[test]
+fn partage_garde_la_vente_des_articles() {
+    let (conn, fen) = fenetre();
+    let modele: i64 = conn.query_row("SELECT modele_configuration_id FROM articles WHERE id = ?1", [fen], |r| r.get(0)).unwrap();
+    // Un article de réponse, renommé pour ne pas exister dans la base d'arrivée.
+    let code = "POI-PARTAGE".to_string();
+    conn.execute("UPDATE articles SET code = ?1 WHERE id = (SELECT article_id FROM questions_reponses WHERE article_id IS NOT NULL LIMIT 1)", [&code]).unwrap();
+    conn.execute("UPDATE articles SET mode_prix = 'coefficient', coefficient = 1500, prix_achat = 100000, prix_vente = NULL WHERE code = ?1", [&code]).unwrap();
+    conn.execute("INSERT INTO articles_eco_contributions (article_id, filiere, montant) SELECT id, 'pmcb', 5000 FROM articles WHERE code = ?1", [&code]).unwrap();
+    let f = partage::exporter(&conn, modele).unwrap();
+    let f = partage::lire_json(&serde_json::to_string_pretty(&f).unwrap()).unwrap();
+    let a = f.articles.iter().find(|a| a.code == code).unwrap();
+    assert_eq!((a.vente.mode_prix, a.vente.coefficient.as_deref(), a.vente.eco.len()), (Some(ModePrix::Coefficient), Some("1.5"), 1));
+    let mut autre = neuve();
+    let tx = autre.transaction().unwrap();
+    partage::importer_dans(&tx, &f).unwrap();
+    tx.commit().unwrap();
+    let (mode, coefficient): (Option<String>, Option<i64>) =
+        autre.query_row("SELECT mode_prix, coefficient FROM articles WHERE code = ?1", [&code], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    assert_eq!((mode.as_deref(), coefficient), (Some("coefficient"), Some(1500)));
+    let eco: i64 = autre
+        .query_row("SELECT montant FROM articles_eco_contributions e JOIN articles a ON a.id = e.article_id WHERE a.code = ?1", [&code], |r| r.get(0))
+        .unwrap();
+    assert_eq!(eco, 5000);
+}
+
+/// Troisième audit (14) : une question reprise de la base dont les prix diffèrent du fichier
+/// est signalée.
+#[test]
+fn import_signale_les_differences() {
+    let (conn, fen) = fenetre();
+    let modele: i64 = conn.query_row("SELECT modele_configuration_id FROM articles WHERE id = ?1", [fen], |r| r.get(0)).unwrap();
+    let mut f = partage::exporter(&conn, modele).unwrap();
+    // Un autre modèle et un autre produit, mêmes questions : le prix de la clé a changé.
+    let ancien = f.modele.clone();
+    f.modele = "FEN-BOIS-B".into();
+    for m in f.modeles.iter_mut().filter(|m| m.code == ancien) {
+        m.code = "FEN-BOIS-B".into();
+    }
+    for p in &mut f.produits {
+        p.code = format!("{}-B", p.code);
+        p.modele = "FEN-BOIS-B".into();
+    }
+    let poignee = f.questions.iter_mut().find(|q| q.code == "poignee").unwrap();
+    let cle = poignee.reponses.iter_mut().find(|r| r.code == "cle").unwrap();
+    cle.prix = Some("99".into());
+    cle.formule = None;
+    cle.prix_article = false;
+    let (mut b, _) = fenetre();
+    let tx = b.transaction().unwrap();
+    let bilan = partage::importer_dans(&tx, &f).unwrap();
+    assert!(bilan.differences.iter().any(|d| d.starts_with("question « poignee », réponse « cle »") && d.contains("99 € dans le fichier")), "{:?}", bilan.differences);
+}

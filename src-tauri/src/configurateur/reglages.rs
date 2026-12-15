@@ -65,6 +65,18 @@ pub struct ReglageQuestion {
     pub min: Option<f64>,
     pub max: Option<f64>,
     pub defaut: Option<String>,
+    /// Lecture seule : valeurs standard de la question, sinon les limites du tableau de prix de
+    /// l'article ; « valeurs exactes » de la question (étape U3).
+    #[serde(default, skip_deserializing)]
+    pub standards_modele: Vec<f64>,
+    #[serde(default, skip_deserializing)]
+    pub exactes_modele: bool,
+    /// Valeurs standard propres à l'article ; vide : celles du modèle.
+    #[serde(default)]
+    pub valeurs_standard: Option<Vec<f64>>,
+    /// « Valeurs exactes » pour l'article ; vide : comme le modèle.
+    #[serde(default)]
+    pub valeurs_exactes: Option<bool>,
     /// Liste limitée : seules les réponses proposées.
     #[serde(default)]
     pub liste: bool,
@@ -155,8 +167,10 @@ pub(crate) fn questions_de_l_arbre(
         }
         let enfants: Vec<(i64, String)> = conn
             .prepare(
+                // Un emplacement qui a son propre article prend les réglages de cet article : ses
+                // questions ne se règlent pas ici (sixième audit : ces réglages restaient sans effet).
                 "SELECT s.modele_enfant_id, m.nom FROM modeles_sous_produits s JOIN modeles_configuration m ON m.id = s.modele_enfant_id
-                  WHERE s.modele_id = ?1 ORDER BY s.ordre, s.id",
+                  WHERE s.modele_id = ?1 AND s.article_id IS NULL ORDER BY s.ordre, s.id",
             )?
             .query_map([modele], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?;
@@ -179,9 +193,21 @@ pub fn lire(conn: &Connection, article_id: i64) -> Resultat<ReglagesArticle> {
         .prepare("SELECT reponse_id, bareme_id, de_serie FROM articles_questions_reponses WHERE article_id = ?1")?
         .query_map([article_id], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
         .collect::<rusqlite::Result<_>>()?;
+    let standards_article: HashMap<i64, (Option<String>, Option<bool>)> = conn
+        .prepare("SELECT question_id, valeurs_standard, valeurs_exactes FROM articles_questions WHERE article_id = ?1")?
+        .query_map([article_id], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
+        .collect::<rusqlite::Result<_>>()?;
+    let limites_grille: HashMap<String, Vec<f64>> = super::grille::limites_par_question(conn, article_id)?.into_iter().collect();
     let mut questions = Vec::new();
     for (id, code, libelle, genre, unite, min_q, max_q, defaut_q, etape) in questions_de_l_arbre(conn, modele)? {
         let (min, max, defaut, liste) = reglages.get(&id).cloned().unwrap_or((None, None, None, false));
+        let (standards_q, exactes_modele): (Option<String>, bool) =
+            conn.query_row("SELECT valeurs_standard, valeurs_exactes FROM questions WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let standards_modele = match standards_q {
+            Some(j) => super::modele::valeurs_standard(&j),
+            None => limites_grille.get(&code).cloned().unwrap_or_default(),
+        };
+        let (valeurs_standard, valeurs_exactes) = standards_article.get(&id).cloned().unwrap_or_default();
         let lues: Vec<(i64, String, String, Option<i64>, bool)> = conn
             .prepare("SELECT id, code, libelle, bareme_id, prix_article FROM questions_reponses WHERE question_id = ?1 ORDER BY ordre, id")?
             .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
@@ -216,6 +242,10 @@ pub fn lire(conn: &Connection, article_id: i64) -> Resultat<ReglagesArticle> {
             min,
             max,
             defaut,
+            standards_modele,
+            exactes_modele,
+            valeurs_standard: valeurs_standard.map(|j| super::modele::valeurs_standard(&j)),
+            valeurs_exactes,
             liste,
             reponses,
         });
@@ -290,8 +320,18 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
             if let Some((k, r)) = q.reponses.iter().enumerate().find(|(_, r)| r.de_serie && !r.proposee) {
                 return erreur(format!("questions.{i}.reponses.{k}.deSerie"), format!("« {} » est de série : elle doit être proposée.", r.libelle));
             }
+            // Un prix propre garde la réponse dans la liste : non proposée, elle l'était quand
+            // même (audit).
+            if let Some((k, r)) = q.reponses.iter().enumerate().find(|(_, r)| r.prix.mode != ModePrixReponse::Aucun && !r.proposee) {
+                return erreur(
+                    format!("questions.{i}.reponses.{k}.proposee"),
+                    format!("« {} » a un prix pour cet article : proposez-la, ou retirez ce prix.", r.libelle),
+                );
+            }
         }
-        if let Some(d) = texte(&q.defaut) {
+        // Un fichier se joint sur chaque devis : une valeur par défaut ne vaudrait rien, elle
+        // n'est pas gardée (audit ; la refuser bloquait des réglages et des imports existants).
+        if let Some(d) = texte(&q.defaut).filter(|_| genre != TypeQuestion::Fichier) {
             let ok = match genre {
                 TypeQuestion::ChoixUnique | TypeQuestion::ChoixMultiple => d.split(';').map(str::trim).filter(|x| !x.is_empty()).all(|x| {
                     q.reponses.iter().any(|r| reponses.get(&r.reponse_id).is_some_and(|c| c.eq_ignore_ascii_case(x)) && (!q.liste || r.proposee))
@@ -303,6 +343,34 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
             if !ok {
                 let attendu = if genre.est_choix() { "le code d'une réponse proposée" } else { "une valeur du bon type" };
                 return erreur(champ("defaut"), format!("Valeur par défaut : {attendu} est attendu."));
+            }
+        }
+        // Valeur par défaut en vigueur pour l'article (la sienne, sinon celle de la question) dans
+        // ses bornes (les siennes, sinon celles de la question) ; nombre de choix (audit).
+        let (min_q, max_q, defaut_q, choix_min, choix_max): (Option<f64>, Option<f64>, Option<String>, Option<i64>, Option<i64>) = tx.query_row(
+            "SELECT valeur_min, valeur_max, valeur_defaut, choix_min, choix_max FROM questions WHERE id = ?1",
+            [q.question_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )?;
+        let defaut_propre = texte(&q.defaut);
+        if let (TypeQuestion::Nombre, Some(d)) = (genre, defaut_propre.clone().or_else(|| texte(&defaut_q))) {
+            if let Some(m) = super::questions::defaut_hors_bornes(&d, q.min.or(min_q), q.max.or(max_q)) {
+                let m = if defaut_propre.is_some() { m } else { format!("{m} (valeur par défaut de la question : {d})") };
+                return erreur(champ(if defaut_propre.is_some() { "defaut" } else { "min" }), m);
+            }
+        }
+        if let (TypeQuestion::ChoixMultiple, Some(d)) = (genre, &defaut_propre) {
+            let n = d.split(';').map(str::trim).filter(|x| !x.is_empty()).count() as i64;
+            if choix_max.is_some_and(|m| n > m) || choix_min.is_some_and(|m| n < m) {
+                return erreur(champ("defaut"), "Valeur par défaut : le nombre de réponses sort des limites de choix de la question.");
+            }
+        }
+        // Valeurs standard de l'article dans ses bornes (les siennes, sinon celles de la
+        // question), comme celles d'une question (audit : une valeur hors bornes passait).
+        if let (TypeQuestion::Nombre, Some(v)) = (genre, &q.valeurs_standard) {
+            let (min, max) = (q.min.or(min_q), q.max.or(max_q));
+            if v.iter().any(|x| !x.is_finite() || x.abs() >= 1e15 || min.is_some_and(|m| *x < m) || max.is_some_and(|m| *x > m)) {
+                return erreur(champ("valeursStandard"), "Une valeur standard est un nombre compris entre le minimum et le maximum.");
             }
         }
         for (k, r) in q.reponses.iter().enumerate() {
@@ -320,6 +388,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
                         return erreur(champ_prix, "Indiquez la formule du prix (en euros).");
                     }
                     controles::formule(&dico, &r.prix.formule, Usage::FormuleGrille, &champ_prix)?;
+                    controles::formule_prix_reponse(&dico, &r.prix.formule, &champ_prix)?;
                 }
             }
         }
@@ -349,12 +418,21 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
         let nombre = genre == Some(TypeQuestion::Nombre);
         let liste = q.liste && genre.is_some_and(TypeQuestion::est_choix);
         let (min, max) = if nombre { (q.min, q.max) } else { (None, None) };
-        let defaut = texte(&q.defaut);
-        if min.is_some() || max.is_some() || defaut.is_some() || liste {
+        // Pas de valeur par défaut pour un fichier (audit) : elle n'est pas gardée.
+        let defaut = texte(&q.defaut).filter(|_| genre != Some(TypeQuestion::Fichier));
+        // Valeurs standard de l'article (étape U3), croissantes et sans doublon.
+        let standards = q.valeurs_standard.as_ref().filter(|_| nombre).map(|v| {
+            let mut v: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
+            v.sort_by(|a, b| a.total_cmp(b));
+            v.dedup();
+            serde_json::to_string(&v).unwrap_or_default()
+        });
+        let exactes = q.valeurs_exactes.filter(|_| nombre);
+        if min.is_some() || max.is_some() || defaut.is_some() || liste || standards.is_some() || exactes.is_some() {
             tx.execute(
-                "INSERT INTO articles_questions (article_id, question_id, filtre_reponses, valeur_min, valeur_max, valeur_defaut)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                rusqlite::params![article_id, q.question_id, if liste { "liste" } else { "toutes" }, min, max, defaut],
+                "INSERT INTO articles_questions (article_id, question_id, filtre_reponses, valeur_min, valeur_max, valeur_defaut, valeurs_standard, valeurs_exactes)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                rusqlite::params![article_id, q.question_id, if liste { "liste" } else { "toutes" }, min, max, defaut, standards, exactes],
             )?;
         }
         for r in &q.reponses {

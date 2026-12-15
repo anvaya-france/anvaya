@@ -95,6 +95,14 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("questions_reponses", Toutes),
     ("questions_reponses_variables", Toutes),
     ("variables", Toutes),
+    // Versions publiées et cas de test (étape U2) : ils vont avec les modèles.
+    ("modeles_versions", Toutes),
+    ("modeles_versions_articles", Toutes),
+    ("modeles_versions_medias", Toutes),
+    ("modeles_cas_test", Toutes),
+    // Opérations sur les prix (étape U6) : elles vont avec le catalogue (les programmées aussi).
+    ("operations_prix", Toutes),
+    ("operations_prix_lignes", Toutes),
     // Fournisseurs des catalogues et des références d'achat : leur fiche et ses adresses.
     ("fournisseurs", Filtre(concat!("id IN ", fournisseurs_repris!()))),
     ("adresses", Filtre(concat!("fournisseur_id IN ", fournisseurs_repris!()))),
@@ -134,7 +142,8 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("documents_achat_tva", Non(ACTIVITE)),
     ("documents_achat_fichiers", Non(ACTIVITE)),
     ("liens_documents", Non(ACTIVITE)),
-    ("fichiers_configuration", Non(ACTIVITE)),
+    // Fichiers joints : ceux que citent les cas de test copiés (audit de l'assistant).
+    ("fichiers_configuration", Filtre("id IN (SELECT j.value FROM source.modeles_cas_test c, json_tree(c.saisie) j WHERE j.key = 'fichier' AND j.type = 'integer')")),
     ("fichiers_pieces", Non(ACTIVITE)),
     ("echeances_facturation", Non(ACTIVITE)),
     ("echeances_clients", Non(ACTIVITE)),

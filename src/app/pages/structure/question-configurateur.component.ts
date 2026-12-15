@@ -8,7 +8,7 @@ import { depuisUnites, versUnites } from "../../core/calcul/calcul";
 import { optionsIndentees } from "../../core/catalogue/arbre.logique";
 import { CatalogueService } from "../../core/catalogue/catalogue.service";
 import { versErreurApp } from "../../core/commande";
-import { dessinVide, visuelDeReponse } from "../../core/configurateur/admin.logique";
+import { dessinVide, ecrireValeursStandard, lireValeursStandard, visuelDeReponse } from "../../core/configurateur/admin.logique";
 import {
   CibleCouleur,
   DessinReponse,
@@ -36,17 +36,23 @@ import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifica
 import { BarreActionsComponent, SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
 import { NotificationService } from "../../shared/ui/notifications";
 
-function texte(t: string): string | null {
-  return t.trim() ? t.trim() : null;
+/** Le champ de formule vidé donne `null` (audit : `.trim()` plantait l'enregistrement). */
+function texte(t: string | null | undefined): string | null {
+  return t?.trim() || null;
 }
+
+const COULEUR = /^\s*(#[0-9a-fA-F]{6})?\s*$/;
 
 function creerDessin(d: DessinReponse = dessinVide()) {
   const n = (v: number | null) => (v === null ? "" : String(v));
   return new FormGroup({
     ouverture: new FormControl<string | null>(d.ouverture),
     vantaux: new FormControl(n(d.vantaux), { nonNullable: true }),
-    couleur: new FormControl(d.couleur ?? "", { nonNullable: true }),
+    // Couleur #RRVVBB, vide permis : refusée ici et affichée (audit : le refus du serveur ne
+    // s'affichait nulle part).
+    couleur: new FormControl(d.couleur ?? "", { nonNullable: true, validators: [Validators.pattern(COULEUR)] }),
     cibleCouleur: new FormControl<CibleCouleur>(d.cibleCouleur ?? "teinte", { nonNullable: true }),
+    couleurExterieure: new FormControl(d.couleurExterieure ?? "", { nonNullable: true, validators: [Validators.pattern(COULEUR)] }),
     remplissage: new FormControl<string | null>(d.remplissage),
     poignee: new FormControl<string | null>(d.poignee),
     croisillonsH: new FormControl(n(d.croisillonsH), { nonNullable: true }),
@@ -84,6 +90,7 @@ function creerReponse(r?: SaisieReponse) {
     variables: new FormArray<VariableForm>((r?.variables ?? []).map((v) => creerVariable(v))),
     quantite: new FormControl(r?.quantite ?? "", { nonNullable: true }),
     articlesRegles: new FormControl(r?.articlesRegles ?? 0, { nonNullable: true }),
+    codeExterne: new FormControl(r?.codeExterne ?? "", { nonNullable: true }),
   });
 }
 type ReponseForm = ReturnType<typeof creerReponse>;
@@ -100,6 +107,9 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
 @Component({
   selector: "app-question-configurateur",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Pendant l'enregistrement, la page ne se modifie pas : la réponse du serveur ne remplace
+  // plus une frappe faite entre-temps (audit).
+  host: { "[attr.inert]": "envoi() ? '' : null" },
   imports: [
     ReactiveFormsModule,
     RouterLink,
@@ -178,6 +188,18 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
             <app-champ class="sm:col-span-1" libelle="Pas">
               <input id="q-pas" class="input text-right" formControlName="pas" inputmode="decimal" />
             </app-champ>
+            <app-champ
+              class="sm:col-span-4"
+              libelle="Valeurs standard"
+              aide="Séparées par ; (ex. 800 ; 1 200 ; 1 800). Vide : les limites du tableau de prix de chaque article. Les formules les lisent avec est_standard(…)."
+              [messages]="messagesStandards"
+            >
+              <input id="q-valeurs-standard" class="input" formControlName="valeursStandard" />
+            </app-champ>
+            <label class="mt-6 inline-flex items-center gap-2 text-sm text-zinc-700 sm:col-span-2">
+              <input id="q-valeurs-exactes" type="checkbox" class="size-4 accent-brand-600" formControlName="valeursExactes" />
+              Seulement les valeurs standard
+            </label>
           }
           @if (type() === "choix_multiple") {
             <app-champ class="sm:col-span-2" libelle="Choix minimum">
@@ -257,9 +279,14 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                       <input [id]="'rep-defaut-' + i" type="checkbox" class="size-4 accent-brand-600" formControlName="parDefaut" />
                       Par défaut
                     </label>
-                    <app-champ class="sm:col-span-6" libelle="Description">
+                    <app-champ [class]="type() === 'choix_unique' ? 'sm:col-span-4' : 'sm:col-span-6'" libelle="Description">
                       <input [id]="'rep-description-' + i" class="input" formControlName="description" />
                     </app-champ>
+                    @if (type() === "choix_unique") {
+                      <app-champ class="sm:col-span-2" libelle="Code externe" aide="Écrit dans le code de configuration (CH, 01…).">
+                        <input [id]="'rep-code-externe-' + i" class="input font-mono" formControlName="codeExterne" autocomplete="off" maxlength="30" />
+                      </app-champ>
+                    }
                   </div>
                   <button type="button" class="btn-icon" [attr.aria-label]="'Retirer la réponse ' + (i + 1)" (click)="retirerReponse(i)">
                     <app-icon name="trash" class="size-4" />
@@ -308,7 +335,17 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                   <span class="font-medium text-zinc-700">Vignette</span>
                   <span class="text-zinc-500">Pastille :</span>
                   <input type="color" class="h-9 w-12 rounded border border-zinc-300" [value]="r.controls.dessin.controls.couleur.value || '#ffffff'" (input)="changerCouleur(r.controls.dessin, $any($event.target).value)" [attr.aria-label]="'Couleur de la pastille, réponse ' + (i + 1)" />
-                  <input [id]="'rep-couleur-' + i" class="input w-28 font-mono" formControlName="couleur" placeholder="#RRVVBB" />
+                  @let couleur = r.controls.dessin.controls.couleur;
+                  <input
+                    [id]="'rep-couleur-' + i"
+                    class="input w-28 font-mono"
+                    formControlName="couleur"
+                    placeholder="#RRVVBB"
+                    [attr.aria-invalid]="couleur.invalid && couleur.touched ? true : null"
+                  />
+                  @if (couleur.invalid && couleur.touched) {
+                    <span class="champ-erreur" [attr.data-erreur]="'reponses.' + i + '.dessin.couleur'">{{ couleur.errors?.["serveur"] ?? "Couleur attendue au format #RRVVBB." }}</span>
+                  }
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
                   <span class="text-zinc-500">Image :</span>
@@ -352,8 +389,14 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                         <option value="les_deux">L'intérieur et l'extérieur</option>
                         <option value="interieure">L'intérieur</option>
                         <option value="exterieure">L'extérieur</option>
+                        <option value="differentes">L'intérieur, et l'extérieur d'une autre couleur</option>
                       </select>
                     </app-champ>
+                    @if (r.controls.dessin.controls.cibleCouleur.value === "differentes") {
+                      <app-champ class="sm:col-span-2" libelle="Couleur extérieure">
+                        <input [id]="'rep-couleur-ext-' + i" class="input font-mono" formControlName="couleurExterieure" placeholder="#RRVVBB" />
+                      </app-champ>
+                    }
                     <app-champ class="sm:col-span-2" libelle="Poignée">
                       <select [id]="'rep-poignee-' + i" class="input" formControlName="poignee">
                         <option [ngValue]="null">-</option>
@@ -468,6 +511,8 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
     valeurMin: new FormControl("", { nonNullable: true }),
     valeurMax: new FormControl("", { nonNullable: true }),
     pas: new FormControl("", { nonNullable: true }),
+    valeursStandard: new FormControl("", { nonNullable: true, validators: (c) => (lireValeursStandard(c.value) === null ? { standards: true } : null) }),
+    valeursExactes: new FormControl(false, { nonNullable: true }),
     choixMin: new FormControl("", { nonNullable: true }),
     choixMax: new FormControl("", { nonNullable: true }),
     valeurDefaut: new FormControl("", { nonNullable: true }),
@@ -477,6 +522,7 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
     familleId: new FormControl<number | null>(null),
     reponses: new FormArray<ReponseForm>([creerReponse(), creerReponse()]),
   });
+  protected readonly messagesStandards = { standards: "Une valeur n'est pas un nombre : séparez-les par des points-virgules." };
   protected readonly type = toSignal(this.form.controls.type.valueChanges, { initialValue: this.form.controls.type.value });
   protected readonly estChoix = computed(() => this.type() === "choix_unique" || this.type() === "choix_multiple");
   /** Familles du catalogue propre, indentées (« Informatique › Processeurs »). */
@@ -525,6 +571,8 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
       valeurMin: n(q.valeurMin),
       valeurMax: n(q.valeurMax),
       pas: n(q.pas),
+      valeursStandard: ecrireValeursStandard(q.valeursStandard),
+      valeursExactes: q.valeursExactes,
       choixMin: n(q.choixMin),
       choixMax: n(q.choixMax),
       valeurDefaut: q.valeurDefaut ?? "",
@@ -635,6 +683,7 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
       vantaux: entier(v.vantaux),
       couleur: texte(v.couleur),
       cibleCouleur: texte(v.couleur) ? v.cibleCouleur : null,
+      couleurExterieure: texte(v.couleur) && v.cibleCouleur === "differentes" ? texte(v.couleurExterieure) : null,
       remplissage: v.remplissage,
       poignee: v.poignee,
       croisillonsH: entier(v.croisillonsH),
@@ -665,9 +714,13 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
       choixMin: entier(v.choixMin),
       choixMax: entier(v.choixMax),
       uniteId: v.uniteId,
-      valeurMin: reel(v.valeurMin),
-      valeurMax: reel(v.valeurMax),
-      pas: reel(v.pas),
+      // Les champs d'un nombre ne partent que pour une question nombre (audit : cachés, ils
+      // bloquaient l'enregistrement sans message).
+      valeurMin: v.type === "nombre" ? reel(v.valeurMin) : null,
+      valeurMax: v.type === "nombre" ? reel(v.valeurMax) : null,
+      pas: v.type === "nombre" ? reel(v.pas) : null,
+      valeursStandard: v.type === "nombre" ? (lireValeursStandard(v.valeursStandard) ?? []) : [],
+      valeursExactes: v.valeursExactes,
       valeurDefaut: texte(v.valeurDefaut),
       imprimerDevis: v.imprimerDevis,
       libelleDevis: texte(v.libelleDevis),
@@ -693,6 +746,7 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
               },
               dessin: this.dessinDe(r.controls.dessin),
               quantite: texte(x.quantite),
+              codeExterne: v.type === "choix_unique" ? texte(x.codeExterne) : null,
               variables: x.variables.filter((y) => y.variableId !== null && y.valeur.trim()).map((y) => ({ variableId: y.variableId!, valeur: y.valeur.trim() })),
             };
           })
@@ -702,6 +756,15 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
 
   /** Chemin d'erreur du serveur → contrôle du formulaire (le prix selon son mode). */
   private traduire = (chemin: string): string => {
+    // Variables d'une réponse : seules les lignes remplies partent ; le rang du serveur est
+    // ramené à celui de l'écran (audit : le message tombait sur une ligne vide).
+    const v = /^reponses\.(\d+)\.variables\.(\d+)(\..*)?$/.exec(chemin);
+    if (v) {
+      const lignes = this.form.controls.reponses.at(Number(v[1]))?.controls.variables.getRawValue() ?? [];
+      const remplies = lignes.map((y, k) => (y.variableId !== null && y.valeur.trim() ? k : -1)).filter((k) => k >= 0);
+      const k = remplies[Number(v[2])];
+      if (k !== undefined) return `reponses.${v[1]}.variables.${k}${v[3] ?? ""}`;
+    }
     const m = /^reponses\.(\d+)\.prix$/.exec(chemin);
     if (m) {
       const mode = this.form.controls.reponses.at(Number(m[1]))?.controls.prix.controls.mode.value;
@@ -712,6 +775,15 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
 
   protected async enregistrer(): Promise<void> {
     effacerErreursServeur(this.form);
+    // Une question qui n'est pas un nombre ne garde pas ses champs de nombre cachés.
+    if (this.form.controls.type.value !== "nombre") {
+      this.form.patchValue({ valeurMin: "", valeurMax: "", pas: "", valeursStandard: "" });
+    }
+    // La couleur extérieure cachée n'est pas enregistrée : elle ne bloque pas non plus.
+    for (const r of this.form.controls.reponses.controls) {
+      const d = r.controls.dessin.controls;
+      if (d.cibleCouleur.value !== "differentes" && d.couleurExterieure.invalid) d.couleurExterieure.setValue("");
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

@@ -4,6 +4,7 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
+use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::Serialize;
 
@@ -79,6 +80,10 @@ pub trait Contexte {
     fn parent(&self) -> Option<&dyn Contexte> {
         None
     }
+    /// Valeurs standard d'une question nombre, en ordre croissant (étape U3) ; vide : aucune.
+    fn standards(&self, _question: &str) -> Vec<Decimal> {
+        Vec::new()
+    }
 }
 
 /// Contexte en mémoire : essais (Aide › Formules de calcul) et tests.
@@ -88,6 +93,8 @@ pub struct ContexteSimple {
     pub libelles: HashMap<String, String>,
     pub sous_produits: HashMap<String, Vec<ContexteSimple>>,
     pub parent: Option<Box<ContexteSimple>>,
+    /// Valeurs standard des questions nombre (étape U3).
+    pub standards: HashMap<String, Vec<Decimal>>,
 }
 
 impl Contexte for ContexteSimple {
@@ -102,6 +109,9 @@ impl Contexte for ContexteSimple {
     }
     fn parent(&self) -> Option<&dyn Contexte> {
         self.parent.as_deref().map(|p| p as &dyn Contexte)
+    }
+    fn standards(&self, question: &str) -> Vec<Decimal> {
+        self.standards.get(question).cloned().unwrap_or_default()
     }
 }
 
@@ -143,6 +153,9 @@ pub const FONCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("sum", 2, Some(2)),
     ("min", 2, Some(2)),
     ("max", 2, Some(2)),
+    ("est_standard", 1, Some(1)),
+    ("standard_dessous", 1, Some(1)),
+    ("standard_dessus", 1, Some(1)),
 ];
 
 pub fn arite(nom: &str) -> Option<(usize, Option<usize>)> {
@@ -212,7 +225,8 @@ fn reference(r: &Reference, ctx: &dyn Contexte) -> ResultatExpr<Valeur> {
             if n.fract() != Decimal::ZERO || n < Decimal::ONE {
                 return erreur(index.etendue, "Le numéro d'un sous-produit est un entier à partir de 1.");
             }
-            let rang: usize = n.to_string().parse().unwrap_or(usize::MAX);
+            // `to_usize` : « 2.00 » est 2 (la forme écrite garde ses zéros).
+            let rang: usize = n.to_usize().unwrap_or(usize::MAX);
             match ctx.sous_produits(&r.racine) {
                 Some(liste) if rang <= liste.len() => liste[rang - 1].valeur(champ),
                 _ => Valeur::Null,
@@ -292,7 +306,7 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
         "round" => {
             let decimales = if args.len() == 2 {
                 match nombre(1)? {
-                    Some(d) if d.fract().is_zero() && d >= Decimal::ZERO && d <= Decimal::TEN => d.to_string().parse::<u32>().unwrap_or(0),
+                    Some(d) if d.fract().is_zero() && d >= Decimal::ZERO && d <= Decimal::TEN => d.to_u32().unwrap_or(0),
                     Some(_) => return erreur(args[1].etendue, "Le nombre de décimales va de 0 à 10."),
                     None => return Ok(Valeur::Null),
                 }
@@ -301,11 +315,43 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
             };
             nombre(0)?.map_or(Valeur::Null, |n| Valeur::Nombre(n.round_dp_with_strategy(decimales, RoundingStrategy::MidpointAwayFromZero)))
         }
+        // Valeurs standard d'une question nombre (étape U3) : sans liste, toute valeur est
+        // standard ; une question vide aussi (pas de majoration sur ce qui manque).
+        "est_standard" | "standard_dessous" | "standard_dessus" => {
+            let Genre::Reference(Reference { racine, index: None, champ: None, .. }) = &args[0].genre else {
+                return erreur(args[0].etendue, format!("{nom}(…) s'applique à une question nombre du produit, ex. {nom}(largeur)."));
+            };
+            let standards = ctx.standards(racine);
+            let valeur = nombre(0)?;
+            match (nom, valeur) {
+                ("est_standard", None) => Valeur::Booleen(true),
+                ("est_standard", Some(v)) => Valeur::Booleen(standards.is_empty() || standards.contains(&v)),
+                (_, None) => Valeur::Null,
+                ("standard_dessous", Some(v)) => standards.iter().filter(|s| **s <= v).max().copied().map_or(Valeur::Null, Valeur::Nombre),
+                (_, Some(v)) => standards.iter().filter(|s| **s >= v).min().copied().map_or(Valeur::Null, Valeur::Nombre),
+            }
+        }
         "label" => match &args[0].genre {
             Genre::Reference(r) if r.index.is_none() && r.champ.is_none() => ctx.libelle(&r.racine).map_or(Valeur::Null, Valeur::Texte),
             Genre::Reference(r) if r.racine == "parent" && r.index.is_none() => {
                 let champ = r.champ.as_ref().map(|(c, _)| c.as_str()).unwrap_or_default();
                 ctx.parent().and_then(|p| p.libelle(champ)).map_or(Valeur::Null, Valeur::Texte)
+            }
+            // Question d'un sous-produit : label(vantaux[2].ouverture) (audit : refusé à
+            // l'évaluation alors que la vérification l'acceptait).
+            Genre::Reference(Reference { racine, index: Some(index), champ: Some((champ, _)), .. }) => {
+                let n = match nombre_de(evaluer(index, ctx)?, index.etendue)? {
+                    Some(n) => n,
+                    None => return Ok(Valeur::Null),
+                };
+                if n.fract() != Decimal::ZERO || n < Decimal::ONE {
+                    return erreur(index.etendue, "Le numéro d'un sous-produit est un entier à partir de 1.");
+                }
+                let rang: usize = n.to_usize().unwrap_or(usize::MAX);
+                match ctx.sous_produits(racine) {
+                    Some(liste) if rang <= liste.len() => liste[rang - 1].libelle(champ).map_or(Valeur::Null, Valeur::Texte),
+                    _ => Valeur::Null,
+                }
             }
             _ => return erreur(args[0].etendue, "label(…) s'applique à une question à choix, ex. label(poignee)."),
         },
@@ -415,7 +461,14 @@ pub fn evaluer(n: &Noeud, ctx: &dyn Contexte) -> ResultatExpr<Valeur> {
                 CibleDans::Liste(elements) => {
                     let mut trouve = false;
                     for e in elements {
-                        if egal(&a, &evaluer(e, ctx)?).unwrap_or(false) {
+                        let b = evaluer(e, ctx)?;
+                        // Un code de réponse « 2 » est le nombre 2 (audit : `vantaux IN (1, 2)`
+                        // était toujours faux pour une question à choix).
+                        let ok = match (&a, &b) {
+                            (Valeur::Nombre(x), Valeur::Texte(t)) | (Valeur::Texte(t), Valeur::Nombre(x)) => t.trim().parse::<Decimal>().is_ok_and(|y| y == *x),
+                            _ => egal(&a, &b).unwrap_or(false),
+                        };
+                        if ok {
                             trouve = true;
                             break;
                         }

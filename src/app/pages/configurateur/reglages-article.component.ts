@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from "@angular/forms";
 
 import { versErreurApp } from "../../core/commande";
+import { ecrireValeursStandard } from "../../core/configurateur/admin.logique";
 import { LIBELLES_TYPE_QUESTION, ModePrixReponse } from "../../core/configurateur/admin.model";
 import { ConfigurateurAdminService } from "../../core/configurateur/admin.service";
 import { parEtape, prixDeLaReponse, QuestionReglee, ReglagesSaisis, reglagesVersSaisie, ReponseReglee, saisieVersReglages } from "../../core/configurateur/reglages.logique";
@@ -17,6 +18,9 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-reglages-article",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Pendant l'enregistrement, la page ne se modifie pas : la réponse du serveur ne remplace
+  // plus une frappe faite entre-temps (audit).
+  host: { "[attr.inert]": "envoi() ? '' : null" },
   imports: [FormsModule, IconComponent, ChampExpressionComponent],
   template: `
     @if (saisie(); as s) {
@@ -63,6 +67,27 @@ import { NotificationService } from "../../shared/ui/notifications";
                         @if (erreur("questions." + i + ".defaut"); as e) {
                           <span class="champ-erreur" [attr.data-erreur]="'questions.' + i + '.defaut'">{{ e }}</span>
                         }
+                      </label>
+                      <label class="block text-sm sm:col-span-2">
+                        <span class="text-zinc-600">Valeurs standard (séparées par ;)</span>
+                        <input
+                          [id]="'reglage-standards-' + q.code"
+                          class="input mt-1"
+                          [placeholder]="ecrireValeursStandard(q.standardsModele) || 'aucune'"
+                          [ngModel]="q.standardsTexte"
+                          (ngModelChange)="majQuestion(i, { standardsTexte: $event })"
+                        />
+                        @if (erreur("questions." + i + ".valeursStandard"); as e) {
+                          <span class="champ-erreur" [attr.data-erreur]="'questions.' + i + '.valeursStandard'">{{ e }}</span>
+                        }
+                      </label>
+                      <label class="block text-sm">
+                        <span class="text-zinc-600">Valeurs exactes</span>
+                        <select [id]="'reglage-exactes-' + q.code" class="input mt-1" [ngModel]="q.valeursExactes" (ngModelChange)="majQuestion(i, { valeursExactes: $event })">
+                          <option [ngValue]="null">Comme le modèle ({{ q.exactesModele ? "oui" : "non" }})</option>
+                          <option [ngValue]="true">Oui : seulement les valeurs standard</option>
+                          <option [ngValue]="false">Non</option>
+                        </select>
                       </label>
                     </div>
                   } @else if (q.type === "choix_unique" || q.type === "choix_multiple") {
@@ -146,6 +171,9 @@ import { NotificationService } from "../../shared/ui/notifications";
                               @if (erreur("questions." + i + ".reponses." + k + ".prix"); as e) {
                                 <span class="champ-erreur block" [attr.data-erreur]="'questions.' + i + '.reponses.' + k + '.prix'">{{ e }}</span>
                               }
+                              @if (erreur("questions." + i + ".reponses." + k + ".proposee"); as e) {
+                                <span class="champ-erreur block" [attr.data-erreur]="'questions.' + i + '.reponses.' + k + '.proposee'">{{ e }}</span>
+                              }
                             </td>
                           </tr>
                         }
@@ -160,7 +188,8 @@ import { NotificationService } from "../../shared/ui/notifications";
                         <option ngValue="non">Non</option>
                       </select>
                     </label>
-                  } @else {
+                  } @else if (q.type !== "fichier") {
+                    <!-- Un fichier se joint sur chaque devis : pas de valeur par défaut (audit). -->
                     <label class="block max-w-md text-sm">
                       <span class="text-zinc-600">Par défaut</span>
                       <input [id]="'reglage-defaut-' + q.code" class="input mt-1" [placeholder]="q.defautQuestion ?? '-'" [ngModel]="q.defaut ?? ''" (ngModelChange)="majQuestion(i, { defaut: $event || null })" />
@@ -208,6 +237,7 @@ export class ReglagesArticleComponent {
   readonly articleId = input.required<number>();
 
   protected readonly libellesType = LIBELLES_TYPE_QUESTION;
+  protected readonly ecrireValeursStandard = ecrireValeursStandard;
   protected readonly prixDeLaReponse = prixDeLaReponse;
   protected readonly saisie = signal<ReglagesSaisis | null>(null);
   private readonly enregistre = signal("");
@@ -219,9 +249,14 @@ export class ReglagesArticleComponent {
   protected readonly envoi = signal(false);
   protected readonly groupes = computed(() => parEtape(this.saisie()?.questions ?? []));
 
+  /** Change à chaque enregistrement du modèle : ses questions ont pu changer, la vue se relit
+   *  (audit : elle gardait les anciennes et refusait ensuite de s'enregistrer). */
+  readonly versionModele = input(0);
+
   constructor() {
     effect(() => {
       const id = this.articleId();
+      this.versionModele();
       untracked(() => void this.charger(id));
     });
   }

@@ -5,7 +5,7 @@ const ATTR_REF = "data-clippy-ref";
 
 /** Libellés de boutons qui écrivent, émettent, envoient ou suppriment. */
 const MOTIF_MUTATION =
-  /\b(enregistrer|valider|émettre|emettre|supprimer|archiver|restaurer|envoyer|transmettre|confirmer|importer|clôturer|cloturer|finaliser|sauvegarder|effacer|annuler la facture|facturer la sélection|créer la|creer la|créer le|creer le|dupliquer|livrer|désactiver|desactiver|réactiver|reactiver|installer)\b/i;
+  /\b(enregistrer|valider|émettre|emettre|supprimer|archiver|restaurer|envoyer|transmettre|confirmer|importer|clôturer|cloturer|finaliser|sauvegarder|effacer|annuler la facture|facturer la sélection|créer la|creer la|créer le|creer le|dupliquer|livrer|désactiver|desactiver|réactiver|reactiver|installer|publier|republier|annuler la publication|accepter le nouveau prix)\b/i;
 
 /** Libellés sûrs même s'ils contiennent un verbe d'écriture (« Valider avant envoi » ne fait que vérifier). */
 const MOTIF_OUVERTURE_PRIORITAIRE = /^(valider avant envoi|vérifier l'annuaire|verifier l'annuaire)/i;
@@ -67,6 +67,10 @@ const ACTIONS_MUTATION = new Set([
   "delettrer",
   "lettrer-par-montant",
   "valider-ecritures",
+  // Opérations sur les prix (étape U6) : changent de nombreux prix d'un coup.
+  "creer-operation-prix",
+  "appliquer-operation-prix",
+  "annuler-operation-prix",
   "creer-exercice-suivant",
   // Rapprochement bancaire (10E) : import, pointage, écritures créées depuis le relevé.
   "importer-releve",

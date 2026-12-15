@@ -443,7 +443,8 @@ pub fn appliquer(
     }
     for r in regles.iter().filter(|r| r.action == ActionPrix::RemiseMontant && r.actif) {
         if let Some(m) = valeur(r, ctx).filter(|m| *m >= Decimal::ZERO).filter(|_| condition_vraie(r, ctx)) {
-            montant += m;
+            // Additions bornées (audit : des montants géants arrêtaient l'application).
+            montant = montant.checked_add(m).unwrap_or(Decimal::MAX);
             noms.push(r.nom.clone());
         }
     }

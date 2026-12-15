@@ -100,6 +100,12 @@ pub struct LigneImprimee {
     pub dessin: Option<String>,
     #[serde(rename = "dessinLargeur", skip_serializing_if = "Option::is_none")]
     pub dessin_largeur: Option<f64>,
+    /// Variantes d'un produit configuré (étape U4), devis et commandes : hors du total.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub variantes: Vec<String>,
+    /// Code de configuration (étape U5), devis et commandes, si le modèle le demande.
+    #[serde(rename = "codeConfiguration", skip_serializing_if = "Option::is_none")]
+    pub code_configuration: Option<String>,
 }
 
 /// Dessins des produits configurés à imprimer : par identifiant de ligne, chemin virtuel du SVG
@@ -308,6 +314,56 @@ fn references(d: &DocumentDetail) -> Vec<Reference> {
     r
 }
 
+/// Variantes possibles d'un produit configuré (étape U4), sur les devis et les commandes : leur
+/// écart de prix net pour la quantité de la ligne, jamais compté dans le total. Rien sur les
+/// bons de livraison, factures et avoirs.
+fn variantes_imprimees(d: &DocumentDetail, l: &Ligne) -> Vec<String> {
+    use serde_json::Value as Json;
+    if !matches!(d.type_document, TypeDocument::Devis | TypeDocument::CommandeClient) {
+        return Vec::new();
+    }
+    let Some(liste) = l.configuration.as_ref().and_then(|c| c.get("variantes")).and_then(Json::as_array) else {
+        return Vec::new();
+    };
+    liste
+        .iter()
+        .filter(|v| v.get("possible").and_then(Json::as_bool) == Some(true))
+        .filter_map(|v| {
+            let nom = v.get("nom")?.as_str()?.trim();
+            let ecart = v.get("ecartClient").and_then(Json::as_i64)?;
+            let changements: Vec<&str> = v.get("changements").and_then(Json::as_array).map(|c| c.iter().filter_map(Json::as_str).collect()).unwrap_or_default();
+            // 1/10 000 € × millièmes → centimes, arrondi au plus proche.
+            let dix_milliemes = i128::from(ecart) * i128::from(l.quantite) / 1_000;
+            // La remise globale en % du document s'applique aussi à l'écart (sixième audit :
+            // « + 300 € » imprimé pour 270 € réellement ajoutés avec 10 % de remise).
+            let dix_milliemes = match d.remise_globale {
+                crate::commun::calcul::RemiseGlobale::Pourcentage(p) => dix_milliemes * i128::from(10_000 - p.clamp(0, 10_000)) / 10_000,
+                _ => dix_milliemes,
+            };
+            let centimes = i64::try_from((dix_milliemes + dix_milliemes.signum() * 50) / 100).ok()?;
+            let montant = match centimes.signum() {
+                0 => "même prix".to_string(),
+                1 => format!("+ {} HT", euros(centimes)),
+                _ => format!("− {} HT", euros(-centimes)),
+            };
+            let detail = if changements.is_empty() { String::new() } else { format!(" : {}", changements.join(", ")) };
+            Some(format!("Variante « {nom} »{detail}, {montant} (non comprise dans le total)"))
+        })
+        .collect()
+}
+
+/// Code de configuration à imprimer (étape U5) : devis et commandes, quand la copie le demande.
+fn code_imprime(d: &DocumentDetail, l: &Ligne) -> Option<String> {
+    if !matches!(d.type_document, TypeDocument::Devis | TypeDocument::CommandeClient) {
+        return None;
+    }
+    let c = l.configuration.as_ref()?;
+    if c.get("codeImprime").and_then(serde_json::Value::as_bool) != Some(true) {
+        return None;
+    }
+    c.get("code").and_then(serde_json::Value::as_str).filter(|x| !x.is_empty()).map(|x| format!("Code : {x}"))
+}
+
 fn ligne_imprimee(d: &DocumentDetail, l: &Ligne) -> LigneImprimee {
     let designation = lignes(&l.designation);
     match l.type_ligne {
@@ -355,6 +411,8 @@ fn ligne_imprimee(d: &DocumentDetail, l: &Ligne) -> LigneImprimee {
                 rattachee: l.rattachement.is_some(),
                 dessin: None,
                 dessin_largeur: None,
+                variantes: variantes_imprimees(d, l),
+                code_configuration: code_imprime(d, l),
             }
         }
     }

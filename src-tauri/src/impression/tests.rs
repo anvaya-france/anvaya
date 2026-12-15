@@ -712,6 +712,11 @@ fn facturx_regles_francaises() {
 /// Lignes d'une fenêtre configurée (1 200 × 1 450 mm, avec pose en sous-ligne), étape C7a ;
 /// l'exemple est installé s'il ne l'est pas.
 fn lignes_configurees(conn: &mut Connection, client: i64) -> Vec<SaisieLigne> {
+    lignes_configurees_avec(conn, client, serde_json::json!({ "reponses": { "largeur": 1200, "hauteur": 1450, "pose": true } }), 1_000)
+}
+
+/// Lignes d'une fenêtre configurée avec cette saisie, pour cette quantité (millièmes).
+fn lignes_configurees_avec(conn: &mut Connection, client: i64, saisie: serde_json::Value, quantite: i64) -> Vec<SaisieLigne> {
     let catalogue: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM articles WHERE code = 'MO-POSE')", [], |r| r.get(0)).unwrap();
     if !catalogue {
         crate::catalogue::exemple::installer(conn).unwrap();
@@ -720,11 +725,11 @@ fn lignes_configurees(conn: &mut Connection, client: i64) -> Vec<SaisieLigne> {
         Ok(id) => id,
         Err(_) => crate::configurateur::exemple::installer(conn).unwrap().article_id,
     };
-    let saisie = serde_json::from_value(serde_json::json!({ "reponses": { "largeur": 1200, "hauteur": 1450, "pose": true } })).unwrap();
+    let saisie = serde_json::from_value(saisie).unwrap();
     let p = crate::ventes::prix::preparer_lignes(
         conn,
         &crate::ventes::model::ContexteLignes { client_id: Some(client), ..Default::default() },
-        &[crate::ventes::model::DemandeLigne { article_id: fenetre, quantite: Some(1_000), configuration: Some(saisie) }],
+        &[crate::ventes::model::DemandeLigne { article_id: fenetre, quantite: Some(quantite), configuration: Some(saisie) }],
     )
     .unwrap()
     .remove(0);
@@ -791,6 +796,18 @@ fn dessin_des_produits_configures() {
         assert_eq!(images(&r.document), 0);
         contient(&texte(&r.document), &["Fenêtre bois Chêne Deux vantaux"]);
     }
+    // Modèle sans dessin : la photo de l'article, à la place du dessin.
+    let article = d.lignes[0].article_id.expect("article");
+    let media = crate::configurateur::tests_photo::photographier(&mut conn, article);
+    conn.execute(
+        "UPDATE documents_vente_lignes SET configuration = json_set(configuration, '$.dessin', json('null'), '$.photo', ?2) WHERE id = ?1",
+        [d.lignes[0].id, media],
+    )
+    .unwrap();
+    let d = repo::lire(&conn, d.id).unwrap();
+    let r = rendu(&conn, &d);
+    assert_eq!(images(&r.document), 1, "la photo de l'article : {:?}", r.avertissements);
+    assert!(r.avertissements.is_empty(), "{:?}", r.avertissements);
 }
 
 /// Ligne configurée (étape C7a) : texte et réponses imprimés, pose en sous-ligne, note Factur-X.
@@ -805,4 +822,132 @@ fn ligne_configuree_imprimee_et_facturx() {
     let t = texte(&rendu(&conn, &f).document);
     contient(&t, &["Fenêtre bois Chêne Deux vantaux, 1200 × 1450 mm", "Largeur : 1200 mm", "↳ Main-d"]);
     contient(&xml, &["Fenêtre bois Chêne Deux vantaux, 1200 × 1450 mm", "Article ajouté par la configuration de la ligne 1"]);
+}
+
+/// Variantes d'un produit configuré (étape U4) : sous la ligne des devis et des commandes, avec
+/// leur écart pour la quantité, hors du total ; les impossibles ne sont pas imprimées ; rien sur
+/// la facture ; la copie suit du devis à la commande.
+#[test]
+fn variantes_des_produits_configures() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let t20 = taux(&conn, 2000);
+    let client = particulier(&mut conn, "Dupont", Some(t20));
+    let reponses = serde_json::json!({ "largeur": 1200, "hauteur": 1450 });
+    let sans = lignes_configurees_avec(&mut conn, client, serde_json::json!({ "reponses": reponses }), 2_000);
+    let avec = lignes_configurees_avec(
+        &mut conn,
+        client,
+        serde_json::json!({
+            "reponses": reponses,
+            "variantes": [
+                { "nom": "Triple vitrage", "reponses": { "vitrage": "tv" } },
+                { "nom": "Pin", "reponses": { "essence": "pin" } },
+                { "nom": "Étroite à deux vantaux", "reponses": { "largeur": 600, "composition": "2v" } }
+            ]
+        }),
+        2_000,
+    );
+    let d_sans = repo::creer(&mut conn, devis(client, sans)).unwrap();
+    let d = repo::creer(&mut conn, devis(client, avec.clone())).unwrap();
+    assert_eq!(d.totaux.total_ht, d_sans.totaux.total_ht, "les variantes ne comptent pas dans le total");
+    let t = texte(&rendu(&conn, &d).document);
+    // 165,30 € × 2 ; le pin coûte 90 € de moins × 2.
+    contient(
+        &t,
+        &[
+            "Variante « Triple vitrage » : Vitrage : Triple vitrage 4/12/4/12/4, + 330,60 € HT (non comprise dans le total)",
+            "Variante « Pin » : Essence de bois : Pin, − 180,00 € HT (non comprise dans le total)",
+        ],
+    );
+    assert!(!t.contains("Étroite"), "variante impossible imprimée : {t}");
+    assert!(!texte(&rendu(&conn, &d_sans).document).contains("Variante"));
+    // Commande issue du devis : la copie et ses variantes suivent.
+    etat(&mut conn, d.id, Action::Finaliser).unwrap();
+    let c = transferts::transformer(&mut conn, d.id, TypeDocument::CommandeClient).unwrap();
+    assert_eq!(c.lignes[0].configuration, d.lignes[0].configuration);
+    contient(&texte(&rendu(&conn, &c).document), &["Variante « Triple vitrage »"]);
+    // Facture : rien.
+    let f = repo::creer(&mut conn, facture(client, avec)).unwrap();
+    let f = emettre(&mut conn, f.id).unwrap();
+    assert!(!texte(&rendu(&conn, &f).document).contains("Variante"));
+}
+
+/// Code de configuration (étape U5) : sous la ligne des devis et des commandes quand le modèle le
+/// demande ; jamais sur la facture.
+#[test]
+fn code_des_produits_configures() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let t20 = taux(&conn, 2000);
+    let client = particulier(&mut conn, "Dupont", Some(t20));
+    let lignes = lignes_configurees(&mut conn, client);
+    conn.execute_batch(
+        "UPDATE questions_reponses SET code_externe = upper(substr(code, 1, 2)) WHERE question_id = (SELECT id FROM questions WHERE code = 'essence');
+         UPDATE modeles_configuration SET gabarit_code = '{essence}-{largeur}x{hauteur}', imprimer_code = 1 WHERE code = 'FEN-BOIS';",
+    )
+    .unwrap();
+    let sans = repo::creer(&mut conn, devis(client, lignes)).unwrap();
+    assert!(!texte(&rendu(&conn, &sans).document).contains("Code :"), "configurée avant le gabarit : rien");
+    let lignes = lignes_configurees(&mut conn, client);
+    let d = repo::creer(&mut conn, devis(client, lignes.clone())).unwrap();
+    contient(&texte(&rendu(&conn, &d).document), &["Code : CH-1200x1450"]);
+    let f = repo::creer(&mut conn, facture(client, lignes)).unwrap();
+    let f = emettre(&mut conn, f.id).unwrap();
+    assert!(!texte(&rendu(&conn, &f).document).contains("Code :"));
+}
+
+/// Troisième audit (17) : un caractère que les polices ne dessinent pas (emoji, idéogramme) ne
+/// fait plus échouer le PDF : il est remplacé par « ? », un avertissement le cite.
+#[test]
+fn caractere_hors_police_remplace() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let t10 = taux(&conn, 1000);
+    let client = particulier(&mut conn, "Dupont", Some(t10));
+    let d = repo::creer(&mut conn, devis(client, vec![SaisieLigne::libre("Escalier 😀 平面", 1_000, 32_000_000, t10)])).unwrap();
+    let r = rendu(&conn, &d);
+    assert!(r.pdf.starts_with(b"%PDF-"));
+    contient(&texte(&r.document), &["Escalier ? ??"]);
+    assert!(r.avertissements.iter().any(|a| a.contains("remplacés par « ? »") && a.contains('😀')), "{:?}", r.avertissements);
+}
+
+/// Troisième audit (30) : Factur-X garde la suite d'une désignation sur plusieurs lignes.
+#[test]
+fn facturx_designation_sur_plusieurs_lignes() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let t20 = taux(&conn, 2000);
+    let client = particulier(&mut conn, "Petit", None);
+    let (_, xml) = emise_et_xml(&mut conn, facture(client, vec![SaisieLigne::libre("Fenêtre bois\n1200 × 1450 mm", 1_000, 1_500_000, t20)]));
+    contient(&xml, &["<ram:Name>Fenêtre bois</ram:Name>", "1200 × 1450 mm"]);
+}
+
+/// Quatrième audit (17) : un trait d'union conditionnel (collé depuis Word) disparaît, sans
+/// « ? » ni avertissement.
+#[test]
+fn caractere_invisible_ignore() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let t10 = taux(&conn, 1000);
+    let client = particulier(&mut conn, "Dupont", Some(t10));
+    let d = repo::creer(&mut conn, devis(client, vec![SaisieLigne::libre("Fenê\u{AD}tre", 1_000, 32_000_000, t10)])).unwrap();
+    let r = rendu(&conn, &d);
+    contient(&texte(&r.document), &["Fenêtre"]);
+    assert!(!r.avertissements.iter().any(|a| a.contains("remplacés")), "{:?}", r.avertissements);
+}
+
+/// Photo d'un produit configuré (modèle sans dessin) : imprimée sous sa ligne, si son média est
+/// une image que l'impression sait lire.
+#[test]
+fn photo_d_un_produit_configure() {
+    let mut conn = ouvrir_en_memoire();
+    crate::catalogue::exemple::installer(&mut conn).unwrap();
+    let article: i64 = conn.query_row("SELECT id FROM articles ORDER BY id LIMIT 1", [], |r| r.get(0)).unwrap();
+    let media = crate::configurateur::tests_photo::photographier(&mut conn, article);
+    let photo = super::photo_imprimee(&conn, 7, media).expect("photo");
+    assert_eq!((photo.1.as_str(), photo.2.as_slice()), ("/photos/7.png", crate::configurateur::tests_photo::PNG));
+    conn.execute("UPDATE medias SET type_mime = 'image/bmp' WHERE id = ?1", [media]).unwrap();
+    assert!(super::photo_imprimee(&conn, 7, media).is_none(), "format que l'impression ne lit pas");
+    assert!(super::photo_imprimee(&conn, 7, 999_999).is_none(), "média supprimé");
 }

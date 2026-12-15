@@ -41,6 +41,7 @@ fn suivi(ligne_id: i64, commande: i64, livre: i64, en_preparation: i64, livrable
         reste: (commande - livre).max(0),
         disponible: commande - livre - en_preparation,
         livrable,
+        facturee: false,
     }
 }
 

@@ -113,8 +113,8 @@ impl World for Monde {
     }
 }
 
-/// Polices embarquées (tests de couverture des caractères).
-#[cfg(test)]
+/// Polices embarquées (couverture des caractères : les données du PDF n'apportent que des
+/// caractères dessinables).
 pub fn polices() -> &'static [Font] {
     &socle().polices
 }

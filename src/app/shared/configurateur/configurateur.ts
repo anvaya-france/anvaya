@@ -5,36 +5,53 @@ import { versErreurApp } from "../../core/commande";
 import { choisirFichierAOuvrir } from "../../core/dialogues";
 import {
   AjoutConfiguration,
+  Deblocage,
   DemandeConfiguration,
   EtapeEtat,
   EtatConfiguration,
   QuestionEtat,
   ReponseEtat,
+  ResultatDeblocage,
   SaisieConfiguration,
   ValeurReponse,
+  VARIANTES_MAX,
+  VarianteEtat,
 } from "../../core/configurateur/configurateur.model";
 import {
   avecReponse,
+  avecVariante,
   bornes,
+  changementsDeSaisie,
   delaiLisible,
+  ecartDelaiLisible,
+  ecartLisible,
   etapeDuSousProduit,
   fichierDe,
   filtrerReponses,
   libelleQuantite,
   libelleSurcout,
   montant,
+  motifsAffiches,
   nombreLisible,
   nombreSaisi,
+  nomPropose,
+  questionAuChemin,
   questionsDeLEtape,
   reponseSaisie,
+  retenirVariante,
   saisieVide,
+  sansVariante,
+  sansVariantes,
   SEUIL_RECHERCHE_REPONSES,
+  valeurAvec,
   valeurLisible,
+  varianteRenommee,
 } from "../../core/configurateur/configurateur.logique";
 import { ConfigurateurService } from "../../core/configurateur/configurateur.service";
 import { Vue } from "../../core/configurateur/dessin";
 import { IconComponent } from "../icon.component";
 import { DessinMenuiserieComponent } from "./dessin-menuiserie";
+import { PhotoProduitComponent } from "./photo-produit";
 import { VisuelReponseComponent } from "./visuel-reponse";
 
 /** Pause de frappe avant de réévaluer la configuration (ms). */
@@ -46,10 +63,17 @@ const DELAI_EVALUATION = 150;
  * récapitulatif. Le serveur évalue tout à chaque changement (`evaluer_configuration`) :
  * l'écran ne refait aucune règle. Seule la dernière réponse est gardée.
  */
+/** Articles ajoutés par les règles (prix catalogue) et éco-contribution, pour une unité du
+ *  produit (1/10 000 €) : ce que l'écart d'une variante compte en plus du prix du produit. */
+function complementDe(e: EtatConfiguration): number {
+  // Arrondi comme le serveur (`variantes::complement` : division tronquée).
+  return e.prix.ajouts.reduce((t, a) => t + Math.trunc((a.prixUnitaire * a.quantite) / 1000), 0) + e.prix.ecoContribution;
+}
+
 @Component({
   selector: "app-configurateur",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, IconComponent, DessinMenuiserieComponent, VisuelReponseComponent],
+  imports: [NgTemplateOutlet, IconComponent, DessinMenuiserieComponent, PhotoProduitComponent, VisuelReponseComponent],
   template: `
     @if (erreur(); as m) {
       <div class="mb-4 flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert" data-configurateur="erreur">
@@ -174,6 +198,43 @@ const DELAI_EVALUATION = 150;
               </div>
               <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Prix</h3>
               <ng-container *ngTemplateOutlet="detailPrix" />
+              @if (e.variantes.length) {
+                <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Variantes proposées (hors du total, écart par unité)</h3>
+                <table class="data-table" data-configurateur="comparaison">
+                  <thead>
+                    <tr>
+                      <th>Configuration</th>
+                      <th>Ce qui change</th>
+                      <th class="text-right">Prix HT</th>
+                      <th class="text-right">Écart</th>
+                      <th>Délai</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr data-comparaison="retenue">
+                      <td class="font-medium">Retenue</td>
+                      <td class="text-zinc-500">-</td>
+                      <td class="text-right tabular-nums">{{ prixRetenu(e) }}</td>
+                      <td></td>
+                      <td>{{ delaiLisible(e.delaiJours) }}</td>
+                    </tr>
+                    @for (v of e.variantes; track $index; let i = $index) {
+                      <tr [attr.data-comparaison]="i">
+                        <td class="font-medium">{{ v.nom }}</td>
+                        <td>
+                          {{ v.changements.join(", ") }}
+                          @if (!v.possible) {
+                            <span class="block text-xs text-red-700">{{ v.motif }}</span>
+                          }
+                        </td>
+                        <td class="text-right tabular-nums">{{ prixVariante(v) }}</td>
+                        <td class="text-right tabular-nums">{{ ecartVariante(v) }}</td>
+                        <td>{{ v.possible ? delaiLisible(v.delaiJours) : "-" }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
               @if (!modeClient() && e.nomenclature.length) {
                 <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Articles (pour une unité)</h3>
                 <table class="data-table" data-configurateur="nomenclature">
@@ -224,6 +285,11 @@ const DELAI_EVALUATION = 150;
             </div>
           } @else if (e.dessinAbsent; as m) {
             <div class="card p-5 text-sm text-zinc-500" data-configurateur="dessin-absent">{{ m }}</div>
+          } @else if (e.photo; as p) {
+            <div class="card p-4" data-configurateur="photo">
+              <p class="mb-2 text-sm font-medium text-zinc-900">{{ e.article.designation }}</p>
+              <app-photo-produit [media]="p" [texte]="e.article.designation" />
+            </div>
           }
 
           <div class="card p-5" data-configurateur="prix">
@@ -280,7 +346,110 @@ const DELAI_EVALUATION = 150;
               <app-icon name="clock" class="size-4 text-zinc-400" />
               Délai : {{ delaiLisible(e.delaiJours) }}
             </p>
+            @if (e.code !== null || e.codeAbsent !== null) {
+              <div class="mt-3 border-t border-zinc-100 pt-3 text-sm" data-configurateur="code">
+                <div class="flex items-center justify-between gap-3">
+                  <p class="text-zinc-700">
+                    Code : <span class="font-mono font-medium text-zinc-900" data-code-configuration>{{ e.code ?? "-" }}</span>
+                  </p>
+                  <button type="button" class="text-sm font-medium text-brand-700 hover:underline" data-action="saisir-code" (click)="basculerSaisieCode()">
+                    Saisir un code…
+                  </button>
+                </div>
+                @if (e.codeAbsent && !modeClient()) {
+                  <p class="mt-1 text-xs text-amber-800" data-code-absent>{{ e.codeAbsent }}</p>
+                }
+                @if (codeTape() !== null) {
+                  <div class="mt-2 flex gap-2">
+                    <input
+                      class="input font-mono"
+                      autocomplete="off"
+                      aria-label="Code de configuration à lire"
+                      data-code-saisi
+                      [value]="codeTape()"
+                      (input)="codeTape.set($any($event.target).value)"
+                      (keydown.enter)="lireCode()"
+                    />
+                    <button type="button" class="btn btn-secondary" data-action="lire-code" [disabled]="!codeTape()?.trim()" (click)="lireCode()">Lire</button>
+                  </div>
+                  @if (erreurCode(); as m) {
+                    <p class="mt-1 text-sm text-red-700" data-code-erreur>{{ m }}</p>
+                  }
+                }
+              </div>
+            }
           </div>
+
+          @if (preparation(); as p) {
+            <div class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="region" aria-label="Variante en préparation" data-configurateur="variante-en-cours">
+              <p class="font-medium">Variante en préparation</p>
+              <p class="mt-1">Changez les réponses de la variante : la configuration retenue est gardée de côté.</p>
+              <p class="mt-2 tabular-nums" data-variante-ecart>Écart : {{ ecartPreparation(e, p) }}</p>
+              <label class="mt-3 mb-1 block text-xs font-medium" for="variante-nom">Nom de la variante</label>
+              <input id="variante-nom" class="input" autocomplete="off" data-nom-variante [placeholder]="nomSuggere()" [value]="nomVariante()" (input)="nomVariante.set($any($event.target).value)" />
+              @if (messageVariante(); as m) {
+                <p class="mt-2 text-red-700" data-variante-message>{{ m }}</p>
+              }
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary" data-action="garder-variante" [disabled]="attente()" (click)="garderVariante()">Garder comme variante</button>
+                <button type="button" class="btn btn-secondary" data-action="annuler-variante" (click)="annulerVariante()">Annuler</button>
+              </div>
+            </div>
+          } @else {
+            <div class="card p-5" data-configurateur="variantes">
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Variantes</p>
+                <button
+                  type="button"
+                  class="text-sm font-medium text-brand-700 hover:underline"
+                  data-action="preparer-variante"
+                  [disabled]="!peutPreparer() || attente()"
+                  [attr.title]="peutPreparer() ? null : 'Cinq variantes au plus.'"
+                  (click)="commencerVariante()"
+                >
+                  Préparer une variante
+                </button>
+              </div>
+              @if (!e.variantes.length) {
+                <p class="mt-2 text-xs text-zinc-500">Proposez d'autres choix au client (triple vitrage, autre essence…) : chiffrés à part, hors du total, imprimés sous la ligne du devis.</p>
+              }
+              @for (v of e.variantes; track $index; let i = $index) {
+                <div class="mt-3 border-t border-zinc-100 pt-3 text-sm" [attr.data-variante]="i">
+                  @if (renommage() === i) {
+                    <input
+                      class="input"
+                      autocomplete="off"
+                      [attr.aria-label]="'Nom de la variante ' + (i + 1)"
+                      [attr.data-variante-renommer]="i"
+                      [value]="v.nom"
+                      (keydown.enter)="renommer(i, $any($event.target).value)"
+                      (keydown.escape)="renommage.set(null)"
+                      (blur)="renommer(i, $any($event.target).value)"
+                    />
+                  } @else {
+                    <div class="flex justify-between gap-3">
+                      <span class="font-medium text-zinc-900" data-variante-nom>{{ v.nom }}</span>
+                      <span class="font-medium tabular-nums" [class]="v.possible ? 'text-zinc-900' : 'text-red-700'" data-variante-ecart>{{ ecartVariante(v) }}</span>
+                    </div>
+                  }
+                  <p class="mt-0.5 text-xs text-zinc-500" data-variante-changements>
+                    {{ v.changements.join(", ") }}{{ v.possible && v.ecartDelai ? " · délai " + ecartDelaiLisible(v.ecartDelai) : "" }}
+                  </p>
+                  @if (!v.possible) {
+                    <p class="mt-1 text-xs text-red-700" data-variante-motif>{{ v.motif }}</p>
+                  }
+                  <div class="mt-1.5 flex flex-wrap gap-3 text-xs">
+                    <button type="button" class="font-medium text-brand-700 hover:underline" [attr.data-retenir-variante]="i" [disabled]="!v.possible || attente()" (click)="retenir(i)">Retenir</button>
+                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-renommer-variante]="i" [disabled]="attente()" (click)="renommage.set(i)">Renommer</button>
+                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-retirer-variante]="i" [disabled]="attente()" (click)="retirer(i)">Retirer</button>
+                  </div>
+                </div>
+              }
+              @if (e.variantes.length) {
+                <button type="button" class="mt-3 text-sm font-medium text-brand-700 hover:underline" data-action="comparer-variantes" (click)="aller(e.etapes.length)">Comparer</button>
+              }
+            </div>
+          }
 
           @if (e.blocages.length) {
             <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert" data-configurateur="blocages">
@@ -397,6 +566,25 @@ const DELAI_EVALUATION = 150;
                     <span class="ml-2 text-xs text-zinc-400">{{ b }}</span>
                   }
                 </div>
+                @if (q.standards.length && !q.fixeePar) {
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs" [attr.data-standards]="q.chemin">
+                    <span class="text-zinc-500">{{ q.exactes ? "Valeurs possibles :" : "Standard :" }}</span>
+                    @for (v of q.standards; track v) {
+                      <button
+                        type="button"
+                        class="rounded-full px-2 py-0.5 ring-1"
+                        [class]="q.valeur === v ? 'bg-brand-50 font-medium text-brand-700 ring-brand-200' : 'bg-white text-zinc-700 ring-zinc-200 hover:bg-zinc-50'"
+                        [attr.data-standard]="v"
+                        (click)="appliquerValeur(q, v)"
+                      >
+                        {{ nombreLisible(v) }}
+                      </button>
+                    }
+                    @if (q.horsStandard && !q.exactes) {
+                      <span class="text-amber-800" [attr.data-hors-standard]="q.chemin">hors standard</span>
+                    }
+                  </div>
+                }
               }
               @case ("booleen") {
                 <button
@@ -428,11 +616,12 @@ const DELAI_EVALUATION = 150;
                   <div class="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm" [attr.data-fichier-joint]="q.chemin">
                     <app-icon name="file-text" class="size-4 text-zinc-400" />
                     <span class="font-medium text-zinc-900">{{ f.nom }}</span>
-                    <button type="button" class="text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="q.chemin" (click)="ouvrirFichier(f.fichier, f.nom)">Ouvrir</button>
+                    <button type="button" class="text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="q.chemin" (click)="ouvrirFichier(f.fichier)">Ouvrir</button>
+                    <button type="button" class="text-brand-700 hover:underline" [attr.data-enregistrer-fichier]="q.chemin" (click)="enregistrerFichier(f.fichier, f.nom)">Enregistrer sous…</button>
                     <button type="button" class="text-zinc-600 hover:underline" [attr.data-retirer-fichier]="q.chemin" [disabled]="!!q.fixeePar" (click)="repondre(q.chemin, null)">Retirer</button>
                   </div>
                 } @else {
-                  <button type="button" class="btn btn-secondary" [id]="'q-' + q.chemin" [attr.data-joindre]="q.chemin" [disabled]="!!q.fixeePar || envoiFichier()" (click)="joindre(q)">
+                  <button type="button" class="btn btn-secondary" [id]="'q-' + q.chemin" [attr.data-joindre]="q.chemin" [disabled]="!!q.fixeePar || envoiFichier() || !!preparation()" [attr.title]="preparation() ? 'Un fichier se joint à la configuration, pas à une variante.' : null" (click)="joindre(q)">
                     <app-icon name="upload" class="size-4" />
                     {{ envoiFichier() ? "Ajout…" : "Joindre un fichier…" }}
                   </button>
@@ -445,6 +634,24 @@ const DELAI_EVALUATION = 150;
             }
             @if (erreurVisible(q, etape)) {
               <p class="mt-1.5 text-sm text-red-700" [attr.data-erreur]="q.chemin">{{ q.erreur }}</p>
+              @if (q.type === "nombre" && !q.fixeePar) {
+                @if (q.propositions.length) {
+                  <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm" [attr.data-propositions]="q.chemin">
+                    <span class="text-zinc-600">Valeurs acceptées :</span>
+                    @for (p of q.propositions; track p.valeur) {
+                      <button type="button" [class]="classePastilleAction" [attr.data-proposition]="q.chemin" (click)="appliquerValeur(q, p.valeur)">{{ p.texte }}</button>
+                    }
+                  </div>
+                } @else if (valeurCherchable(q)) {
+                  @if (rechercheDe(q.chemin, null)) {
+                    <ng-container *ngTemplateOutlet="deblocages; context: { $implicit: q, reponse: null }" />
+                  } @else {
+                    <button type="button" class="mt-1.5 text-sm font-medium text-brand-700 hover:underline" [attr.data-chercher-valeur]="q.chemin" (click)="chercherDeblocage(q.chemin, null)">
+                      Chercher une valeur acceptée
+                    </button>
+                  }
+                }
+              }
             }
           </div>
         }
@@ -478,7 +685,9 @@ const DELAI_EVALUATION = 150;
             [attr.aria-checked]="estChoisie(q, r)"
             [attr.aria-disabled]="!r.disponible || !!q.fixeePar"
             [attr.data-reponse]="r.code"
-            [attr.title]="r.disponible ? r.description : 'Indisponible avec ces choix' + (r.description ? ' : ' + r.description : '')"
+            [attr.data-indisponible]="r.disponible ? null : 'true'"
+            [attr.aria-describedby]="explicationDe(q)?.code === r.code ? 'explication-' + q.chemin : null"
+            [attr.title]="titreVignette(q, r)"
             (click)="choisirReponse(q, r)"
           >
             @if (r.visuel; as v) {
@@ -494,6 +703,9 @@ const DELAI_EVALUATION = 150;
             @if (libelleSurcout(r); as s) {
               <span class="mt-auto pt-1 text-xs font-medium tabular-nums" [class]="classeSurcout(r)" [attr.data-surcout]="r.code">{{ s }}</span>
             }
+            @if (!r.disponible && !q.fixeePar) {
+              <span class="text-xs text-zinc-600 underline underline-offset-2" [attr.data-pourquoi]="r.code">Pourquoi ?</span>
+            }
             @if (estChoisie(q, r)) {
               <span class="absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-brand-500 text-white">
                 <app-icon name="check" class="size-3.5" />
@@ -502,6 +714,52 @@ const DELAI_EVALUATION = 150;
           </button>
         }
       </div>
+      @if (explicationDe(q); as r) {
+        <div
+          class="mt-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm"
+          role="region"
+          [id]="'explication-' + q.chemin"
+          [attr.aria-label]="titreExplication(r)"
+          [attr.data-explication]="q.chemin"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <p class="font-medium text-zinc-900">{{ titreExplication(r) }}</p>
+            <button type="button" class="text-zinc-400 hover:text-zinc-700" aria-label="Fermer l'explication" data-explication-fermer (click)="fermerExplication()">
+              <app-icon name="x" class="size-4" />
+            </button>
+          </div>
+          <ul class="mt-2 list-disc space-y-0.5 pl-5 text-zinc-700">
+            @for (m of motifsAffiches(r, modeClient()); track $index) {
+              <li data-motif>{{ m }}</li>
+            }
+          </ul>
+          <ng-container *ngTemplateOutlet="deblocages; context: { $implicit: q, reponse: r }" />
+        </div>
+      }
+    </ng-template>
+
+    <ng-template #deblocages let-q let-r="reponse">
+      @if (rechercheDe(q.chemin, r?.code ?? null); as x) {
+        @if (x.erreur) {
+          <p class="mt-3 text-sm text-red-700" data-deblocage-erreur>{{ x.erreur }}</p>
+        } @else if (!x.resultat) {
+          <p class="mt-3 text-sm text-zinc-500" data-deblocage-recherche>{{ r ? "Recherche de ce qui le rend possible…" : "Recherche d'une valeur acceptée…" }}</p>
+        } @else if (x.resultat.propositions.length) {
+          <p class="mt-3 text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ r ? "Ce qui le rend possible" : "Valeurs acceptées" }}</p>
+          <div class="mt-1.5 flex flex-wrap gap-2">
+            @for (d of x.resultat.propositions; track $index) {
+              <button type="button" [class]="classePastilleAction" [attr.data-deblocage]="d.chemin" (click)="appliquer(d, q, r)">{{ d.texte }}</button>
+            }
+          </div>
+          @if (!x.resultat.complet) {
+            <p class="mt-2 text-xs text-zinc-500">Recherche arrêtée avant la fin : d'autres changements sont possibles.</p>
+          }
+        } @else {
+          <p class="mt-3 text-sm text-zinc-500" data-deblocage-aucun>
+            {{ x.resultat.complet ? "Aucun changement simple ne suffit : plusieurs choix sont à revoir ensemble." : "Rien trouvé dans le temps imparti." }}
+          </p>
+        }
+      }
     </ng-template>
   `,
 })
@@ -520,7 +778,13 @@ export class ConfigurateurComponent {
   /** Masque coût, marge, nomenclature et formules à revoir ; agrandit le dessin. */
   readonly modeClient = model(false);
   readonly saisieInitiale = input<SaisieConfiguration | null>(null);
+  /** Le brouillon du modèle au lieu de sa version publiée (onglet « Essayer » de l'éditeur, étape U2). */
+  readonly brouillon = input(false);
   readonly etatChange = output<EtatConfiguration>();
+  /** Une variante se prépare (étape U4) : la configuration retenue ne s'applique pas pendant ce temps. */
+  readonly preparationChange = output<boolean>();
+  /** Un changement attend son évaluation : l'état reçu n'est pas encore celui de l'écran. */
+  readonly attenteChange = output<boolean>();
 
   protected readonly saisie = signal<SaisieConfiguration>(saisieVide());
   protected readonly etat = signal<EtatConfiguration | null>(null);
@@ -528,6 +792,8 @@ export class ConfigurateurComponent {
   /** Fichier en cours d'ajout (réponse « Fichier »). */
   protected readonly envoiFichier = signal(false);
   protected readonly calcul = signal(false);
+  /** Un changement attend son évaluation (de la saisie jusqu'à la réponse du serveur). */
+  protected readonly attente = signal(false);
   protected readonly etapeActive = signal(0);
   protected readonly instances = signal<Record<string, number>>({});
   protected readonly vue = signal<Vue>("interieur");
@@ -536,6 +802,42 @@ export class ConfigurateurComponent {
   private readonly touchees = signal<ReadonlySet<string>>(new Set());
   /** Nombres en cours de frappe, par chemin (le texte tapé reste tel quel). */
   private readonly nombresTapes = signal<Record<string, string>>({});
+  /** Réponse grisée dont l'explication est ouverte (une à la fois, étape U1). */
+  protected readonly explication = signal<{ chemin: string; reponse: string } | null>(null);
+  /**
+   * Recherche de ce qui rend possible une réponse grisée, ou d'une valeur acceptée pour un
+   * nombre refusé (`reponse` vide) ; oubliée dès que la saisie change.
+   */
+  protected readonly recherche = signal<{ cle: string; resultat: ResultatDeblocage | null; erreur: string | null } | null>(null);
+
+  /**
+   * Variante en préparation (étape U4) : la configuration retenue gardée de côté, ses prix et
+   * son délai ; les réponses changées en attendant sont celles de la variante.
+   */
+  protected readonly preparation = signal<{
+    reference: SaisieConfiguration;
+    prix: number | null;
+    prixClient: number | null;
+    delai: number;
+    complement: number;
+  } | null>(null);
+  protected readonly nomVariante = signal("");
+  protected readonly messageVariante = signal<string | null>(null);
+  /** Variante dont le nom se modifie. */
+  protected readonly renommage = signal<number | null>(null);
+  protected readonly peutPreparer = computed(() => !!this.etat() && (this.saisie().variantes?.length ?? 0) < VARIANTES_MAX);
+  /** Nom proposé : la réponse choisie si une seule change, sinon « Variante n ». */
+  protected readonly nomSuggere = computed(() => {
+    const p = this.preparation();
+    const e = this.etat();
+    if (!p || !e) return "";
+    const chemins = Object.keys(changementsDeSaisie(p.reference, this.saisie(), (c) => questionAuChemin(e.etapes, c)?.valeur));
+    return nomPropose(e.etapes, chemins, (p.reference.variantes?.length ?? 0) + 1);
+  });
+  protected readonly ecartDelaiLisible = ecartDelaiLisible;
+  /** Code tapé pour remplir la configuration (étape U5) ; `null` : champ fermé. */
+  protected readonly codeTape = signal<string | null>(null);
+  protected readonly erreurCode = signal<string | null>(null);
 
   private numero = 0;
   private minuteur: ReturnType<typeof setTimeout> | undefined;
@@ -559,7 +861,21 @@ export class ConfigurateurComponent {
   protected readonly valeurLisible = valeurLisible;
   protected readonly nombreLisible = nombreLisible;
   protected readonly bornes = bornes;
+  protected readonly motifsAffiches = motifsAffiches;
   protected readonly abs = Math.abs;
+  protected readonly classePastilleAction =
+    "rounded-full bg-white px-3 py-1 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
+
+  /** Ce que le serveur évalue : l'article, la saisie et le contexte de vente. */
+  private readonly demande = computed<DemandeConfiguration>(() => ({
+    articleId: this.articleId(),
+    saisie: this.saisie(),
+    quantite: this.quantite(),
+    clientId: this.clientId(),
+    tarifId: this.tarifId(),
+    date: this.date(),
+    brouillon: this.brouillon(),
+  }));
 
   constructor() {
     effect(() => {
@@ -567,14 +883,7 @@ export class ConfigurateurComponent {
       if (initiale) untracked(() => this.saisie.set(initiale));
     });
     effect(() => {
-      const demande: DemandeConfiguration = {
-        articleId: this.articleId(),
-        saisie: this.saisie(),
-        quantite: this.quantite(),
-        clientId: this.clientId(),
-        tarifId: this.tarifId(),
-        date: this.date(),
-      };
+      const demande = this.demande();
       untracked(() => this.planifier(demande));
     });
   }
@@ -582,6 +891,9 @@ export class ConfigurateurComponent {
   private planifier(demande: DemandeConfiguration): void {
     clearTimeout(this.minuteur);
     const n = ++this.numero;
+    // En attente dès le changement, pas seulement quand l'appel part (audit : « Appliquer »
+    // prenait l'état d'avant la dernière frappe).
+    this.marquerAttente(true);
     this.minuteur = setTimeout(
       async () => {
         this.calcul.set(true);
@@ -593,20 +905,252 @@ export class ConfigurateurComponent {
           if (premiere && this.etapeInitiale() === "recapitulatif") this.etapeActive.set(e.etapes.length);
           this.erreur.set(null);
           if (this.etapeActive() > e.etapes.length) this.etapeActive.set(e.etapes.length);
-          this.etatChange.emit(e);
+          // Pendant la préparation d'une variante, la configuration retenue reste celle d'avant.
+          if (!this.preparation()) this.etatChange.emit(e);
         } catch (err) {
           if (n === this.numero) this.erreur.set(versErreurApp(err).message);
         } finally {
-          if (n === this.numero) this.calcul.set(false);
+          if (n === this.numero) {
+            this.calcul.set(false);
+            // Un fichier encore en route garde l'attente (audit : « Appliquer » partait sans lui).
+            this.marquerAttente(this.envoiFichier());
+          }
         }
       },
       this.etat() ? DELAI_EVALUATION : 0,
     );
   }
 
+  /** Toute modification de la saisie met l'écran « en attente » tout de suite (deux clics de
+   *  suite ne voient jamais l'état d'avant : audit de l'assistant). */
+  private changerSaisie(nouvelle: () => SaisieConfiguration): void {
+    this.mettreAJourSaisie(() => nouvelle());
+  }
+
+  private mettreAJourSaisie(f: (s: SaisieConfiguration) => SaisieConfiguration): void {
+    const avant = this.saisie();
+    this.saisie.update(f);
+    // Même saisie : pas de nouvelle évaluation, donc pas d'attente.
+    if (this.saisie() !== avant) this.marquerAttente(true);
+  }
+
+  private marquerAttente(en: boolean): void {
+    if (this.attente() === en) return;
+    this.attente.set(en);
+    this.attenteChange.emit(en);
+  }
+
   protected repondre(chemin: string, valeur: ValeurReponse | undefined): void {
     this.touchees.update((s) => new Set(s).add(chemin));
-    this.saisie.update((s) => avecReponse(s, chemin, valeur));
+    this.mettreAJourSaisie((s) => avecReponse(s, chemin, valeur));
+    this.recherche.set(null);
+  }
+
+  /** Prépare une variante : la saisie en cours est gardée de côté, les changements suivants sont ceux de la variante. */
+  protected commencerVariante(): void {
+    const e = this.etat();
+    if (!e || !this.peutPreparer()) return;
+    this.preparation.set({
+      reference: this.saisie(),
+      prix: e.prix.surDemande ? null : e.prix.prixUnitaire,
+      prixClient: e.propose?.propose.prixNet ?? null,
+      delai: e.delaiJours,
+      complement: complementDe(e),
+    });
+    this.nomVariante.set("");
+    this.messageVariante.set(null);
+    this.renommage.set(null);
+    this.changerSaisie(() => sansVariantes(this.saisie()));
+    this.preparationChange.emit(true);
+  }
+
+  /** Les réponses changées deviennent une variante ; la configuration retenue revient. */
+  protected garderVariante(): void {
+    const p = this.preparation();
+    const e = this.etat();
+    if (!p || !e || this.attente()) return;
+    const reponses = changementsDeSaisie(p.reference, this.saisie(), (c) => questionAuChemin(e.etapes, c)?.valeur);
+    if (!Object.keys(reponses).length) {
+      this.messageVariante.set("Aucune réponse n'a changé : choisissez d'abord celles de la variante.");
+      return;
+    }
+    const nom = this.nomVariante().trim() || this.nomSuggere();
+    this.terminerPreparation(avecVariante(p.reference, { nom, reponses }));
+  }
+
+  protected annulerVariante(): void {
+    const p = this.preparation();
+    if (p) this.terminerPreparation(p.reference);
+  }
+
+  private terminerPreparation(saisie: SaisieConfiguration): void {
+    this.preparation.set(null);
+    this.messageVariante.set(null);
+    this.nombresTapes.set({});
+    this.fermerExplication();
+    this.changerSaisie(() => saisie);
+    this.preparationChange.emit(false);
+  }
+
+  protected basculerSaisieCode(): void {
+    this.codeTape.set(this.codeTape() === null ? "" : null);
+    this.erreurCode.set(null);
+  }
+
+  /** Un code tapé remplit toute la configuration (étape U5) ; les variantes restent. */
+  protected async lireCode(): Promise<void> {
+    const texte = this.codeTape()?.trim();
+    if (!texte) return;
+    const contexte = this.preparation();
+    try {
+      // L'essai d'un modèle lit son brouillon, comme il l'évalue (audit).
+      const lu = await this.service.lireCode(texte, this.articleId(), this.date(), this.brouillon());
+      // Une variante commencée ou abandonnée pendant la lecture : le code ne remplace rien.
+      if (this.preparation() !== contexte) return;
+      const variantes = this.saisie().variantes;
+      this.nombresTapes.set({});
+      this.fermerExplication();
+      this.changerSaisie(() => variantes?.length ? { ...lu.saisie, variantes } : lu.saisie);
+      this.codeTape.set(null);
+      this.erreurCode.set(null);
+    } catch (e) {
+      this.erreurCode.set(versErreurApp(e).message);
+    }
+  }
+
+  /** Échange la variante et la configuration retenue : l'ancienne devient une variante. */
+  protected retenir(rang: number): void {
+    const e = this.etat();
+    const v = this.saisie().variantes?.[rang];
+    if (!e || !v || this.attente()) return;
+    const chemins = Object.keys(v.reponses);
+    const nom = chemins.length === 1 ? nomPropose(e.etapes, chemins, rang + 1) : "Configuration précédente";
+    this.nombresTapes.set({});
+    this.fermerExplication();
+    this.mettreAJourSaisie((s) => retenirVariante(s, rang, (c) => questionAuChemin(e.etapes, c)?.valeur, nom));
+  }
+
+  protected retirer(rang: number): void {
+    if (this.attente()) return;
+    this.renommage.set(null);
+    this.mettreAJourSaisie((s) => sansVariante(s, rang));
+  }
+
+  protected renommer(rang: number, nom: string): void {
+    if (this.renommage() !== rang) return;
+    this.renommage.set(null);
+    if (nom.trim()) this.mettreAJourSaisie((s) => varianteRenommee(s, rang, nom));
+  }
+
+  /** Écart d'une variante : prix du client quand il y en a un, sinon prix catalogue. */
+  protected ecartVariante(v: VarianteEtat): string {
+    if (!v.possible) return "impossible";
+    const ecart = this.clientId() && v.ecartClient !== null ? v.ecartClient : v.ecartCatalogue;
+    return ecart === null ? "sur demande" : ecartLisible(ecart);
+  }
+
+  protected prixVariante(v: VarianteEtat): string {
+    if (!v.possible) return "-";
+    const prix = this.clientId() && v.prixClient !== null ? v.prixClient : v.prixUnitaire;
+    return prix === null ? "Sur demande" : montant(prix);
+  }
+
+  protected prixRetenu(e: EtatConfiguration): string {
+    if (e.prix.surDemande) return "Sur demande";
+    return montant(this.clientId() && e.propose ? e.propose.propose.prixNet : e.prix.prixUnitaire);
+  }
+
+  /** Écart de la variante en préparation face à la configuration retenue. */
+  protected ecartPreparation(e: EtatConfiguration, p: { prix: number | null; prixClient: number | null; delai: number; complement: number }): string {
+    if (e.prix.surDemande || p.prix === null) return "prix sur demande";
+    // Les articles ajoutés par les règles et l'éco-contribution comptent aussi, comme dans
+    // l'écart de la variante gardée (sixième audit : « même prix » puis « − 90 € »).
+    const complement = complementDe(e) - p.complement;
+    const client = !!(this.clientId() && e.propose && p.prixClient !== null);
+    const ecart = (client ? e.propose!.propose.prixNet - p.prixClient! : e.prix.prixUnitaire - (p.prix ?? 0)) + complement;
+    const delai = ecartDelaiLisible(e.delaiJours - p.delai);
+    // Pour un client, les articles ajoutés comptent ici au prix catalogue ; le serveur applique
+    // ses conditions en gardant la variante (relecture du sixième audit).
+    const approche = client && complement !== 0 ? " environ (articles ajoutés au prix catalogue)" : "";
+    return `${ecart === 0 ? "même prix" : `${ecartLisible(ecart)} HT`}${approche}${delai ? `, délai ${delai}` : ""}`;
+  }
+
+  /** Réponse grisée dont l'explication est ouverte sous cette question (toujours grisée). */
+  protected explicationDe(q: QuestionEtat): ReponseEtat | null {
+    const x = this.explication();
+    if (!x || x.chemin !== q.chemin) return null;
+    const r = q.reponses.find((y) => y.code === x.reponse);
+    return r && !r.disponible ? r : null;
+  }
+
+  protected titreExplication(r: ReponseEtat): string {
+    return `« ${r.libelle} » n'est pas possible avec ces choix`;
+  }
+
+  protected titreVignette(q: QuestionEtat, r: ReponseEtat): string | null {
+    if (r.disponible || q.fixeePar) return r.description;
+    return `${motifsAffiches(r, this.modeClient()).join(" ")} Cliquez pour savoir quoi changer.`;
+  }
+
+  /** Ouvre (ou ferme) l'explication d'une réponse grisée et cherche ce qui la rend possible. */
+  private basculerExplication(q: QuestionEtat, r: ReponseEtat): void {
+    const x = this.explication();
+    if (x?.chemin === q.chemin && x.reponse === r.code) {
+      this.fermerExplication();
+      return;
+    }
+    this.explication.set({ chemin: q.chemin, reponse: r.code });
+    void this.chercherDeblocage(q.chemin, r.code);
+  }
+
+  protected fermerExplication(): void {
+    this.explication.set(null);
+    this.recherche.set(null);
+  }
+
+  /** La recherche en cours ou finie pour cette question (et cette réponse grisée). */
+  protected rechercheDe(chemin: string, reponse: string | null) {
+    const x = this.recherche();
+    return x && x.cle === `${chemin}|${reponse ?? ""}` ? x : null;
+  }
+
+  /** Demande au serveur ce qui rend possible une réponse grisée, ou une valeur acceptée. */
+  protected async chercherDeblocage(chemin: string, reponse: string | null): Promise<void> {
+    const cle = `${chemin}|${reponse ?? ""}`;
+    this.recherche.set({ cle, resultat: null, erreur: null });
+    try {
+      const resultat = await this.service.debloquer(this.demande(), chemin, reponse);
+      if (this.recherche()?.cle === cle) this.recherche.set({ cle, resultat, erreur: null });
+    } catch (e) {
+      if (this.recherche()?.cle === cle) this.recherche.set({ cle, resultat: null, erreur: versErreurApp(e).message });
+    }
+  }
+
+  /** Applique un changement proposé, et choisit la réponse grisée qu'il rend possible. */
+  protected appliquer(d: Deblocage, q: QuestionEtat, r: ReponseEtat | null): void {
+    this.oublierFrappe(d.chemin);
+    this.touchees.update((s) => new Set(s).add(d.chemin).add(q.chemin));
+    this.mettreAJourSaisie((s) => {
+      const suite = avecReponse(s, d.chemin, d.valeur);
+      return r ? avecReponse(suite, q.chemin, valeurAvec(q, r)) : suite;
+    });
+    this.fermerExplication();
+  }
+
+  /** Une valeur acceptée proposée sous un nombre refusé. */
+  protected appliquerValeur(q: QuestionEtat, valeur: number): void {
+    this.oublierFrappe(q.chemin);
+    this.repondre(q.chemin, valeur);
+  }
+
+  /** Nombre refusé par une formule de validation : une valeur acceptée se cherche. */
+  protected valeurCherchable(q: QuestionEtat): boolean {
+    return q.type === "nombre" && typeof q.valeur === "number" && !q.propositions.length;
+  }
+
+  /** Le champ montre de nouveau la valeur retenue au lieu du texte tapé. */
+  private oublierFrappe(chemin: string): void {
+    this.nombresTapes.update((m) => Object.fromEntries(Object.entries(m).filter(([c]) => c !== chemin)));
   }
 
   /** Fichier joint à une question « Fichier » (dans la saisie : la valeur affichée est son nom). */
@@ -618,21 +1162,41 @@ export class ConfigurateurComponent {
   protected async joindre(q: QuestionEtat): Promise<void> {
     const chemin = await choisirFichierAOuvrir({ titre: `Joindre un fichier : ${q.libelle}`, filtres: [] });
     if (!chemin) return;
+    // En attente pendant l'envoi : « Appliquer » ou « Garder » ne partent pas sans le fichier,
+    // et le fichier ne tombe pas dans une autre configuration (audit).
+    const contexte = this.preparation();
     this.envoiFichier.set(true);
+    this.marquerAttente(true);
+    let repondu = false;
     try {
       const f = await this.service.ajouterFichier(chemin);
-      this.repondre(q.chemin, { fichier: f.fichier, nom: f.nom });
-      this.erreur.set(null);
+      if (this.preparation() !== contexte) {
+        this.erreur.set("Le fichier n'a pas été joint : la variante en préparation a changé pendant l'envoi. Joignez-le de nouveau.");
+      } else {
+        this.repondre(q.chemin, { fichier: f.fichier, nom: f.nom });
+        repondu = true;
+        this.erreur.set(null);
+      }
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     } finally {
       this.envoiFichier.set(false);
+      // Rien de joint : une évaluation de la saisie telle quelle lève l'attente.
+      if (!repondu) this.planifier(this.demande());
     }
   }
 
-  protected async ouvrirFichier(fichier: number, nom: string): Promise<void> {
+  protected async ouvrirFichier(fichier: number): Promise<void> {
     try {
-      await this.service.ouvrirFichier(fichier, nom);
+      await this.service.ouvrirFichier(fichier);
+    } catch (e) {
+      this.erreur.set(versErreurApp(e).message);
+    }
+  }
+
+  protected async enregistrerFichier(fichier: number, nom: string): Promise<void> {
+    try {
+      await this.service.enregistrerFichierSous(fichier, nom);
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     }
@@ -654,7 +1218,11 @@ export class ConfigurateurComponent {
   }
 
   protected choisirReponse(q: QuestionEtat, r: ReponseEtat): void {
-    if (!r.disponible || q.fixeePar) return;
+    if (q.fixeePar) return;
+    if (!r.disponible) {
+      this.basculerExplication(q, r);
+      return;
+    }
     if (q.type === "choix_multiple") {
       const actuelles = Array.isArray(q.valeur) ? q.valeur : [];
       const suite = actuelles.includes(r.code) ? actuelles.filter((c) => c !== r.code) : [...actuelles, r.code];
@@ -665,7 +1233,8 @@ export class ConfigurateurComponent {
   }
 
   protected valeurNombre(q: QuestionEtat): string {
-    const tape = this.nombresTapes()[q.chemin];
+    // Fixée par une règle : la valeur de la règle, pas ce qui avait été tapé (audit).
+    const tape = q.fixeePar ? undefined : this.nombresTapes()[q.chemin];
     if (tape !== undefined) return tape;
     return typeof q.valeur === "number" ? nombreLisible(q.valeur).replace(/\s/g, "") : "";
   }
@@ -692,7 +1261,7 @@ export class ConfigurateurComponent {
 
   protected classeVignette(q: QuestionEtat, r: ReponseEtat): string {
     if (this.estChoisie(q, r)) return "border-brand-500 bg-brand-50 ring-1 ring-brand-500";
-    if (!r.disponible) return "cursor-not-allowed border-zinc-200 bg-zinc-50 opacity-50";
+    if (!r.disponible) return "cursor-pointer border-zinc-200 bg-zinc-50 opacity-60";
     if (q.fixeePar) return "cursor-not-allowed border-zinc-200 bg-white opacity-60";
     return "border-zinc-200 bg-white hover:border-brand-300 hover:bg-zinc-50";
   }

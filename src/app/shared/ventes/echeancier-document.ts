@@ -1,4 +1,5 @@
 import { DatePipe } from "@angular/common";
+import { jourIso } from "../../core/reglements/reglements.logique";
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -172,7 +173,8 @@ export class EcheancierDocumentComponent {
   }
 
   protected ajouter(): void {
-    const aujourd = new Date().toISOString().slice(0, 10);
+    // La date du jour en heure locale (audit : toISOString donnait la veille après minuit).
+    const aujourd = jourIso();
     this.lignes.update((l) => [
       ...l,
       { id: null, libelle: "", nature: l.length ? "situation" : "acompte", valeur: "", enMontant: false, datePrevue: aujourd, factureId: null, factureNumero: null, factureEtat: null },

@@ -14,6 +14,26 @@ use crate::error::{AppError, Resultat};
 /// 200 Mo au plus.
 pub const TAILLE_MAX: u64 = 200 * 1024 * 1024;
 
+/// Lignes lues au plus (un tarif en compte quelques centaines de milliers) : au-delà, la mémoire
+/// ne suffirait plus (sixième audit : 200 Mo de lignes « x » demandaient plus de 10 Go).
+pub const LIGNES_MAX: usize = 1_000_000;
+
+/// Cellules d'un classeur .xls au plus : il lit chaque feuille en entier, cellules vides
+/// comprises (sixième audit : deux cellules éloignées allouaient 3 Go).
+const CELLULES_XLS_MAX: usize = 5_000_000;
+
+/// Taille décompressée d'un classeur .xlsx au plus (sixième audit : quelques Mo de chaînes
+/// répétées se décompressaient en Go).
+const DECOMPRESSE_MAX: u64 = 1024 * 1024 * 1024;
+
+fn trop_de_lignes() -> AppError {
+    AppError::validation("fichier", format!("Plus de {} lignes : découpez le fichier.", LIGNES_MAX))
+}
+
+/// Colonnes lues au plus : une seule cellule en colonne XFD faisait allouer 16 384 cellules à
+/// chaque ligne (audit).
+pub const COLONNES_MAX: usize = 1_000;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Format {
@@ -185,6 +205,9 @@ fn lire_csv(chemin: &Path, lecture: &Lecture, limite: Option<usize>) -> Resultat
     let octets = std::fs::read(chemin).map_err(|e| erreur_ouverture(&e))?;
     let encodage = lecture.encodage.unwrap_or_else(|| detecter_encodage(&octets));
     let texte = decoder(&octets, encodage);
+    if texte.bytes().filter(|&b| b == b'\n').count() > LIGNES_MAX {
+        return Err(trop_de_lignes());
+    }
     let separateur = separateur_choisi(lecture).unwrap_or_else(|| detecter_separateur(&texte));
     let mut lecteur = csv::ReaderBuilder::new()
         .delimiter(separateur as u8)
@@ -205,8 +228,11 @@ fn lire_csv(chemin: &Path, lecture: &Lecture, limite: Option<usize>) -> Resultat
     for enregistrement in lecteur.records() {
         let enregistrement = enregistrement.map_err(|e| AppError::validation("fichier", format!("Fichier CSV illisible : {e}")))?;
         let numero = enregistrement.position().map(|p| numero_de(p.byte() as usize)).unwrap_or(lignes.len() + 1);
-        let cellules: Vec<Cellule> =
-            enregistrement.iter().map(|c| if c.trim().is_empty() { Cellule::Vide } else { Cellule::Texte(c.to_string()) }).collect();
+        let cellules: Vec<Cellule> = enregistrement
+            .iter()
+            .take(COLONNES_MAX)
+            .map(|c| if c.trim().is_empty() { Cellule::Vide } else { Cellule::Texte(c.to_string()) })
+            .collect();
         lignes.push((numero, cellules));
         if limite.is_some_and(|l| lignes.len() >= l) {
             break;
@@ -290,13 +316,31 @@ fn ajouter(lignes: &mut Vec<(usize, Vec<Cellule>)>, ligne: u32, colonne: u32, ce
     }
     let cellules = &mut lignes.last_mut().expect("ligne ajoutée").1;
     let colonne = colonne as usize;
+    if colonne >= COLONNES_MAX {
+        return;
+    }
     if cellules.len() <= colonne {
         cellules.resize(colonne + 1, Cellule::Vide);
     }
     cellules[colonne] = cellule;
 }
 
+/// Taille décompressée annoncée par l'archive d'un classeur .xlsx, contrôlée avant de l'ouvrir.
+fn verifier_archive(chemin: &Path) -> Resultat<()> {
+    let fichier = std::fs::File::open(chemin).map_err(|e| erreur_ouverture(&e))?;
+    let mut archive = zip::ZipArchive::new(std::io::BufReader::new(fichier)).map_err(ouvrir_excel_erreur)?;
+    let mut total: u64 = 0;
+    for i in 0..archive.len() {
+        total = total.saturating_add(archive.by_index_raw(i).map_err(ouvrir_excel_erreur)?.size());
+    }
+    if total > DECOMPRESSE_MAX {
+        return Err(AppError::validation("fichier", "Classeur trop volumineux une fois décompressé (1 Go au plus) : découpez-le."));
+    }
+    Ok(())
+}
+
 fn lire_xlsx(chemin: &Path, lecture: &Lecture, limite: Option<usize>) -> Resultat<Feuille> {
+    verifier_archive(chemin)?;
     let mut classeur: Xlsx<_> = open_workbook(chemin).map_err(ouvrir_excel_erreur)?;
     let feuilles = classeur.sheet_names();
     let feuille = feuille_a_lire(&feuilles, lecture)?;
@@ -312,6 +356,10 @@ fn lire_xlsx(chemin: &Path, lecture: &Lecture, limite: Option<usize>) -> Resulta
             if cellule.est_vide() {
                 continue;
             }
+            // Une cellule vide mais mise en forme, tout en bas, ne compte pas (relecture).
+            if ligne as usize >= LIGNES_MAX {
+                return Err(trop_de_lignes());
+            }
             ajouter(&mut lignes, ligne, colonne, cellule);
         }
     }
@@ -319,7 +367,10 @@ fn lire_xlsx(chemin: &Path, lecture: &Lecture, limite: Option<usize>) -> Resulta
 }
 
 fn lire_xls(chemin: &Path, lecture: &Lecture, limite: Option<usize>) -> Resultat<Feuille> {
-    let mut classeur: Xls<_> = open_workbook(chemin).map_err(ouvrir_excel_erreur)?;
+    let fichier = std::fs::File::open(chemin).map_err(|e| erreur_ouverture(&e))?;
+    let mut options = calamine::XlsOptions::default();
+    options.max_cells = CELLULES_XLS_MAX;
+    let mut classeur = Xls::new_with_options(std::io::BufReader::new(fichier), options).map_err(ouvrir_excel_erreur)?;
     let feuilles = classeur.sheet_names();
     let feuille = feuille_a_lire(&feuilles, lecture)?;
     let plage = classeur.worksheet_range(&feuille).map_err(ouvrir_excel_erreur)?;

@@ -76,7 +76,10 @@ pub fn nettoyer(conn: &Connection) -> Resultat<usize> {
           WHERE cree_le < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-2 days')
             AND id NOT IN (
                 SELECT j.value FROM documents_vente_lignes l, json_tree(l.configuration) j
-                 WHERE l.configuration IS NOT NULL AND j.key = 'fichier' AND j.type = 'integer')",
+                 WHERE l.configuration IS NOT NULL AND j.key = 'fichier' AND j.type = 'integer')
+            -- Les cas de test gardent aussi leurs fichiers (audit de l'assistant).
+            AND id NOT IN (
+                SELECT j.value FROM modeles_cas_test c, json_tree(c.saisie) j WHERE j.key = 'fichier' AND j.type = 'integer')",
         [],
     )?)
 }
@@ -88,16 +91,19 @@ pub async fn ajouter_fichier_configuration(db: State<'_, Db>, chemin: String) ->
 
 /// Ouvre un fichier joint avec l'application de Windows (copie dans le dossier temporaire).
 #[tauri::command]
-pub async fn ouvrir_fichier_configuration(app: AppHandle, db: State<'_, Db>, fichier: i64, nom: Option<String>) -> Resultat<()> {
+pub async fn ouvrir_fichier_configuration(app: AppHandle, db: State<'_, Db>, fichier: i64) -> Resultat<()> {
+    // Le nom (et son extension) est celui gardé avec le fichier, jamais celui de l'écran.
     let (octets, nom) = {
         let conn = db.connexion()?;
         let Some(f) = infos(&conn, fichier)? else { return Err(AppError::validation("fichier", "Ce fichier joint n'existe plus.")) };
-        (contenu(&conn, fichier)?, nom.filter(|n| !n.trim().is_empty()).unwrap_or(f.nom))
+        (contenu(&conn, fichier)?, f.nom)
     };
-    let dossier = std::env::temp_dir().join("anvaya").join("Fichiers");
-    std::fs::create_dir_all(&dossier).map_err(|e| AppError::validation("fichier", format!("Dossier temporaire inaccessible : {e}")))?;
-    let chemin = dossier.join(format!("{fichier}-{}", nom_sur(&nom)));
-    std::fs::write(&chemin, octets).map_err(|e| AppError::validation("fichier", format!("Copie impossible : {e}")))?;
+    // Liste blanche (audit) : un programme, un script ou un document à macros ne s'ouvre pas.
+    if !crate::commun::fichiers::ouvrable(&nom) {
+        return Err(AppError::validation("fichier", crate::commun::fichiers::refus_ouverture(&nom)));
+    }
+    let chemin = crate::commun::fichiers::copie_temporaire("Fichiers", &format!("{fichier}-{}", nom_sur(&nom)), &octets)
+        .map_err(|e| AppError::validation("fichier", format!("Copie impossible (le fichier est peut-être encore ouvert) : {e}")))?;
     app.opener()
         .open_path(chemin.display().to_string(), None::<&str>)
         .map_err(|e| AppError::validation("fichier", format!("Le fichier n'a pas pu être ouvert : {e}")))
@@ -106,7 +112,11 @@ pub async fn ouvrir_fichier_configuration(app: AppHandle, db: State<'_, Db>, fic
 /// Enregistre un fichier joint sous le chemin choisi.
 #[tauri::command]
 pub async fn enregistrer_fichier_configuration(db: State<'_, Db>, fichier: i64, chemin: String) -> Resultat<()> {
-    let octets = contenu(&*db.connexion()?, fichier)?;
+    let conn = db.connexion()?;
+    let Some(f) = infos(&conn, fichier)? else { return Err(AppError::validation("fichier", "Ce fichier joint n'existe plus.")) };
+    crate::commun::fichiers::meme_extension(&f.nom, &chemin).map_err(|m| AppError::validation("chemin", m))?;
+    let octets = contenu(&conn, fichier)?;
+    drop(conn);
     std::fs::write(&chemin, octets).map_err(|e| AppError::validation("chemin", format!("Enregistrement impossible : {e}")))
 }
 

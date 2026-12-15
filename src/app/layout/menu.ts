@@ -190,6 +190,7 @@ export const MENU: readonly MenuGroupe[] = [
         elements: [
           e("bibliotheque.articles", "Articles", "/bibliotheque"),
           e("bibliotheque.tarifs-promotions", "Tarifs et promotions", "/tarifs-promotions"),
+          e("bibliotheque.operations-prix", "Opérations sur les prix", "/operations-prix"),
           e("bibliotheque.catalogues-fournisseurs", "Catalogues fournisseurs", "/catalogues-fournisseurs"),
         ],
       },

@@ -133,3 +133,44 @@ pub async fn enregistrer_eco_contribution(db: State<'_, Db>, ligne: EcoContribut
 pub async fn supprimer_eco_contribution(db: State<'_, Db>, id: i64) -> Resultat<()> {
     eco::supprimer(&mut *db.connexion()?, id)
 }
+
+// --- Opérations sur les prix (étape U6) -------------------------------------------------------
+
+use super::operations_prix::{self, Apercu, BilanAnnulation, OperationPrix, SaisieOperation};
+use crate::sauvegarde::EtatSauvegarde;
+
+/// Ce qu'une opération changerait, sans rien écrire.
+#[tauri::command]
+pub async fn apercu_operation_prix(db: State<'_, Db>, saisie: SaisieOperation) -> Resultat<Apercu> {
+    operations_prix::apercu(&*db.connexion()?, &saisie)
+}
+
+/// Enregistre une opération : appliquée tout de suite (après une copie de la base) si sa date
+/// est aujourd'hui, programmée sinon.
+#[tauri::command]
+pub async fn creer_operation_prix(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>, saisie: SaisieOperation) -> Resultat<OperationPrix> {
+    operations_prix::creer(&mut *db.connexion()?, saisie, Some(&etat.sauvegardes_defaut()))
+}
+
+#[tauri::command]
+pub async fn lister_operations_prix(db: State<'_, Db>) -> Resultat<Vec<OperationPrix>> {
+    operations_prix::lister(&*db.connexion()?)
+}
+
+#[tauri::command]
+pub async fn lire_operation_prix(db: State<'_, Db>, id: i64) -> Resultat<OperationPrix> {
+    operations_prix::lire(&*db.connexion()?, id)
+}
+
+/// « Appliquer maintenant » une opération programmée.
+#[tauri::command]
+pub async fn appliquer_operation_prix(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>, id: i64) -> Resultat<OperationPrix> {
+    operations_prix::appliquer(&mut *db.connexion()?, id, Some(&etat.sauvegardes_defaut()))
+}
+
+/// Annule une opération : programmée, supprimée ; appliquée, ses prix reviennent s'ils n'ont
+/// pas changé depuis.
+#[tauri::command]
+pub async fn annuler_operation_prix(db: State<'_, Db>, id: i64) -> Resultat<BilanAnnulation> {
+    operations_prix::annuler(&mut *db.connexion()?, id)
+}

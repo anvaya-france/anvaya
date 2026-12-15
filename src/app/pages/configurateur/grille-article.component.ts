@@ -12,6 +12,7 @@ import {
   GrilleSaisie,
   grilleVersSaisie,
   libelleBande,
+  symboleLecture,
   retirerColonne,
   retirerLigne,
   saisieVersGrille,
@@ -28,6 +29,9 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-grille-article",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Pendant l'enregistrement, la page ne se modifie pas : la réponse du serveur ne remplace
+  // plus une frappe faite entre-temps (audit).
+  host: { "[attr.inert]": "envoi() ? '' : null" },
   imports: [FormsModule, IconComponent, ChampExpressionComponent],
   template: `
     @if (etat(); as e) {
@@ -62,9 +66,17 @@ import { NotificationService } from "../../shared/ui/notifications";
               }
             </label>
           </div>
+          <label class="block max-w-md text-sm">
+            <span class="font-medium text-zinc-700">Lecture du tableau</span>
+            <select id="grille-lecture" class="input mt-1" [ngModel]="s.lecture" (ngModelChange)="maj({ lecture: $event })">
+              <option value="superieure">Cote supérieure : une colonne vaut jusqu'à sa limite</option>
+              <option value="inferieure">Cote inférieure : une colonne vaut à partir de sa limite</option>
+              <option value="exacte">Valeurs exactes : seulement les limites</option>
+            </select>
+          </label>
           <p class="text-xs text-zinc-500">
-            Prix de base HT selon deux questions de type nombre (largeur × hauteur pour une menuiserie). Une colonne vaut jusqu'à sa limite, une ligne aussi (la limite
-            précédente exclue). Case vide : prix sur demande. Collez dans une case un bloc copié d'un tableur : le tableau s'agrandit au besoin.
+            Prix de base HT selon deux questions de type nombre (largeur × hauteur pour une menuiserie). Les limites servent aussi de valeurs standard aux questions
+            qui n'en déclarent pas. Case vide : prix sur demande. Collez dans une case un bloc copié d'un tableur : le tableau s'agrandit au besoin.
           </p>
           @if (erreur("grille"); as m) {
             <p class="champ-erreur" data-erreur="grille">{{ m }}</p>
@@ -77,7 +89,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                   @for (l of s.largeurs; track $index; let i = $index) {
                     <th class="px-1 pb-2 align-top font-normal">
                       <div class="flex items-center gap-1">
-                        <span class="text-zinc-400">≤</span>
+                        <span class="text-zinc-400">{{ symboleLecture(s.lecture) }}</span>
                         <input
                           [id]="'grille-largeur-' + i"
                           class="input w-20 text-right font-medium"
@@ -108,7 +120,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                   <tr>
                     <th class="px-1 py-1 align-top font-normal">
                       <div class="flex items-center gap-1">
-                        <span class="text-zinc-400">≤</span>
+                        <span class="text-zinc-400">{{ symboleLecture(s.lecture) }}</span>
                         <input
                           [id]="'grille-hauteur-' + j"
                           class="input w-20 text-right font-medium"
@@ -194,12 +206,18 @@ export class GrilleArticleComponent {
   });
   protected readonly erreurs = signal<Record<string, string>>({});
   protected readonly envoi = signal(false);
+  protected readonly symboleLecture = symboleLecture;
   protected readonly erreurPrix = computed(() => Object.entries(this.erreurs()).find(([c]) => c === "prix" || c.startsWith("prix."))?.[1] ?? null);
   private readonly unite = (code: string | undefined) => this.etat()?.questions.find((q) => q.code === code)?.unite ?? null;
+
+  /** Change à chaque enregistrement du modèle : ses questions ont pu changer, la vue se relit
+   *  (audit : elle gardait les anciennes et refusait ensuite de s'enregistrer). */
+  readonly versionModele = input(0);
 
   constructor() {
     effect(() => {
       const id = this.articleId();
+      this.versionModele();
       untracked(() => void this.charger(id));
     });
   }
@@ -230,7 +248,7 @@ export class GrilleArticleComponent {
     const s = this.saisie();
     if (!s) return "";
     const nom = (code: string) => (this.etat()?.questions.find((q) => q.code === code)?.libelle ?? code).toLowerCase();
-    return `Prix, ${nom(s.questionLargeur)} ${libelleBande(s.largeurs, i, this.unite(s.questionLargeur))}, ${nom(s.questionHauteur)} ${libelleBande(s.hauteurs, j, this.unite(s.questionHauteur))}`;
+    return `Prix, ${nom(s.questionLargeur)} ${libelleBande(s.largeurs, i, this.unite(s.questionLargeur), s.lecture)}, ${nom(s.questionHauteur)} ${libelleBande(s.hauteurs, j, this.unite(s.questionHauteur), s.lecture)}`;
   }
 
   protected maj(partiel: Partial<GrilleSaisie>): void {

@@ -1,6 +1,17 @@
 import { FormControl, FormGroup, ValidatorFn } from "@angular/forms";
 
-import { DECIMALES, LigneCalcul, TypeLigne, aUnMontant, depuisUnites, ecoCreditee, pourcentageDe, versUnites } from "../../core/calcul/calcul";
+import {
+  DECIMALES,
+  LigneCalcul,
+  TypeLigne,
+  aUnMontant,
+  depuisUnites,
+  diviserArrondi,
+  ecoCreditee,
+  pourcentageDe,
+  totalLigne,
+  versUnites,
+} from "../../core/calcul/calcul";
 import { ConfigurationLigne } from "../../core/configurateur/configurateur.model";
 
 /**
@@ -291,15 +302,18 @@ export function groupeProtege<T extends { meta: MetaLigne }>(valeurs: T[], i: nu
   return false;
 }
 
-/** Coût total des lignes chiffrées qui ont un coût, en centimes. */
+/** Coût total des lignes chiffrées qui ont un coût, en centimes. Une ligne au montant imposé
+ *  (situation) au prorata de ce montant sur le total de la ligne, comme en Rust (`cout_ligne`). */
 export function coutTotal(valeurs: ValeursLigne[]): number {
-  return valeurs.reduce((total, v) => {
+  const lignes = versLignesCalcul(valeurs);
+  return valeurs.reduce((total, v, i) => {
     if (!aUnMontant(v.type) || v.meta.coutUnitaire === null) return total;
     const quantite = versUnites(v.quantite, DECIMALES.quantite) ?? 0;
     // millièmes × 1/10 000 € → centimes : ÷ 100 000, arrondi comme en Rust.
-    const produit = BigInt(quantite) * BigInt(v.meta.coutUnitaire);
-    const demi = 50_000n;
-    const arrondi = produit >= 0n ? (produit + demi) / 100_000n : -((-produit + demi) / 100_000n);
-    return total + Number(arrondi);
+    const plein = diviserArrondi(BigInt(quantite) * BigInt(v.meta.coutUnitaire), 100_000n);
+    const montant = lignes[i].montant;
+    if (montant === null || montant === undefined) return total + Number(plein);
+    const base = totalLigne({ ...lignes[i], montant: null });
+    return base <= 0 ? total : total + Number(diviserArrondi(plein * BigInt(montant), BigInt(base)));
   }, 0);
 }

@@ -1,7 +1,8 @@
 // Configurateur (étape C6) : « Fenêtre bois sur mesure », installée avec le catalogue d'exemple
 // de la base neuve. Étapes, vignettes avec plus-values, dimensions et grille de prix, dessin
 // (vantaux cliquables, vue extérieure), réponse fixée par une règle, erreurs et blocage,
-// délai RAL, mode client, récapitulatif ; badge et bouton dans la Bibliothèque.
+// délai RAL, mode client, récapitulatif ; badge et bouton dans la Bibliothèque. Étape U1 : valeur
+// acceptée proposée sous un nombre refusé, réponse grisée expliquée et rendue possible.
 import { pause } from "../cdp.mjs";
 
 const espaces = (t) => (t ?? "").replace(/[\s  ]+/g, " ").trim();
@@ -71,6 +72,14 @@ export default async function (page, { verifier, capture }) {
   await pause(300);
   verifier("« Suivant » reste sur l'étape en erreur", await page.js(`!!document.querySelector('[data-etape-active="dimensions"]')`));
   verifier("pastille en erreur", await page.js(`!!document.querySelector('[data-etape="dimensions"] [data-etape-erreur]')`));
+  // Valeur acceptée la plus proche, proposée sous le champ ; un clic la donne.
+  verifier("valeur proposée : 2400 mm", espaces(await page.texte('[data-propositions="largeur"] [data-proposition]')) === "2400 mm", await page.texte('[data-propositions="largeur"]'));
+  await page.cliquer('[data-propositions="largeur"] [data-proposition]');
+  await page.attendre(`!document.querySelector('[data-erreur="largeur"]')`, { delai: 5000 }).then(
+    () => verifier("2400 mm appliquée : plus d'erreur", true),
+    async () => verifier("2400 mm appliquée : plus d'erreur", false, await page.texte('[data-erreur="largeur"]')),
+  );
+  verifier("le champ montre 2400", (await page.js(`document.querySelector('input[data-question="largeur"]').value`)) === "2400");
   await nombre(page, "largeur", "1200");
   await nombre(page, "hauteur", "1 450");
   await attendrePrix(page, "870,00 €", verifier, "1 200 × 1 450 mm : 750 € + 120 €");
@@ -92,6 +101,38 @@ export default async function (page, { verifier, capture }) {
   await nombre(page, "largeur", "1200");
   await attendrePrix(page, "870,00 €", verifier, "deux vantaux, 1 200 mm : 870,00 €");
   verifier("blocage levé", !(await page.js(`!!document.querySelector('[data-configurateur="blocages"]')`)));
+
+  // 4b. Réponse grisée expliquée (étape U1) : à 600 mm, deux vantaux ne sont pas possibles ;
+  //     « Pourquoi ? » donne la largeur qu'il faut, et le bouton l'applique avec deux vantaux.
+  await etape(page, "dimensions");
+  await nombre(page, "largeur", "600");
+  await etape(page, "composition");
+  await page.attendre(`document.querySelector('[data-question="composition"] [data-reponse="2v"][data-indisponible="true"]')`, { delai: 5000 }).then(
+    () => verifier("deux vantaux grisés à 600 mm", true),
+    () => verifier("deux vantaux grisés à 600 mm", false),
+  );
+  await reponse(page, "composition", "2v");
+  await page.attendre(`document.querySelector('[data-explication="composition"] [data-deblocage="largeur"]')`, { delai: 6000 }).then(
+    () => verifier("explication ouverte, avec ce qui le rend possible", true),
+    async () => verifier("explication ouverte, avec ce qui le rend possible", false, espaces(await page.texte('[data-explication="composition"]'))),
+  );
+  verifier(
+    "pourquoi : la largeur",
+    espaces(await page.texte('[data-explication="composition"] [data-motif]')) === "Largeur : au moins 700 mm (actuellement 600 mm)",
+    await page.texte('[data-explication="composition"] [data-motif]'),
+  );
+  verifier("ce qui le rend possible : 700 mm", espaces(await page.texte('[data-explication="composition"] [data-deblocage="largeur"]')) === "Largeur : 700 mm");
+  await capture("pourquoi-grisee");
+  await page.cliquer('[data-explication="composition"] [data-deblocage="largeur"]');
+  await page.attendre(`document.querySelector('[data-question="composition"] [data-reponse="2v"][aria-checked="true"]')`, { delai: 5000 }).then(
+    () => verifier("deux vantaux choisis avec la largeur proposée", true),
+    () => verifier("deux vantaux choisis avec la largeur proposée", false),
+  );
+  verifier("explication refermée", !(await page.js(`!!document.querySelector('[data-explication]')`)));
+  await etape(page, "dimensions");
+  verifier("largeur passée à 700 mm", (await page.js(`document.querySelector('input[data-question="largeur"]').value`)) === "700");
+  await nombre(page, "largeur", "1200");
+  await attendrePrix(page, "870,00 €", verifier, "retour à 1 200 mm : 870,00 €");
 
   // 5. Ouvertures : cliquer sur le vantail 2 du dessin ouvre son onglet ; soufflet + 45 €
   await page.js(`document.querySelector('[data-dessin-vantail="2"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);

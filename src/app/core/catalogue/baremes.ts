@@ -1,4 +1,4 @@
-import { FormArray, FormControl, FormGroup } from "@angular/forms";
+import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors } from "@angular/forms";
 
 import { depuisUnites, versUnites } from "../calcul/calcul";
 import {
@@ -66,13 +66,36 @@ const texte = (s: string) => s.trim() || null;
 const unites = (s: string, d: number) => (s.trim() ? versUnites(s, d) : null);
 const lire = (v: number | null | undefined, d: number) => (v === null || v === undefined ? "" : depuisUnites(v, d));
 
+/** Nombre saisi (vide permis) : une saisie illisible bloque l'enregistrement au lieu d'être
+ *  ignorée en silence (audit : « 1OO » dans « Prix pour » devenait 1). */
+const nombre =
+  (decimales: number, positif = false) =>
+  (c: AbstractControl<string>): ValidationErrors | null => {
+    const t = String(c.value ?? "").trim();
+    if (!t) return null;
+    const v = versUnites(t, decimales);
+    if (v === null) return { nombre: `Nombre invalide (${decimales} décimales au plus).` };
+    return positif && v <= 0 ? { nombre: "Doit être supérieur à 0." } : null;
+  };
+const entier = (c: AbstractControl<string>): ValidationErrors | null =>
+  !String(c.value ?? "").trim() || /^-?\d{1,9}$/.test(String(c.value).trim()) ? null : { nombre: "Nombre entier attendu." };
+
+/** Valeur d'un prix (4 décimales) ou d'une remise (2 décimales, comme elle s'enregistre). */
+const prixOuRemise =
+  (champ: string) =>
+  (c: AbstractControl<string>): ValidationErrors | null =>
+    nombre(c.parent?.get(champ)?.value === "remise" ? 2 : 4)(c);
+
 export function creerPalier(p: Partial<Palier> = {}): PalierForm {
   const remise = p.remise !== null && p.remise !== undefined;
-  return new FormGroup({
-    quantiteMin: new FormControl(lire(p.quantiteMin, 3), { nonNullable: true }),
+  const form = new FormGroup({
+    quantiteMin: new FormControl(lire(p.quantiteMin, 3), { nonNullable: true, validators: nombre(3) }),
     type: new FormControl<"prix" | "remise">(remise ? "remise" : "prix", { nonNullable: true }),
-    valeur: new FormControl(remise ? lire(p.remise, 2) : lire(p.prix, 4), { nonNullable: true }),
+    valeur: new FormControl(remise ? lire(p.remise, 2) : lire(p.prix, 4), { nonNullable: true, validators: prixOuRemise("type") }),
   });
+  form.controls.valeur.updateValueAndValidity();
+  form.controls.type.valueChanges.subscribe(() => form.controls.valeur.updateValueAndValidity());
+  return form;
 }
 
 /** « dans » : tableau JSON en base, « a; b » à l'écran. */
@@ -104,16 +127,41 @@ export function creerCondition(c: Partial<ConditionGrille> = {}): ConditionForm 
 
 export function creerLigneGrille(l: Partial<LigneGrille> = {}): LigneGrilleForm {
   const resultat = l.formule ? "formule" : l.remise !== null && l.remise !== undefined ? "remise" : "prix";
-  return new FormGroup({
+  const form = new FormGroup({
     resultat: new FormControl<"prix" | "remise" | "formule">(resultat, { nonNullable: true }),
-    valeur: new FormControl(resultat === "remise" ? lire(l.remise, 2) : lire(l.prix, 4), { nonNullable: true }),
+    valeur: new FormControl(resultat === "remise" ? lire(l.remise, 2) : lire(l.prix, 4), { nonNullable: true, validators: prixOuRemise("resultat") }),
     formule: new FormControl<string | null>(l.formule ?? null),
-    priorite: new FormControl(l.priorite ? String(l.priorite) : "", { nonNullable: true }),
+    priorite: new FormControl(l.priorite ? String(l.priorite) : "", { nonNullable: true, validators: entier }),
     conditions: new FormArray<ConditionForm>((l.conditions ?? []).map((c) => creerCondition(c))),
   });
+  form.controls.valeur.updateValueAndValidity();
+  form.controls.resultat.valueChanges.subscribe(() => form.controls.valeur.updateValueAndValidity());
+  return form;
 }
 
 export function creerBareme(sorte: SorteBareme, b: Partial<BaremeDetail> = {}): BaremeForm {
+  const form = formBareme(sorte, b);
+  // Ce qui n'est pas affiché pour ce calcul (valeur, paliers, grille) ne bloque pas
+  // l'enregistrement : la valeur n'est plus contrôlée, paliers et grille sont désactivés
+  // (relecture du cinquième audit). `getRawValue()` les garde.
+  const selonCalcul = () => {
+    const c = form.controls.calcul.value;
+    form.controls.valeur.updateValueAndValidity({ emitEvent: false });
+    for (const [tableau, montre] of [
+      [form.controls.paliers, c === "paliers"],
+      [form.controls.lignes, c === "grille"],
+    ] as const) {
+      if (montre) tableau.enable({ emitEvent: false });
+      else tableau.disable({ emitEvent: false });
+    }
+    form.updateValueAndValidity({ emitEvent: false });
+  };
+  selonCalcul();
+  form.controls.calcul.valueChanges.subscribe(selonCalcul);
+  return form;
+}
+
+function formBareme(sorte: SorteBareme, b: Partial<BaremeDetail>): BaremeForm {
   const calcul: CalculBareme = b.lignes?.length
     ? "grille"
     : b.paliers?.length
@@ -127,12 +175,22 @@ export function creerBareme(sorte: SorteBareme, b: Partial<BaremeDetail> = {}): 
     sorte: new FormControl<SorteBareme>(sorte, { nonNullable: true }),
     type: new FormControl<TypeBareme>(b.type ?? "public", { nonNullable: true }),
     calcul: new FormControl<CalculBareme>(calcul, { nonNullable: true }),
-    valeur: new FormControl(calcul === "remise" ? lire(b.remise, 2) : lire(b.prix, 4), { nonNullable: true }),
-    prixPour: new FormControl(b.prixPour && b.prixPour !== 1000 ? depuisUnites(b.prixPour, 3) : "", { nonNullable: true }),
-    prixMin: new FormControl(lire(b.prixMin, 4), { nonNullable: true }),
+    // Contrôlée seulement quand elle est affichée (prix ou remise) : cachée, elle ne bloque rien.
+    valeur: new FormControl(calcul === "remise" ? lire(b.remise, 2) : lire(b.prix, 4), {
+      nonNullable: true,
+      validators: (c: AbstractControl<string>) => {
+        const calcul = c.parent?.get("calcul")?.value;
+        return calcul === "prix" ? nombre(4)(c) : calcul === "remise" ? nombre(2)(c) : null;
+      },
+    }),
+    prixPour: new FormControl(b.prixPour && b.prixPour !== 1000 ? depuisUnites(b.prixPour, 3) : "", {
+      nonNullable: true,
+      validators: nombre(3, true),
+    }),
+    prixMin: new FormControl(lire(b.prixMin, 4), { nonNullable: true, validators: nombre(4) }),
     debut: new FormControl(b.debut ?? "", { nonNullable: true }),
     fin: new FormControl(b.fin ?? "", { nonNullable: true }),
-    priorite: new FormControl(b.priorite ? String(b.priorite) : "", { nonNullable: true }),
+    priorite: new FormControl(b.priorite ? String(b.priorite) : "", { nonNullable: true, validators: entier }),
     paliers: new FormArray<PalierForm>((b.paliers ?? []).map((p) => creerPalier(p))),
     lignes: new FormArray<LigneGrilleForm>((b.lignes ?? []).map((l) => creerLigneGrille(l))),
     partage: new FormControl(!!b.partage, { nonNullable: true }),

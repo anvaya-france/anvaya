@@ -40,7 +40,8 @@ pub const PROFONDEUR_MAX: usize = 50;
 /// Mots réservés : ils ne peuvent pas servir de code (question, variable, sous-produit…).
 pub const MOTS_RESERVES: &[&str] = &[
     "article", "parent", "reponse", "client", "quantite", "prix_base", "ligne", "document", "if", "count", "sum", "min", "max", "label", "least",
-    "greatest", "floor", "ceil", "round", "and", "or", "not", "in", "is_null", "coalesce", "true", "false", "null",
+    "greatest", "floor", "ceil", "round", "and", "or", "not", "in", "is_null", "coalesce", "true", "false", "null", "montant", "est_standard",
+    "standard_dessous", "standard_dessus",
 ];
 
 /// Partie d'une expression, en caractères depuis le début (fin exclue).

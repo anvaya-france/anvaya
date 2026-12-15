@@ -331,7 +331,15 @@ fn ligne_facture(cx: &Contexte, franchise: bool, d: &DocumentDetail, l: &Ligne, 
             None => note,
         });
     }
-    ligne.item.description = texte(l.description.as_ref());
+    // La suite de la désignation (un texte de devis sur plusieurs lignes), puis la description :
+    // rien de ce que montre le PDF ne manque (audit).
+    let suite: Vec<&str> = l.designation.lines().skip(1).map(str::trim).filter(|x| !x.is_empty()).collect();
+    let description = match (suite.is_empty(), texte(l.description.as_ref())) {
+        (true, d) => d,
+        (false, None) => Some(suite.join("\n")),
+        (false, Some(d)) => Some(format!("{}\n{d}", suite.join("\n"))),
+    };
+    ligne.item.description = description;
     ligne.item.seller_identifier = texte(l.code.as_ref());
     ligne
 }

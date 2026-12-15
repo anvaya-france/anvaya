@@ -9,7 +9,9 @@ import { ArticleResume, AssociationArticle, LIBELLES_TYPE_ASSOCIATION } from "..
 import { CatalogueService } from "../../core/catalogue/catalogue.service";
 import { ClientsService } from "../../core/clients/clients.service";
 import { ErreurApp, MESSAGE_HORS_TAURI, versErreurApp } from "../../core/commande";
-import { ConfigurationLigne, SaisieConfiguration } from "../../core/configurateur/configurateur.model";
+import { AjoutConfiguration, ConfigurationLigne, SaisieConfiguration } from "../../core/configurateur/configurateur.model";
+import { lireListeCodes } from "../../core/configurateur/configurateur.logique";
+import { ConfigurateurService } from "../../core/configurateur/configurateur.service";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { ReferentielsService } from "../../core/tiers/referentiels.service";
 import { groupesPrepares, quantitesDesLiens, texteSuivi, tvaDeLigne, versGroupesLignes, versSaisieLignes } from "../../core/ventes/lignes-vente";
@@ -84,6 +86,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
   private readonly referentiels = inject(ReferentielsService);
   private readonly notifications = inject(NotificationService);
   protected readonly catalogue = inject(CatalogueService);
+  private readonly configurateur = inject(ConfigurateurService);
 
   protected readonly type = this.route.snapshot.data["type"] as TypeDocument;
   protected readonly info = INFO_TYPE_DOCUMENT[this.type];
@@ -130,6 +133,10 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
   private readonly sousLignesPermises = this.type !== "avoir";
   /** Articles liés proposés : devis et commandes. */
   private readonly suggestionsPermises = this.type === "devis" || this.type === "commande_client";
+  /** Codes de configuration tapés dans la cellule Code ou collés en liste (étape U5) : devis et commandes. */
+  protected readonly codesPermis = this.type === "devis" || this.type === "commande_client";
+  /** « Coller des codes » ouvert : le texte, ce qui a été refusé, envoi en cours. */
+  protected readonly collage = signal<{ texte: string; refus: { texte: string; erreur: string }[]; envoi: boolean } | null>(null);
   /** Une règle « quantité offerte » est active : les unités offertes suivent la quantité. */
   private offresActives = false;
   /** Articles liés proposés après le choix d'un article. */
@@ -145,6 +152,8 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     copie: ConfigurationLigne | null;
     lectureSeule: boolean;
     nouvelle: boolean;
+    /** Lecture d'un code : la ligne telle qu'elle était, rendue par « Annuler » (audit). */
+    avant?: ReturnType<GroupeLigne["getRawValue"]>;
   } | null>(null);
   protected readonly libellesAssociation = LIBELLES_TYPE_ASSOCIATION;
   /** Offres refusées pendant la saisie (« clé de la ligne:rattachement ») : pas reproposées. */
@@ -154,6 +163,12 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
   private readonly derniersRecalculs = new Map<string, number>();
   private readonly recalculs = new Set<Promise<unknown>>();
   private jeton = 0;
+  /** Lignes configurées que le serveur refuse à leur quantité (clé → motif) : l'enregistrement
+   *  attend qu'on les reconfigure ou qu'on change la quantité (audit). */
+  private readonly configurationsRefusees = new Map<string, string>();
+  /** Prix et remise posés par la configuration (clé → saisie) : une nouvelle quantité ne les
+   *  remplace que s'ils n'ont pas été retouchés. */
+  private readonly prixConfigures = new Map<string, { prix: string; remise: string }>();
   protected readonly infos = signal<InfosClientDocument | null>(null);
   protected readonly chargement = signal(true);
   protected readonly envoi = signal(false);
@@ -304,9 +319,16 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       if (!ligne || ligne.rattachement === "eco_contribution") continue;
       if (d.type === "bon_livraison") {
         carte.set(s.ligneId, { texte: texteSuivi(d.type, s, ligne.quantite, true), articleFige: true, suppressionInterdite: false });
-      } else if (s.livrable || s.livre + s.enPreparation > 0) {
+      } else if (s.livrable || s.livre + s.enPreparation > 0 || s.facturee) {
         const engagee = s.livre + s.enPreparation > 0;
-        carte.set(s.ligneId, { texte: texteSuivi(d.type, s, ligne.quantite, false), articleFige: engagee, suppressionInterdite: engagee });
+        // Facturée : la configuration est figée, comme le serveur l'exige (sixième audit :
+        // « Configurer » échouait ensuite à l'enregistrement) ; la quantité reste suivie.
+        carte.set(s.ligneId, {
+          texte: texteSuivi(d.type, s, ligne.quantite, false),
+          articleFige: engagee,
+          suppressionInterdite: engagee,
+          configurationFigee: !!s.facturee,
+        });
       }
     }
     return carte;
@@ -411,6 +433,16 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       tvaDeLigne(this.optionsTva(), l.tauxTvaId, "tauxTva" in l ? l.tauxTva : (this.tvaParId(l.tauxTvaId)?.taux ?? 0)),
     );
     for (const g of groupes) lignes.push(g);
+    // Un prix configuré jamais retouché suit encore la quantité après réouverture (sixième
+    // audit : seul le document ouvert s'en souvenait).
+    this.prixConfigures.clear();
+    for (const g of groupes) {
+      const p = g.controls.meta.value.configuration?.prixLigne;
+      if (!p) continue;
+      const prix = depuisUnites(p.prixUnitaire, DECIMALES.prix);
+      const remise = p.remise ? depuisUnites(p.remise, DECIMALES.pourcentage) : "";
+      if (prix === g.controls.prixUnitaire.value && remise === g.controls.remise.value) this.retenirPrixConfigure(g);
+    }
     quantitesDesLiens(groupes, (g) => this.suitSaQuantite(g));
     this.surveillerQuantites();
   }
@@ -440,20 +472,32 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     this.refusees.add(`${e.parent}:${e.rattachement}`);
   }
 
-  /** Lignes d'article dont la quantité a changé : unités offertes et articles obligatoires recalculés. */
+  /** Lignes d'article dont la quantité a changé : unités offertes et articles obligatoires
+   *  recalculés ; une ligne configurée est toujours réévaluée (ses règles et ses prix peuvent
+   *  lire la quantité). */
   private surveillerQuantites(): void {
-    if (!this.sousLignesPermises) return;
     const lignes = this.form.controls.lignes.controls;
     for (const l of lignes) {
       const m = l.controls.meta.value;
       if (l.controls.type.value !== "article" || m.rattachement || m.articleId === null) continue;
+      const configuree = !!m.configuration;
+      // Plus configurée (autre article choisi) : un refus d'avant ne bloque plus rien.
+      if (!configuree) this.configurationsRefusees.delete(m.cle);
+      if (!this.sousLignesPermises && !configuree) continue;
       const q = l.controls.quantite.value;
       const avant = this.quantites.get(m.cle);
       this.quantites.set(m.cle, q);
       if (avant === undefined || avant === q || this.indications().get(m.id ?? -1)?.articleFige) continue;
       const suit = lignes.some((x) => x.controls.meta.value.parent === m.cle && suitSaLigne(x.controls.meta.value.rattachement));
-      if (this.offresActives || suit) void this.recalculer(l);
+      if (configuree || this.offresActives || suit) void this.recalculer(l);
     }
+  }
+
+  /** Retient le prix posé par la configuration d'une ligne (voir `prixConfigures`). */
+  private retenirPrixConfigure(ligne: GroupeLigne): void {
+    if (!ligne.controls.meta.value.configuration) return;
+    this.prixConfigures.set(ligne.controls.meta.value.cle, { prix: ligne.controls.prixUnitaire.value, remise: ligne.controls.remise.value });
+    this.configurationsRefusees.delete(ligne.controls.meta.value.cle);
   }
 
   /** Recalcule les sous-lignes d'une ligne pour sa nouvelle quantité (jamais son prix). */
@@ -468,17 +512,112 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       { articleId: m.articleId, quantite: q, configuration: m.configuration?.saisie ?? null },
     ]);
     this.recalculs.add(appel);
+    // Réponse dépassée (autre recalcul, article ou quantité changés) : ignorée.
+    const depassee = () =>
+      this.derniersRecalculs.get(m.cle) !== jeton ||
+      ligne.controls.meta.value.articleId !== m.articleId ||
+      versUnites(ligne.controls.quantite.value, DECIMALES.quantite) !== q ||
+      !this.form.controls.lignes.controls.includes(ligne);
     try {
       const [p] = await appel;
-      const actuelle = versUnites(ligne.controls.quantite.value, DECIMALES.quantite);
-      // Réponse dépassée (autre recalcul, article ou quantité changés) : ignorée.
-      if (!p || this.derniersRecalculs.get(m.cle) !== jeton || ligne.controls.meta.value.articleId !== m.articleId || actuelle !== q) return;
-      this.reconcilier(ligne, p);
+      if (!p || depassee()) return;
+      if (m.configuration) this.reconfigurer(ligne, p);
+      else if (this.sousLignesPermises) this.reconcilier(ligne, p);
     } catch (e) {
-      this.notifications.erreur(versErreurApp(e).message);
+      const erreur = versErreurApp(e);
+      if (m.configuration && !depassee() && erreur.champ === "configuration") {
+        // La configuration ne vaut pas pour cette quantité (une règle la bloque) : la ligne
+        // garde son ancienne copie, et l'enregistrement attend.
+        this.configurationsRefusees.set(m.cle, erreur.message);
+        this.notifications.erreur(erreur.message);
+      } else if (m.configuration && !depassee()) {
+        // Modèle retiré ou désactivé : la ligne garde sa copie telle quelle (audit), sa
+        // quantité change quand même.
+        this.notifications.info(`${ligne.controls.code.value} : ${erreur.message} La ligne garde sa configuration.`);
+      } else if (!depassee()) {
+        this.notifications.erreur(erreur.message);
+      }
     } finally {
       this.recalculs.delete(appel);
     }
+  }
+
+  /**
+   * Ligne configurée réévaluée pour sa nouvelle quantité : nouvelle copie et nouveau coût ; le
+   * texte et le prix suivent s'ils n'ont pas été retouchés (sinon une notification donne le
+   * prix de la configuration) ; les articles ajoutés par les règles apparaissent ou partent.
+   */
+  private reconfigurer(ligne: GroupeLigne, p: LignePreparee): void {
+    const m = ligne.controls.meta.value;
+    const ancienne = m.configuration;
+    const l = p.ligne;
+    this.configurationsRefusees.delete(m.cle);
+    const prix = depuisUnites(l.prixUnitaire, DECIMALES.prix);
+    const remise = l.remise ? depuisUnites(l.remise, DECIMALES.pourcentage) : "";
+    const pose = this.prixConfigures.get(m.cle);
+    const prixIntact = !!pose && pose.prix === ligne.controls.prixUnitaire.value && pose.remise === ligne.controls.remise.value;
+    const changement: Partial<ReturnType<GroupeLigne["getRawValue"]>> = {
+      meta: { ...m, coutUnitaire: l.coutUnitaire, configuration: l.configuration ?? m.configuration },
+    };
+    if (ancienne && ligne.controls.designation.value === ancienne.texte) changement.designation = l.designation;
+    if (ancienne && ligne.controls.description.value === ancienne.description.join("\n")) changement.description = l.description ?? "";
+    const prixChange = prix !== ligne.controls.prixUnitaire.value || remise !== ligne.controls.remise.value;
+    // Un prix posé par la configuration et jamais retouché suit, « sur demande » compris (il
+    // ne garde pas l'ancien prix en silence, audit).
+    if (prixIntact) {
+      changement.prixUnitaire = prix;
+      changement.remise = remise;
+    }
+    ligne.patchValue(changement);
+    if (prixIntact) this.retenirPrixConfigure(ligne);
+    const code = ligne.controls.code.value;
+    if (p.surDemande) {
+      this.notifications.info(`${code} : prix sur demande pour cette quantité, indiquez le prix de la ligne.`);
+    } else if (prixChange) {
+      this.notifications.info(
+        prixIntact ? `${code} : prix recalculé pour cette quantité (${prix} € HT).` : `${code} : pour cette quantité, la configuration donne ${prix} € HT (prix de la ligne gardé).`,
+      );
+    }
+    for (const a of p.avertissements ?? []) this.notifications.info(a);
+    if (this.sousLignesPermises) {
+      this.reconcilier(ligne, p);
+      this.reconcilierAjouts(ligne, p, ancienne?.ajouts ?? []);
+    }
+    this.form.controls.lignes.markAsDirty();
+  }
+
+  /** Articles ajoutés par les règles de la configuration : ceux qui n'y sont plus partent, les
+   *  nouveaux s'ajoutent à la fin du groupe ; un article que l'ancienne configuration ajoutait
+   *  déjà et qui n'est plus sous la ligne a été retiré à la main : il ne revient pas (les
+   *  autres, si : audit). */
+  private reconcilierAjouts(ligne: GroupeLigne, p: LignePreparee, avant: AjoutConfiguration[]): void {
+    const lignes = this.form.controls.lignes;
+    const cle = ligne.controls.meta.value.cle;
+    const prepares = (p.sousLignes ?? []).filter((s) => s.ligne.rattachement === "ajout_configuration");
+    const i = lignes.controls.indexOf(ligne);
+    if (i < 0) return;
+    const existants = lignes.controls
+      .slice(i + 1, finDeGroupe(lignes.getRawValue(), i))
+      .filter((x) => x.controls.meta.value.parent === cle && x.controls.meta.value.rattachement === "ajout_configuration");
+    // Un article qui n'est plus ajouté part avec ses propres sous-lignes (son éco-contribution :
+    // audit, elle restait facturée seule).
+    for (const x of existants) {
+      if (prepares.some((s) => s.ligne.articleId === x.controls.meta.value.articleId)) continue;
+      const k = lignes.controls.indexOf(x);
+      const fin = finDeGroupe(lignes.getRawValue(), k);
+      for (let j = fin - 1; j >= k; j--) lignes.removeAt(j);
+    }
+    for (const s of prepares) {
+      if (existants.some((x) => x.controls.meta.value.articleId === s.ligne.articleId)) continue;
+      // Retiré à la main seulement s'il avait une quantité : une quantité par produit arrondie à
+      // 0 (0,0004 h) ne faisait pas de sous-ligne avant (audit : il ne venait jamais).
+      if (avant.some((a) => a.articleId === s.ligne.articleId && a.quantite > 0)) continue;
+      const fin = finDeGroupe(lignes.getRawValue(), lignes.controls.indexOf(ligne));
+      const groupes = groupesPrepares(s, (x) => this.tvaPreparee(x), cle);
+      groupes.forEach((g, k) => lignes.insert(fin + k, g));
+      this.notifications.info(`${ligne.controls.code.value} : ${s.ligne.designation} ajouté par la configuration.`);
+    }
+    quantitesDesLiens(lignes.controls, (g) => this.suitSaQuantite(g), new Set([cle]));
   }
 
   /** Unités offertes (ajoutées, changées, retirées) et quantités des articles obligatoires. */
@@ -493,7 +632,14 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     const offertPrepare = p.sousLignes?.find((s) => s.ligne.rattachement === "quantite_offerte");
     if (offertPrepare && !this.refusees.has(`${cle}:quantite_offerte`)) {
       const quantite = depuisUnites(offertPrepare.ligne.quantite, DECIMALES.quantite);
-      if (offert) offert.patchValue({ quantite, designation: offertPrepare.ligne.designation });
+      // Le coût suit celui de sa ligne, comme en Rust (`rattachement::aligner`) : audit, il
+      // gardait le premier coût.
+      if (offert)
+        offert.patchValue({
+          quantite,
+          designation: offertPrepare.ligne.designation,
+          meta: { ...offert.controls.meta.value, coutUnitaire: ligne.controls.meta.value.coutUnitaire ?? offert.controls.meta.value.coutUnitaire },
+        });
       else {
         lignes.insert(i + 1, groupesPrepares(offertPrepare, (x) => this.tvaPreparee(x), cle)[0]);
         this.notifications.info(`${ligne.controls.code.value} : ${offertPrepare.ligne.designation}.`);
@@ -605,7 +751,84 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
 
   // --- Produits configurés (étape C7a) --------------------------------------------
 
-  private ouvrirConfiguration(ligne: GroupeLigne, options: { nouvelle?: boolean; lectureSeule?: boolean } = {}): void {
+  /**
+   * Un texte tapé dans la cellule Code, lu comme code de configuration (étape U5) : la ligne
+   * prend l'article reconnu et l'assistant s'ouvre, rempli, sur son récapitulatif.
+   */
+  protected async codeSaisi(e: { index: number; texte: string }): Promise<void> {
+    const ligne = this.form.controls.lignes.at(e.index);
+    if (!ligne) return;
+    const avant = ligne.getRawValue();
+    try {
+      const lu = await this.configurateur.lireCode(e.texte, null, this.form.controls.date.value || null);
+      // La ligne a changé pendant la lecture (supprimée, autre texte tapé) : rien n'est écrasé.
+      if (!this.form.controls.lignes.controls.includes(ligne) || ligne.controls.code.value !== avant.code) return;
+      const a = this.catalogue.articles().find((x) => x.id === lu.articleId);
+      ligne.patchValue({
+        type: "article",
+        code: lu.code,
+        designation: lu.designation,
+        unite: a?.unite ?? "",
+        prixUnitaire: "",
+        remise: "",
+        meta: { ...ligne.controls.meta.value, articleId: lu.articleId, nature: a?.nature ?? null, coutUnitaire: null, configuration: null },
+      });
+      this.ouvrirConfiguration(ligne, { nouvelle: true, saisie: lu.saisie, avant });
+    } catch (err) {
+      this.notifications.erreur(versErreurApp(err).message);
+    }
+  }
+
+  /**
+   * « Coller des codes » (étape U5) : une ligne configurée par code lisible, à la fin du
+   * document ; les codes refusés restent dans le champ avec leur raison.
+   */
+  protected async ajouterCodes(): Promise<void> {
+    const c = this.collage();
+    if (!c || c.envoi) return;
+    const codes = lireListeCodes(c.texte);
+    if (!codes.length) return;
+    this.collage.set({ ...c, envoi: true });
+    const v = this.form.getRawValue();
+    try {
+      const resultats = await this.ventes.preparerLignesCodes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null }, codes);
+      const lignes = this.form.controls.lignes;
+      // Une dernière ligne vide (nouveau document) laisse sa place.
+      const derniere = lignes.at(lignes.length - 1);
+      if (derniere && resultats.some((r) => r.ligne) && !derniere.controls.code.value && !derniere.controls.designation.value && derniere.controls.type.value === "libre") {
+        lignes.removeAt(lignes.length - 1);
+      }
+      for (const r of resultats) {
+        if (!r.ligne) continue;
+        const groupes = groupesPrepares(r.ligne, (x) => this.tvaPreparee(x));
+        groupes.forEach((g, k) => lignes.push(g, { emitEvent: k === groupes.length - 1 }));
+        if (groupes[0]) this.retenirPrixConfigure(groupes[0]);
+        for (const a of r.ligne.avertissements ?? []) this.notifications.info(a);
+        if (r.ligne.surDemande) this.notifications.info(`${r.ligne.ligne.code} : prix sur demande, indiquez le prix de la ligne.`);
+      }
+      quantitesDesLiens(lignes.controls, (g) => this.suitSaQuantite(g));
+      const ajoutees = resultats.filter((r) => r.ligne).length;
+      if (ajoutees) lignes.markAsDirty();
+      const refus = resultats.filter((r) => !r.ligne).map((r) => ({ texte: r.texte, erreur: r.erreur ?? "" }));
+      const restants = codes.filter((_, k) => !resultats[k]?.ligne);
+      if (!refus.length) {
+        this.collage.set(null);
+      } else {
+        // La ligne telle que collée revient (audit : « 1200×1450 » revenait « 1450;1200 »).
+        const texte = restants.map((x) => x.brut ?? (x.quantite !== null ? `${x.texte};${String(x.quantite / 1000).replace(".", ",")}` : x.texte)).join("\n");
+        this.collage.set({ texte, refus, envoi: false });
+      }
+      if (ajoutees) this.notifications.succes(ajoutees > 1 ? `${ajoutees} lignes configurées ajoutées.` : "1 ligne configurée ajoutée.");
+    } catch (e) {
+      this.collage.update((x) => (x ? { ...x, envoi: false } : x));
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  private ouvrirConfiguration(
+    ligne: GroupeLigne,
+    options: { nouvelle?: boolean; lectureSeule?: boolean; saisie?: SaisieConfiguration; avant?: ReturnType<GroupeLigne["getRawValue"]> } = {},
+  ): void {
     const m = ligne.controls.meta.value;
     if (m.articleId === null && !m.configuration) return;
     const quantite = versUnites(ligne.controls.quantite.value, DECIMALES.quantite);
@@ -614,10 +837,11 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       articleId: m.articleId ?? m.configuration!.article.id,
       designation: m.configuration?.article.designation ?? ligne.controls.designation.value,
       quantite: quantite && quantite > 0 ? quantite : 1000,
-      saisie: m.configuration?.saisie ?? null,
+      saisie: options.saisie ?? m.configuration?.saisie ?? null,
       copie: m.configuration,
       lectureSeule: !!options.lectureSeule,
       nouvelle: !!options.nouvelle,
+      avant: options.avant,
     });
   }
 
@@ -637,6 +861,11 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     this.configuration.set(null);
     const ligne = c?.nouvelle ? this.ligneParCle(c.cle) : undefined;
     if (!ligne) return;
+    // Lecture d'un code : la ligne redevient ce qu'elle était (le code tapé compris).
+    if (c?.avant) {
+      ligne.patchValue(c.avant);
+      return;
+    }
     ligne.patchValue({
       type: "libre",
       code: "",
@@ -663,7 +892,8 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       const [p] = await this.ventes.preparerLignes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null }, [
         { articleId: c.articleId, quantite: c.quantite, configuration: saisie },
       ]);
-      if (!p || !this.form.controls.lignes.controls.includes(ligne)) return;
+      // Fenêtre fermée (« Annuler ») pendant l'attente : la ligne reste comme « Annuler » l'a laissée.
+      if (!p || this.configuration() !== c || !this.form.controls.lignes.controls.includes(ligne)) return;
       const l = p.ligne;
       ligne.patchValue({
         type: "article",
@@ -677,6 +907,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
         meta: { ...ligne.controls.meta.value, articleId: l.articleId, nature: l.nature, coutUnitaire: l.coutUnitaire, configuration: l.configuration ?? null },
       });
       this.configuration.set(null);
+      this.retenirPrixConfigure(ligne);
       // Une configuration appliquée reprend ses articles ajoutés, même retirés avant.
       this.refusees.delete(`${c.cle}:ajout_configuration`);
       if (this.sousLignesPermises) {
@@ -749,6 +980,13 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       // Recalculs des sous-lignes en attente : terminés avant d'enregistrer.
       this.surveillerQuantites();
       await Promise.allSettled([...this.recalculs]);
+      // Une ligne configurée refusée à sa quantité ne s'enregistre pas avec son ancienne copie.
+      const refusee = this.form.controls.lignes.controls.find((l) => !!l.controls.meta.value.configuration && this.configurationsRefusees.has(l.controls.meta.value.cle));
+      if (refusee) {
+        const motif = this.configurationsRefusees.get(refusee.controls.meta.value.cle);
+        this.erreurGlobale.set(`${motif} Reconfigurez la ligne « ${refusee.controls.code.value} » ou changez sa quantité.`);
+        return;
+      }
       const saisie = this.construire();
       const d = this.id ? await this.ventes.modifier(this.id, saisie) : await this.ventes.creer(saisie);
       this.enregistre = true;

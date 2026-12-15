@@ -89,7 +89,14 @@ pub fn rendre(modele: &str, ctx: &dyn Contexte) -> Result<String, String> {
         reste = &reste[i + 2 + fin..];
     }
     sortie.push_str(reste);
-    Ok(sortie.split_whitespace().collect::<Vec<_>>().join(" "))
+    // Espaces doublés resserrés ligne par ligne ; les retours à la ligne voulus restent (audit :
+    // le texte du devis perdait ses lignes), les lignes vides (une partie vide) partent.
+    Ok(sortie
+        .lines()
+        .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n"))
 }
 
 #[cfg(test)]

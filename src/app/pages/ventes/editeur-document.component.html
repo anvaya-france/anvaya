@@ -269,7 +269,49 @@
             (articleChoisi)="articleChoisi($event)"
             (sousLigneRetiree)="sousLigneRetiree($event)"
             (configurer)="configurerLigne($event)"
+            [lectureCodes]="codesPermis"
+            (codeSaisi)="codeSaisi($event)"
           />
+          @if (codesPermis) {
+            @if (collage(); as c) {
+              <div class="card mt-3 p-4" role="region" aria-label="Coller des codes de configuration" data-collage>
+                <div class="flex items-start justify-between gap-3">
+                  <p class="text-sm font-medium text-zinc-900">Coller des codes de configuration</p>
+                  <button type="button" class="btn-icon p-1" aria-label="Fermer" data-collage-fermer (click)="collage.set(null)">
+                    <app-icon name="x" class="size-4" />
+                  </button>
+                </div>
+                <p class="mt-1 text-xs text-zinc-500">
+                  Un code par ligne, avec sa quantité si besoin : « 3 × CH12001450 », « CH12001450;3 », ou deux colonnes copiées d'un tableur.
+                </p>
+                <textarea
+                  rows="5"
+                  class="input mt-2 font-mono"
+                  aria-label="Codes de configuration"
+                  data-collage-texte
+                  [value]="c.texte"
+                  (input)="collage.set({ texte: $any($event.target).value, refus: c.refus, envoi: c.envoi })"
+                ></textarea>
+                @if (c.refus.length) {
+                  <ul class="mt-2 space-y-0.5 text-sm text-red-700" data-collage-refus>
+                    @for (r of c.refus; track $index) {
+                      <li>{{ r.texte }} : {{ r.erreur }}</li>
+                    }
+                  </ul>
+                }
+                <div class="mt-3 flex gap-2">
+                  <button type="button" class="btn btn-primary" data-action="ajouter-codes" [disabled]="c.envoi || !c.texte.trim()" (click)="ajouterCodes()">
+                    <app-icon name="plus" class="size-4" />
+                    Ajouter les lignes
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <button type="button" class="mt-2 text-sm font-medium text-brand-700 hover:underline" data-action="coller-codes" (click)="collage.set({ texte: '', refus: [], envoi: false })">
+                Coller des codes de configuration…
+              </button>
+            }
+          }
           @if (suggestions(); as s) {
             <div class="card mt-3 p-4" data-suggestions role="region" aria-label="Articles liés proposés">
               <div class="flex items-start justify-between gap-3">

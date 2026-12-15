@@ -311,6 +311,22 @@ fn detailler_interne(
     if let Some(b) = tarification::meilleur_prix(catalogue.baremes(article_id), base, &ctx).filter(|_| configure.is_none()) {
         candidats.push(Candidat { prix: b.prix, remise: b.remise, origine: b.origine, libelle: b.nom });
     }
+    // Produit configuré : ses barèmes à prix fixe (le tableau de prix…) sont déjà dans le prix
+    // configuré ; ses remises en % (promotion, palier en remise) s'appliquent sur lui (audit de
+    // l'assistant : elles étaient perdues).
+    if let (Some(_), Some(prix_configure)) = (configure, base) {
+        // Seulement les barèmes de vente : une remise d'achat (fournisseur) n'est pas une
+        // remise client (audit).
+        for b in catalogue.baremes(article_id).iter().filter(|b| b.sorte == tarification::SorteBareme::Vente) {
+            // Un barème en remise, reconnu sans son prix minimum : ramené à son minimum, il reste
+            // un candidat (audit : la promotion disparaissait).
+            let sans_minimum = tarification::Bareme { prix_min: None, ..b.clone() };
+            let en_remise = tarification::appliquer(&sans_minimum, Some(prix_configure), &ctx).is_some_and(|p| p.remise > 0 && p.prix == prix_configure);
+            if let Some(p) = tarification::appliquer(b, Some(prix_configure), &ctx).filter(|_| en_remise) {
+                candidats.push(Candidat { prix: p.prix, remise: p.remise, origine: p.origine, libelle: p.nom });
+            }
+        }
+    }
     if let Some((prix, remise, libelle)) = &effet.remise {
         candidats.push(Candidat { prix: *prix, remise: *remise, origine: OriginePrix::Regle, libelle: libelle.clone() });
     }
@@ -462,7 +478,8 @@ pub fn lister(conn: &Connection, tarif_id: Option<i64>, en_cours: bool) -> Resul
                     None => vec![(0, b.prix_base, b.remise)],
                 };
                 for (quantite_min, prix, remise) in paliers {
-                    let prix_unitaire = prix.map(|p| crate::commun::calcul::diviser_arrondi(p as i128 * 1000, b.prix_pour as i128) as i64);
+                    let prix_unitaire =
+                        prix.map(|p| crate::commun::calcul::diviser_arrondi(p as i128 * 1000, (b.prix_pour as i128).max(1)).clamp(0, i64::MAX as i128) as i64);
                     liste.push(PrixDuCatalogue {
                         article_id,
                         code: code.clone(),

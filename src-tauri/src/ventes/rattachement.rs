@@ -173,7 +173,13 @@ pub fn aligner(lignes: &mut [SaisieLigne]) {
                 l.cout_unitaire = Some(l.prix_unitaire);
             }
             Rattachement::QuantiteOfferte => {
+                // Le même article que sa ligne : son coût suit (audit : après un changement de
+                // quantité, il gardait le premier coût et faussait la marge).
+                let cout = lignes[p].cout_unitaire;
                 let l = &mut lignes[i];
+                if cout.is_some() {
+                    l.cout_unitaire = cout;
+                }
                 l.prix_unitaire = 0;
                 l.remise = 0;
                 l.designation = designation_offerte(l.quantite);

@@ -8,7 +8,8 @@ Catalogue v2, step C2. The language is specified in the header of the merged sch
 - price rules (C3);
 - eco-contribution amounts (C4);
 - variables, question conditions and configuration rules (C6–C7);
-- quote validation rules (C7b), the only place where `ligne.…` and `document.…` exist.
+- quote validation rules (C7b), the only place where `ligne.…` and `document.…` exist;
+- « Ajuster le prix » configuration rules (U3), the only place where `montant.…` exists.
 
 **Code:**
 - Rust module [`src-tauri/src/expression/`](../src-tauri/src/expression/);
@@ -22,6 +23,7 @@ A formula is **stored as text** and parsed each time it is used. The parsed tree
 
 1. `Expression::analyser(texte)`: syntax.
    - at most 2,000 characters and 50 nesting levels;
+   - the tree is at most 200 levels deep (`CHAINE_MAX`, comparisons not counted): a chain `1+1+…` or `a OR b OR …` of more than 200 links is refused, operators spread over several groups or arguments are not (the limit is the depth, not the number of operators);
    - errors carry the faulty part as character positions.
 2. `verifier(&expression, usage, &dictionnaire)`: references and types, **at save time**.
    - It returns the result type.
@@ -76,7 +78,7 @@ Formulas use **everyday units**. `expression::unites` converts at the edges.
 | Text | `'ob'`; a quote is doubled: `'l''atelier'`. Double quotes are refused with a hint. |
 | Constants | `true`, `false`, `null` |
 | Keywords and function names | Case-insensitive |
-| Codes | Lowercase letters, digits and `_`, starting with a letter or `_`. Never a reserved word: `article parent reponse client quantite prix_base if count sum min max label least greatest floor ceil round and or not in is_null coalesce true false null`. Helper: `expression::refus_code`. Property codes also cannot be `code`, `designation`, `famille`, `familles` or `nature`, which are article attributes (enforced since C4a, `proprietes::refus`). |
+| Codes | Lowercase letters, digits and `_`, starting with a letter or `_`. Never a reserved word: `article parent reponse client quantite prix_base ligne document montant if count sum min max label least greatest floor ceil round and or not in is_null coalesce est_standard standard_dessous standard_dessus true false null`. An answer code generated from a label that is a reserved word gets the prefix `r_`. Helper: `expression::refus_code`. Property codes also cannot be `code`, `designation`, `famille`, `familles` or `nature`, which are article attributes (enforced since C4a, `proprietes::refus`). |
 
 **Operators, lowest priority first:**
 1. `OR`
@@ -111,7 +113,9 @@ Formulas use **everyday units**. `expression::unites` converts at the edges.
 | `ligne.prix_unitaire`, `ligne.remise`, `ligne.total_ht`, `ligne.taux_marque`, `ligne.taux_marge` | A quote line: unit price excl. VAT before discount (€), discount (%), total excl. VAT (€), markup rate (margin ÷ net selling price) and margin rate (margin ÷ cost), in %; rates are empty without a cost. Quote validation rules only (step C7b) |
 | `document.total_ht`, `document.remise`, `document.taux_marque`, `document.taux_marge` | The quote: total excl. VAT (€), global discount (%, an amount as its share of the gross total), markup and margin rates (lines with a cost). Quote validation rules only |
 
-`ligne` and `document` are reserved words (no question, variable or sub-product can use them as a code).
+| `montant.base`, `montant.total`, `montant.<question>` | In euros excl. VAT, for one unit: the base price, the configured price before this rule (base, answers, sub-products and the « Ajuster le prix » rules before it), the surcharge of a choice question's answers (0 if none). Only in the value and condition of an « Ajuster le prix » rule (step U3) |
+
+`ligne`, `document` and `montant` are reserved words (no question, variable or sub-product can use them as a code).
 
 ### Functions
 
@@ -127,6 +131,8 @@ Formulas use **everyday units**. `expression::unites` converts at the edges.
 | `count(slot)`, `count(slot, condition)` | Number of sub-products, or those meeting the condition |
 | `count(multiple_question)` | Number of answers chosen |
 | `sum`, `min`, `max(slot, expression)` | Over the sub-products; empty values ignored; none → `sum` 0, `min`/`max` empty |
+| `est_standard(q)` | True if the number question `q` has one of its standard values (step U3). An empty answer, or a question without standard values, counts as standard |
+| `standard_dessous(q)`, `standard_dessus(q)` | The nearest standard value at or below / at or above the answer; empty without one. The argument is a plain number question of the product |
 
 **Hints for unknown functions:**
 - French names point to the real one: `arrondi` → `round`, `si` → `if`, `somme` → `sum`…

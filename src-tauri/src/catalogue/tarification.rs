@@ -77,7 +77,7 @@ impl TypeBareme {
 }
 texte_sql!(TypeBareme);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Condition {
     pub operande: String,
     pub operateur: String,
@@ -85,7 +85,7 @@ pub struct Condition {
     pub valeur_max: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LigneGrille {
     pub id: i64,
     pub prix_base: Option<i64>,
@@ -106,7 +106,7 @@ impl LigneGrille {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bareme {
     pub id: i64,
     pub nom: String,
@@ -408,6 +408,29 @@ fn source_de_ligne(l: &LigneGrille, ctx: &ContexteTarif) -> Option<Source> {
     l.prix_base.map(Source::Fixe)
 }
 
+/// Pourquoi un barème en formule ne donne pas de prix dans ce contexte : la formule de la ligne
+/// retenue échoue, donne un prix trop grand ou négatif. `None` : rien d'anormal (pas de ligne
+/// retenue, prix fixe, remise).
+pub fn erreur_formule(b: &Bareme, ctx: &ContexteTarif) -> Option<String> {
+    let l = ligne_retenue(b.grille.as_ref()?, ctx)?;
+    if l.remise.is_some() {
+        return None;
+    }
+    let f = l.formule.as_ref()?;
+    let e = match Expression::analyser(f) {
+        Ok(e) => e,
+        Err(x) => return Some(x.message),
+    };
+    match e.nombre(&AvecPrixBase(ctx, l.prix_base)) {
+        Err(x) => Some(x.message),
+        Ok(euros) => match unites::vers_prix(euros) {
+            None => Some("le prix est trop grand".into()),
+            Some(p) if p < 0 => Some(format!("le prix calculé est négatif ({} €)", euros.round_dp(2))),
+            Some(_) => None,
+        },
+    }
+}
+
 /// Prix proposé par un barème de vente : prix unitaire et remise de la ligne.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrixBareme {
@@ -446,7 +469,7 @@ pub fn appliquer(b: &Bareme, base: Option<i64>, ctx: &ContexteTarif) -> Option<P
         },
     };
     let (mut prix, mut remise) = match source {
-        Source::Fixe(p) => (diviser_arrondi(p as i128 * COEFFICIENT_UN as i128, b.prix_pour as i128) as i64, 0),
+        Source::Fixe(p) => (unitaire(p, b.prix_pour), 0),
         Source::Remise(r) => (base?, r),
     };
     if let Some(minimum) = b.prix_min {
@@ -489,13 +512,20 @@ pub fn cout_achat(baremes: &[Bareme], prix_achat: i64, ctx: &ContexteTarif) -> O
                 },
             };
             let cout = match source {
-                Source::Fixe(p) => diviser_arrondi(p as i128 * COEFFICIENT_UN as i128, b.prix_pour as i128) as i64,
+                Source::Fixe(p) => unitaire(p, b.prix_pour),
                 Source::Remise(r) => prix_net(prix_achat, r),
             };
             Some((b.priorite, b.id, cout))
         })
         .max_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)))
         .map(|(_, _, cout)| cout)
+}
+
+/// Prix d'un barème donné « pour » N unités, ramené à l'unité ; saturé au lieu de déborder
+/// (sixième audit : un prix énorme repassait par les négatifs).
+fn unitaire(prix: i64, prix_pour: i64) -> i64 {
+    let v = diviser_arrondi(prix as i128 * COEFFICIENT_UN as i128, (prix_pour as i128).max(1));
+    v.clamp(i64::MIN as i128, i64::MAX as i128) as i64
 }
 
 #[cfg(test)]

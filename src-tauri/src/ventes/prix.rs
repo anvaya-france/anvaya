@@ -92,6 +92,12 @@ impl RegleTva {
 /// Lignes prêtes à insérer pour des articles : désignation, unité, coût, meilleur prix, TVA,
 /// et leurs sous-lignes (étape C4b) : unités offertes, éco-contribution, articles obligatoires.
 pub fn preparer_lignes(conn: &Connection, contexte: &ContexteLignes, demandes: &[DemandeLigne]) -> Resultat<Vec<LignePreparee>> {
+    preparer_lignes_chacune(conn, contexte, demandes)?.into_iter().collect()
+}
+
+/// Comme `preparer_lignes`, chaque ligne avec son propre résultat (une liste de codes collée :
+/// une ligne refusée n'empêche pas les autres) ; le catalogue et les règles sont lus une fois.
+pub fn preparer_lignes_chacune(conn: &Connection, contexte: &ContexteLignes, demandes: &[DemandeLigne]) -> Resultat<Vec<Resultat<LignePreparee>>> {
     let client = match contexte.client_id {
         Some(id) => Some(clients::lire(conn, id)?),
         None => None,
@@ -111,7 +117,7 @@ pub fn preparer_lignes(conn: &Connection, contexte: &ContexteLignes, demandes: &
         contexte_prix,
         date,
     };
-    demandes
+    Ok(demandes
         .iter()
         .map(|d| {
             let quantite = d.quantite.unwrap_or(1000);
@@ -120,7 +126,7 @@ pub fn preparer_lignes(conn: &Connection, contexte: &ContexteLignes, demandes: &
                 None => preparation.ligne(d.article_id, quantite, true),
             }
         })
-        .collect()
+        .collect())
 }
 
 /// Code, désignation, description, unité, nature, taux de TVA propre et famille d'un article.
@@ -315,6 +321,8 @@ impl Preparation<'_> {
                 client_id: self.contexte_prix.client_id,
                 tarif_id: self.contexte_prix.tarif_id,
                 date: Some(self.date.clone()),
+                // La version publiée en vigueur à la date du document (étape U2).
+                ..Default::default()
             },
         )?;
         if !etat.complet {
@@ -327,7 +335,16 @@ impl Preparation<'_> {
         let offertes = etat.propose.as_ref().map_or(0, |d| d.quantite_offerte);
         let mut sous_lignes = Vec::new();
         let mut suggestions = Vec::new();
-        let mut avertissements = Vec::new();
+        // Avertissements du moteur (règles, formules, articles ajoutés « sur demande ») : ils
+        // suivent la ligne jusqu'au devis (audit : on ne les voyait que dans l'assistant).
+        let mut avertissements: Vec<String> = Vec::new();
+        // Les réponses retirées parce qu'elles ne sont plus possibles aussi (audit).
+        for a in etat.avertissements.iter().chain(&etat.anomalies).chain(&etat.notices) {
+            let a = format!("{code} : {a}");
+            if !avertissements.contains(&a) {
+                avertissements.push(a);
+            }
+        }
         if offertes > 0 {
             sous_lignes.push(self.sous_ligne(
                 SaisieLigne {
@@ -341,7 +358,9 @@ impl Preparation<'_> {
                     taux_tva_id,
                     cout_unitaire: Some(cout),
                     rattachement: Some(Rattachement::QuantiteOfferte),
-                    configuration: Some(etat.configuration.clone()),
+                    // Pas de copie : les unités offertes sont celles de la ligne, dont la
+                    // configuration fait foi (audit : une copie ici restait l'ancienne).
+                    configuration: None,
                     ..Default::default()
                 },
                 "Unités offertes",
@@ -350,7 +369,12 @@ impl Preparation<'_> {
         sous_lignes.extend(self.eco(etat.prix.eco.clone(), &unite, quantite + offertes, taux_tva_id));
         // Articles ajoutés par les règles (pose…) : au prix du client, quantité × celle de la ligne.
         for a in &etat.prix.ajouts {
-            let q = diviser_arrondi(quantite as i128 * a.quantite as i128, 1000) as i64;
+            // La quantité exacte par produit × celle de la ligne, arrondie une fois.
+            let q = a
+                .quantite_exacte
+                .checked_mul(rust_decimal::Decimal::new(quantite, 3))
+                .and_then(crate::expression::unites::vers_quantite)
+                .unwrap_or_else(|| diviser_arrondi(quantite as i128 * a.quantite as i128, 1000) as i64);
             if q <= 0 {
                 continue;
             }
@@ -359,6 +383,15 @@ impl Preparation<'_> {
             sous_lignes.push(ajout);
         }
         self.liees(article_id, quantite, &mut sous_lignes, &mut suggestions, &mut avertissements)?;
+        // Le prix proposé pour la ligne, gardé dans la copie : rouvert plus tard, le document
+        // sait qu'un prix jamais retouché suit encore la quantité (sixième audit).
+        let mut configuration = etat.configuration;
+        if let Some(o) = configuration.as_object_mut() {
+            o.insert(
+                "prixLigne".into(),
+                serde_json::json!({ "prixUnitaire": propose.map_or(0, |p| p.prix_unitaire), "remise": propose.map_or(0, |p| p.remise) }),
+            );
+        }
         Ok(LignePreparee {
             taux_tva: self.taux(taux_tva_id),
             ligne: SaisieLigne {
@@ -374,7 +407,7 @@ impl Preparation<'_> {
                 remise: propose.map_or(0, |p| p.remise),
                 taux_tva_id,
                 cout_unitaire: Some(cout),
-                configuration: Some(etat.configuration),
+                configuration: Some(configuration),
                 ..Default::default()
             },
             origine_prix: propose.map_or(OriginePrix::Base, |p| p.origine),

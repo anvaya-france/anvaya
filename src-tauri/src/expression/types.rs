@@ -148,6 +148,9 @@ fn signature(nom: &str) -> &'static str {
         "sum" => "sum(sous-produits, nombre)",
         "min" => "min(sous-produits, nombre)",
         "max" => "max(sous-produits, nombre)",
+        "est_standard" => "est_standard(question nombre)",
+        "standard_dessous" => "standard_dessous(question nombre)",
+        "standard_dessus" => "standard_dessus(question nombre)",
         _ => "",
     }
 }
@@ -238,6 +241,22 @@ impl Verificateur<'_> {
                 }),
             },
             ("document", ..) => erreur(etendue, format!("« document » s'utilise avec un point : document.{}.", CHIFFRES_DOCUMENT.join(", document."))),
+            ("montant", None, Some(_)) if !self.dico.montants && !self.dico.ouvert => {
+                erreur(etendue, "montant.… s'utilise dans une règle « Ajuster le prix » : montant.base, montant.total ou montant.<question>.")
+            }
+            ("montant", None, Some((c, e))) => match c {
+                "base" | "total" => Ok(TypeExpr::Nombre),
+                q if self.dico.ouvert || self.dico.questions.get(q).is_some_and(|x| x.choix_unique || x.genre == TypeExpr::Liste) => Ok(TypeExpr::Nombre),
+                q => {
+                    let mut candidats: Vec<&str> = self.dico.questions.iter().filter(|(_, x)| x.choix_unique || x.genre == TypeExpr::Liste).map(|(k, _)| k.as_str()).collect();
+                    candidats.extend(["base", "total"]);
+                    Err(match plus_proche(q, candidats) {
+                        Some(s) => ErreurExpression::new(e, format!("« montant.{q} » n'existe pas. Vouliez-vous dire « montant.{s} » ?")),
+                        None => ErreurExpression::new(e, format!("« montant.{q} » n'existe pas : montant.base, montant.total ou montant.<question à choix>.")),
+                    })
+                }
+            },
+            ("montant", ..) => erreur(etendue, "« montant » s'utilise avec un point : montant.base, montant.total ou montant.<question>."),
             ("reponse", None, Some((c, e))) => {
                 if !self.dico.reponse && !self.dico.ouvert {
                     return erreur(
@@ -513,6 +532,22 @@ impl Verificateur<'_> {
                     }
                 }
                 Nombre
+            }
+            "est_standard" | "standard_dessous" | "standard_dessus" => {
+                let question_nombre = match &args[0].genre {
+                    Genre::Reference(r) if r.index.is_none() && r.champ.is_none() => {
+                        self.dico.ouvert || self.dico.questions.get(&r.racine).is_some_and(|q| q.genre == Nombre)
+                    }
+                    _ => false,
+                };
+                if !question_nombre {
+                    return erreur(args[0].etendue, format!("{nom}(…) s'applique à une question nombre du produit, ex. {nom}(largeur)."));
+                }
+                if nom == "est_standard" {
+                    Booleen
+                } else {
+                    Nombre
+                }
             }
             "label" => {
                 let est_choix = self.question_de(&args[0]).is_some_and(|(_, q)| q.choix_unique || q.genre == Liste);

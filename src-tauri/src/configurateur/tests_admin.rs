@@ -207,6 +207,8 @@ fn volet(conn: &mut Connection) -> SaisieModele {
             actif: true,
             ..Default::default()
         }],
+        gabarit_code: None,
+        imprimer_code: false,
     }
 }
 

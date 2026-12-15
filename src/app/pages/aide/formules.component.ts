@@ -81,6 +81,18 @@ const EXEMPLES: Exemple[] = [
     valeurs: { taille_cycliste: "172" },
     explication: "Réponse fixée par une règle : M pour 172 cm.",
   },
+  {
+    titre: "Majoration hors standard (règle « Ajuster le prix »)",
+    formule: "montant.base * 0.10",
+    valeurs: { "montant.base": "750" },
+    explication: "Avec la condition NOT est_standard(largeur) OR NOT est_standard(hauteur) : 75 € de plus sur une base de 750 €.",
+  },
+  {
+    titre: "Prix minimum (règle « Ajuster le prix », en dernier)",
+    formule: "greatest(0, 500 - montant.total)",
+    valeurs: { "montant.total": "420" },
+    explication: "Un produit à 420 € est porté à 500 € ; au-delà de 500 €, rien n'est ajouté.",
+  },
 ];
 
 const FONCTIONS: { signature: string; role: string; exemple: string }[] = [
@@ -93,6 +105,12 @@ const FONCTIONS: { signature: string; role: string; exemple: string }[] = [
   { signature: "label(question)", role: "Libellé de la réponse choisie", exemple: "label(poignee)" },
   { signature: "count(sous-produits, condition)", role: "Nombre de sous-produits (qui vérifient la condition)", exemple: "count(vantaux, ouverture = 'ob')" },
   { signature: "sum · min · max(sous-produits, nombre)", role: "Somme, minimum, maximum sur les sous-produits", exemple: "sum(vantaux, largeur)" },
+  { signature: "est_standard(question nombre)", role: "Vrai si la valeur est une valeur standard (ou si la question n'en a pas)", exemple: "NOT est_standard(largeur)" },
+  {
+    signature: "standard_dessous · standard_dessus(question nombre)",
+    role: "Valeur standard la plus proche, en dessous · au-dessus",
+    exemple: "standard_dessus(largeur) - largeur",
+  },
 ];
 
 const REFERENCES: { ecriture: string; sens: string }[] = [
@@ -108,6 +126,10 @@ const REFERENCES: { ecriture: string; sens: string }[] = [
   { ecriture: "client.code · client.tarif", sens: "Code du client et nom de sa liste de prix" },
   { ecriture: "quantite", sens: "Quantité commandée, en unités (2.5)" },
   { ecriture: "prix_base", sens: "Prix de la ligne de grille, en euros (formules de grille seulement)" },
+  {
+    ecriture: "montant.base · montant.total · montant.vitrage",
+    sens: "Prix de base, total avant la règle, plus-value des réponses d'une question, en euros (règles « Ajuster le prix » du configurateur)",
+  },
   {
     ecriture: "ligne.prix_unitaire · ligne.remise · ligne.total_ht",
     sens: "Prix unitaire HT avant remise (€), remise (%), total HT (€) d'une ligne de devis (règles de validation des devis seulement)",

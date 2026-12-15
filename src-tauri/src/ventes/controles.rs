@@ -185,7 +185,8 @@ pub fn controler(conn: &Connection, d: &DocumentDetail) -> Resultat<ControlesDev
         .lignes
         .iter()
         .enumerate()
-        .filter(|(_, l)| l.type_ligne.a_un_montant() && l.rattachement != Some(Rattachement::EcoContribution))
+        // Les unités offertes sont celles de leur ligne : examinées avec elle, pas deux fois.
+        .filter(|(_, l)| l.type_ligne.a_un_montant() && !matches!(l.rattachement, Some(Rattachement::EcoContribution | Rattachement::QuantiteOfferte)))
         .collect();
     let mut catalogue = None;
     if regles.iter().any(par_ligne) && examinees.iter().any(|(_, l)| l.type_ligne == TypeLigne::Article) {
