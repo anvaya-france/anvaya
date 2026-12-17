@@ -1,9 +1,11 @@
+import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "@tauri-apps/api/core";
 
 import { NOM_APPLICATION, SLOGAN } from "../../core/application";
+import { MiseAJourService } from "../../core/mise-a-jour/mise-a-jour.service";
 import { afficherDansLeDossier, ouvrirLien } from "../../core/externe";
 import { InfosBase, SauvegardeService, tailleLisible } from "../../core/sauvegarde.service";
 import { IconComponent } from "../../shared/icon.component";
@@ -19,12 +21,14 @@ export const LIEN_OPENCONCERTO = "https://www.openconcerto.org";
 @Component({
   selector: "app-a-propos",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DatePipe, RouterLink, IconComponent, PageHeaderComponent],
   templateUrl: "./a-propos.component.html",
 })
 export class AProposComponent {
   private readonly sauvegarde = inject(SauvegardeService);
   private readonly notifications = inject(NotificationService);
+  protected readonly miseAJour = inject(MiseAJourService);
+  protected readonly round = Math.round;
 
   protected readonly nomApplication = NOM_APPLICATION;
   protected readonly slogan = SLOGAN;

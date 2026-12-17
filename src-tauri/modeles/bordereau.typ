@@ -4,6 +4,6 @@
 
 #let bordereau(d) = page-document(d, {
   en-tete(d)
-  tableau-simple(d.tableau)
+  tableau-simple(d.tableau, s: style(d))
   bloc-signature(d.signature)
 })

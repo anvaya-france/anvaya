@@ -69,6 +69,7 @@ describe("menu", () => {
       "Journaux",
       "Catégories comptables",
       "Préférences",
+      "Modèles d'impression",
       "Modèles d'email",
       "Commerciaux",
       "Sauvegarde",

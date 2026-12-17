@@ -35,6 +35,7 @@ import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
 
 type Transition = "refuser" | "cloturer" | "annuler";
 
@@ -49,7 +50,7 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
 @Component({
   selector: "app-fiche-achat",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, ApercuPdfComponent, EnvoiEmailComponent, EcrituresSourceComponent],
+  imports: [DatePipe, FormsModule, RouterLink, IconComponent, ApercuPdfComponent, EnvoiEmailComponent, EcrituresSourceComponent, ChoixModeleImpressionComponent],
   template: `
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
@@ -422,6 +423,9 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
             }
             @if (d.conditionPaiement) {
               <p class="text-zinc-600">Paiement : {{ d.conditionPaiement }}</p>
+            }
+            @if (d.type === "demande_prix" || d.type === "commande_fournisseur" || d.type === "bon_reception") {
+              <app-choix-modele-impression class="block pt-3" cible="achat" [id]="d.id" [typeDocument]="d.type" />
             }
           </section>
           @if (d.origineVente || d.liens.length) {

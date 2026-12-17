@@ -17,6 +17,7 @@ pub mod prix;
 pub mod rattachement;
 pub mod repo;
 pub mod suivi;
+pub mod tableau;
 pub mod transferts;
 pub mod validation;
 

@@ -211,7 +211,7 @@ Code:
 - Rust: `configurateur/{modele,etat,prix,grille,questions,reglages,partage}.rs`, `expression/{evaluation,types}.rs`, migration `0038_majorations.sql` (schema v38), tests `configurateur::tests_majorations`;
 - front: `pages/configurateur/{question-configurateur,reglages-article,grille-article,modele-configurateur}.component.ts`, `core/configurateur/{grille,reglages,admin}.logique.ts`.
 
-HerculePro-style settings (off-size surcharge per product or option, as a coefficient or an amount; coefficient on the base, a category or the total; minimum price; flat fee; standard, exact or lower sizes) are not copied one by one. They become three general pieces, usable by any product.
+Style settings (off-size surcharge per product or option, as a coefficient or an amount; coefficient on the base, a category or the total; minimum price; flat fee; standard, exact or lower sizes) are not copied one by one. They become three general pieces, usable by any product.
 
 **1. Standard values of a number question.**
 - **Declared** on the question (« Valeurs standard », e.g. `800; 1200; 1800; 2400`) or for one article in its « Articles » settings, which win; empty on the article = the model's (shown greyed).
@@ -246,7 +246,7 @@ The mode is written in the grid lines' operators (`inf_egal`/`sup`, `sup_egal`/`
 
 Code: Rust `configurateur/variantes.rs`, `etat.rs` (`VarianteSaisie`, `avec_reponse`), `impression/donnees.rs` (`variantes_imprimees`), `modeles/commun.typ`, tests `configurateur::tests_variantes` and `impression::tests::variantes_des_produits_configures`; front `shared/configurateur/{configurateur,configuration-ligne,recapitulatif-configuration}.ts`, `core/configurateur/configurateur.logique.ts`. No migration.
 
-Where HerculePro prints one option in brackets, anvaya keeps **whole variants** of a configured line, priced apart and never counted in the total.
+Prints one option in brackets, anvaya keeps **whole variants** of a configured line, priced apart and never counted in the total.
 
 - **What a variant is:** a name and the answers that change, by path (`vitrage`, `vantaux[2].ouverture`), of any question type, as many as needed. At most 5 per configuration (`VARIANTES_MAX`). They live in the saisie (`saisie.variantes`), so the line copy carries them and the quote total never changes. Factur-X is not concerned.
 - **Evaluation:** each variant is the retained saisie with its answers applied, evaluated in memory on the same preparation (same published version, client, date and quantity). `EtatConfiguration.variantes` (and the copy's `variantes`) gives for each:
@@ -480,7 +480,7 @@ A sixth search (regressions of the fifth audit; a configured product from quote 
 
 Code: Rust `configurateur/code.rs` (template analysis, checks, writing, reading with backtracking, pasted lists), migration `0039_codes_configuration.sql` (schema v39), `achats/transferts.rs`, `impression/donnees.rs`, tests `configurateur::tests_codes` and `impression::tests::code_des_produits_configures`; front `shared/configurateur/configurateur.ts`, `shared/grille-lignes/`, `pages/ventes/editeur-document.component.ts`, `pages/configurateur/modele-configurateur.component.ts`, `pages/structure/question-configurateur.component.ts`.
 
-Where HerculePro has a mask per family and an entry field in its wizard, anvaya has **one readable code for any product, written and read with the same template**, typed on the quote line itself or pasted as a list, and sent to the supplier.
+Has a mask per family and an entry field in its wizard, anvaya has **one readable code for any product, written and read with the same template**, typed on the quote line itself or pasted as a list, and sent to the supplier.
 
 - **External code of an answer** (`questions_reponses.code_externe`, « Code externe » on single-choice answers): what the code writes (a manufacturer code, a reference…). The technical code stays the formulas'. Unique within the question, case ignored; 30 characters at most, no braces.
 - **Template of a model** (`modeles_configuration.gabarit_code`, tab « Texte et dessin »): fixed text and fields.

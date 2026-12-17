@@ -14,7 +14,12 @@ const cellule = (ligne, col) => `[data-ligne="${ligne}"][data-col="${col}"]`;
 const espaces = (t) => (t ?? "").replace(/[\s  ]+/g, " ").trim();
 const invoquer = (page, commande, args = {}) =>
   page.js(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(commande)}, ${JSON.stringify(args)}).then((ok) => ({ ok }), (erreur) => ({ erreur }))`);
-const iso = () => new Date().toISOString().slice(0, 10);
+// Date du jour locale, comme celle de l'application (`toISOString` donne la date UTC : la veille
+// entre minuit et 1 h du matin, heure de Paris).
+const iso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 /** Un PDF d'une page, valide, pour la facture du fournisseur jointe. */
 function pdfMinimal(texte) {

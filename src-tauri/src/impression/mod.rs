@@ -3,14 +3,18 @@
 pub mod commands;
 pub mod donnees;
 pub mod emetteur;
+pub mod exemples;
 pub mod facturx;
 pub mod fichiers;
+pub mod modeles;
 pub mod monde;
 pub mod pieces;
 pub mod rendu;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_modeles;
 
 use rusqlite::{Connection, OptionalExtension};
 
@@ -23,7 +27,7 @@ use fichiers::Origine;
 use rendu::Rendu;
 
 /// Version des modèles d'impression, conservée avec chaque fichier archivé.
-pub const VERSION_MODELES: &str = "2026.12-2";
+pub const VERSION_MODELES: &str = "2026.12-3";
 
 /// Plus grand côté du dessin d'un produit configuré sur le PDF (mm).
 const DESSIN_COTE_MAX: f64 = 45.0;
@@ -91,43 +95,65 @@ fn photo_imprimee(conn: &Connection, ligne: i64, media: i64) -> Option<DessinLig
     Some((ligne, format!("/photos/{ligne}.{extension}"), octets, PHOTO_LARGEUR))
 }
 
-/// Rend le PDF d'un document avec l'émetteur donné (figé ou actuel).
+/// Rend le PDF d'un document avec l'émetteur donné (figé ou actuel), dans son modèle
+/// d'impression (celui du document, de son client, du type de document, ou « Standard »).
 pub fn rendre_document(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Resultat<Rendu> {
+    let modele = match modeles::pour_document(conn, modeles::Cible::Vente, d.id) {
+        Ok(m) => m,
+        Err(_) => modeles::par_defaut(conn, d.type_document.as_str())?,
+    };
+    let habillage = modeles::habillage(conn, &modele.reglages, None)?;
+    rendre_document_habille(conn, d, e, &habillage)
+}
+
+/// Rend le PDF d'un document avec un habillage donné (aperçu d'un modèle en cours d'édition).
+pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, habillage: &modeles::Habillage) -> Resultat<Rendu> {
     let parametres = documents::lire(conn)?;
     let logo = logo(conn)?;
     let dessins = dessins(conn, d, &parametres);
     let ident = format!("anvaya/{}/{}", d.type_document.as_str(), d.id);
     let date = d.emis_le.clone().unwrap_or_else(|| d.modifie_le.clone());
-    let rendre = |logo: Option<&(&'static str, Vec<u8>)>, dessins: &[DessinLigne]| -> Resultat<Rendu> {
+    let rendre = |logo: Option<&(&'static str, Vec<u8>)>, dessins: &[DessinLigne], h: &modeles::Habillage| -> Resultat<Rendu> {
         let carte: donnees::Dessins = dessins.iter().map(|(id, chemin, _, largeur)| (*id, (chemin.clone(), *largeur))).collect();
-        let donnees = donnees::construire(d, e, &parametres, logo.map(|(chemin, _)| chemin.to_string()), &carte);
+        let mut donnees = donnees::construire(d, e, &parametres, logo.map(|(chemin, _)| chemin.to_string()), &carte);
+        modeles::appliquer_colonnes(&mut donnees.colonnes, &h.reglages, d.type_document.as_str());
+        donnees.style = h.style.clone();
         let json = serde_json::to_vec(&donnees).map_err(|err| AppError::base(err.to_string()))?;
         let mut fichiers = vec![("/donnees.json", json)];
         if let Some((chemin, octets)) = logo {
             fichiers.push((chemin, octets.clone()));
         }
         fichiers.extend(dessins.iter().map(|(_, chemin, svg, _)| (chemin.as_str(), svg.clone())));
+        fichiers.extend(h.fichiers.iter().map(|(chemin, octets)| (chemin.as_str(), octets.clone())));
         rendu::rendre(PRINCIPAL, fichiers, &ident, &date)
     };
-    // Un dessin ou un logo illisible ne doit jamais empêcher d'imprimer (ni de finaliser ou
-    // d'émettre) : rendu sans les dessins, puis sans le logo.
-    let erreur = match rendre(logo.as_ref(), &dessins) {
+    // Un dessin, un label ou un logo illisible ne doit jamais empêcher d'imprimer (ni de
+    // finaliser ou d'émettre) : rendu sans les dessins ni les labels, puis sans le logo.
+    let erreur = match rendre(logo.as_ref(), &dessins, habillage) {
         Ok(r) => return Ok(r),
         Err(e) => e,
     };
-    let mut avertissements = Vec::new();
+    let sans_labels = habillage.sans_labels();
+    let mut retires: Vec<String> = Vec::new();
     if !dessins.is_empty() {
-        match rendre(logo.as_ref(), &[]) {
+        retires.push("Les dessins des produits configurés n'ont pas pu être imprimés.".into());
+    }
+    if !habillage.fichiers.is_empty() {
+        retires.push(modeles::AVERTISSEMENT_LABELS.into());
+    }
+    if !retires.is_empty() {
+        match rendre(logo.as_ref(), &[], &sans_labels) {
             Ok(mut r) => {
-                r.avertissements.push("Les dessins des produits configurés n'ont pas pu être imprimés.".into());
+                r.avertissements.extend(retires);
                 return Ok(r);
             }
-            Err(_) => avertissements.push("Les dessins des produits configurés n'ont pas pu être imprimés.".to_string()),
+            Err(_) if logo.is_some() => {}
+            Err(_) => return Err(erreur),
         }
     }
     if logo.is_some() {
-        let mut r = rendre(None, &[])?;
-        r.avertissements.extend(avertissements);
+        let mut r = rendre(None, &[], &sans_labels)?;
+        r.avertissements.extend(retires);
         r.avertissements.push("Le logo de l'entreprise n'a pas pu être imprimé : vérifiez l'image dans Préférences › Société.".into());
         return Ok(r);
     }

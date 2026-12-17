@@ -291,3 +291,29 @@ pub async fn ouvrir_pdf_piece(app: AppHandle, db: State<'_, Db>, etat: State<'_,
         .map_err(|e| AppError::validation("pdf", format!("Le PDF n'a pas pu être ouvert : {e}")))?;
     Ok(chemin.display().to_string())
 }
+
+/// Aperçu d'un modèle d'impression en cours d'édition, sur un document ou sur un exemple.
+#[tauri::command]
+pub async fn apercu_modele_impression(
+    db: State<'_, Db>,
+    etat: State<'_, EtatImpression>,
+    reglages: super::modeles::ReglagesModele,
+    charte: super::modeles::SaisieCharte,
+    exemple: super::exemples::ExempleApercu,
+) -> Resultat<Apercu> {
+    let (octets, nom, avertissements) = super::exemples::apercu(&*db.connexion()?, reglages, &charte, &exemple)?;
+    Ok(Apercu { jeton: etat.garder(0, octets), nom, fige: false, avertissements })
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentApercu {
+    pub id: i64,
+    pub libelle: String,
+}
+
+/// Documents proposés pour l'aperçu d'un modèle : les 10 derniers du type donné.
+#[tauri::command]
+pub async fn documents_apercu_modele(db: State<'_, Db>, type_document: String) -> Resultat<Vec<DocumentApercu>> {
+    Ok(super::exemples::documents(&*db.connexion()?, &type_document)?.into_iter().map(|(id, libelle)| DocumentApercu { id, libelle }).collect())
+}

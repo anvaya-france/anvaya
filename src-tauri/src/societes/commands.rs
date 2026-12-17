@@ -58,6 +58,8 @@ pub struct InfoSociete {
     pub ouverte_le: Option<String>,
     pub dossier_sauvegardes: String,
     pub derniere_sauvegarde: Option<String>,
+    /// Logo de la fiche entreprise (URL `data:`), pour le menu des sociétés.
+    pub logo: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -70,29 +72,19 @@ pub struct SocieteActive {
     pub avertissement: Option<String>,
 }
 
-/// Titre de la fenêtre : le nom de la société dès qu'il y en a plusieurs.
-pub fn titre_fenetre(app: &AppHandle, registre: &Registre, nom: &str) {
-    let titre = if registre.societes.len() > 1 {
-        format!("{} — {nom}", crate::application::NOM)
-    } else {
-        crate::application::NOM.to_string()
-    };
-    if let Some(fenetre) = app.get_webview_window("main") {
-        let _ = fenetre.set_title(&titre);
-    }
-}
-
-fn info(emplacements: &Emplacements, entree: &EntreeSociete, ouverte: Option<&Connection>) -> InfoSociete {
+pub(super) fn info(emplacements: &Emplacements, entree: &EntreeSociete, ouverte: Option<&Connection>) -> InfoSociete {
     let societe = emplacements.societe(entree);
     let chemin = &societe.chemin_base;
     let introuvable = !chemin.is_file();
-    // Le dossier des sauvegardes d'une autre société se lit dans sa base (préférence), en lecture seule.
-    let dossier: PathBuf = match ouverte {
-        Some(conn) => dossier_sauvegardes(conn, &societe.dossier_sauvegardes),
-        None if !introuvable => Connection::open_with_flags(chemin, OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map(|c| dossier_sauvegardes(&c, &societe.dossier_sauvegardes))
-            .unwrap_or_else(|_| societe.dossier_sauvegardes.clone()),
-        None => societe.dossier_sauvegardes.clone(),
+    // Le dossier des sauvegardes et le logo d'une autre société se lisent dans sa base, en lecture
+    // seule ; une base illisible (ou d'un schéma sans logo) garde le dossier par défaut, sans logo.
+    let autre = match ouverte {
+        None if !introuvable => Connection::open_with_flags(chemin, OpenFlags::SQLITE_OPEN_READ_ONLY).ok(),
+        _ => None,
+    };
+    let (dossier, logo): (PathBuf, Option<String>) = match ouverte.or(autre.as_ref()) {
+        Some(conn) => (dossier_sauvegardes(conn, &societe.dossier_sauvegardes), crate::parametres::societe::logo(conn).ok().flatten()),
+        None => (societe.dossier_sauvegardes.clone(), None),
     };
     InfoSociete {
         id: entree.id.clone(),
@@ -107,6 +99,7 @@ fn info(emplacements: &Emplacements, entree: &EntreeSociete, ouverte: Option<&Co
         ouverte_le: entree.ouverte_le.clone(),
         derniere_sauvegarde: lister_sauvegardes(&dossier).into_iter().find_map(|s| s.date),
         dossier_sauvegardes: dossier.to_string_lossy().into_owned(),
+        logo,
     }
 }
 
@@ -115,36 +108,34 @@ fn active(registre: &Registre, db: &Db, avertissement: Option<String>) -> Societ
     SocieteActive { id: societe.id.clone(), nom: societe.nom.clone(), nombre: registre.societes.len(), avertissement }
 }
 
-/// Nom et SIREN de la société ouverte relus dans sa base (sa fiche a pu changer) ; le titre suit.
-fn actualiser_ouverte(app: &AppHandle, db: &Db, etat: &EtatSocietes, registre: &mut Registre) -> Resultat<()> {
+/// Nom et SIREN de la société ouverte relus dans sa base (sa fiche a pu changer).
+fn actualiser_ouverte(db: &Db, etat: &EtatSocietes, registre: &mut Registre) -> Resultat<()> {
     let id = db.societe().id.clone();
     let change = actualiser_identite(registre, &id, &*db.connexion()?);
     if change {
         etat.enregistrer(registre)?;
         if let Some(entree) = registre.entree(&id) {
-            let societe = etat.emplacements.societe(entree);
-            titre_fenetre(app, registre, &societe.nom);
-            db.courante().remplacer(societe);
+            db.courante().remplacer(etat.emplacements.societe(entree));
         }
     }
     Ok(())
 }
 
-/// Après l'enregistrement de la fiche de l'entreprise : le registre et le titre suivent son nom.
+/// Après l'enregistrement de la fiche de l'entreprise : le registre suit son nom.
 pub fn apres_fiche(app: &AppHandle) {
     let (Some(db), Some(etat)) = (app.try_state::<Db>(), app.try_state::<EtatSocietes>()) else { return };
     let _verrou = etat.verrouiller();
     let mut registre = etat.registre();
-    if let Err(e) = actualiser_ouverte(app, &db, &etat, &mut registre) {
+    if let Err(e) = actualiser_ouverte(&db, &etat, &mut registre) {
         eprintln!("Registre des sociétés : {e}");
     }
 }
 
 #[tauri::command]
-pub async fn lister_societes(app: AppHandle, db: State<'_, Db>, etat: State<'_, EtatSocietes>) -> Resultat<Vec<InfoSociete>> {
+pub async fn lister_societes(db: State<'_, Db>, etat: State<'_, EtatSocietes>) -> Resultat<Vec<InfoSociete>> {
     let _verrou = etat.verrouiller();
     let mut registre = etat.registre();
-    actualiser_ouverte(&app, &db, &etat, &mut registre)?;
+    actualiser_ouverte(&db, &etat, &mut registre)?;
     let ouverte = db.societe().id.clone();
     let conn = db.connexion()?;
     Ok(registre
@@ -167,7 +158,7 @@ pub async fn societe_ouverte(db: State<'_, Db>, etat: State<'_, EtatSocietes>) -
 
 /// Ouvre une autre société : la société ouverte est sauvegardée si elle a changé, la cible est
 /// mise à jour et devient celle du prochain démarrage. L'interface se recharge ensuite.
-pub fn ouvrir(app: &AppHandle, db: &Db, etat: &EtatSocietes, id: &str) -> Resultat<SocieteActive> {
+pub fn ouvrir(db: &Db, etat: &EtatSocietes, id: &str) -> Resultat<SocieteActive> {
     let _verrou = etat.verrouiller();
     let mut registre = etat.registre();
     let entree = registre.entree(id).cloned().ok_or_else(|| AppError::validation("societe", "Société inconnue."))?;
@@ -188,16 +179,14 @@ pub fn ouvrir(app: &AppHandle, db: &Db, etat: &EtatSocietes, id: &str) -> Result
         eprintln!("Registre des sociétés : {e}");
     }
     if let Some(entree) = registre.entree(id) {
-        let societe = etat.emplacements.societe(entree);
-        titre_fenetre(app, &registre, &societe.nom);
-        db.courante().remplacer(societe);
+        db.courante().remplacer(etat.emplacements.societe(entree));
     }
     Ok(active(&registre, db, None))
 }
 
 #[tauri::command]
-pub async fn ouvrir_societe(app: AppHandle, db: State<'_, Db>, etat: State<'_, EtatSocietes>, id: String) -> Resultat<SocieteActive> {
-    ouvrir(&app, &db, &etat, &id)
+pub async fn ouvrir_societe(db: State<'_, Db>, etat: State<'_, EtatSocietes>, id: String) -> Resultat<SocieteActive> {
+    ouvrir(&db, &etat, &id)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -212,7 +201,6 @@ pub struct SocieteCreee {
 /// Elle n'est pas ouverte : `ouvrir_societe` ensuite ; l'assistant de démarrage demandera son identité.
 #[tauri::command]
 pub async fn creer_societe(
-    app: AppHandle,
     db: State<'_, Db>,
     etat: State<'_, EtatSocietes>,
     nom: String,
@@ -229,34 +217,26 @@ pub async fn creer_societe(
         creer(&etat.emplacements, &mut registre, &nom, None)?
     };
     etat.enregistrer(&registre)?;
-    titre_fenetre(&app, &registre, &db.societe().nom);
     Ok(SocieteCreee { societe: info(&etat.emplacements, &entree, None), copie })
 }
 
 /// Ajoute une société depuis une sauvegarde `.sqlite` (elle n'est pas ouverte).
 #[tauri::command]
-pub async fn ajouter_societe_sauvegarde(
-    app: AppHandle,
-    db: State<'_, Db>,
-    etat: State<'_, EtatSocietes>,
-    chemin: String,
-) -> Resultat<InfoSociete> {
+pub async fn ajouter_societe_sauvegarde(etat: State<'_, EtatSocietes>, chemin: String) -> Resultat<InfoSociete> {
     let _verrou = etat.verrouiller();
     let mut registre = etat.registre();
     let entree = ajouter_depuis_sauvegarde(&etat.emplacements, &mut registre, Path::new(&chemin))?;
     etat.enregistrer(&registre)?;
-    titre_fenetre(&app, &registre, &db.societe().nom);
     Ok(info(&etat.emplacements, &entree, None))
 }
 
 /// Retire une société de la liste (son dossier est mis de côté, rien n'est supprimé) : renvoie
 /// l'emplacement du dossier mis de côté.
 #[tauri::command]
-pub async fn retirer_societe(app: AppHandle, db: State<'_, Db>, etat: State<'_, EtatSocietes>, id: String) -> Resultat<Option<String>> {
+pub async fn retirer_societe(db: State<'_, Db>, etat: State<'_, EtatSocietes>, id: String) -> Resultat<Option<String>> {
     let _verrou = etat.verrouiller();
     let mut registre = etat.registre();
     let destination = retirer(&etat.emplacements, &mut registre, &id, &db.societe().id)?;
     etat.enregistrer(&registre)?;
-    titre_fenetre(&app, &registre, &db.societe().nom);
     Ok(destination.map(|d| d.to_string_lossy().into_owned()))
 }

@@ -674,6 +674,13 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/structure/modeles-email.component").then((m) => m.ModelesEmailComponent),
       },
       {
+        path: "structure/modeles-impression",
+        title: titre("Modèles d'impression"),
+        data: { pleinEcran: true },
+        canDeactivate: [quitterSansEnregistrer],
+        loadComponent: () => import("./pages/structure/modeles-impression.component").then((m) => m.ModelesImpressionComponent),
+      },
+      {
         path: "structure/commerciaux",
         title: titre("Commerciaux"),
         loadComponent: () => import("./pages/structure/commerciaux.component").then((m) => m.CommerciauxComponent),

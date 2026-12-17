@@ -19,12 +19,7 @@
       [title]="estCompact() ? 'ANVAYA® - Mon Tableau' : ''"
       (click)="apresClicLien()"
     >
-      <app-anvaya-logo [compact]="estCompact()" />
-      @if (!estCompact()) {
-        <span class="mt-0.5 pl-[38px] text-[10.5px] font-medium tracking-tight text-zinc-400">
-          {{ slogan }}
-        </span>
-      }
+      <app-anvaya-logo [compact]="estCompact()" [slogan]="slogan" />
     </a>
 
     @if (!estCompact()) {

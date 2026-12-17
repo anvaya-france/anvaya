@@ -28,14 +28,14 @@ fn parcourir(frame: &Frame, origine: Point, sortie: &mut Vec<(f64, f64, String)>
     }
 }
 
-fn textes_page(doc: &PagedDocument, page: usize) -> Vec<(f64, f64, String)> {
+pub(super) fn textes_page(doc: &PagedDocument, page: usize) -> Vec<(f64, f64, String)> {
     let mut sortie = Vec::new();
     parcourir(&doc.pages()[page].frame, Point::zero(), &mut sortie);
     sortie
 }
 
 /// Tout le texte du document, espaces normalisés.
-fn texte(doc: &PagedDocument) -> String {
+pub(super) fn texte(doc: &PagedDocument) -> String {
     let morceaux: Vec<String> = (0..doc.pages().len()).flat_map(|i| textes_page(doc, i)).map(|(_, _, t)| t).collect();
     morceaux.join(" ").split_whitespace().collect::<Vec<_>>().join(" ")
 }

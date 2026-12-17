@@ -99,6 +99,19 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
     async (e) => verifier("la barre du haut montre la nouvelle société", false, (await page.texte('[data-societes="nom"]')) ?? e.message),
   );
 
+  // Société sans données : « Mon Tableau » ne montre aucun devis (ni les devis d'exemple d'autrefois).
+  await page.aller("/tableau");
+  await page.attendre(`document.querySelector('[data-tableau="vide"]') && document.querySelector('[data-tableau="activite-vide"]')`, { delai: 8000 }).then(
+    () => verifier("Mon Tableau d'une société vide : aucun devis, aucune activité", true),
+    async (e) => verifier("Mon Tableau d'une société vide : aucun devis, aucune activité", false, (await page.texte("app-tableau")) ?? e.message),
+  );
+  const tableauVide = (await page.texte("app-tableau")) ?? "";
+  verifier("aucun devis d'exemple sur le tableau", !/Antoine Mercier|Boulangerie Lefèvre|Hôtel du Lac|SCI Les Tilleuls/.test(tableauVide));
+  // Espaces insécables du format monétaire ramenées à des espaces simples.
+  const indicateurs = await page.js(`[...document.querySelectorAll('[data-kpi-valeur]')].map((e) => e.textContent.replace(/\\s+/g, ' ').trim()).join('|')`);
+  verifier("indicateurs à zéro", indicateurs === "0 €|0|—|0", indicateurs);
+  await capture("tableau-vide");
+
   // --- Retour à la première par le menu de la barre du haut --------------------------------------
   await page.cliquer('[data-societes="menu"]');
   await page.attendre(`document.querySelector('#menu-societes [data-societe="principale"]')`).then(

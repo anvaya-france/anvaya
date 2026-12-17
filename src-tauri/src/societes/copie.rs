@@ -119,6 +119,11 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("categories_comptables", Toutes),
     ("parametres_documents", Toutes),
     ("modeles_email", Toutes),
+    // Modèles d'impression et charte (couleur, labels) : avec les réglages.
+    ("modeles_impression", Toutes),
+    ("modeles_impression_defauts", Toutes),
+    ("charte_impression", Toutes),
+    ("charte_labels", Toutes),
     ("niveaux_relance", Toutes),
     ("parametres_relances", Toutes),
     ("parametres_reglements", Toutes),

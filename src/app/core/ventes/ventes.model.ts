@@ -226,6 +226,50 @@ export interface DocumentResume {
   dupliquable: boolean;
 }
 
+/** « Mon Tableau » : indicateurs des devis, derniers devis et activité récente (montants en centimes). */
+export interface TableauDeBord {
+  /** Devis acceptés dans les 30 derniers jours (date d'acceptation), total HT. */
+  caSigne30j: number;
+  /** Même total sur les 30 jours d'avant. */
+  caSigne30jPrecedents: number;
+  /** Devis en attente de réponse, validité non dépassée. */
+  devisEnAttente: number;
+  montantEnAttente: number;
+  /** Devis en attente dont la validité est dépassée. */
+  devisExpires: number;
+  devisAcceptes: number;
+  devisRefuses: number;
+  /** Clients ayant un document de vente daté des 90 derniers jours. */
+  clientsActifs: number;
+  /** Clients non archivés. */
+  clients: number;
+  devisRecents: DevisRecent[];
+  activite: EvenementVente[];
+}
+
+export interface DevisRecent {
+  id: number;
+  numero: string | null;
+  date: string;
+  clientNom: string;
+  objet: string | null;
+  totalTtc: number;
+  etatAffiche: EtatAffiche;
+}
+
+/** Événement du journal sur un document de vente. */
+export interface EvenementVente {
+  /** Horodatage UTC du journal. */
+  date: string;
+  typeDocument: TypeDocument;
+  /** Absent si le document a été supprimé depuis. */
+  documentId: number | null;
+  numero: string | null;
+  clientNom: string | null;
+  /** `creation`, `suppression`, ou l'action d'état (`finaliser`, `accepter`, `emettre`…). */
+  action: string;
+}
+
 /** Suivi d'une ligne de facture (contrat) ou d'avoir (facture créditée). Centimes, millièmes. */
 export interface SuiviFacture {
   ligneId: number;

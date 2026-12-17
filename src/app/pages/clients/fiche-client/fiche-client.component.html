@@ -169,6 +169,7 @@
             <dt class="text-zinc-500">Commercial</dt>
             <dd class="text-zinc-900" data-fiche="commercial">{{ f.libelles.commercial ?? "-" }}</dd>
           </dl>
+          <app-choix-modele-impression class="mt-4 block max-w-sm" cible="client" [id]="f.id" />
         </section>
 
         <section class="card p-6">

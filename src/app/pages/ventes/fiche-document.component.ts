@@ -52,6 +52,7 @@ import { DeclarationsDocumentComponent } from "../../shared/pdp/declarations-doc
 import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { EcheancierDocumentComponent } from "../../shared/ventes/echeancier-document";
 import { TotauxAffiches, TotauxDocumentComponent } from "../../shared/ventes/totaux-document";
+import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
 
 const ZONES: ZoneMention[] = ["entete", "totaux", "pied", "signature"];
 
@@ -66,6 +67,7 @@ const aujourdHui = () => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ApercuPdfComponent,
+    ChoixModeleImpressionComponent,
     EnvoiEmailComponent,
     EnvoisDocumentComponent,
     EnvoiPdpComponent,

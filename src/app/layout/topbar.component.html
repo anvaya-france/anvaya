@@ -24,12 +24,68 @@
   </div>
 
   <div class="ml-auto flex items-center gap-1 sm:gap-2">
-    <button type="button" class="btn-icon relative" aria-label="Notifications (3 non lues)">
-      <app-icon name="bell" class="size-5" />
-      <span
-        class="absolute top-1.5 right-1.5 size-2 rounded-full bg-rose-500 ring-2 ring-white"
-      ></span>
-    </button>
+    <div #blocATraiter class="relative">
+      <button
+        #boutonATraiter
+        type="button"
+        class="btn-icon relative"
+        data-a-traiter="bouton"
+        aria-haspopup="true"
+        aria-controls="panneau-a-traiter"
+        [attr.aria-expanded]="aTraiterOuvert()"
+        [attr.aria-label]="libelleCloche()"
+        [title]="libelleCloche()"
+        (click)="basculerATraiter()"
+      >
+        <app-icon name="bell" class="size-5" />
+        @if (aTraiter.elements().length) {
+          <span
+            class="absolute top-1.5 right-1.5 size-2 rounded-full ring-2 ring-white"
+            data-a-traiter="pastille"
+            [class]="aTraiter.urgents() ? 'bg-rose-500' : 'bg-brand-500'"
+          ></span>
+        }
+      </button>
+
+      @if (aTraiterOuvert()) {
+        <div
+          id="panneau-a-traiter"
+          role="menu"
+          aria-label="À traiter"
+          data-a-traiter="panneau"
+          class="absolute top-full right-0 z-50 mt-1.5 w-80 rounded-xl border border-zinc-200 bg-white py-1.5 shadow-xl"
+          (keydown)="clavierATraiter($event)"
+        >
+          <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase">À traiter</p>
+          @for (e of aTraiter.elements(); track e.id) {
+            <a
+              role="menuitem"
+              [routerLink]="e.lien"
+              [attr.data-a-traiter]="e.id"
+              class="flex items-start gap-3 px-3 py-2 hover:bg-zinc-100 focus:bg-zinc-100 focus:outline-none"
+              (click)="fermerATraiter()"
+            >
+              <span
+                class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full"
+                [class]="e.urgent ? 'bg-rose-50 text-rose-600' : 'bg-brand-50 text-brand-700'"
+              >
+                <app-icon [name]="e.icone" class="size-4" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[13px] font-medium text-zinc-900">{{ e.texte }}</span>
+                <span class="block truncate text-xs text-zinc-500" [title]="e.detail">{{ e.detail }}</span>
+              </span>
+              <app-icon name="chevron-right" class="mt-1.5 size-4 text-zinc-300" />
+            </a>
+          } @empty {
+            <div class="flex items-center gap-3 px-3 py-3 text-sm text-zinc-600" data-a-traiter="vide">
+              <app-icon name="check-circle" class="size-5 text-emerald-600" />
+              Tout est à jour.
+            </div>
+          }
+        </div>
+      }
+    </div>
 
     <div class="mx-1 hidden h-6 w-px bg-zinc-200 sm:block"></div>
 
@@ -44,9 +100,13 @@
         [attr.aria-expanded]="menuOuvert()"
         (click)="basculer()"
       >
-        <span class="flex size-8 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-white">
-          {{ initialesEntreprise() }}
-        </span>
+        @if (logo(); as logo) {
+          <img [src]="logo" alt="" class="size-8 shrink-0 rounded-full border border-zinc-200/80 bg-white object-contain p-0.5" data-societes="logo" />
+        } @else {
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-white">
+            {{ initialesEntreprise() }}
+          </span>
+        }
         <span class="hidden leading-tight sm:block">
           <span class="block max-w-48 truncate text-sm font-medium text-zinc-900" data-societes="nom">{{ nomEntreprise() }}</span>
           <span class="block text-xs text-zinc-500">{{ autres().length ? "Changer de société" : "Société" }}</span>
@@ -90,9 +150,13 @@
                 [disabled]="occupe()"
                 (click)="ouvrir(s)"
               >
-                <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[10px] font-semibold text-zinc-600">
-                  {{ initiales(s.nom) || "?" }}
-                </span>
+                @if (s.logo) {
+                  <img [src]="s.logo" alt="" class="size-6 shrink-0 rounded-full border border-zinc-200/80 bg-white object-contain p-px" data-societes="logo-autre" />
+                } @else {
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[10px] font-semibold text-zinc-600">
+                    {{ initiales(s.nom) || "?" }}
+                  </span>
+                }
                 <span class="min-w-0 flex-1 truncate">{{ s.nom }}</span>
               </button>
             }

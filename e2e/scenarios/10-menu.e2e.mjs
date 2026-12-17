@@ -68,6 +68,7 @@ const PAGES = {
   "comptabilite.categories": ["/structure/categories-comptables", "Catégories comptables"],
   "test.grille": ["/dev/grille", "Grille de lignes"],
   "parametres.preferences": ["/parametres/societe", "Préférences"],
+  "parametres.modeles-impression": ["/structure/modeles-impression", "Modèles d'impression"],
   "parametres.modeles-email": ["/structure/modeles-email", "Modèles d'email"],
   "parametres.commerciaux": ["/structure/commerciaux", "Commerciaux"],
   "parametres.sauvegarde": ["/sauvegarde", "Sauvegarde"],

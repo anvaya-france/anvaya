@@ -24,7 +24,8 @@ mod tests {
     #[test]
     fn nom_affiche_au_meme_endroit() {
         let conf: serde_json::Value = serde_json::from_str(&lire("tauri.conf.json")).unwrap();
-        assert_eq!(conf["app"]["windows"][0]["title"], NOM, "titre de la fenêtre (tauri.conf.json)");
+        // La barre de titre de Windows n'affiche rien : ni le nom, ni la société (le nom est dans l'application).
+        assert_eq!(conf["app"]["windows"][0]["title"], "", "titre de la fenêtre vide (tauri.conf.json)");
         assert_eq!(conf["productName"], NOM, "nom de l'installateur et du menu Démarrer (tauri.conf.json)");
         assert!(lire("../src/index.html").contains(&format!("<title>{NOM}</title>")), "src/index.html");
         let ts = lire("../src/app/core/application.ts");

@@ -56,6 +56,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0039_codes_configuration.sql"),
     include_str!("../migrations/0040_operations_prix.sql"),
     include_str!("../migrations/0041_operations_prix_cles.sql"),
+    include_str!("../migrations/0042_modeles_impression.sql"),
 ];
 
 /// Base de la société ouverte, partagée entre les commandes Tauri (phase 14 : une base par

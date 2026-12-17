@@ -43,31 +43,57 @@ pub(crate) const fn colonne(titre: &'static str, largeur: Option<f64>, droite: b
     Colonne { titre, largeur, droite }
 }
 
-/// Rend `modeles/<modele>.typ` avec ses données ; sans le logo s'il est illisible (un logo ne
-/// bloque jamais une validation). Renvoie le PDF et les avertissements.
+/// Rend `modeles/<modele>.typ` avec ses données, dans la charte d'impression (ou le style déjà
+/// donné par l'appelant : documents d'achat) ; sans les labels, puis sans le logo, s'ils sont
+/// illisibles (une image ne bloque jamais une validation). Renvoie le PDF et les avertissements.
 pub(crate) fn rendre(conn: &rusqlite::Connection, modele: &str, donnees: Value, ident: &str, date: &str) -> Resultat<(Vec<u8>, Vec<String>)> {
     let principal = format!("#import \"/modeles/{modele}.typ\": {modele}\n#{modele}(json(\"/donnees.json\"))\n");
+    let mut donnees = donnees;
+    if donnees.get("style").is_none_or(Value::is_null) {
+        let habillage = crate::impression::modeles::habillage_charte(conn)?;
+        donnees["style"] = serde_json::to_value(&habillage.style).map_err(|e| AppError::base(e.to_string()))?;
+    }
+    let labels = crate::impression::modeles::labels_imprimes(conn)?;
+    let avec_labels = donnees["style"]["labels"].as_array().is_some_and(|l| !l.is_empty());
     let logo = crate::impression::logo(conn)?;
-    let essai = |logo: Option<&(&'static str, Vec<u8>)>| -> Resultat<rendu::Rendu> {
+    let essai = |logo: Option<&(&'static str, Vec<u8>)>, avec_labels: bool| -> Resultat<rendu::Rendu> {
         let mut d = donnees.clone();
         d["emetteur"]["logo"] = logo.map(|(chemin, _)| Value::String(chemin.to_string())).unwrap_or(Value::Null);
+        if !avec_labels {
+            crate::impression::modeles::retirer_labels_json(&mut d["style"]);
+        }
         let json = serde_json::to_vec(&d).map_err(|e| AppError::base(e.to_string()))?;
         let mut fichiers = vec![("/donnees.json", json)];
         if let Some((chemin, octets)) = logo {
             fichiers.push((chemin, octets.clone()));
         }
+        if avec_labels {
+            fichiers.extend(labels.iter().map(|(chemin, octets)| (chemin.as_str(), octets.clone())));
+        }
         rendu::rendre(&principal, fichiers, ident, date)
     };
-    match essai(logo.as_ref()) {
-        Ok(r) => Ok((r.pdf, r.avertissements)),
-        Err(e) if logo.is_none() => Err(e),
-        Err(_) => {
-            let r = essai(None)?;
-            let mut avertissements = r.avertissements;
-            avertissements.push("Le logo de l'entreprise n'a pas pu être imprimé : vérifiez l'image dans Préférences › Société.".into());
-            Ok((r.pdf, avertissements))
+    let erreur = match essai(logo.as_ref(), avec_labels) {
+        Ok(r) => return Ok((r.pdf, r.avertissements)),
+        Err(e) => e,
+    };
+    let mut avertissements = Vec::new();
+    if avec_labels {
+        match essai(logo.as_ref(), false) {
+            Ok(r) => {
+                let mut a = r.avertissements;
+                a.push(crate::impression::modeles::AVERTISSEMENT_LABELS.into());
+                return Ok((r.pdf, a));
+            }
+            Err(_) => avertissements.push(crate::impression::modeles::AVERTISSEMENT_LABELS.to_string()),
         }
     }
+    if logo.is_none() {
+        return Err(erreur);
+    }
+    let r = essai(None, false)?;
+    avertissements.extend(r.avertissements);
+    avertissements.push("Le logo de l'entreprise n'a pas pu être imprimé : vérifiez l'image dans Préférences › Société.".into());
+    Ok((r.pdf, avertissements))
 }
 
 fn lignes(texte: &str) -> Vec<String> {

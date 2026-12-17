@@ -103,7 +103,7 @@ Migration `0022_metiers.sql` (schema v22): `societe.metier` (NULL = not chosen),
   - **Cycles:** the « Vélo sur mesure » sample.
 - **Default choice:** Travaux → the main and other trades' catalogues (no trade chosen: Menuiserie); other activities → none. Nothing checked = empty catalogue. Installed one after another after « Terminer »; if one fails, the company is still saved and the others are installed.
 - **« Passer pour l'instant »** installs nothing.
-- **Bibliothèque:** the empty state offers every starter, and « Catalogue de départ » in the header adds one next to existing articles.
+- **Bibliothèque:** the empty state offers every starter, and « Catalogue de départ » in the header adds one next to existing articles. Either way, a confirmation dialog (title, contents, « prix indicatifs ») comes first: nothing is saved until the user confirms.
 - **Side by side, any order:** a starter is refused only when one of its family or article codes, or the name of one of its root families, already exists (« Le catalogue « … » est déjà installé, ou ses codes sont déjà pris : … »). Properties, eco-contribution lines and units are reused by code. Code prefixes: `ELEC-`, `PLB-`, `CVC-`, `MAC-`, `PP-`.
 - **VAT in the building starters:** supplies at 20 %; labour and composed items at 10 % (renovation of homes over two years old), their description says to switch to 20 % otherwise; 5,5 % only for the heat pump and the insulated lining (energy renovation).
 - **Code:** `catalogue/depart.rs` (`Depart`, command `installer_catalogue_depart`), `catalogue/exemple.rs` (`installer_donnees`); front `core/catalogue/departs.ts`.

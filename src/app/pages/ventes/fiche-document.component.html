@@ -492,6 +492,7 @@
               <div class="flex gap-2"><dt class="text-zinc-500">Catégorie :</dt><dd>{{ d.libelles.categorieComptable }}</dd></div>
             }
           </dl>
+          <app-choix-modele-impression class="mt-3 block" cible="vente" [id]="d.id" [typeDocument]="type" />
         </div>
       </div>
 

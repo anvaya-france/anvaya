@@ -303,16 +303,37 @@ pub fn imprimer(conn: &Connection, ids: &[i64]) -> Resultat<Vec<u8>> {
         return Err(AppError::validation("ids", "Aucune lettre à imprimer."));
     }
     let e = emetteur::actuel(conn)?;
+    // La charte d'impression (couleur, texte et labels du pied) vaut pour toutes les lettres.
+    let habillage = crate::impression::modeles::habillage_charte(conn)?;
     let page = json!({
         "rappel": format!("Lettres de relance ({})", lettres.len()),
         "filigrane": Value::Null,
         "ligneLegale": ligne_legale(&e),
         "emetteur": emetteur_imprime(&e, None),
         "sansPagination": true,
+        "style": habillage.style,
     });
-    let donnees = json!({ "page": page, "lettres": lettres });
-    let json = serde_json::to_vec(&donnees).map_err(|err| AppError::base(err.to_string()))?;
     let principal = "#import \"/modeles/lettres.typ\": lettres\n#lettres(json(\"/donnees.json\"))\n";
     let date = crate::ventes::repo::aujourd_hui();
-    Ok(rendu::rendre(principal, vec![("/donnees.json", json)], "anvaya/relances", &date)?.pdf)
+    // Le logo en tête de chaque lettre, comme sur la lettre archivée ; sans lui s'il est illisible.
+    let logo = crate::impression::logo(conn)?;
+    let essai = |logo: Option<&(&'static str, Vec<u8>)>| -> Resultat<Vec<u8>> {
+        let mut lettres = lettres.clone();
+        for l in &mut lettres {
+            l["emetteur"]["logo"] = logo.map(|(chemin, _)| Value::String(chemin.to_string())).unwrap_or(Value::Null);
+        }
+        let donnees = json!({ "page": page, "lettres": lettres });
+        let json = serde_json::to_vec(&donnees).map_err(|err| AppError::base(err.to_string()))?;
+        let mut fichiers = vec![("/donnees.json", json)];
+        if let Some((chemin, octets)) = logo {
+            fichiers.push((chemin, octets.clone()));
+        }
+        fichiers.extend(habillage.fichiers.iter().map(|(chemin, octets)| (chemin.as_str(), octets.clone())));
+        Ok(rendu::rendre(principal, fichiers, "anvaya/relances", &date)?.pdf)
+    };
+    match essai(logo.as_ref()) {
+        Ok(pdf) => Ok(pdf),
+        Err(e) if logo.is_none() => Err(e),
+        Err(_) => essai(None),
+    }
 }

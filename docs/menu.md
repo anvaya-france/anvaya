@@ -74,3 +74,24 @@ The company block of the top bar opens a menu (phase 14A, [societes.md](societes
 | Structure › Plan comptable, Journaux, Catégories comptables | Comptabilité › Paramétrage |
 | Structure › Banques | Trésorerie › Banques |
 | Structure › Modèles d'email, Commerciaux; Fichier › Préférences, Sauvegarde | Paramètres |
+
+## « À traiter » (bell in the top bar)
+
+The bell opens a panel listing what is waiting for an action, each line linking to the screen where it is handled. Urgent items first:
+
+| Item | Urgent | Counted from | Opens |
+|---|---|---|---|
+| N clients à relancer | yes | `relances_a_faire` | `/relances/a-faire` |
+| N factures fournisseurs en retard | yes | `echeances_fournisseurs_ouvertes`, `enRetard` | `/factures-fournisseurs-a-payer` |
+| N factures refusées par la plateforme | yes | `lister_a_transmettre_pdp`, état `refusee`/`rejetee`, not cancelled | `/factures-a-transmettre` |
+| N factures à transmettre | no | same, `non_transmise` and `obligatoire` | `/factures-a-transmettre` |
+| N factures reçues à traiter | no | `lister_factures_recues_pdp`, état `a_traiter` | `/factures-recues` |
+| N devis expirés sans réponse | no | `lire_tableau_de_bord`, `devisExpires` | `/devis` |
+| anvaya X est disponible | no | `MiseAJourService.nouvelle()` (startup check, docs/mises-a-jour.md) | `/a-propos` |
+| Mentions légales manquantes | no | `ParametresService.etat().mentionsManquantes` | `/parametres/societe` |
+
+- Only reads the local database: it never syncs with the platform (the PDP screens do that themselves).
+- A source that fails (module not configured, error) is skipped; a zero count is not shown. Nothing to do: « Tout est à jour. »
+- Dot on the bell: red if an urgent item exists, brand colour otherwise, none when empty.
+- Refreshed at startup, after each navigation (at most every 30 s) and every time the panel opens.
+- Code: `src/app/core/a-traiter/` (`elementsATraiter`, pure and unit-tested; `ATraiterService`), panel in `src/app/layout/topbar.component.*`.

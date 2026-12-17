@@ -2,20 +2,13 @@
 // dans la fenêtre de l'enveloppe, lieu et date, objet, corps, tableau éventuel, suite, signature.
 #import "commun.typ": *
 
-// Contenu d'une lettre, sans la page (plusieurs lettres s'impriment ensemble : lettres.typ).
-#let corps-lettre(d) = {
+// Contenu d'une lettre, sans la page (plusieurs lettres s'impriment ensemble : lettres.typ) ;
+// `s` : le style de la page (la charte d'impression), sinon celui de la lettre.
+#let corps-lettre(d, s: none) = {
+  let st = if s == none { style(d) } else { s }
   block(width: 100%, height: 74mm, {
-    place(top + left, block(width: 90mm, {
-      text(size: 11pt, weight: "bold", d.emetteur.nom)
-      linebreak()
-      text(size: 7.5pt, fill: gris, multi(d.emetteur.lignes))
-    }))
-    place(top + left, dx: 95mm, dy: 30mm, block(width: 85mm, height: 35mm, inset: (x: 4mm, y: 3mm), {
-      set text(size: 9pt)
-      text(weight: "semibold", d.destinataire.nom)
-      linebreak()
-      multi(d.destinataire.lignes)
-    }))
+    place(top + left, block(width: 90mm, bloc-emetteur(d, st)))
+    bloc-adresse(d, st)
   })
   align(right, d.lieuDate)
   // Lettre recommandée (mise en demeure), notre référence.
@@ -35,7 +28,7 @@
   // Tableau éventuel (factures réglées, factures à payer), puis la suite de la lettre.
   if d.at("tableau", default: none) != none {
     v(2mm)
-    tableau-simple(d.tableau)
+    tableau-simple(d.tableau, s: st)
     v(2mm)
   }
   for p in d.at("conclusion", default: ()) { par(p) }

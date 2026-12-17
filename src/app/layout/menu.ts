@@ -329,6 +329,7 @@ export const MENU: readonly MenuGroupe[] = [
       {
         elements: [
           e("parametres.preferences", "Préférences", "/parametres"),
+          e("parametres.modeles-impression", "Modèles d'impression", "/structure/modeles-impression"),
           e("parametres.modeles-email", "Modèles d'email", "/structure/modeles-email"),
           e("parametres.commerciaux", "Commerciaux", "/structure/commerciaux"),
           e("parametres.sauvegarde", "Sauvegarde", "/sauvegarde"),

@@ -13,7 +13,7 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
 - The French shell with five menus.
 - The Rust-owned SQLite layer (`src-tauri/src/db.rs`, migrations, `AppError`).
 - **Clients** stored in the database: 5 types, contacts, SIRET/VAT/RNA validation.
-- Devis, Tableau and Bibliothèque still show mock data (`src/app/core/mock-data.service.ts`).
+- Devis, Bibliothèque and Mon Tableau read the database; no screen shows mock data any more (`mock-data.service.ts` was removed on 2026-12-16).
 - The pattern to copy for each new entity: `src-tauri/src/clients/{model,validation,repo,commands}.rs` + `src/app/core/clients/` + a dedicated form page.
 
 **OpenConcerto scope** (research summary):
@@ -153,7 +153,7 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
   - Line VAT: category-imposed rate > client's rate > item's rate > company default. Prices: best catalogue price for the client.
   - Quotes: numbered at creation; En cours → (finalise) En attente → Accepté / Refusé, « Expiré » shown after the validity date; reopen, duplicate, delete while nothing was made from it. Legal mentions computed live, frozen at finalisation (reduced-VAT certification wording, insurance, mediator, waste, deposit, off-premises).
   - Blocked clients cannot get a new document; a client's own deactivated price list, salesperson or payment term stays accepted.
-  - Menu: Saisie › Devis and Gestion › Liste des devis. The dashboard keeps its mock data until phase 13.
+  - Menu: Saisie › Devis and Gestion › Liste des devis. The dashboard kept its mock data until 2026-12-16 (see phase 13).
   - Deferred to 4C as planned: issuing, invoice mentions, `compte_vente_ligne`. Not done: live mention preview in the editor (the editor shows the warnings; the full mentions appear on the saved quote).
 - **4B done (2026-12-11).**
   - Orders (commandes clients) from an accepted or waiting quote (accepted on the way; one active order per quote) or entered directly. States: En cours, Clôturée (remaining quantities dropped), Annulée (only with no delivery note); delivery progress computed (Non livrée / Livraison partielle / Livrée / Sans livraison).
@@ -358,7 +358,7 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
   - Docs: `activite.md` « Building trades » and « Qualifications », starter catalogues; `catalogue.md` « Starter catalogue files ».
 - **Final checks:** the five cases of the user's merge plan (simple article sold by kg, configured window, supplier boiler + fitting, professional client with linked-family discount and eco sub-line, existing quote unchanged after migration).
 
-### U. Configurator: lessons from the « universal quoting assistant » design and HerculePro V4 (steps U0–U6)
+### U. Configurator: lessons from the « universal quoting assistant » design(steps U0–U6)
 - **Origin (2026-12-15).** The configurator was compared with the design document « Assistant de chiffrage universel — conception » (2026-12-14). The engine already covers its generic model.
 - **Out of scope for good (user decision, 2026-12-15).** anvaya is a local, single-computer, French-only app. The following are therefore never counted as gaps:
   - language internationalisation, API exposure, a public catalogue;
@@ -424,9 +424,9 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
     - 292 frontend tests (3 new);
     - e2e 1327/1327 on the full run (new scenario `89b-publication-modeles`, 27 checks; `80` and `86` carry the U1 checks; `90-sauvegarde` checks schema v37).
 
-- **HerculePro V4 comparison (2026-12-15).** The configurator was then compared with « Fonctionnalités de l'assistant de chiffrage HerculePro V4 » (« Le Catalogue » 17B1). The user chose variants, off-size and standard sizes, quick entry by code and bulk price increases, and asked **not to copy V4 but to take its best and make it more general** (user decision, 2026-12-15). Principles:
-  - no trade-specific setting: each V4 need becomes a general engine mechanism (formulas, rules, saisie, versions);
-  - one mechanism replaces several V4 settings;
+- Principles:
+  - no trade-specific setting: each need becomes a general engine mechanism (formulas, rules, saisie, versions);
+  - one mechanism replaces several settings;
   - everything is explained (U1), tested and dated (U2);
   - the expression language is the backbone, with presets for common cases.
   - **Steps:** U0 lighter initial bundle; U3 « Ajuster le prix » rules and standard values (migration 0038); U4 configuration variants (no migration); U5 configuration codes and quick entry (migration 0039); U6 bulk price operations (migration 0040).
@@ -485,6 +485,14 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
   - **Accepted risk:** a configured line's copy is not re-evaluated at quote save (only a modified screen could make it inconsistent); documented.
   - **Without a dedicated test:** configured ouvrage eco-contribution and the tile reference with two series answers (heavy setups); « ,90 sur 0 € » tested in Rust only (no zero price in the e2e base).
   - **Checks:** 414 Rust tests (24 new: 20 in `configurateur::tests_failles`, 4 in `catalogue::tests_operations_prix`); 306 frontend tests; full e2e 1406/1407 — the one failure was `87b` clicking « Garder comme variante » while it now waits for the evaluation; fixed, and 05–87b rerun 201/201 (new checks: double click on « Retirer », « Annuler » after a code read); `90-sauvegarde` checks schema v41.
+
+### Print templates editor (2026-12-16, user request)
+- **Decisions:** guided visual editor with live preview (no free drag-and-drop); several named templates (a default per document type, others chosen on a client, supplier or document); full templates for sales and purchase documents, letters and reports follow the charter only; Inter only.
+- **Done:**
+  - Migration 0042: `modeles_impression` (template 1 « Standard », settings as JSON), `charte_impression` (colour, footer text), `charte_labels` (up to 4 certification logos), `modeles_impression_defauts`, `modele_impression_id` on sales and purchase documents, clients and suppliers. Company copy takes templates and charter along.
+  - Rust `impression/modeles.rs` (settings, charter, labels, choice document › client/supplier › default › Standard, imposed invoice columns) and `impression/exemples.rs` (preview on a sample or a real document). `commun.typ` reads `d.style` with « Standard » defaults: checked byte-identical (tags included) on every PDF of the print, payment, reminder and purchase tests.
+  - Front: Paramètres › Modèles d'impression (list, settings, live preview), template choice on client, supplier, sales and purchase document pages, Clippy help. Docs in `docs/impression.md`.
+  - Checks: 10 Rust tests (`impression::tests_modeles`), copy test extended, front spec, e2e scenario `69-modeles-impression`.
 
 ### 6. Customer payments and reminders
 - Due dates generated from the payment terms.
@@ -811,7 +819,15 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
   - sales journal and reporting sheets
 - Client, supplier and item history screens.
 - Monthly revenue and margin targets per salesperson (moved from phase 2; OpenConcerto `OBJECTIF_COMMERCIAL`).
-- Replaces the mock dashboard.
+- Mon Tableau already reads the database (done ahead of this phase, 2026-12-16, after an empty new company showed sample quotes):
+  - command `lire_tableau_de_bord` (`src-tauri/src/ventes/tableau.rs`);
+  - « Chiffre d'affaires signé »: HT total of quotes accepted in the last 30 days (by `date_acceptation`), with the change against the 30 days before;
+  - « Devis en attente »: quotes awaiting an answer and still valid, their HT total, and how many have expired;
+  - « Taux d'acceptation »: accepted ÷ (accepted + refused), all quotes;
+  - « Clients actifs »: clients with a sales document dated in the last 90 days, out of the non-archived clients;
+  - the 5 latest quotes, and the 8 latest sales events from `journal_audit` (creation, state changes, e-mail sending, deletion; edits left out);
+  - an empty company shows zeros, « Aucun devis pour l'instant » and a « Créer un devis » button;
+  - phase 13 adds the charts and reports around it.
 
 ### 14. Platform features
 - Users and rights: show or hide menus, hide purchase prices and margins, lock prices.

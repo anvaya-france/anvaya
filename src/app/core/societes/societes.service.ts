@@ -18,6 +18,8 @@ export interface InfoSociete {
   ouverteLe: string | null;
   dossierSauvegardes: string;
   derniereSauvegarde: string | null;
+  /** Logo de sa fiche entreprise (URL `data:`), s'il y en a un. */
+  logo: string | null;
 }
 
 export interface SocieteActive {

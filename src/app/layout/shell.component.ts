@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
 import { isTauri } from "@tauri-apps/api/core";
 
+import { MiseAJourService } from "../core/mise-a-jour/mise-a-jour.service";
 import { ConfirmationService } from "../shared/ui/confirmation";
 import { PagesAffichees } from "../shared/ui/garde-modifications";
 import { filter } from "rxjs";
@@ -33,16 +34,25 @@ export class ShellComponent {
   protected readonly pages = inject(PagesAffichees);
   private readonly confirmation = inject(ConfirmationService);
 
+  /** La page affichée occupe toute la largeur (route data `pleinEcran`, ex. Modèles d'impression). */
+  protected readonly pleinEcran = signal(false);
+  private readonly router = inject(Router);
+
   constructor() {
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
       .subscribe(() => {
+        let r = this.router.routerState.snapshot.root;
+        while (r.firstChild) r = r.firstChild;
+        this.pleinEcran.set(r.data["pleinEcran"] === true);
         this.sidebarOpen.set(false);
         this.main().nativeElement.scrollTop = 0;
       });
+    // Nouvelle version d'anvaya ? Recherchée une fois, quelques secondes après le démarrage.
+    inject(MiseAJourService).demarrer();
     // Fermer la fenêtre avec une saisie non enregistrée : demander d'abord (audit). Le module
     // de la fenêtre se charge à part : il pèserait sur le démarrage.
     if (isTauri()) void this.garderLaFermeture();

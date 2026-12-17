@@ -579,6 +579,15 @@ const GUIDES_LOCAUX: readonly GuideLocal[] = [
     explicationNavigation: "Voici l'écran de gestion des modèles d'email.",
   },
   {
+    id: "modeles_impression",
+    motsCles: ["modele d'impression", "modele impression", "mise en page", "pdf", "couleur", "logo", "label", "rge", "colonne"],
+    titre: "Personnaliser l'apparence des PDF",
+    route: "/structure/modeles-impression",
+    reponse:
+      "Dans **Paramètres › Modèles d'impression**, réglez la **charte** de tous vos PDF (couleur, texte et labels RGE ou Qualibat en bas de page) et des **modèles** de mise en page : logo, fenêtre de l'enveloppe, style du tableau, colonnes et leurs titres, taille du texte, marges. L'aperçu se met à jour à chaque changement. Cochez « Modèle par défaut » pour un type de document ; un client, un fournisseur ou un document peut en choisir un autre sur sa fiche. Les mentions obligatoires restent toujours imprimées, et une facture émise garde son PDF d'origine.",
+    explicationNavigation: "Voici l'éditeur des modèles d'impression, avec son aperçu en direct.",
+  },
+  {
     id: "formules",
     motsCles: ["formule", "calcul", "expression", "arrondi"],
     titre: "Documentation des formules de calcul",

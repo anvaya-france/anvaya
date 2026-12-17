@@ -4,6 +4,7 @@
 use serde::Serialize;
 
 use super::emetteur::EmetteurFige;
+use super::modeles::StyleImprime;
 use crate::parametres::documents::ParametresDocuments;
 use crate::ventes::facturation::situation_de_ligne;
 use crate::ventes::mentions::{date_fr, euros_fr, pourcent_fr, Zone};
@@ -43,6 +44,8 @@ pub struct DonneesImpression {
     pub ligne_legale: String,
     /// Rappel en tête des pages suivantes : « Facture FA2026-0001 ».
     pub rappel: String,
+    /// Mise en page : charte et modèle d'impression (`modeles::habillage`).
+    pub style: StyleImprime,
 }
 
 #[derive(Debug, Serialize)]
@@ -70,7 +73,11 @@ pub struct Destinataire {
 #[derive(Debug, Default, Serialize)]
 pub struct Colonnes {
     pub code: bool,
+    /// Document avec des prix (colonne Total HT, et PU HT si `pu`).
     pub prix: bool,
+    /// Prix unitaire HT (selon le modèle d'impression).
+    pub pu: bool,
+    pub unite: bool,
     pub remise: bool,
     pub tva: bool,
     pub situation: bool,
@@ -520,6 +527,8 @@ pub fn construire(d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments,
     let colonnes = Colonnes {
         code: lignes_doc.iter().any(|l| !l.code.is_empty()),
         prix: d.type_document != TypeDocument::BonLivraison,
+        pu: true,
+        unite: true,
         remise: lignes_doc.iter().any(|l| !l.remise.is_empty()),
         tva: d.type_document != TypeDocument::BonLivraison,
         situation: lignes_doc.iter().any(|l| l.situation.is_some()),
@@ -553,5 +562,6 @@ pub fn construire(d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments,
         ligne_legale: ligne_legale(e),
         rappel,
         titre,
+        style: StyleImprime::default(),
     }
 }

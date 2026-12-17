@@ -7,7 +7,12 @@ import { pause } from "../cdp.mjs";
 
 const invoquer = (page, commande, args = {}) =>
   page.js(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(commande)}, ${JSON.stringify(args)}).then((ok) => ({ ok }), (erreur) => ({ erreur }))`);
-const iso = () => new Date().toISOString().slice(0, 10);
+// Date du jour locale, comme celle de l'application (`toISOString` donne la date UTC : la veille
+// entre minuit et 1 h du matin, heure de Paris).
+const iso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 /** Saisit dans le champ `col` de la ligne `i` d'une table de saisie. */
 const cellule = (page, i, col, valeur) => page.saisir(`tr[data-ligne="${i}"] [data-col="${col}"]`, valeur);

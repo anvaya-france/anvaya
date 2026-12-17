@@ -61,6 +61,9 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        // Mises à jour signées (latest.json de la dernière release GitHub), puis redémarrage.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .register_uri_scheme_protocol("apercu", |ctx, requete| impression::commands::protocole_apercu(ctx.app_handle(), &requete))
         // Médias des articles : lus dans la base hors du fil de l'interface.
         .register_asynchronous_uri_scheme_protocol("media", |ctx, requete, repondeur| {
@@ -86,7 +89,6 @@ pub fn run() {
                 eprintln!("Registre des sociétés : {e}");
             }
             let societe = emplacements.societe(registre.entree(&entree.id).unwrap_or(&entree));
-            societes::commands::titre_fenetre(app.handle(), &registre, &societe.nom);
             clippy::parametres::reprendre_ancienne_cle(&dossier, &dossier.join(BASE));
             let courante = societes::Courante::new(societe);
 
@@ -146,6 +148,20 @@ pub fn run() {
             impression::commands::enregistrer_fichier_archive,
             impression::commands::lire_reglages_impression,
             impression::commands::enregistrer_reglages_impression,
+            impression::commands::apercu_modele_impression,
+            impression::commands::documents_apercu_modele,
+            impression::modeles::lister_modeles_impression,
+            impression::modeles::lire_modele_impression,
+            impression::modeles::creer_modele_impression,
+            impression::modeles::enregistrer_modele_impression,
+            impression::modeles::archiver_modele_impression,
+            impression::modeles::supprimer_modele_impression,
+            impression::modeles::lire_charte_impression,
+            impression::modeles::enregistrer_charte_impression,
+            impression::modeles::ajouter_label_charte,
+            impression::modeles::retirer_label_charte,
+            impression::modeles::lire_choix_modele_impression,
+            impression::modeles::choisir_modele_impression,
             clients::commands::lister_clients,
             clients::commands::lire_client,
             clients::commands::creer_client,
@@ -179,6 +195,7 @@ pub fn run() {
             catalogue::familles::enregistrer_famille_article,
             catalogue::familles::supprimer_famille_article,
             ventes::commands::lister_documents_vente,
+            ventes::commands::lire_tableau_de_bord,
             ventes::commands::lire_document_vente,
             ventes::commands::preparer_document_vente,
             ventes::commands::infos_client_document,

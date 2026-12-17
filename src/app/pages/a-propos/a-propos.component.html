@@ -52,6 +52,95 @@
     </div>
   </section>
 
+  <!-- Mises à jour (recherche automatique au démarrage, installation signée) -->
+  <section id="mises-a-jour" class="card scroll-mt-6 p-6" data-mise-a-jour>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h2 class="text-base font-semibold text-zinc-900">Mises à jour</h2>
+        <p class="mt-1 text-sm text-zinc-500" data-mise-a-jour="etat">
+          @switch (miseAJour.etat()) {
+            @case ("recherche") {
+              Recherche d'une nouvelle version…
+            }
+            @case ("a-jour") {
+              <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                <app-icon name="check-circle" class="size-4" /> {{ nomApplication }} est à jour.
+              </span>
+            }
+            @case ("disponible") {
+              <span class="font-medium text-zinc-900">{{ nomApplication }} {{ miseAJour.nouvelle()?.version }} est disponible</span>
+              (vous avez la v{{ version() }}).
+            }
+            @case ("installation") {
+              Téléchargement et installation de la v{{ miseAJour.nouvelle()?.version }}… {{ nomApplication }} va redémarrer.
+            }
+            @case ("erreur") {
+              <span class="text-rose-700">{{ miseAJour.erreur() }}</span>
+            }
+            @default {
+              @if (miseAJour.active) {
+                {{ nomApplication }} recherche une nouvelle version à chaque démarrage.
+              } @else {
+                Les mises à jour se font dans l'application installée (désactivées en développement).
+              }
+            }
+          }
+        </p>
+        @if (miseAJour.derniereVerification(); as d) {
+          <p class="mt-1 text-xs text-zinc-400">Dernière vérification : {{ d | date: "d MMMM y 'à' HH:mm" }}</p>
+        }
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        @if (miseAJour.nouvelle() && miseAJour.etat() !== "a-jour") {
+          <button
+            type="button"
+            class="btn btn-primary"
+            data-mise-a-jour="installer"
+            [disabled]="miseAJour.occupe()"
+            (click)="miseAJour.installer()"
+          >
+            <app-icon name="download" class="size-4" />
+            Installer la v{{ miseAJour.nouvelle()!.version }}
+          </button>
+        }
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-mise-a-jour="rechercher"
+          [disabled]="!miseAJour.active || miseAJour.occupe()"
+          (click)="miseAJour.rechercher()"
+        >
+          <app-icon name="rotate-ccw" class="size-4" [class.animate-spin]="miseAJour.etat() === 'recherche'" />
+          Rechercher les mises à jour
+        </button>
+      </div>
+    </div>
+
+    @if (miseAJour.etat() === "installation") {
+      <div class="mt-4 h-2 overflow-hidden rounded-full bg-zinc-100" role="progressbar" aria-label="Téléchargement de la mise à jour"
+        [attr.aria-valuenow]="miseAJour.progression() === null ? null : round(miseAJour.progression()! * 100)" aria-valuemin="0" aria-valuemax="100">
+        <div
+          class="h-full rounded-full bg-brand-600 transition-[width]"
+          [class.animate-pulse]="miseAJour.progression() === null"
+          [style.width.%]="miseAJour.progression() === null ? 100 : miseAJour.progression()! * 100"
+        ></div>
+      </div>
+    }
+
+    @if (miseAJour.nouvelle()?.notes; as notes) {
+      <details class="mt-4 rounded-lg border border-zinc-200 bg-zinc-50/60 px-4 py-3 text-sm">
+        <summary class="cursor-pointer font-medium text-zinc-800">Nouveautés de la v{{ miseAJour.nouvelle()?.version }}</summary>
+        <p class="mt-2 whitespace-pre-line text-zinc-600">{{ notes }}</p>
+      </details>
+    }
+
+    <p class="mt-4 text-xs text-zinc-400">
+      La recherche interroge GitHub (anvaya-france/anvaya) : aucune donnée de votre entreprise n'est envoyée. Chaque mise à jour
+      est signée et vérifiée avant installation ; vos données sont sauvegardées avant la mise à jour de la base.
+    </p>
+  </section>
+
   <!-- Installation locale & souveraineté des données -->
   <section class="card p-6">
     <div class="flex flex-wrap items-start justify-between gap-3">

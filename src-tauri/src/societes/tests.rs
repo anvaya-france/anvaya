@@ -68,6 +68,28 @@ fn registre_au_premier_lancement_puis_relu() {
 }
 
 #[test]
+fn logo_des_autres_societes_dans_la_liste() {
+    let d = DossierTemp::new("logo");
+    let e = d.emplacements();
+    let mut registre = Registre::charger(&e.dossier_donnees);
+    let conn = ouvrir_base(&principale(&e, &registre), true).unwrap();
+    let deux = creer_vide(&e, &mut registre, "Menuiserie Deux").unwrap();
+    let base_deux = Connection::open(e.chemin_base(&deux)).unwrap();
+    base_deux.execute("UPDATE societe SET logo = x'89504E47', logo_type = 'image/png' WHERE id = 1", []).unwrap();
+    drop(base_deux);
+
+    // Une autre société : son logo lu dans sa base (lecture seule).
+    let autre = commands::info(&e, &deux, None);
+    assert_eq!(autre.logo.as_deref(), Some("data:image/png;base64,iVBORw=="));
+    // L'ouverte : lu dans sa connexion ; sans logo, rien.
+    assert_eq!(commands::info(&e, registre.entree(PRINCIPALE).unwrap(), Some(&conn)).logo, None);
+    // Base introuvable : ni erreur ni logo.
+    fs::remove_file(e.chemin_base(&deux)).unwrap();
+    let perdue = commands::info(&e, &deux, None);
+    assert!(perdue.introuvable && perdue.logo.is_none());
+}
+
+#[test]
 fn creer_ajouter_retirer() {
     let d = DossierTemp::new("creer");
     let e = d.emplacements();
@@ -298,7 +320,12 @@ fn source_complete(chemin: &Path) -> Connection {
          INSERT INTO clients (id, code, type, nom, compte_collectif) VALUES (1, 'CLI00001', 'particulier', 'Dupont', '411');
          INSERT INTO documents_vente (type, numero, date, etat, client_id, client_code, client_nom, client_type)
               VALUES ('devis', 'D2026-0001', '2026-12-01', 'en_cours', 1, 'CLI00001', 'Dupont', 'particulier');
-         INSERT INTO banques (nom, iban) VALUES ('Banque du Chêne', 'FR7630006000011234567890189');",
+         INSERT INTO banques (nom, iban) VALUES ('Banque du Chêne', 'FR7630006000011234567890189');
+         INSERT INTO modeles_impression (id, nom, reglages) VALUES (2, 'Chantier', '{\"zebre\":true}');
+         INSERT INTO modeles_impression_defauts (type_document, modele_id) VALUES ('devis', 2);
+         UPDATE charte_impression SET couleur = '#1d4e89', texte_pied = 'Artisan RGE' WHERE id = 1;
+         INSERT INTO charte_labels (ordre, nom, contenu, type) VALUES (1, 'RGE', x'89504E47', 'image/png');
+         UPDATE fournisseurs SET modele_impression_id = 2 WHERE id = 7;",
     )
     .unwrap();
     conn
@@ -326,6 +353,13 @@ fn copie_du_catalogue_et_des_reglages() {
     assert_eq!((bilan.catalogues_fournisseurs, bilan.fournisseurs), (1, 1));
     assert_eq!(compter(&copie, "SELECT count(*) FROM modeles_email WHERE objet = 'Votre devis Atelier'"), 1);
     assert_eq!(compter(&copie, "SELECT count(*) FROM taux_tva WHERE libelle = 'Taux spécial'"), 1);
+    // Modèles d'impression, modèles par défaut, charte et labels : avec les réglages.
+    for table in ["modeles_impression", "modeles_impression_defauts", "charte_labels"] {
+        meme(&format!("SELECT count(*) FROM {table}"));
+    }
+    assert_eq!(compter(&copie, "SELECT count(*) FROM charte_impression WHERE couleur = '#1d4e89' AND texte_pied = 'Artisan RGE'"), 1);
+    assert_eq!(compter(&copie, "SELECT count(*) FROM modeles_impression_defauts WHERE type_document = 'devis' AND modele_id = 2"), 1);
+    assert_eq!(compter(&copie, "SELECT count(*) FROM fournisseurs WHERE id = 7 AND modele_impression_id = 2"), 1);
 
     // Les fournisseurs des catalogues seulement, avec leur adresse, sans leurs contacts.
     assert_eq!(compter(&copie, "SELECT count(*) FROM fournisseurs WHERE id = 7 AND siret = '73282932000074'"), 1);

@@ -199,7 +199,7 @@ Supplier items are used directly, never copied into « Mes articles ».
 
 Bibliothèque › « Opérations sur les prix » (`/operations-prix`). Code: Rust `catalogue/operations_prix.rs` (tests `catalogue::tests_operations_prix`), migration `0040_operations_prix.sql` (schema v40), `sauvegarde::sauvegarde_avant_prix`, `societes::ouvrir_base`; front `pages/bibliotheque/operations-prix.component.ts`, `core/catalogue/operations-prix.{model,service,logique}.ts`.
 
-HerculePro raises prices by a percentage per family or category. anvaya has one general **price operation**: a selection, the prices it aims at, a calculation, a preview, an effect date and an undo.
+Raises prices by a percentage per family or category. anvaya has one general **price operation**: a selection, the prices it aims at, a calculation, a preview, an effect date and an undo.
 
 - **Selection** (each criterion given narrows it; at least one): a family and its sub-families; article codes (typed or pasted); a configuration model (its articles, and its answers' surcharges); a **formula condition** on the article (`'BOIS' IN article.familles AND article.essence = 'chene'`), checked when typed. Only « Mes articles », never archived ones nor supplier catalogue items.
 - **Prices aimed at:**

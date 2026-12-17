@@ -149,6 +149,17 @@ export default async function (page, { verifier, capture }) {
   );
   await capture("devis-accepte");
 
+  // « Mon Tableau » lit la base : ce devis, son acceptation, et aucun devis d'exemple.
+  await page.aller("/tableau");
+  await page.attendre(`document.querySelector('[data-tableau="devis-recents"]')?.textContent.includes('D${annee}-0001')`, { delai: 8000 }).then(
+    () => verifier("Mon Tableau : le devis dans « Devis récents »", true),
+    async (e) => verifier("Mon Tableau : le devis dans « Devis récents »", false, (await page.texte("app-tableau")) ?? e.message),
+  );
+  const activite = (await page.texte('[data-tableau="activite"]')) ?? "";
+  verifier("Mon Tableau : « Devis … accepté » dans l'activité", activite.includes(`Devis D${annee}-0001 accepté`), activite);
+  verifier("Mon Tableau : taux d'acceptation de 100 %", ((await page.texte('[data-kpi="acceptation"] [data-kpi-valeur]')) ?? "").includes("100"));
+  verifier("Mon Tableau : aucun devis d'exemple", !/Antoine Mercier|Boulangerie Lefèvre|SCI Les Tilleuls/.test((await page.texte("app-tableau")) ?? ""));
+
   // 6. Hôtel du Lac (autoliquidation) : TVA imposée et verrouillée, mention légale
   await page.aller("/devis/nouveau");
   await choisirClient(page, "Hôtel du Lac");

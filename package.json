@@ -14,7 +14,8 @@
     "ng": "ng",
     "verifier:facturx": "node scripts/verifier-facturx.mjs",
     "verifier:facturx:pdp": "node scripts/verifier-facturx-pdp.mjs",
-    "stats:telechargements": "node scripts/stats-telechargements.mjs"
+    "stats:telechargements": "node scripts/stats-telechargements.mjs",
+    "version:construire": "node scripts/construire-version.mjs"
   },
   "dependencies": {
     "@angular/cdk": "^22.3.3",
@@ -27,6 +28,8 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "rxjs": "~7.8.2",
     "tslib": "^2.8.1"
   },

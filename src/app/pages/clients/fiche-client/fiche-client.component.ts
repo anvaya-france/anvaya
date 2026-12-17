@@ -20,6 +20,7 @@ import { ibanLisible } from "../../structure/banques.component";
 import { SituationClient } from "../../../core/reglements/reglements.model";
 import { ReglementsService } from "../../../core/reglements/reglements.service";
 import { CompteClientComponent } from "../../../shared/reglements/compte-client";
+import { ChoixModeleImpressionComponent } from "../../../shared/impression/choix-modele";
 
 /** Fiche d'un client (`/clients/:id`) : en-tête, onglets Informations, Adresses, Contacts, Historique. */
 @Component({
@@ -36,6 +37,7 @@ import { CompteClientComponent } from "../../../shared/reglements/compte-client"
     LienContactComponent,
     HistoriqueAuditComponent,
     CompteClientComponent,
+    ChoixModeleImpressionComponent,
   ],
   templateUrl: "./fiche-client.component.html",
 })

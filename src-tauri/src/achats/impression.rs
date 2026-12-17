@@ -11,7 +11,7 @@ use crate::error::{AppError, Resultat};
 use crate::impression::donnees::{
     emetteur_imprime, euros, ligne_legale, prix_fr, Colonnes, Destinataire, DonneesImpression, LigneImprimee, MentionsImprimees, Reference, Total,
 };
-use crate::impression::emetteur;
+use crate::impression::{emetteur, modeles};
 use crate::ventes::mentions::{date_fr, pourcent_fr};
 use crate::ventes::suivi::quantite_lisible;
 
@@ -95,6 +95,8 @@ pub fn donnees(conn: &Connection, d: &DocumentAchat) -> Resultat<DonneesImpressi
     let colonnes = Colonnes {
         code: lignes_doc.iter().any(|l| !l.code.is_empty()),
         prix: avec_prix,
+        pu: true,
+        unite: true,
         remise: lignes_doc.iter().any(|l| !l.remise.is_empty()),
         tva: avec_prix,
         situation: false,
@@ -140,15 +142,26 @@ pub fn donnees(conn: &Connection, d: &DocumentAchat) -> Resultat<DonneesImpressi
         reglement,
         cgv: None,
         ligne_legale: ligne_legale(&e),
+        style: crate::impression::modeles::StyleImprime::default(),
     })
 }
 
-/// Rend le PDF du document, tel qu'il est maintenant.
+/// Rend le PDF du document, tel qu'il est maintenant, dans son modèle d'impression (celui du
+/// document, de son fournisseur, du type de document, ou « Standard »).
 pub fn pdf(conn: &Connection, id: i64) -> Resultat<PdfAchat> {
     let d = repo::lire(conn, id)?;
-    let donnees = donnees(conn, &d)?;
+    let modele = modeles::pour_document(conn, modeles::Cible::Achat, id)?;
+    let habillage = modeles::habillage(conn, &modele.reglages, None)?;
+    pdf_habille(conn, &d, &habillage)
+}
+
+/// Rend le PDF du document avec un habillage donné (aperçu d'un modèle en cours d'édition).
+pub fn pdf_habille(conn: &Connection, d: &DocumentAchat, habillage: &modeles::Habillage) -> Resultat<PdfAchat> {
+    let mut donnees = donnees(conn, d)?;
+    modeles::appliquer_colonnes(&mut donnees.colonnes, &habillage.reglages, d.type_document.as_str());
+    donnees.style = habillage.style.clone();
     let json = serde_json::to_value(&donnees).map_err(|e| AppError::base(e.to_string()))?;
     let ident = format!("anvaya/{}/{}", d.type_document.as_str(), d.id);
     let (octets, avertissements) = crate::reglements::impression::rendre(conn, "document", json, &ident, &d.modifie_le)?;
-    Ok(PdfAchat { nom: nom_fichier(&d), octets, avertissements })
+    Ok(PdfAchat { nom: nom_fichier(d), octets, avertissements })
 }

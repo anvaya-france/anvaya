@@ -21,6 +21,7 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
 import { ibanLisible } from "../structure/banques.component";
+import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
 
 /** Fiche d'un fournisseur (`/fournisseurs/:id`). */
 @Component({
@@ -38,6 +39,7 @@ import { ibanLisible } from "../structure/banques.component";
     LienContactComponent,
     HistoriqueAuditComponent,
     CompteFournisseurComponent,
+    ChoixModeleImpressionComponent,
   ],
   template: `
     @if (erreur(); as message) {
@@ -156,6 +158,7 @@ import { ibanLisible } from "../structure/banques.component";
                   <dd class="font-mono text-zinc-900">{{ ibanLisible(f.iban) }}</dd>
                 }
               </dl>
+              <app-choix-modele-impression class="mt-4 block max-w-sm" cible="fournisseur" [id]="f.id" />
             </section>
             @if (f.notes) {
               <section class="card p-6 lg:col-span-2">

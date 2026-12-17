@@ -3,6 +3,7 @@
 #import "commun.typ": *
 
 #let document(d) = page-document(d, {
+  let s = style(d)
   en-tete(d)
   if d.objet != none {
     text(weight: "semibold", "Objet : ")
@@ -17,8 +18,8 @@
   if d.introduction != none { par(multi(d.introduction)) }
   tableau-lignes(d)
   bloc-totaux(d)
-  bloc-reglement(d.reglement)
-  bloc-signature(d.signature)
+  bloc-reglement(d.reglement, s: s)
+  if s.signature { bloc-signature(d.signature) }
   if d.pied != none {
     v(3mm)
     par(multi(d.pied))
@@ -27,5 +28,5 @@
     v(3mm)
     petits(d.mentions.pied)
   }
-  page-cgv(d.cgv)
+  page-cgv(d.cgv, s: s)
 })

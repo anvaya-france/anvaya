@@ -6,6 +6,6 @@
 #let lettres(d) = page-document(d.page, {
   for (i, l) in d.lettres.enumerate() {
     if i > 0 { pagebreak() }
-    corps-lettre(l)
+    corps-lettre(l, s: style(d.page))
   }
 })

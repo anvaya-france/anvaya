@@ -76,6 +76,48 @@ aperçus : « Enregistrer le PDF… » écrit le PDF affiché (`enregistrer_aper
 - Si le rendu échoue avec les dessins, le PDF est refait sans eux (avertissement « Les dessins des produits configurés n'ont pas pu être imprimés. »), puis sans le logo : un dessin ne bloque jamais une finalisation ni une émission.
 - Version des modèles : `2026.12-2`.
 
+## Modèles d'impression (migration 0042)
+
+**Paramètres › Modèles d'impression** règle l'apparence des PDF, avec un aperçu en direct
+(`impression::exemples::apercu`, rien n'est enregistré).
+
+Écran plein écran (route data `pleinEcran` : sans la largeur maximale des autres pages) :
+- barre du haut : liste déroulante des modèles, « Nouveau », « Modifications non enregistrées »,
+  Annuler, Enregistrer ;
+- à gauche, un panneau de réglages en onglets (24rem au moins, élargi pour que tous les onglets se voient) : Modèle (nom, dupliquer, archiver,
+  supprimer, modèle par défaut de…), Charte, En-tête, Tableau, Mise en page ;
+- à droite, l'aperçu sur tout le reste de l'écran (page à la largeur du cadre, `#view=FitH`) ;
+  « Masquer les réglages » lui donne toute la largeur, Échap revient.
+
+- **Charte** (`charte_impression`, `charte_labels`) : couleur principale, une ligne de texte et
+  jusqu'à 4 labels (RGE, Qualibat…) au-dessus de la ligne légale. Elle vaut pour tous les PDF :
+  documents de vente et d'achat, lettres, relevés, reçus, bordereaux, états.
+- **Modèles** (`modeles_impression`) : réglages en JSON (`ReglagesModele`, chaque réglage absent
+  vaut celui de « Standard ») :
+  - logo au-dessus ou à côté du nom, petit / moyen / grand (12, 15, 22 mm), nom de l'entreprise,
+    titre en couleur ;
+  - fenêtre de l'enveloppe à droite (110 mm du bord) ou à gauche (20 mm), toujours à 45 mm du
+    haut de la feuille, quelles que soient les marges ;
+  - couleur propre au modèle, en-tête du tableau (plein, clair, filet), zébrage, traits ;
+  - colonnes Code, Unité, PU HT, Remise, TVA et titres de toutes les colonnes ;
+  - texte 8 / 8,5 / 9,5 pt (les largeurs de colonnes suivent), marges 12 / 15 / 20 mm ;
+  - références, cadre de signature, pagination.
+- **« Standard »** (modèle 1, réglages vides) reproduit à l'octet près la mise en page d'origine :
+  il ne se supprime ni ne s'archive.
+- **Choix du modèle** (`modeles::effectif`) : celui du document, sinon de son client ou de son
+  fournisseur, sinon le modèle par défaut du type de document (`modeles_impression_defauts`), sinon
+  « Standard ». Le choix se fait sur la fiche du client, du fournisseur ou du document.
+- **Garanties** : la ligne légale, les mentions et le filigrane restent toujours ; sur une facture
+  ou un avoir, Qté, PU HT, Remise et TVA restent imprimées (CGI, ann. II, art. 242 nonies A), seuls
+  leurs titres changent. Une facture ou un avoir émis garde son PDF archivé : son modèle ne change
+  plus. Le XML Factur-X ne dépend pas de la mise en page.
+- **Suppression** : refusée pour un modèle choisi sur un document (il s'archive : il n'est plus
+  proposé, les documents le gardent). Un modèle par défaut ne s'archive pas. Les clients et
+  fournisseurs qui avaient choisi un modèle supprimé reviennent au modèle par défaut.
+- Une société créée « avec le catalogue et les réglages » reprend les modèles et la charte.
+- Une image illisible (label, logo, dessin) ne bloque jamais l'impression : le PDF est rendu sans
+  elle, avec un avertissement.
+
 ## Archivage (table `documents_fichiers`, migration 0009)
 
 | Origine | Quand |
@@ -115,3 +157,8 @@ l'ouvre avec l'application PDF de Windows.
   reproductibilité, archivage et déclencheurs, situation réimprimée à l'identique.
 - `ANVAYA_ECHANTILLONS_DIR=<dossier> cargo test echantillons -- --ignored` écrit un PDF
   de chaque type, à relire (ou valider avec veraPDF).
+- `cargo test tests_modeles` : « Standard » identique au rendu sans style, chaque réglage sur
+  plusieurs pages, fenêtre d'enveloppe selon les marges, colonnes imposées, ordre de choix,
+  validation, archivage, facture émise figée, aperçu, courriers à la charte.
+- `ANVAYA_ECHANTILLONS_DIR=<dossier> cargo test echantillons_modeles -- --ignored` écrit un devis
+  et une facture d'exemple pour chaque disposition, à relire.

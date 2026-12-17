@@ -140,6 +140,21 @@ export default async function (page, { verifier, capture }) {
     await page.cliquer('[data-bibliotheque="ajouter-depart"]');
     await page.attendre(`document.querySelector('[data-depart="platrerie_peinture"]')`);
     await page.cliquer('[data-depart="platrerie_peinture"]');
+    // Rien n'est enregistré avant la confirmation.
+    await page.attendre(`document.querySelector('dialog[open] [data-confirmation="confirmer"]')`);
+    if (essai === 1) {
+      await page.cliquer('dialog[open] [data-confirmation="annuler"]');
+      await pause(300);
+      verifier(
+        "annuler n'ajoute pas le catalogue",
+        !(await page.js(`(document.querySelector('app-arbre-familles')?.textContent ?? '').includes('Plâtrerie, isolation, peinture')`)),
+      );
+      await page.cliquer('[data-bibliotheque="ajouter-depart"]');
+      await page.attendre(`document.querySelector('[data-depart="platrerie_peinture"]')`);
+      await page.cliquer('[data-depart="platrerie_peinture"]');
+      await page.attendre(`document.querySelector('dialog[open] [data-confirmation="confirmer"]')`);
+    }
+    await page.cliquer('dialog[open] [data-confirmation="confirmer"]');
     const attendu = essai === 1 ? "Catalogue « Plâtrerie, peinture » ajouté" : "déjà installé";
     const libelle = essai === 1 ? "catalogue Plâtrerie, peinture ajouté" : "deuxième ajout refusé";
     const vu = await page.attendre(`(document.querySelector('app-notifications')?.textContent ?? '').includes(${JSON.stringify(attendu)})`, { delai: 10000 }).then(

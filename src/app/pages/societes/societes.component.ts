@@ -49,12 +49,22 @@ import { NotificationService } from "../../shared/ui/notifications";
     <ul class="card divide-y divide-zinc-100" data-societes="liste" aria-label="Sociétés">
       @for (s of societes.liste(); track s.id) {
         <li class="flex flex-wrap items-center gap-4 p-5" [attr.data-societe-ligne]="s.id">
-          <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
-            [class]="s.ouverte ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'"
-          >
-            {{ initiales(s.nom) || "?" }}
-          </span>
+          @if (s.logo) {
+            <img
+              [src]="s.logo"
+              alt=""
+              class="size-10 shrink-0 rounded-full border bg-white object-contain p-0.5"
+              [class]="s.ouverte ? 'border-zinc-900' : 'border-zinc-200'"
+              data-societes="logo-ligne"
+            />
+          } @else {
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+              [class]="s.ouverte ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'"
+            >
+              {{ initiales(s.nom) || "?" }}
+            </span>
+          }
           <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-center gap-2">
               <span class="truncate font-medium text-zinc-900" data-societes="nom-ligne">{{ s.nom }}</span>

@@ -6,7 +6,7 @@ use super::model::{
     AFacturer, ContexteLignes, DemandeFacture, DemandeLigne, DetailsTransition, DocumentDetail, DocumentResume, Echeance,
     EcheanceListe, ElementALivrer, InfosClientDocument, LignePreparee, SaisieDocument,
 };
-use super::{echeancier, emission, facturation, prix, repo, suivi, transferts, Action, NatureAvoir, TypeDocument};
+use super::{echeancier, emission, facturation, prix, repo, suivi, tableau, transferts, Action, NatureAvoir, TypeDocument};
 use crate::impression::commands::{copier_si_demande, EtatImpression};
 use crate::db::Db;
 use crate::error::Resultat;
@@ -14,6 +14,12 @@ use crate::error::Resultat;
 #[tauri::command]
 pub async fn lister_documents_vente(db: State<'_, Db>, type_document: TypeDocument) -> Resultat<Vec<DocumentResume>> {
     repo::lister(&*db.connexion()?, type_document)
+}
+
+/// « Mon Tableau » : indicateurs des devis, derniers devis et activité récente.
+#[tauri::command]
+pub async fn lire_tableau_de_bord(db: State<'_, Db>) -> Resultat<tableau::TableauDeBord> {
+    tableau::lire(&*db.connexion()?)
 }
 
 #[tauri::command]

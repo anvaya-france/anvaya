@@ -18,6 +18,7 @@ import {
   LigneDeCode,
   LignePreparee,
   SaisieDocument,
+  TableauDeBord,
   TypeDocument,
 } from "./ventes.model";
 
@@ -28,6 +29,8 @@ export class VentesService {
 
   lister = (typeDocument: TypeDocument) => appeler<DocumentResume[]>("lister_documents_vente", { typeDocument });
   lire = (id: number) => appeler<DocumentDetail>("lire_document_vente", { id });
+  /** « Mon Tableau » : indicateurs des devis, derniers devis et activité récente. */
+  tableauDeBord = () => appeler<TableauDeBord>("lire_tableau_de_bord");
 
   /** Formulaire d'un nouveau document : vide, pour un client, ou copié d'un autre. */
   preparer = (typeDocument: TypeDocument, clientId: number | null = null, depuis: number | null = null) =>

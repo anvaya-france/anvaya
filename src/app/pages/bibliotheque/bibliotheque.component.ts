@@ -380,8 +380,21 @@ export class BibliothequeComponent {
 
   protected readonly departs = DEPARTS;
 
-  /** Ajoute un catalogue de départ à côté des articles existants (refusé s'il est déjà là). */
+  /**
+   * Ajoute un catalogue de départ à côté des articles existants (refusé s'il est déjà là),
+   * après confirmation : le clic seul n'enregistre rien.
+   */
   protected async installerDepart(depart: Depart): Promise<void> {
+    const info = DEPARTS.find((d) => d.code === depart);
+    const titre = info?.titre ?? depart;
+    const ok = await this.confirmation.confirmer({
+      titre: `Ajouter le catalogue « ${titre} » ?`,
+      message:
+        `${info ? `${info.description} ` : ""}Ces articles seront enregistrés dans votre bibliothèque, à côté de vos articles ` +
+        "existants. Les prix sont indicatifs, à adapter.",
+      libelleConfirmer: "Ajouter le catalogue",
+    });
+    if (!ok) return;
     try {
       const bilan = await this.service.installerDepart(depart);
       this.notifications.succes(`Catalogue « ${bilan.nom} » ajouté : ${bilan.articles} articles.`);
