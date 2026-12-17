@@ -11,7 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -76,7 +76,7 @@ if (msi) plateformes["windows-x86_64-msi"] = { signature: msi.signature, url: ms
 
 const manifeste = {
   version,
-  notes: notes ? readFileSync(join(process.cwd(), notes), "utf8").trim() : `anvaya ${version}`,
+  notes: notes ? readFileSync(resolve(process.cwd(), notes), "utf8").trim() : `anvaya ${version}`,
   pub_date: new Date().toISOString(),
   platforms: plateformes,
 };
