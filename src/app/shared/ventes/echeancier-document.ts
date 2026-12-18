@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { jourIso } from "../../core/reglements/reglements.logique";
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
@@ -10,6 +9,7 @@ import { Echeance, NatureFacture } from "../../core/ventes/ventes.model";
 import { VentesService } from "../../core/ventes/ventes.service";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 interface LigneEcheance {
   id: number | null;
@@ -34,7 +34,7 @@ const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situa
 @Component({
   selector: "app-echeancier-document",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent],
+  imports: [DateAppPipe, FormsModule, RouterLink, IconComponent],
   template: `
     <div class="card overflow-hidden" data-echeancier>
       <div class="relative overflow-x-auto">
@@ -56,7 +56,7 @@ const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situa
                   <td class="px-3 py-2">{{ l.libelle }}</td>
                   <td class="px-3 py-2">{{ libelles[l.nature] }}</td>
                   <td class="px-3 py-2">{{ texteValeur(l) }}</td>
-                  <td class="px-3 py-2">{{ l.datePrevue | date: "d MMM y" }}</td>
+                  <td class="px-3 py-2">{{ l.datePrevue | dateApp: "moyenne" }}</td>
                   <td class="px-3 py-2">
                     <a [routerLink]="['/factures', l.factureId]" class="font-medium text-zinc-900 hover:underline">
                       {{ l.factureNumero ?? "Prévisionnelle" }}

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
@@ -13,6 +13,7 @@ import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { IconComponent } from "../../shared/icon.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -23,7 +24,7 @@ const aujourdHui = () => {
 @Component({
   selector: "app-fiche-paiement-fournisseur",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, CurrencyPipe, DatePipe, IconComponent, EcrituresSourceComponent],
+  imports: [DateAppPipe, FormsModule, RouterLink, CurrencyPipe, IconComponent, EcrituresSourceComponent],
   template: `
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
@@ -37,7 +38,7 @@ const aujourdHui = () => {
           </h1>
           <p class="mt-1 text-sm text-zinc-500">
             <a [routerLink]="['/fournisseurs', p.fournisseurId]" class="font-medium text-zinc-700 hover:underline">{{ p.fournisseurNom }}</a>
-            · {{ p.date | date: "d MMMM y" }} · {{ p.moyenLibelle }}@if (p.reference) { n° {{ p.reference }} }
+            · {{ p.date | dateApp: "longue" }} · {{ p.moyenLibelle }}@if (p.reference) { n° {{ p.reference }} }
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -95,7 +96,7 @@ const aujourdHui = () => {
           }
           <p class="flex justify-between text-zinc-600" data-paiement="debite">
             <span>Débité le</span>
-            <span>{{ p.dateDebit ? (p.dateDebit | date: "d MMMM y") : p.aDebiter ? "pas encore" : "-" }}</span>
+            <span>{{ p.dateDebit ? (p.dateDebit | dateApp: "longue") : p.aDebiter ? "pas encore" : "-" }}</span>
           </p>
           @if (p.virementNumero) {
             <p class="flex justify-between text-zinc-600">

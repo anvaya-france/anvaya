@@ -1,6 +1,8 @@
 import { UsageExpression } from "../expressions/expression.model";
 import { ActionRegle, DessinReponse, ElementModele, SaisieReponse } from "./admin.model";
 import { Visuel } from "./configurateur.model";
+import { localeCourante } from "../i18n/langue";
+import { versPointDecimal } from "../i18n/nombres";
 
 export function dessinVide(): DessinReponse {
   return {
@@ -121,7 +123,7 @@ export function lireValeursStandard(texte: string): number[] | null {
     if (/,\s/.test(m) || (m.match(/,/g)?.length ?? 0) > 1) return null;
     const groupes = m.split(/[\s\u00a0\u202f]+/);
     if (groupes.length > 1 && !groupes.slice(1).every((g, k) => (k === groupes.length - 2 ? /^\d{3}(,\d+)?$/ : /^\d{3}$/).test(g))) return null;
-    const n = groupes.join("").replace(",", ".");
+    const n = versPointDecimal(groupes.join(""));
     if (!/^-?\d+(\.\d+)?$/.test(n)) return null;
     valeurs.push(Number(n));
   }
@@ -130,5 +132,5 @@ export function lireValeursStandard(texte: string): number[] | null {
 
 /** Valeurs standard écrites pour être relues : « 800 ; 1 200 ; 1 800,5 ». */
 export function ecrireValeursStandard(valeurs: readonly number[] | null | undefined): string {
-  return (valeurs ?? []).map((v) => v.toLocaleString("fr-FR", { maximumFractionDigits: 6 }).replace(/ /g, " ")).join(" ; ");
+  return (valeurs ?? []).map((v) => v.toLocaleString(localeCourante(), { maximumFractionDigits: 6 }).replace(/ /g, " ")).join(" ; ");
 }

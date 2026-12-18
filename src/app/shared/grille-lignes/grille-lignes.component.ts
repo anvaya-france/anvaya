@@ -40,6 +40,7 @@ import {
   totauxEco,
   versLignesCalcul,
 } from "./lignes";
+import { versDecimaleLocale } from "../../core/i18n/nombres";
 
 /** Information sur une ligne enregistrée (suivi des livraisons), par identifiant de ligne. */
 export interface IndicationLigne {
@@ -61,14 +62,14 @@ type Colonne = "code" | "designation" | "quantite" | "unite" | "prixUnitaire" | 
 export const OPTIONS_TVA_SIMPLES: OptionTva[] = [2000, 1000, 550, 0].map((taux) => ({
   id: null,
   taux,
-  libelle: `${String(taux / 100).replace(".", ",")} %`,
+  libelle: `${versDecimaleLocale(String(taux / 100))} %`,
 }));
 
 /** Libellé d'un taux dans les totaux : « TVA 20 % », ou le nom du taux (« Autoliquidation… »). */
 export function libelleTotalTva(taux: number, libelle: string | null | undefined): string {
   if (libelle?.startsWith("TVA")) return libelle;
   if (libelle && !/^\d/.test(libelle)) return libelle;
-  return `TVA ${String(taux / 100).replace(".", ",")} %`;
+  return `TVA ${versDecimaleLocale(String(taux / 100))} %`;
 }
 
 const POSITIONS: ConnectedPosition[] = [
@@ -219,12 +220,12 @@ export class GrilleLignesComponent {
     const actuel = ligne.controls.tva.value;
     const options = this.optionsTva();
     if (options.some((o) => memeTva(o, actuel))) return options;
-    return [...options, { ...actuel, libelle: `${String(actuel.taux / 100).replace(".", ",")} % (désactivé)` }];
+    return [...options, { ...actuel, libelle: `${versDecimaleLocale(String(actuel.taux / 100))} % (désactivé)` }];
   }
 
   protected libelleTva(ligne: GroupeLigne): string {
     const tva = ligne.controls.tva.value;
-    return this.optionsTva().find((o) => memeTva(o, tva))?.libelle ?? `${String(tva.taux / 100).replace(".", ",")} %`;
+    return this.optionsTva().find((o) => memeTva(o, tva))?.libelle ?? `${versDecimaleLocale(String(tva.taux / 100))} %`;
   }
 
   protected totalLigne(i: number): number | null {

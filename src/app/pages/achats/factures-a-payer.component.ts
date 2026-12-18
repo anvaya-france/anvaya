@@ -15,6 +15,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { localeCourante } from "../../core/i18n/langue";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -161,7 +162,7 @@ export class FacturesAPayerComponent {
   protected banqueId: number | null = null;
   protected dateExecution = aujourdHui();
   protected readonly cle = (e: EcheanceFournisseur) => e.id;
-  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR");
+  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(localeCourante());
 
   protected readonly totaux = computed(() => {
     const limite = dans7Jours();

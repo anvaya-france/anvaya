@@ -53,6 +53,7 @@ import { IconComponent } from "../icon.component";
 import { DessinMenuiserieComponent } from "./dessin-menuiserie";
 import { PhotoProduitComponent } from "./photo-produit";
 import { VisuelReponseComponent } from "./visuel-reponse";
+import { localeCourante } from "../../core/i18n/langue";
 
 /** Pause de frappe avant de réévaluer la configuration (ms). */
 const DELAI_EVALUATION = 150;
@@ -1281,7 +1282,7 @@ export class ConfigurateurComponent {
   }
 
   protected pourcent(centiemes: number): string {
-    return `${(centiemes / 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+    return `${(centiemes / 100).toLocaleString(localeCourante(), { maximumFractionDigits: 1 })} %`;
   }
 
   protected instanceActive(code: string): number {

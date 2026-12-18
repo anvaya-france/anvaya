@@ -16,6 +16,7 @@ import { ChampComponent } from "../../shared/ui/champ";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { NotificationService } from "../../shared/ui/notifications";
+import { versDecimaleLocale, versPointDecimal } from "../../core/i18n/nombres";
 
 type ValeurForm = FormGroup<{ id: FormControl<number | null>; code: FormControl<string>; libelle: FormControl<string>; articles: FormControl<number> }>;
 
@@ -29,7 +30,7 @@ function creerValeur(v: { id: number | null; code: string | null; libelle: strin
 }
 
 const reel = (t: string): number | null => {
-  const v = t.trim().replace(/\s/g, "").replace(",", ".");
+  const v = versPointDecimal(t.trim().replace(/\s/g, ""));
   return v === "" || Number.isNaN(Number(v)) ? null : Number(v);
 };
 
@@ -224,8 +225,8 @@ export class ProprietesComponent {
       groupe: p.groupe ?? "",
       typeDonnee: p.typeDonnee,
       uniteId: p.uniteId,
-      valeurMin: p.valeurMin === null ? "" : String(p.valeurMin).replace(".", ","),
-      valeurMax: p.valeurMax === null ? "" : String(p.valeurMax).replace(".", ","),
+      valeurMin: p.valeurMin === null ? "" : versDecimaleLocale(String(p.valeurMin)),
+      valeurMax: p.valeurMax === null ? "" : versDecimaleLocale(String(p.valeurMax)),
       regexValidation: p.regexValidation ?? "",
       valeurDefaut: p.valeurDefaut ?? "",
       filtrable: p.filtrable,

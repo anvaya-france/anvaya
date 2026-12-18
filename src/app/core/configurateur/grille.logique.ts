@@ -1,5 +1,6 @@
 import { depuisUnites, versUnites } from "../calcul/calcul";
 import { GrilleDimensions, LectureGrille } from "./admin.model";
+import { versDecimaleLocale, versPointDecimal } from "../i18n/nombres";
 
 /**
  * Tableau largeur × hauteur en cours de saisie (étape C6b-2) : textes tels que tapés (nombres
@@ -20,12 +21,12 @@ export interface GrilleSaisie {
 
 /** Nombre tapé à la française (« 1 200,5 ») ; `null` s'il ne se lit pas. */
 function nombreSaisi(texte: string): number | null {
-  const t = texte.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+  const t = versPointDecimal(texte.replace(/[\s\u00a0\u202f]/g, ""));
   return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
 }
 
 function nombreTexte(n: number): string {
-  return String(n).replace(".", ",");
+  return versDecimaleLocale(String(n));
 }
 
 export function grilleVersSaisie(g: GrilleDimensions): GrilleSaisie {

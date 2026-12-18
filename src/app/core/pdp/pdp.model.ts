@@ -1,6 +1,8 @@
 /** Modèles TypeScript pour l'intégration PDP / Plateforme Agréée (Super PDP). */
 
 import { CircuitFacture, EtatPlateforme, INFO_ETAT_PLATEFORME, TypeDocument } from "../ventes/ventes.model";
+import { localeCourante } from "../i18n/langue";
+import { versDecimaleLocale } from "../i18n/nombres";
 
 export type CategorieStatutPdp = "en_cours" | "succes" | "avertissement" | "erreur";
 
@@ -308,10 +310,10 @@ export const ONGLETS_EREPORTING: { id: OngletEreporting; libelle: string; nature
 /** Peut partir : jamais transmis, ou après un refus de la plateforme. */
 export const transmissible = (e: ElementEreporting) => e.etat === "a_transmettre" || e.etat === "erreur";
 
-const euroFr = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const euroFr = new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR" });
 
 /** Taux en pourcent (« 20 % », « 5,5 % »). */
-export const tauxFr = (centiemes: number) => `${(centiemes / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+export const tauxFr = (centiemes: number) => `${(centiemes / 100).toLocaleString(localeCourante(), { maximumFractionDigits: 2 })} %`;
 
 /** Montants par taux en une ligne : « 10 % : 330,00 € · 20 % : 600,00 € ». */
 export function texteMontants(montants: MontantTaux[], champ: "ttc" | "baseHt" = "ttc"): string {
@@ -360,6 +362,6 @@ export function classesBadgeEnvironnementPdp(env: string | null | undefined): st
 /** Taille de fichier formatée lisiblement. */
 export function tailleFichier(octets: number): string {
   if (octets < 1024) return `${octets} o`;
-  if (octets < 1024 * 1024) return `${(octets / 1024).toFixed(1).replace(".", ",")} Ko`;
-  return `${(octets / (1024 * 1024)).toFixed(2).replace(".", ",")} Mo`;
+  if (octets < 1024 * 1024) return `${versDecimaleLocale((octets / 1024).toFixed(1))} Ko`;
+  return `${versDecimaleLocale((octets / (1024 * 1024)).toFixed(2))} Mo`;
 }

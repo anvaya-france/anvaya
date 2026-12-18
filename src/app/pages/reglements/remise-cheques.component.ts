@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -17,6 +17,8 @@ import { HistoriqueAuditComponent } from "../../shared/tiers/historique-audit";
 import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { localeCourante } from "../../core/i18n/langue";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -31,7 +33,7 @@ const aujourdHui = () => {
 @Component({
   selector: "app-remise-cheques",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent, HistoriqueAuditComponent, EcrituresSourceComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent, HistoriqueAuditComponent, EcrituresSourceComponent],
   template: `
     <a routerLink="/remises-cheques" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
@@ -66,11 +68,11 @@ const aujourdHui = () => {
     @if (validee(); as r) {
       <div class="mb-4 flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="note" data-remise="validee">
         <app-icon name="check-circle" class="size-5 text-emerald-600" />
-        <p>Remise validée le {{ r.valideLe | date: "d MMMM y" }} : ses chèques sont remis en banque et ne changent plus.</p>
+        <p>Remise validée le {{ r.valideLe | dateApp: "longue" }} : ses chèques sont remis en banque et ne changent plus.</p>
       </div>
       <dl class="mb-6 grid gap-4 sm:grid-cols-4">
         <div class="card p-4"><dt class="text-sm text-zinc-500">Banque</dt><dd class="mt-1 font-medium">{{ r.banque }}</dd></div>
-        <div class="card p-4"><dt class="text-sm text-zinc-500">Date de remise</dt><dd class="mt-1 font-medium">{{ r.date | date: "d MMMM y" }}</dd></div>
+        <div class="card p-4"><dt class="text-sm text-zinc-500">Date de remise</dt><dd class="mt-1 font-medium">{{ r.date | dateApp: "longue" }}</dd></div>
         <div class="card p-4"><dt class="text-sm text-zinc-500">Chèques</dt><dd class="mt-1 font-medium" data-remise="nombre">{{ r.nombre }}</dd></div>
         <div class="card p-4"><dt class="text-sm text-zinc-500">Total</dt><dd class="mt-1 font-semibold tabular-nums" data-remise="total">{{ euros(r.total) | currency }}</dd></div>
       </dl>
@@ -141,14 +143,14 @@ const aujourdHui = () => {
                   />
                 </td>
               }
-              <td class="px-4 py-2 text-zinc-600">{{ c.date | date: "d MMM y" }}</td>
+              <td class="px-4 py-2 text-zinc-600">{{ c.date | dateApp: "moyenne" }}</td>
               <td class="px-4 py-2">
                 <a [routerLink]="['/encaissements', c.id]" class="font-medium text-zinc-900 hover:underline">{{ c.clientNom }}</a>
                 @if (c.tireur) {
                   <span class="block text-xs text-zinc-500">Tireur : {{ c.tireur }}</span>
                 }
                 @if (differe(c)) {
-                  <span class="block text-xs font-medium text-amber-700">À remettre après le {{ c.deposerApresLe | date: "d MMM y" }}</span>
+                  <span class="block text-xs font-medium text-amber-700">À remettre après le {{ c.deposerApresLe | dateApp: "moyenne" }}</span>
                 }
               </td>
               <td class="px-4 py-2 text-zinc-600">{{ c.banqueEmettrice }}</td>
@@ -311,7 +313,7 @@ export class RemiseChequesComponent {
   protected async valider(r: RemiseDetail): Promise<void> {
     const ok = await this.confirmation.confirmer({
       titre: `Valider la remise de ${r.nombre} chèque${r.nombre > 1 ? "s" : ""} ?`,
-      message: `Le bordereau reçoit son numéro et ne change plus ; ses chèques sont remis à ${r.banque} (${this.euros(r.total).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}).`,
+      message: `Le bordereau reçoit son numéro et ne change plus ; ses chèques sont remis à ${r.banque} (${this.euros(r.total).toLocaleString(localeCourante(), { style: "currency", currency: "EUR" })}).`,
       libelleConfirmer: "Valider la remise",
     });
     if (!ok) return;

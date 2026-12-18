@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -33,6 +33,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { OngletsComponent } from "../../shared/ui/onglets";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 type Vue = "a_pointer" | "pointees" | "releves" | "etat";
 
@@ -58,7 +59,7 @@ interface SaisieOperation {
 @Component({
   selector: "app-rapprochement",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent, OngletsComponent],
+  imports: [DateAppPipe, CurrencyPipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent, OngletsComponent],
   template: `
     <app-page-header title="Rapprochement bancaire" subtitle="Les opérations des relevés de la banque face aux écritures de son compte.">
       <select class="input w-56" data-champ="banque" aria-label="Banque" (change)="changerBanque(+$any($event.target).value)">
@@ -80,7 +81,7 @@ interface SaisieOperation {
         <p class="font-medium">
           {{ b.operations }} opération{{ b.operations > 1 ? "s" : "" }} importée{{ b.operations > 1 ? "s" : "" }}
           @if (b.dateDebut && b.dateFin) {
-            du {{ b.dateDebut | date: "dd/MM/y" }} au {{ b.dateFin | date: "dd/MM/y" }}
+            du {{ b.dateDebut | dateApp: "courte" }} au {{ b.dateFin | dateApp: "courte" }}
           }
           · {{ b.pointees }} pointée{{ b.pointees > 1 ? "s" : "" }} automatiquement
           @if (b.doublons) {
@@ -168,7 +169,7 @@ interface SaisieOperation {
 
       @if (saisie(); as s) {
         <section class="card mb-4 p-5 text-sm" data-rapprochement="ecriture-operation">
-          <h2 class="font-semibold text-zinc-900">Écriture de l'opération du {{ s.ligne.date | date: "dd/MM/y" }} · {{ euros(s.ligne.montant) | currency: "EUR" }}</h2>
+          <h2 class="font-semibold text-zinc-900">Écriture de l'opération du {{ s.ligne.date | dateApp: "courte" }} · {{ euros(s.ligne.montant) | currency: "EUR" }}</h2>
           <p class="mt-1 text-zinc-600">{{ s.ligne.libelle }}</p>
           <div class="mt-3 grid gap-3 sm:grid-cols-[10rem_1fr_16rem]">
             <label class="flex flex-col gap-1 text-zinc-600">
@@ -205,7 +206,7 @@ interface SaisieOperation {
               @for (l of t.releve; track l.id) {
                 <tr [attr.data-operation]="l.libelle" [class.bg-brand-50]="choixReleve().has(l.id)" (click)="basculer(choixReleve, l.id)">
                   <td class="w-8"><input type="checkbox" class="size-4 accent-brand-600" [checked]="choixReleve().has(l.id)" [attr.aria-label]="'Choisir ' + l.libelle" (click)="$event.stopPropagation(); basculer(choixReleve, l.id)" /></td>
-                  <td class="w-24 text-sm">{{ l.date | date: "dd/MM/y" }}</td>
+                  <td class="w-24 text-sm">{{ l.date | dateApp: "courte" }}</td>
                   <td class="text-sm text-zinc-900">
                     {{ l.libelle }}
                     @if (l.reference) {
@@ -238,7 +239,7 @@ interface SaisieOperation {
               @for (l of t.ecritures; track l.id) {
                 <tr [attr.data-ligne-banque]="l.pieceRef" [class.bg-brand-50]="choixEcritures().has(l.id)" (click)="basculer(choixEcritures, l.id)">
                   <td class="w-8"><input type="checkbox" class="size-4 accent-brand-600" [checked]="choixEcritures().has(l.id)" [attr.aria-label]="'Choisir ' + l.pieceRef" (click)="$event.stopPropagation(); basculer(choixEcritures, l.id)" /></td>
-                  <td class="w-24 text-sm">{{ l.date | date: "dd/MM/y" }}</td>
+                  <td class="w-24 text-sm">{{ l.date | dateApp: "courte" }}</td>
                   <td class="w-12 font-mono text-xs">{{ l.journal }}</td>
                   <td class="text-sm text-zinc-900">
                     <a [routerLink]="['/ecritures', l.ecritureId]" class="text-brand-700 hover:underline" (click)="$event.stopPropagation()">{{ l.pieceRef }}</a>
@@ -278,13 +279,13 @@ interface SaisieOperation {
             <div class="mt-2 grid gap-2 lg:grid-cols-2">
               <ul>
                 @for (l of p.releve; track l.id) {
-                  <li class="flex justify-between gap-2"><span>{{ l.date | date: "dd/MM/y" }} · {{ l.libelle }}</span><span class="tabular-nums">{{ euros(l.montant) | currency: "EUR" }}</span></li>
+                  <li class="flex justify-between gap-2"><span>{{ l.date | dateApp: "courte" }} · {{ l.libelle }}</span><span class="tabular-nums">{{ euros(l.montant) | currency: "EUR" }}</span></li>
                 }
               </ul>
               <ul>
                 @for (l of p.ecritures; track l.id) {
                   <li class="flex justify-between gap-2">
-                    <span>{{ l.date | date: "dd/MM/y" }} · <a [routerLink]="['/ecritures', l.ecritureId]" class="text-brand-700 hover:underline">{{ l.pieceRef }}</a></span>
+                    <span>{{ l.date | dateApp: "courte" }} · <a [routerLink]="['/ecritures', l.ecritureId]" class="text-brand-700 hover:underline">{{ l.pieceRef }}</a></span>
                     <span class="tabular-nums">{{ euros(l.montant) | currency: "EUR" }}</span>
                   </li>
                 }
@@ -314,7 +315,7 @@ interface SaisieOperation {
           <tbody>
             @for (r of releves(); track r.id) {
               <tr [attr.data-releve]="r.fichier">
-                <td>Du {{ r.dateDebut | date: "dd/MM/y" }} au {{ r.dateFin | date: "dd/MM/y" }}</td>
+                <td>Du {{ r.dateDebut | dateApp: "courte" }} au {{ r.dateFin | dateApp: "courte" }}</td>
                 <td class="text-sm">{{ r.fichier }} <span class="text-xs text-zinc-500">· {{ formats[r.format] }}</span></td>
                 <td class="text-right tabular-nums">{{ r.operations }}</td>
                 <td class="text-right tabular-nums">{{ r.pointees }}</td>
@@ -348,7 +349,7 @@ interface SaisieOperation {
           <table class="data-table">
             <tbody>
               <tr class="font-medium">
-                <td colspan="3">Solde de la banque au {{ e.au | date: "dd/MM/y" }} d'après les relevés</td>
+                <td colspan="3">Solde de la banque au {{ e.au | dateApp: "courte" }} d'après les relevés</td>
                 <td class="text-right tabular-nums" data-etat="solde-releve">{{ e.soldeReleve === null ? "inconnu" : (euros(e.soldeReleve) | currency: "EUR") }}</td>
               </tr>
               <tr>
@@ -360,7 +361,7 @@ interface SaisieOperation {
               </tr>
               @for (l of e.ecritures; track l.id) {
                 <tr>
-                  <td class="w-24 text-sm">{{ l.date | date: "dd/MM/y" }}</td>
+                  <td class="w-24 text-sm">{{ l.date | dateApp: "courte" }}</td>
                   <td class="w-36 text-sm">{{ l.pieceRef }}</td>
                   <td class="text-sm">{{ l.libelle }}</td>
                   <td class="text-right tabular-nums">{{ euros(l.montant) | currency: "EUR" }}</td>
@@ -371,7 +372,7 @@ interface SaisieOperation {
               </tr>
               @for (l of e.releve; track l.id) {
                 <tr>
-                  <td class="text-sm">{{ l.date | date: "dd/MM/y" }}</td>
+                  <td class="text-sm">{{ l.date | dateApp: "courte" }}</td>
                   <td class="text-sm">{{ l.reference ?? "" }}</td>
                   <td class="text-sm">{{ l.libelle }}</td>
                   <td class="text-right tabular-nums">{{ euros(l.montant) | currency: "EUR" }}</td>

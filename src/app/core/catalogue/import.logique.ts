@@ -1,6 +1,7 @@
 /** Logique de l'import des catalogues fournisseurs et de leur affichage (sans Angular, testée seule). */
 
 import type { Champ, CompteursImport, OrigineRemise, PrixFournisseur, ReglagesImport } from "./catalogues-fournisseurs.model";
+import { localeCourante } from "../i18n/langue";
 
 /** Champs proposés dans la correspondance, dans l'ordre de l'écran. */
 export const CHAMPS: { champ: Champ; libelle: string; obligatoire?: boolean }[] = [
@@ -47,13 +48,13 @@ export function pagination(page: number, taille: number, total: number): string 
   if (!total) return "Aucun article";
   const debut = page * taille + 1;
   const fin = Math.min(total, (page + 1) * taille);
-  const nombre = (n: number) => n.toLocaleString("fr-FR");
+  const nombre = (n: number) => n.toLocaleString(localeCourante());
   return `${nombre(debut)}–${nombre(fin)} sur ${nombre(total)}`;
 }
 
 /** Pourcentage en centièmes : « 30 % », « 12,5 % ». */
 export function pourcent(centiemes: number): string {
-  return `${(centiemes / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+  return `${(centiemes / 100).toLocaleString(localeCourante(), { maximumFractionDigits: 2 })} %`;
 }
 
 export function libelleOrigineRemise(o: OrigineRemise): string {
@@ -71,7 +72,7 @@ export function libelleOrigineRemise(o: OrigineRemise): string {
 export function libelleCalcul(p: PrixFournisseur): string {
   if (p.surDemande) return "prix sur demande (pas de prix public)";
   if (p.mode === "coefficient") {
-    const k = ((p.coefficient ?? 1000) / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 });
+    const k = ((p.coefficient ?? 1000) / 1000).toLocaleString(localeCourante(), { maximumFractionDigits: 3 });
     return `coût × ${k}${p.familleLiee ? ` (famille liée « ${p.familleLiee.chemin} »)` : ""}`;
   }
   return "prix public";

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -34,6 +34,7 @@ import { HistoriqueAuditComponent } from "../../shared/tiers/historique-audit";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Fiche d'un article ou d'un ouvrage (`/bibliotheque/:id`). */
 /** Une ligne du tableau des barèmes : quand elle joue, et ce qu'elle donne. */
@@ -56,8 +57,8 @@ function conditionLisible(c: ConditionGrille): string {
   selector: "app-fiche-article",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateAppPipe,
     CurrencyPipe,
-    DatePipe,
     RouterLink,
     IconComponent,
     EnteteFicheComponent,

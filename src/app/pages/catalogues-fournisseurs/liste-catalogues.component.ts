@@ -1,4 +1,4 @@
-import { DatePipe } from "@angular/common";
+import { DecimalPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
@@ -12,12 +12,13 @@ import { FournisseursService } from "../../core/fournisseurs/fournisseurs.servic
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Bibliothèque › Catalogues fournisseurs (`/catalogues-fournisseurs`). */
 @Component({
   selector: "app-liste-catalogues",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, DecimalPipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent],
   template: `
     <app-page-header title="Catalogues fournisseurs" subtitle="Tarifs importés de vos fournisseurs : prix publics, remises, familles liées à vos familles.">
       <button type="button" class="btn btn-primary" data-catalogues="nouveau" (click)="ouvrirCreation()">
@@ -81,11 +82,11 @@ import { NotificationService } from "../../shared/ui/notifications";
                   }
                 </td>
                 <td><a [routerLink]="['/fournisseurs', c.fournisseurId]" class="text-zinc-700 hover:text-brand-700 hover:underline">{{ c.fournisseurNom }}</a></td>
-                <td class="text-right tabular-nums">{{ c.articles.toLocaleString("fr-FR") }}</td>
+                <td class="text-right tabular-nums">{{ c.articles | number }}</td>
                 <td class="text-right tabular-nums">{{ c.remise === null ? "-" : pourcent(c.remise) }}</td>
                 <td class="text-sm text-zinc-600">
                   @if (c.dernierImport; as i) {
-                    {{ i.date | date: "d MMM y, HH:mm" }} · <span class="text-zinc-500">{{ i.fichier }}</span>
+                    {{ i.date | dateApp: "moyenneHeure" }} · <span class="text-zinc-500">{{ i.fichier }}</span>
                   } @else {
                     Jamais importé
                   }

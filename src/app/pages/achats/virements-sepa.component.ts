@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -17,6 +17,7 @@ import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const ETATS = { prepare: "Préparé", exporte: "Exporté" } as const;
 
@@ -103,7 +104,7 @@ export class VirementsSepaComponent {
 @Component({
   selector: "app-fiche-virement-sepa",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CurrencyPipe, DatePipe, IconComponent, EcrituresSourceComponent],
+  imports: [RouterLink, CurrencyPipe, DateAppPipe, IconComponent, EcrituresSourceComponent],
   template: `
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
@@ -120,7 +121,7 @@ export class VirementsSepaComponent {
               >{{ etat() }}</span
             >
           </div>
-          <p class="mt-1 text-sm text-zinc-500">{{ v.banqueNom }} · exécution le {{ v.dateExecution | date: "d MMMM y" }} · {{ v.format }}</p>
+          <p class="mt-1 text-sm text-zinc-500">{{ v.banqueNom }} · exécution le {{ v.dateExecution | dateApp: "longue" }} · {{ v.format }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn btn-primary" data-action="enregistrer_fichier" [disabled]="envoi()" (click)="enregistrerFichier()">

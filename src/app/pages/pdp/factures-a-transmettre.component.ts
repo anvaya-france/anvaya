@@ -12,6 +12,8 @@ import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.d
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { formaterDate } from "../../core/i18n/dates";
+import { langueCourante } from "../../core/i18n/langue";
 
 /** Résultat de l'envoi d'un document de la sélection. */
 interface ResultatEnvoi {
@@ -192,7 +194,10 @@ export class FacturesATransmettreComponent {
   protected readonly route = (f: FactureATransmettre) => INFO_TYPE_DOCUMENT[f.type].route;
   protected readonly dateObligation = computed(() => {
     const iso = this.suivi()?.obligation;
-    return iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er ") : "";
+    if (!iso) return "";
+    const date = formaterDate(iso, "longue");
+    // « 1er septembre 2026 » : l'ordinal n'existe qu'en français.
+    return langueCourante() === "fr" ? date.replace(/^1 /, "1er ") : date;
   });
   protected readonly compte = (etat: FactureATransmettre["etat"]) => this.factures().filter((f) => f.etat === etat).length;
 

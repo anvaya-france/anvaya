@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
@@ -25,6 +25,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * Comptabilité › États › « Consultation de compte » (étape 10C) : les mouvements d'un compte
@@ -34,7 +35,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 @Component({
   selector: "app-consultation-compte",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, MenuExportComponent, ApercuPdfComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, MenuExportComponent, ApercuPdfComponent],
   template: `
     <app-page-header title="Consultation de compte" subtitle="Les mouvements d'un compte, d'un client ou d'un fournisseur, avec le solde ligne après ligne.">
       <app-menu-export [desactive]="!resultat()" (exporter)="exporter($event)" />
@@ -69,7 +70,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
               {{ c.libelle }}
             }
           </h2>
-          <p class="text-sm text-zinc-600">Solde au {{ au() | date: "dd/MM/y" }} : <span class="font-semibold tabular-nums text-zinc-900" data-consultation="solde">{{ solde(c.solde) }}</span></p>
+          <p class="text-sm text-zinc-600">Solde au {{ au() | dateApp: "courte" }} : <span class="font-semibold tabular-nums text-zinc-900" data-consultation="solde">{{ solde(c.solde) }}</span></p>
         </div>
         <table class="data-table">
           <thead>
@@ -90,13 +91,13 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
           </thead>
           <tbody>
             <tr class="text-zinc-500" data-consultation="report">
-              <td>{{ du() | date: "dd/MM/y" }}</td>
+              <td>{{ du() | dateApp: "courte" }}</td>
               <td></td>
               <td></td>
               @if (parTiers()) {
                 <td></td>
               }
-              <td>Report au {{ du() | date: "dd/MM/y" }}</td>
+              <td>Report au {{ du() | dateApp: "courte" }}</td>
               <td></td>
               <td></td>
               <td class="text-right tabular-nums">{{ c.report > 0 ? (euros(c.report) | currency: "EUR") : "" }}</td>
@@ -105,7 +106,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
             </tr>
             @for (m of c.mouvements; track $index) {
               <tr [attr.data-mouvement]="m.pieceRef" [class.text-zinc-500]="!m.validee">
-                <td>{{ m.date | date: "dd/MM/y" }}</td>
+                <td>{{ m.date | dateApp: "courte" }}</td>
                 <td class="font-mono text-xs">{{ m.journal }}</td>
                 <td><a [routerLink]="['/ecritures', m.ecritureId]" class="text-brand-700 hover:underline">{{ m.pieceRef }}</a></td>
                 @if (parTiers()) {
@@ -117,7 +118,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
                     <span class="ml-1 text-xs text-zinc-500">{{ m.tiersCode }}</span>
                   }
                 </td>
-                <td class="text-sm">{{ m.echeance ? (m.echeance | date: "dd/MM/y") : "" }}</td>
+                <td class="text-sm">{{ m.echeance ? (m.echeance | dateApp: "courte") : "" }}</td>
                 <td class="font-mono text-xs" [class.text-amber-700]="m.lettragePartiel" [attr.data-lettrage]="m.lettrage ?? ''">{{ code(m.lettrage, m.lettragePartiel) }}</td>
                 <td class="text-right tabular-nums">{{ m.debit ? (euros(m.debit) | currency: "EUR") : "" }}</td>
                 <td class="text-right tabular-nums">{{ m.credit ? (euros(m.credit) | currency: "EUR") : "" }}</td>

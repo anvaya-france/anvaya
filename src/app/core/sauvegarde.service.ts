@@ -1,6 +1,7 @@
 import { Injectable } from "@angular/core";
 
 import { appeler } from "./commande";
+import { versDecimaleLocale } from "./i18n/nombres";
 
 /** Miroir de src-tauri/src/sauvegarde.rs. */
 export interface InfosBase {
@@ -122,5 +123,5 @@ export class SauvegardeService {
 /** Taille lisible : « 124 Ko », « 1,2 Mo ». */
 export function tailleLisible(octets: number): string {
   if (octets < 1024 * 1024) return `${Math.max(1, Math.round(octets / 1024))} Ko`;
-  return `${(octets / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
+  return `${versDecimaleLocale((octets / (1024 * 1024)).toFixed(1))} Mo`;
 }

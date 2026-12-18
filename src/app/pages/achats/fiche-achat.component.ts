@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -36,6 +35,8 @@ import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
+import { localeCourante } from "../../core/i18n/langue";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 type Transition = "refuser" | "cloturer" | "annuler";
 
@@ -50,7 +51,7 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
 @Component({
   selector: "app-fiche-achat",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, ApercuPdfComponent, EnvoiEmailComponent, EcrituresSourceComponent, ChoixModeleImpressionComponent],
+  imports: [DateAppPipe, FormsModule, RouterLink, IconComponent, ApercuPdfComponent, EnvoiEmailComponent, EcrituresSourceComponent, ChoixModeleImpressionComponent],
   template: `
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
@@ -73,7 +74,7 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
           <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-zinc-500">
             <a [routerLink]="['/fournisseurs', d.fournisseurId]" class="font-medium text-zinc-700 hover:text-brand-700 hover:underline" data-achat="fournisseur">{{ d.fournisseurNom }}</a>
             <span aria-hidden="true">·</span>
-            <span>{{ d.date | date: "d MMMM y" }}</span>
+            <span>{{ d.date | dateApp: "longue" }}</span>
             @if (d.objet) {
               <span aria-hidden="true">·</span>
               <span>{{ d.objet }}</span>
@@ -302,18 +303,18 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
               <dt>N° du fournisseur</dt>
               <dd class="font-medium text-zinc-900" data-achat="n-fournisseur">{{ d.numeroFournisseur ?? "à saisir" }}</dd>
               <dt>Date</dt>
-              <dd>{{ d.date | date: "d MMMM y" }}</dd>
+              <dd>{{ d.date | dateApp: "longue" }}</dd>
               @if (d.dateReception) {
                 <dt>Reçue le</dt>
-                <dd>{{ d.dateReception | date: "d MMMM y" }}</dd>
+                <dd>{{ d.dateReception | dateApp: "longue" }}</dd>
               }
               @if (d.dateEcheance && d.type === "facture_fournisseur") {
                 <dt>Échéance</dt>
-                <dd class="font-medium text-zinc-900" data-achat="echeance">{{ d.dateEcheance | date: "d MMMM y" }}</dd>
+                <dd class="font-medium text-zinc-900" data-achat="echeance">{{ d.dateEcheance | dateApp: "longue" }}</dd>
               }
               @if (d.enregistreLe) {
                 <dt>Enregistrée le</dt>
-                <dd>{{ d.enregistreLe | date: "d MMMM y" }}</dd>
+                <dd>{{ d.enregistreLe | dateApp: "longue" }}</dd>
               }
             </dl>
             @if (urlPiece(); as u) {
@@ -354,7 +355,7 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
               </dl>
               @for (a of r.affectations; track a.id) {
                 <p class="text-xs text-zinc-600" data-affectation>
-                  {{ a.date | date: "d MMM y" }} ·
+                  {{ a.date | dateApp: "moyenne" }} ·
                   @if (d.type === "avoir_fournisseur") {
                     @if (a.documentId) {
                       imputé sur la facture n° {{ a.numeroFournisseur }}
@@ -401,9 +402,9 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
           <section class="card space-y-2 p-5 text-sm" data-achat="livraison">
             <h2 class="font-medium text-zinc-900">Livraison</h2>
             @if (d.type === "bon_reception") {
-              <p class="text-zinc-600">Reçue le {{ d.date | date: "d MMMM y" }}@if (d.referenceFournisseur) { · bon de livraison n° {{ d.referenceFournisseur }} }</p>
+              <p class="text-zinc-600">Reçue le {{ d.date | dateApp: "longue" }}@if (d.referenceFournisseur) { · bon de livraison n° {{ d.referenceFournisseur }} }</p>
             } @else {
-              <p class="text-zinc-600">{{ lieux[d.lieuLivraison] }}@if (d.dateLivraison) { · souhaitée le {{ d.dateLivraison | date: "d MMMM y" }} }</p>
+              <p class="text-zinc-600">{{ lieux[d.lieuLivraison] }}@if (d.dateLivraison) { · souhaitée le {{ d.dateLivraison | dateApp: "longue" }} }</p>
             }
             @if (d.adresseLivraison) {
               <p class="whitespace-pre-line text-zinc-700">{{ d.adresseLivraison }}</p>
@@ -444,7 +445,7 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
                   {{ libelleType(l.type) }}
                   <a [routerLink]="[routeAchat(l.type), l.id]" class="font-mono text-brand-700 hover:underline">{{ l.numero }}</a>
                   @if (l.type === "bon_reception") {
-                    <span class="ml-1 text-zinc-500">({{ l.etat === "valide" ? "validée" : "en brouillon" }}, {{ l.date | date: "d MMM y" }})</span>
+                    <span class="ml-1 text-zinc-500">({{ l.etat === "valide" ? "validée" : "en brouillon" }}, {{ l.date | dateApp: "moyenne" }})</span>
                   }
                 </p>
               }
@@ -455,7 +456,7 @@ const TEXTES_TRANSITION: Record<Transition, { titre: string; bouton: string; pla
               <h2 class="font-medium text-zinc-900">Envois au fournisseur</h2>
               @for (e of envois(); track e.id) {
                 <p [class]="e.statut === 'envoye' ? 'text-zinc-700' : 'text-rose-700'">
-                  {{ e.envoyeLe | date: "d MMM y, HH:mm" }} · {{ e.statut === "envoye" ? "envoyé" : "échec" }}
+                  {{ e.envoyeLe | dateApp: "moyenneHeure" }} · {{ e.statut === "envoye" ? "envoyé" : "échec" }}
                   @if (e.erreur) {
                     : {{ e.erreur }}
                   }
@@ -534,14 +535,14 @@ export class FicheAchatComponent {
   protected readonly a = (action: ActionAchat) => this.doc()?.actions.includes(action) ?? false;
   protected readonly badge = (d: DocumentAchat) => INFO_ETAT_ACHAT[d.etat].badge;
   protected readonly libelleEtat = (d: DocumentAchat) => libelleEtatAchat(d.etat, d.type);
-  protected readonly montant = (c: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(euros(c));
+  protected readonly montant = (c: number) => new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR" }).format(euros(c));
   protected readonly pourcent = (p: number) => `${depuisUnites(p, DECIMALES.pourcentage)} %`;
   protected readonly quantite = (l: LigneAchat) =>
     l.type === "article" || l.type === "libre" ? (l.montant !== null ? "" : `${depuisUnites(l.quantite, DECIMALES.quantite)} ${l.unite ?? ""}`.trim()) : "";
   /** Prix unitaire (1/10 000 €) : deux décimales au moins, quatre au plus. */
   protected readonly prix = (l: LigneAchat) =>
     (l.type === "article" || l.type === "libre") && l.montant === null
-      ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(l.prixUnitaire / 10_000)
+      ? new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(l.prixUnitaire / 10_000)
       : "";
   protected readonly qte = (q: number) => depuisUnites(q, DECIMALES.quantite);
   protected readonly texteSuivi = texteSuiviAchat;
@@ -559,7 +560,7 @@ export class FicheAchatComponent {
   /** Les autres fichiers de la facture : versions précédentes de la pièce, fichiers reçus de la plateforme. */
   protected readonly autresFichiers = (d: DocumentAchat) => d.fichiers.filter((f) => f.origine !== "envoi" && f.id !== this.piece(d)?.id);
   protected readonly prixNet = (p: number) =>
-    new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(p / 10_000);
+    new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(p / 10_000);
   protected readonly ecartCoche = (id: number) => this.ecartsCoches().has(id);
   protected readonly routeVente = (t: keyof typeof INFO_TYPE_DOCUMENT) => INFO_TYPE_DOCUMENT[t].route;
   protected readonly routeAchat = (t: TypeAchat) => INFO_TYPE_ACHAT[t].route;

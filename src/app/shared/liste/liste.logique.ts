@@ -13,6 +13,8 @@ import {
   TypeColonne,
   ValeurCellule,
 } from "./liste.types";
+import { localeCourante } from "../../core/i18n/langue";
+import { versPointDecimal } from "../../core/i18n/nombres";
 
 export const typeDe = <T>(c: ColonneListe<T>): TypeColonne => c.type ?? "texte";
 
@@ -81,7 +83,7 @@ function verifierCritere<T>(ligne: T, colonne: ColonneListe<T>, critere: Critere
   if (critere.valeur.trim() === "") return true; // critère incomplet : ignoré
 
   if (estNumerique(type)) {
-    const attendu = Number(critere.valeur.replace(",", "."));
+    const attendu = Number(versPointDecimal(critere.valeur.replace(/[\s\u00a0\u202f]/g, "")));
     if (Number.isNaN(attendu) || typeof brute !== "number") return false;
     if (critere.operateur === "egal") return brute === attendu;
     if (critere.operateur === "inf") return brute < attendu;
@@ -172,7 +174,7 @@ export function filtrerParPeriode<T>(
   });
 }
 
-const comparateurTexte = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+const comparateurTexte = new Intl.Collator(localeCourante(), { sensitivity: "base", numeric: true });
 
 /** Tri stable ; les cellules vides vont toujours à la fin. */
 export function trier<T>(lignes: readonly T[], colonne: ColonneListe<T> | undefined, sens: Tri["sens"]): T[] {

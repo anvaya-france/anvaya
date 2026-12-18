@@ -837,6 +837,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import("./pages/parametres/sections/assistant.component").then((m) => m.AssistantParamComponent),
           },
+          {
+            path: "langue",
+            title: titre($localize`:Titre de la fenêtre:Langue`),
+            loadComponent: () => import("./pages/parametres/sections/langue.component").then((m) => m.LangueParamComponent),
+          },
         ],
       },
       {

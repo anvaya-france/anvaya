@@ -52,11 +52,12 @@
           id="panneau-a-traiter"
           role="menu"
           aria-label="À traiter"
+          i18n-aria-label="Panneau des tâches en attente"
           data-a-traiter="panneau"
           class="absolute top-full right-0 z-50 mt-1.5 w-80 rounded-xl border border-zinc-200 bg-white py-1.5 shadow-xl"
           (keydown)="clavierATraiter($event)"
         >
-          <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase">À traiter</p>
+          <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase" i18n="Panneau des tâches en attente">À traiter</p>
           @for (e of aTraiter.elements(); track e.id) {
             <a
               role="menuitem"
@@ -80,7 +81,7 @@
           } @empty {
             <div class="flex items-center gap-3 px-3 py-3 text-sm text-zinc-600" data-a-traiter="vide">
               <app-icon name="check-circle" class="size-5 text-emerald-600" />
-              Tout est à jour.
+              <ng-container i18n>Tout est à jour.</ng-container>
             </div>
           }
         </div>

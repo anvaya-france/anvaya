@@ -1,3 +1,5 @@
+import { localeCourante } from "../i18n/langue";
+import { versDecimaleLocale } from "../i18n/nombres";
 /**
  * Comptabilité générale (phase 10, docs/comptabilite.md) : écritures automatiques déduites des
  * documents tant qu'elles ne sont pas validées.
@@ -187,7 +189,7 @@ export function genreTiers(compte: string): "client" | "fournisseur" | null {
 }
 
 /** Centimes → montant à saisir, deux décimales : 123400 → « 1234,00 ». */
-export const texteMontant = (centimes: number) => (centimes / 100).toFixed(2).replace(".", ",");
+export const texteMontant = (centimes: number) => versDecimaleLocale((centimes / 100).toFixed(2));
 
 /** « CLI0001 · Dupont » : ce qu'on tape et voit dans un champ tiers. */
 export const texteTiers = (t: Pick<TiersRef, "code" | "nom">) => `${t.code} · ${t.nom}`;
@@ -351,7 +353,7 @@ export interface DetailJournal {
 /** Solde avec son sens, en euros : « 1 234,56 D » / « C » ; « 0,00 » s'il est nul. */
 export function texteSolde(centimes: number): string {
   if (centimes === 0) return "0,00";
-  const texte = (Math.abs(centimes) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const texte = (Math.abs(centimes) / 100).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${texte} ${centimes > 0 ? "D" : "C"}`;
 }
 

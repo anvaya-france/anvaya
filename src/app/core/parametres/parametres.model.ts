@@ -1,6 +1,7 @@
 /** Miroir des types Rust (src-tauri/src/parametres/*). */
 
 import { Activite } from "./activite";
+import { versDecimaleLocale } from "../i18n/nombres";
 
 export type FormeJuridique = "EI" | "micro" | "EIRL" | "EURL" | "SARL" | "SASU" | "SAS" | "SA" | "SNC" | "SCOP" | "autre";
 
@@ -362,4 +363,4 @@ export const LIBELLES_TYPES_JOURNAL: Record<TypeJournal, string> = {
 };
 
 /** Taux en centièmes → « 5,5 % ». */
-export const libelleTaux = (taux: number) => `${String(taux / 100).replace(".", ",")} %`;
+export const libelleTaux = (taux: number) => `${versDecimaleLocale(String(taux / 100))} %`;

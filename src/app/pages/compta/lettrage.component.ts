@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
@@ -19,6 +19,7 @@ import { ComptaService } from "../../core/compta/compta.service";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * Comptabilité › Contrôle › « Lettrage » (étape 10D, docs/comptabilite.md) : les lignes d'un
@@ -29,7 +30,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-lettrage",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
   template: `
     <app-page-header title="Lettrage" subtitle="Rapprochez sur un compte ce qui se solde : factures et règlements, opérations diverses.">
       <button type="button" class="btn btn-secondary" data-action="lettrer-par-montant" [disabled]="!tableau() || envoi()" (click)="parMontant()">
@@ -83,12 +84,12 @@ import { NotificationService } from "../../shared/ui/notifications";
             @for (l of t.lignes; track l.id) {
               <tr [attr.data-ligne-lettrage]="l.pieceRef" [class.bg-brand-50]="choisies().has(l.id)" (click)="basculer(l.id)">
                 <td><input type="checkbox" class="size-4 accent-brand-600" [checked]="choisies().has(l.id)" [attr.aria-label]="'Choisir ' + l.pieceRef" (click)="$event.stopPropagation(); basculer(l.id)" /></td>
-                <td>{{ l.date | date: "dd/MM/y" }}</td>
+                <td>{{ l.date | dateApp: "courte" }}</td>
                 <td class="font-mono text-xs">{{ l.journal }}</td>
                 <td><a [routerLink]="['/ecritures', l.ecritureId]" class="text-brand-700 hover:underline" (click)="$event.stopPropagation()">{{ l.pieceRef }}</a></td>
                 <td class="font-mono text-xs">{{ l.tiersCode ?? "" }}</td>
                 <td class="text-sm text-zinc-900">{{ l.libelle }}</td>
-                <td class="text-sm">{{ l.echeance ? (l.echeance | date: "dd/MM/y") : "" }}</td>
+                <td class="text-sm">{{ l.echeance ? (l.echeance | dateApp: "courte") : "" }}</td>
                 <td class="text-right tabular-nums">{{ l.debit ? (euros(l.debit) | currency: "EUR") : "" }}</td>
                 <td class="text-right tabular-nums">{{ l.credit ? (euros(l.credit) | currency: "EUR") : "" }}</td>
                 <td class="text-sm" [attr.data-code]="l.lettrage ?? ''">

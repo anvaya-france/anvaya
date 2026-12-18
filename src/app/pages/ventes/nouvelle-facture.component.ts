@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
@@ -10,6 +10,7 @@ import { VentesService } from "../../core/ventes/ventes.service";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * « + Nouveau › Facture » : facturer des bons de livraison validés (même client), un devis accepté ou
@@ -18,7 +19,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-nouvelle-facture",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, CurrencyPipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent],
   template: `
     <a routerLink="/factures" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
@@ -59,7 +60,7 @@ import { NotificationService } from "../../shared/ui/notifications";
               @if (b.commande) {
                 <span class="text-xs text-zinc-500">commande {{ b.commande }}</span>
               }
-              <span class="ml-auto text-zinc-500">{{ b.date | date: "d MMM y" }} · {{ euros(b.totalHt) | currency }} HT</span>
+              <span class="ml-auto text-zinc-500">{{ b.date | dateApp: "moyenne" }} · {{ euros(b.totalHt) | currency }} HT</span>
             </label>
           } @empty {
             <p class="px-4 py-6 text-center text-sm text-zinc-500">Aucun bon de livraison à facturer.</p>
@@ -82,7 +83,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                       <span class="ml-1 text-sm font-normal text-zinc-500">· {{ c.objet }}</span>
                     }
                   </p>
-                  <p class="text-xs text-zinc-500">{{ c.type === "devis" ? "Devis" : "Commande" }} du {{ c.date | date: "d MMM y" }} · {{ euros(c.totalTtc) | currency }} TTC</p>
+                  <p class="text-xs text-zinc-500">{{ c.type === "devis" ? "Devis" : "Commande" }} du {{ c.date | dateApp: "moyenne" }} · {{ euros(c.totalTtc) | currency }} TTC</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   @if (c.actions.includes("facturer")) {

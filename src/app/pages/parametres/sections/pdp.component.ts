@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -23,6 +22,7 @@ import { appliquerErreurServeur, effacerErreursServeur } from "../../../shared/u
 import { AvecModificationsNonEnregistrees } from "../../../shared/ui/garde-modifications";
 import { BarreActionsComponent, SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
+import { DateAppPipe } from "../../../core/i18n/dates";
 
 /**
  * Préférences › Facture électronique (PDP) : connexion OAuth 2.1 `client_credentials` vers
@@ -33,8 +33,8 @@ import { NotificationService } from "../../../shared/ui/notifications";
   selector: "app-param-pdp",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateAppPipe,
     RouterLink,
-    DatePipe,
     ReactiveFormsModule,
     IconComponent,
     ChampComponent,
@@ -169,7 +169,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
                     <span class="text-zinc-500">({{ s.nomCommercial }})</span>
                   }
                 </div>
-                <span class="text-xs text-zinc-500">Vérifié le {{ s.verifieLe | date: "d MMM y, HH:mm" }}</span>
+                <span class="text-xs text-zinc-500">Vérifié le {{ s.verifieLe | dateApp: "moyenneHeure" }}</span>
               </div>
               <p class="text-xs text-zinc-600">
                 SIREN Super PDP : <span class="font-mono font-medium text-zinc-900">{{ s.siren }}</span>

@@ -1,3 +1,4 @@
+import { localeCourante } from "../i18n/langue";
 /** Miroir des types Rust communs aux clients et fournisseurs (src-tauri/src/tiers). */
 
 export type Civilite = "M." | "Mme" | "M. et Mme";
@@ -187,7 +188,7 @@ export function lignesAdresse(a: Adresse | null): string[] {
 /** Montant en centimes → euros affichés (« 5 000 € »). */
 export function euros(centimes: number | null): string {
   if (centimes === null) return "-";
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(
+  return new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(
     centimes / 100,
   );
 }

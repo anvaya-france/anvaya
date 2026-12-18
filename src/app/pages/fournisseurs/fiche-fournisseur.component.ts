@@ -1,5 +1,5 @@
 import { CompteFournisseurComponent } from "../../shared/achats/compte-fournisseur";
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe, DecimalPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -22,14 +22,16 @@ import { NotificationService } from "../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
 import { ibanLisible } from "../structure/banques.component";
 import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Fiche d'un fournisseur (`/fournisseurs/:id`). */
 @Component({
   selector: "app-fiche-fournisseur",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateAppPipe,
+    DecimalPipe,
     CurrencyPipe,
-    DatePipe,
     RouterLink,
     IconComponent,
     EnteteFicheComponent,
@@ -100,7 +102,7 @@ import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-mo
         </div>
         <div class="card p-4">
           <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Fournisseur depuis</dt>
-          <dd class="mt-1 text-sm text-zinc-900">{{ f.creeLe | date: "d MMMM y" }}</dd>
+          <dd class="mt-1 text-sm text-zinc-900">{{ f.creeLe | dateApp: "longue" }}</dd>
         </div>
       </dl>
 
@@ -198,7 +200,7 @@ import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-mo
               <span class="font-medium text-zinc-900">Catalogues</span>
               @for (c of catalogues(); track c.id) {
                 <a [routerLink]="['/catalogues-fournisseurs', c.id]" class="rounded-full bg-brand-50 px-3 py-1 text-brand-800 hover:bg-brand-100">
-                  {{ c.nom }} · {{ c.articles.toLocaleString("fr-FR") }} articles
+                  {{ c.nom }} · {{ c.articles | number }} articles
                 </a>
               } @empty {
                 <span class="text-zinc-500">Aucun catalogue de tarifs importé.</span>
@@ -230,7 +232,7 @@ import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-mo
                         <td class="font-mono text-xs">{{ a.reference ?? "-" }}</td>
                         <td class="text-right tabular-nums">{{ enEuros(a.prixAchat) | currency: "EUR" : "symbol" : "1.2-4" }} / {{ a.unite }}</td>
                         <td class="text-right tabular-nums">{{ enEuros(a.prixNet) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
-                        <td>{{ a.datePrix ? (a.datePrix | date: "d MMM y") : "-" }}</td>
+                        <td>{{ a.datePrix ? (a.datePrix | dateApp: "moyenne") : "-" }}</td>
                       </tr>
                     }
                   </tbody>

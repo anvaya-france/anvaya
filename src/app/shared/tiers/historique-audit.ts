@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, effect, input, signal } from "@angular/core";
-import { DatePipe } from "@angular/common";
 
 import { appeler } from "../../core/commande";
 import { LIBELLES_CHAMPS } from "../../core/tiers/tiers.model";
 import { LIBELLES_TRANSITION } from "../../core/ventes/ventes.model";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 interface EvenementAudit {
   id: number;
@@ -43,7 +43,7 @@ export function decrireEvenement(
 @Component({
   selector: "app-historique-audit",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateAppPipe],
   template: `
     @if (evenements().length) {
       <ol class="relative space-y-5 border-l border-zinc-200 pl-6" data-historique>
@@ -51,7 +51,7 @@ export function decrireEvenement(
           <li class="relative">
             <span class="absolute top-1.5 -left-[1.69rem] size-2.5 rounded-full border-2 border-white bg-brand-500 ring-1 ring-zinc-200"></span>
             <p class="text-sm font-medium text-zinc-900">{{ decrire(e, libelles() ?? undefined) }}</p>
-            <p class="text-xs text-zinc-500">{{ e.date | date: "EEEE d MMMM y 'à' HH:mm" }}</p>
+            <p class="text-xs text-zinc-500">{{ e.date | dateApp: "longueJourHeure" }}</p>
           </li>
         }
       </ol>

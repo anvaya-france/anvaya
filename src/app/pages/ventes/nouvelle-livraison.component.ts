@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 
@@ -10,6 +9,7 @@ import { correspond } from "../../core/utils";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 interface CommandeALivrer {
   id: number;
@@ -29,7 +29,7 @@ interface CommandeALivrer {
 @Component({
   selector: "app-nouvelle-livraison",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, RouterLink, IconComponent, PageHeaderComponent],
   template: `
     <a routerLink="/bons-livraison" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
@@ -76,9 +76,9 @@ interface CommandeALivrer {
                 }
               </p>
               <p class="mt-0.5 text-xs text-zinc-500">
-                Commande du {{ c.date | date: "d MMM y" }}
+                Commande du {{ c.date | dateApp: "moyenne" }}
                 @if (c.dateLivraison) {
-                  · livraison prévue le {{ c.dateLivraison | date: "d MMM y" }}
+                  · livraison prévue le {{ c.dateLivraison | dateApp: "moyenne" }}
                 }
               </p>
               <p class="mt-1 text-sm text-zinc-700">À livrer : {{ c.lignes.join(", ") }}</p>

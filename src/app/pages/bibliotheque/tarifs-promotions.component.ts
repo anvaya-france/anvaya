@@ -12,6 +12,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { localeCourante } from "../../core/i18n/langue";
 
 /** Bibliothèque › Tarifs et promotions : listes de prix et barèmes de vente de tout le catalogue. */
 @Component({
@@ -87,7 +88,7 @@ export class TarifsPromotionsComponent {
     {
       id: "valeur",
       libelle: "Prix ou remise",
-      valeur: (p) => (p.prix !== null ? `${enEuros(p.prix).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €` : `− ${depuisUnites(p.remise ?? 0, 2)} %`),
+      valeur: (p) => (p.prix !== null ? `${enEuros(p.prix).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €` : `− ${depuisUnites(p.remise ?? 0, 2)} %`),
     },
     { id: "base", libelle: "Prix de base", type: "montant", decimales: 4, valeur: (p) => enEuros(p.prixBase), visible: false },
     { id: "net", libelle: "Prix net", type: "montant", decimales: 4, valeur: (p) => enEuros(p.prixNet) },
@@ -122,7 +123,7 @@ export class TarifsPromotionsComponent {
   }
 
   protected periode(p: PrixDuCatalogue): string {
-    const date = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("fr-FR") : "…");
+    const date = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(localeCourante()) : "…");
     return `${date(p.debut)} → ${date(p.fin)}`;
   }
 

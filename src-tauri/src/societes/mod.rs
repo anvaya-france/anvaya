@@ -105,6 +105,10 @@ pub struct Registre {
     /// Société ouverte au prochain démarrage.
     pub derniere: String,
     pub societes: Vec<EntreeSociete>,
+    /// Langue de l'interface (`fr`, `en-GB`, `es-ES`), commune à toutes les sociétés ; absente :
+    /// le français (docs/i18n.md).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub langue: Option<String>,
 }
 
 fn entree_principale() -> EntreeSociete {
@@ -121,7 +125,7 @@ fn entree_principale() -> EntreeSociete {
 
 impl Default for Registre {
     fn default() -> Self {
-        Self { version: 1, derniere: PRINCIPALE.into(), societes: vec![entree_principale()] }
+        Self { version: 1, derniere: PRINCIPALE.into(), societes: vec![entree_principale()], langue: None }
     }
 }
 

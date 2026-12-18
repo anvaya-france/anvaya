@@ -1,5 +1,7 @@
 import { enEuros } from "../catalogue/calcul-catalogue";
 import { EtapeEtat, FichierReponse, QuestionEtat, ReponseEtat, SaisieConfiguration, ValeurReponse, VarianteSaisie } from "./configurateur.model";
+import { localeCourante } from "../i18n/langue";
+import { versPointDecimal } from "../i18n/nombres";
 
 export function saisieVide(): SaisieConfiguration {
   return { reponses: {}, sousProduits: {} };
@@ -51,12 +53,12 @@ export function nombreSaisi(texte: string): number | null {
     .replace(/^-[\s\u00a0\u202f]+/, "-")
     .replace(/[\s\u00a0\u202f]+/g, " ");
   if (brut.includes(" ") && !/^-?(\d{1,3} \d{3}|\d{1,2}( \d{3}){2,})([.,]\d+)?$/.test(brut)) return null;
-  const t = brut.replace(/ /g, "").replace(",", ".");
+  const t = versPointDecimal(brut.replace(/ /g, ""));
   if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
   return Number(t);
 }
 
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const euros = new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR" });
 
 /** Montant en 1/10 000 € HT, à l'euro près affiché au centime. */
 export function montant(dixMilliemes: number): string {
@@ -80,7 +82,7 @@ export function delaiLisible(jours: number): string {
 
 /** Nombre à la française, sans zéros inutiles. */
 export function nombreLisible(n: number): string {
-  return n.toLocaleString("fr-FR", { maximumFractionDigits: 3 }).replace(/\u202f/g, " ");
+  return n.toLocaleString(localeCourante(), { maximumFractionDigits: 3 }).replace(/\u202f/g, " ");
 }
 
 /** Valeur d'une question écrite pour le récapitulatif. */
@@ -104,7 +106,7 @@ export function fichierDe(v: ValeurReponse | undefined): FichierReponse | null {
 
 /** « 1,2 Mo », « 350 Ko ». */
 export function tailleLisible(octets: number): string {
-  if (octets >= 1024 * 1024) return `${(octets / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
+  if (octets >= 1024 * 1024) return `${(octets / (1024 * 1024)).toLocaleString(localeCourante(), { maximumFractionDigits: 1 })} Mo`;
   return `${Math.max(1, Math.round(octets / 1024))} Ko`;
 }
 

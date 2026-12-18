@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from "@angular/core";
 
 import { versErreurApp } from "../../core/commande";
@@ -11,12 +10,13 @@ import {
 import { PdpService } from "../../core/pdp/pdp.service";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Journal des transmissions électroniques (PDP / Super PDP) et suivi du cycle de vie d'une facture ou d'un avoir. */
 @Component({
   selector: "app-transmissions-pdp-document",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, IconComponent],
+  imports: [DateAppPipe, IconComponent],
   template: `
     <div class="card overflow-hidden" data-transmissions-pdp>
       <div class="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5">
@@ -29,7 +29,7 @@ import { NotificationService } from "../ui/notifications";
         @for (t of transmissions(); track t.id) {
           <li class="space-y-2 px-4 py-3" [attr.data-pdp-statut]="t.statutCode">
             <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
-              <span class="w-40 text-zinc-600">{{ t.envoyeLe | date: "d MMM y, HH:mm" }}</span>
+              <span class="w-40 text-zinc-600">{{ t.envoyeLe | dateApp: "moyenneHeure" }}</span>
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-medium text-zinc-900">Super PDP</span>
@@ -90,7 +90,7 @@ import { NotificationService } from "../ui/notifications";
                 <ol class="space-y-1.5">
                   @for (ev of t.evenements; track ev.id) {
                     <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span class="w-32 shrink-0 text-zinc-500">{{ ev.date | date: "d MMM y, HH:mm" }}</span>
+                      <span class="w-32 shrink-0 text-zinc-500">{{ ev.date | dateApp: "moyenneHeure" }}</span>
                       <span class="font-mono text-[11px] text-zinc-500">{{ ev.code }}</span>
                       <span class="font-medium text-zinc-900">{{ ev.libelle }}</span>
                       @if (ev.motif) {

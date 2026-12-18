@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -21,13 +20,15 @@ import { SituationClient } from "../../../core/reglements/reglements.model";
 import { ReglementsService } from "../../../core/reglements/reglements.service";
 import { CompteClientComponent } from "../../../shared/reglements/compte-client";
 import { ChoixModeleImpressionComponent } from "../../../shared/impression/choix-modele";
+import { localeCourante } from "../../../core/i18n/langue";
+import { DateAppPipe } from "../../../core/i18n/dates";
 
 /** Fiche d'un client (`/clients/:id`) : en-tête, onglets Informations, Adresses, Contacts, Historique. */
 @Component({
   selector: "app-fiche-client",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
+    DateAppPipe,
     RouterLink,
     IconComponent,
     EnteteFicheComponent,
@@ -80,7 +81,7 @@ export class FicheClientComponent {
   protected readonly autres = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "autre") ?? []);
 
   protected readonly euros = euros;
-  protected readonly pct = (r: number) => (r / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  protected readonly pct = (r: number) => (r / 100).toLocaleString(localeCourante(), { maximumFractionDigits: 2 });
   protected readonly ibanLisible = ibanLisible;
 
   constructor() {

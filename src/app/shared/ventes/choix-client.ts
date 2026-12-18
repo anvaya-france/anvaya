@@ -4,13 +4,14 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { ClientResume } from "../../core/clients/client.model";
 import { ClientsService } from "../../core/clients/clients.service";
 import { correspond } from "../../core/utils";
+import { localeCourante } from "../../core/i18n/langue";
 
 /** Clients correspondant à une saisie (nom, code, ville, contact), non archivés. */
 export function filtrerClients(clients: readonly ClientResume[], saisie: string, limite = 8): ClientResume[] {
   const q = saisie.trim();
   return clients
     .filter((c) => !c.archive && correspond(q, c.nomAffiche, c.code, c.ville, c.contactPrincipal))
-    .sort((a, b) => a.nomAffiche.localeCompare(b.nomAffiche, "fr"))
+    .sort((a, b) => a.nomAffiche.localeCompare(b.nomAffiche, localeCourante()))
     .slice(0, limite);
 }
 

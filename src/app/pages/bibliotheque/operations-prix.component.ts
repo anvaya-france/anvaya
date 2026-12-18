@@ -23,6 +23,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { localeCourante } from "../../core/i18n/langue";
 
 const prixChanges = (n: number) => (n > 1 ? `${n} prix changés.` : `${n} prix changé.`);
 const prixRetablis = (n: number) => (n > 1 ? `${n} prix rétablis` : `${n} prix rétabli`);
@@ -453,7 +454,7 @@ export class OperationsPrixComponent implements OnInit {
 
   /** « + 5,80 € », « − 2,00 € » (centimes). */
   protected signe(centimes: number): string {
-    const t = (Math.abs(centimes) / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+    const t = (Math.abs(centimes) / 100).toLocaleString(localeCourante(), { style: "currency", currency: "EUR" });
     return `${centimes < 0 ? "−" : "+"} ${t}`;
   }
 

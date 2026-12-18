@@ -2,6 +2,7 @@ import { depuisUnites, versUnites } from "../calcul/calcul";
 import { ecrireValeursStandard, lireValeursStandard } from "./admin.logique";
 import { ReglageQuestion, ReglageReponse, ReglagesArticle, ValeurVariable } from "./admin.model";
 import { montant, nombreSaisi } from "./configurateur.logique";
+import { versDecimaleLocale } from "../i18n/nombres";
 
 /**
  * Réglages d'un article en cours de saisie (étape C6b-2) : nombres et prix gardés tels que
@@ -26,7 +27,7 @@ export interface ReglagesSaisis {
   variables: ValeurVariable[];
 }
 
-const texteNombre = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+const texteNombre = (n: number | null) => (n === null ? "" : versDecimaleLocale(String(n)));
 
 export function reglagesVersSaisie(r: ReglagesArticle): ReglagesSaisis {
   return {

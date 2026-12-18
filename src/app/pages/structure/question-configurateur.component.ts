@@ -35,6 +35,7 @@ import { appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/e
 import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifications";
 import { BarreActionsComponent, SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
 import { NotificationService } from "../../shared/ui/notifications";
+import { versDecimaleLocale } from "../../core/i18n/nombres";
 
 /** Le champ de formule vidé donne `null` (audit : `.trim()` plantait l'enregistrement). */
 function texte(t: string | null | undefined): string | null {
@@ -554,7 +555,7 @@ export class QuestionConfigurateurComponent implements AvecModificationsNonEnreg
   }
 
   private remplir(q: QuestionDetail): void {
-    const n = (v: number | null) => (v === null ? "" : String(v).replace(".", ","));
+    const n = (v: number | null) => (v === null ? "" : versDecimaleLocale(String(v)));
     this.form.controls.reponses.clear({ emitEvent: false });
     for (const r of q.reponses) this.form.controls.reponses.push(creerReponse(r), { emitEvent: false });
     this.form.reset({

@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 
 import { versErreurApp } from "../../core/commande";
@@ -7,12 +6,13 @@ import { afficherDansLeDossier } from "../../core/externe";
 import { FichierDocument, ImpressionService, LIBELLES_ORIGINE } from "../../core/impression/impression.service";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Versions archivées du PDF d'un document (émission, finalisation, envois, enregistrements). */
 @Component({
   selector: "app-fichiers-document",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, IconComponent],
+  imports: [DateAppPipe, IconComponent],
   template: `
     <div class="card overflow-hidden" data-fichiers>
       <table class="w-full text-sm">
@@ -37,7 +37,7 @@ import { NotificationService } from "../ui/notifications";
                 }
               </td>
               <td class="px-4 py-2.5 text-zinc-600">{{ f.nomFichier }}</td>
-              <td class="px-4 py-2.5 text-zinc-600">{{ f.creeLe | date: "d MMM y, HH:mm" }}</td>
+              <td class="px-4 py-2.5 text-zinc-600">{{ f.creeLe | dateApp: "moyenneHeure" }}</td>
               <td class="px-4 py-2.5 text-right text-zinc-600 tabular-nums">{{ ko(f.taille) }} Ko</td>
               <td class="px-4 py-2 text-right">
                 <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" [attr.data-fichier-enregistrer]="f.version" (click)="enregistrer(f)">

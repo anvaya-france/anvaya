@@ -5,6 +5,7 @@ import { filter } from "rxjs";
 
 import { ATraiterService } from "../core/a-traiter/a-traiter.service";
 import { versErreurApp } from "../core/commande";
+import { selonNombre } from "../core/i18n/pluriel";
 import { ParametresService } from "../core/parametres/parametres.service";
 import { InfoSociete, SocietesService } from "../core/societes/societes.service";
 import { initiales } from "../core/utils";
@@ -49,7 +50,11 @@ export class TopbarComponent {
   protected readonly aTraiterOuvert = signal(false);
   protected readonly libelleCloche = computed(() => {
     const n = this.aTraiter.elements().length;
-    return n ? `À traiter (${n} sujet${n > 1 ? "s" : ""})` : "À traiter : tout est à jour";
+    if (!n) return $localize`À traiter : tout est à jour`;
+    return selonNombre(n, {
+      one: $localize`À traiter (${n}:nombre: sujet)`,
+      other: $localize`À traiter (${n}:nombre: sujets)`,
+    });
   });
   private readonly blocATraiter = viewChild.required<ElementRef<HTMLElement>>("blocATraiter");
   private readonly boutonATraiter = viewChild.required<ElementRef<HTMLButtonElement>>("boutonATraiter");

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 
@@ -10,12 +10,13 @@ import { VentesService } from "../../core/ventes/ventes.service";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** « + Nouveau › Avoir » : choisir la facture émise à annuler ou à créditer en partie. */
 @Component({
   selector: "app-nouvel-avoir",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
   template: `
     <a routerLink="/avoirs" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
@@ -36,7 +37,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                 <span class="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">{{ n }}</span>
               }
             </p>
-            <p class="text-xs text-zinc-500">{{ f.date | date: "d MMM y" }} · {{ euros(f.totalTtc) | currency }} TTC</p>
+            <p class="text-xs text-zinc-500">{{ f.date | dateApp: "moyenne" }} · {{ euros(f.totalTtc) | currency }} TTC</p>
           </div>
           <div class="flex gap-2">
             <button type="button" class="btn btn-secondary" data-action="annulation" [disabled]="envoi()" (click)="crediter(f, 'annulation')">Annuler la facture</button>

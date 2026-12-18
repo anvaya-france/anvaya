@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -9,12 +9,13 @@ import { versErreurApp } from "../../core/commande";
 import { Ecriture, LIBELLES_ORIGINE, codeLettrage, etatEcriture, texteExercice } from "../../core/compta/compta.model";
 import { ComptaService } from "../../core/compta/compta.service";
 import { IconComponent } from "../../shared/icon.component";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Fiche d'une écriture comptable (étape 10A) : ses lignes, sa pièce, son état. */
 @Component({
   selector: "app-fiche-ecriture",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CurrencyPipe, DatePipe, IconComponent],
+  imports: [DateAppPipe, RouterLink, CurrencyPipe, IconComponent],
   template: `
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
@@ -33,7 +34,7 @@ import { IconComponent } from "../../shared/icon.component";
           <span class="ml-2 inline-flex rounded-full px-2 py-0.5 align-middle text-xs font-medium ring-1 ring-inset" [class]="etat(e).badge" data-ecriture="etat">{{ etat(e).libelle }}</span>
         </h1>
         <p class="mt-1 text-sm text-zinc-500">
-          Journal <span class="font-mono" data-ecriture="journal">{{ e.journal }}</span> · {{ e.date | date: "d MMMM y" }} · pièce {{ e.pieceRef }}
+          Journal <span class="font-mono" data-ecriture="journal">{{ e.journal }}</span> · {{ e.date | dateApp: "longue" }} · pièce {{ e.pieceRef }}
           @if (e.numero) {
             · n° {{ e.numero }}
           }
@@ -49,7 +50,7 @@ import { IconComponent } from "../../shared/icon.component";
           }
         </dd>
         <dt>Date de la pièce</dt>
-        <dd>{{ e.pieceDate | date: "d MMMM y" }}</dd>
+        <dd>{{ e.pieceDate | dateApp: "longue" }}</dd>
         <dt>Exercice</dt>
         <dd>{{ exercice(e) }}</dd>
         @if (e.contrepassationDe) {
@@ -59,7 +60,7 @@ import { IconComponent } from "../../shared/icon.component";
         <dt>État</dt>
         <dd>
           @if (e.valideeLe) {
-            Validée le {{ e.valideeLe | date: "d MMMM y" }} : elle ne change plus.
+            Validée le {{ e.valideeLe | dateApp: "longue" }} : elle ne change plus.
           } @else if (e.origine === "auto") {
             Provisoire : tenue à jour d'après sa pièce jusqu'à sa validation.
           } @else {
@@ -94,7 +95,7 @@ import { IconComponent } from "../../shared/icon.component";
                   }
                 </td>
                 <td class="text-sm">{{ l.libelle }}</td>
-                <td class="text-sm">{{ l.echeance ? (l.echeance | date: "dd/MM/y") : "" }}</td>
+                <td class="text-sm">{{ l.echeance ? (l.echeance | dateApp: "courte") : "" }}</td>
                 <td class="font-mono text-xs" [class.text-amber-700]="l.lettragePartiel" [attr.data-lettrage]="l.lettrage ?? ''">{{ code(l.lettrage, l.lettragePartiel) }}</td>
                 <td class="text-right tabular-nums">{{ l.debit ? (euros(l.debit) | currency: "EUR") : "" }}</td>
                 <td class="text-right tabular-nums">{{ l.credit ? (euros(l.credit) | currency: "EUR") : "" }}</td>

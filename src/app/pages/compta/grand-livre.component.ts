@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -15,6 +15,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Ligne exportée du grand livre : un compte et un mouvement (ou son report). */
 interface LigneExport {
@@ -36,7 +37,7 @@ interface LigneExport {
 @Component({
   selector: "app-grand-livre",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, MenuExportComponent, ApercuPdfComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, MenuExportComponent, ApercuPdfComponent],
   template: `
     <app-page-header title="Grand livre" subtitle="Chaque compte avec son report, ses mouvements et son solde sur la période.">
       <app-menu-export [desactive]="!gl()" (exporter)="exporter($event)" />
@@ -92,7 +93,7 @@ interface LigneExport {
                 </th>
               </tr>
               <tr class="text-zinc-500">
-                <td>{{ du() | date: "dd/MM/y" }}</td>
+                <td>{{ du() | dateApp: "courte" }}</td>
                 <td></td>
                 <td></td>
                 <td>Report</td>
@@ -102,7 +103,7 @@ interface LigneExport {
               </tr>
               @for (m of c.mouvements; track $index) {
                 <tr [class.text-zinc-500]="!m.validee">
-                  <td>{{ m.date | date: "dd/MM/y" }}</td>
+                  <td>{{ m.date | dateApp: "courte" }}</td>
                   <td class="font-mono text-xs">{{ m.journal }}</td>
                   <td><a [routerLink]="['/ecritures', m.ecritureId]" class="text-brand-700 hover:underline">{{ m.pieceRef }}</a></td>
                   <td class="text-sm text-zinc-900">

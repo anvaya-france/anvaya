@@ -10,6 +10,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { localeCourante } from "../../core/i18n/langue";
 
 const quantite = (q: number) => q / 1000;
 const ROUTE_COMMANDES = INFO_TYPE_ACHAT.commande_fournisseur.route;
@@ -97,7 +98,7 @@ export class ElementsARecevoirComponent {
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (e: ElementARecevoir) => e.ligneId;
-  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR");
+  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(localeCourante());
 
   protected readonly colonnes: ColonneListe<ElementARecevoir>[] = [
     { id: "numero", libelle: "Commande", valeur: (e) => e.numero, recherche: (e) => `${e.objet ?? ""} ${e.origineVente ?? ""}`, masquable: false, largeur: "w-32" },

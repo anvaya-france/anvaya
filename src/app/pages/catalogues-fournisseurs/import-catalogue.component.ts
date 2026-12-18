@@ -1,4 +1,4 @@
-import { CurrencyPipe } from "@angular/common";
+import { CurrencyPipe, DecimalPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
@@ -36,7 +36,7 @@ const ENCODAGES: { id: Encodage; libelle: string }[] = [
 @Component({
   selector: "app-import-catalogue",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, FormsModule, RouterLink, IconComponent],
+  imports: [CurrencyPipe, DecimalPipe, FormsModule, RouterLink, IconComponent],
   template: `
     <a [routerLink]="['/catalogues-fournisseurs', id()]" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" /> {{ catalogue()?.nom ?? "Catalogue" }}
@@ -185,7 +185,7 @@ const ENCODAGES: { id: Encodage; libelle: string }[] = [
               @for (t of tuiles(a); track t.cle) {
                 <div class="card p-4" [attr.data-compteur]="t.cle">
                   <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ t.libelle }}</p>
-                  <p class="mt-1 text-2xl font-semibold text-zinc-900 tabular-nums">{{ t.valeur.toLocaleString("fr-FR") }}</p>
+                  <p class="mt-1 text-2xl font-semibold text-zinc-900 tabular-nums">{{ t.valeur | number }}</p>
                 </div>
               }
             </div>

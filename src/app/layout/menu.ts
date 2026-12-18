@@ -74,7 +74,7 @@ export const CREATIONS: readonly MenuSection[] = [
 export const MENU: readonly MenuGroupe[] = [
   {
     id: "ventes",
-    libelle: "Ventes",
+    libelle: $localize`:Groupe du menu:Ventes`,
     icone: "file-text",
     position: "haut",
     sections: [

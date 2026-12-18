@@ -10,6 +10,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { localeCourante } from "../../core/i18n/langue";
 
 /** Trésorerie › Fournisseurs › Paiements fournisseurs (étape 7D), dont les chèques émis à débiter. */
 @Component({
@@ -72,7 +73,7 @@ export class PaiementsFournisseursComponent {
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (p: PaiementResume) => p.id;
-  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR");
+  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(localeCourante());
 
   protected readonly colonnes: ColonneListe<PaiementResume>[] = [
     { id: "numero", libelle: "Numéro", valeur: (p) => p.numero, masquable: false, largeur: "w-40" },

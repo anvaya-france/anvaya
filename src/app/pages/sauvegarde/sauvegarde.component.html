@@ -42,7 +42,7 @@
           <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Dernière sauvegarde automatique</dt>
           <dd class="mt-1 text-sm text-zinc-800">
             @if (infos()?.derniereSauvegarde; as d) {
-              {{ d | date: "EEEE d MMMM y 'à' HH:mm" }}
+              {{ d | dateApp: "longueJourHeure" }}
             } @else {
               Aucune pour le moment
             }
@@ -133,7 +133,7 @@
       [cleLigne]="cle"
     >
       <ng-template appCellule="date" let-s>
-        {{ s.date ? (s.date | date: "d MMM y, HH:mm") : "-" }}
+        {{ s.date ? (s.date | dateApp: "moyenneHeure") : "-" }}
       </ng-template>
       <ng-template appCellule="origine" let-s>
         <span
@@ -194,7 +194,7 @@
               <p class="text-xs text-zinc-500">
                 Dernière synchronisation :
                 @if (gd.derniereSynchro) {
-                  {{ gd.derniereSynchro | date: "EEEE d MMMM y 'à' HH:mm" }}
+                  {{ gd.derniereSynchro | dateApp: "longueJourHeure" }}
                 } @else {
                   Aucune pour le moment
                 }
@@ -339,7 +339,7 @@
                   <tbody>
                     @for (s of sauvegardesDrive(); track s.id) {
                       <tr>
-                        <td>{{ s.date ? (s.date | date: "d MMM y, HH:mm") : "-" }}</td>
+                        <td>{{ s.date ? (s.date | dateApp: "moyenneHeure") : "-" }}</td>
                         <td class="font-mono text-xs text-zinc-800">{{ s.nom }}</td>
                         <td>
                           @if (s.chiffree) {

@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 
@@ -13,6 +12,7 @@ import { appliquerErreurServeur, effacerErreursServeur } from "../../../shared/u
 import { AvecModificationsNonEnregistrees } from "../../../shared/ui/garde-modifications";
 import { SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
+import { DateAppPipe } from "../../../core/i18n/dates";
 
 /**
  * Préférences › Exercice : dates de l'exercice en cours ; les exercices avec leurs écritures
@@ -21,7 +21,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
 @Component({
   selector: "app-param-exercice",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, IconComponent, ChampComponent, SectionFormulaireComponent],
+  imports: [DateAppPipe, ReactiveFormsModule, IconComponent, ChampComponent, SectionFormulaireComponent],
   template: `
     <div class="space-y-8">
       <app-section-formulaire
@@ -62,7 +62,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
             <tbody>
               @for (e of exercices(); track e.id) {
                 <tr [attr.data-exercice]="e.dateDebut">
-                  <td>Du {{ e.dateDebut | date: "d MMMM y" }} au {{ e.dateFin | date: "d MMMM y" }}</td>
+                  <td>Du {{ e.dateDebut | dateApp: "longue" }} au {{ e.dateFin | dateApp: "longue" }}</td>
                   <td>
                     <span
                       class="rounded-full px-2 py-0.5 text-xs font-medium"
@@ -80,7 +80,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
           </table>
           <div class="flex flex-wrap items-center gap-3 border-t border-zinc-200 p-4 text-sm">
             @if (verrou(); as v) {
-              <span class="text-zinc-600" data-exercices="verrou">Comptabilité verrouillée jusqu'au {{ v | date: "d MMMM y" }}.</span>
+              <span class="text-zinc-600" data-exercices="verrou">Comptabilité verrouillée jusqu'au {{ v | dateApp: "longue" }}.</span>
             }
             <button type="button" class="btn btn-secondary ml-auto" data-action="creer-exercice-suivant" (click)="creerSuivant()">
               <app-icon name="plus" class="size-4" />

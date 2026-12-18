@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
@@ -53,6 +53,7 @@ import { EcrituresSourceComponent } from "../../shared/compta/ecritures-source";
 import { EcheancierDocumentComponent } from "../../shared/ventes/echeancier-document";
 import { TotauxAffiches, TotauxDocumentComponent } from "../../shared/ventes/totaux-document";
 import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const ZONES: ZoneMention[] = ["entete", "totaux", "pied", "signature"];
 
@@ -66,6 +67,7 @@ const aujourdHui = () => {
   selector: "app-fiche-document",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateAppPipe,
     ApercuPdfComponent,
     ChoixModeleImpressionComponent,
     EnvoiEmailComponent,
@@ -74,7 +76,6 @@ const aujourdHui = () => {
     TransmissionsPdpDocumentComponent,
     FichiersDocumentComponent,
     CurrencyPipe,
-    DatePipe,
     FormsModule,
     RouterLink,
     IconComponent,

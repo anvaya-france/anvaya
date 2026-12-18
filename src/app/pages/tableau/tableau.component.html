@@ -83,7 +83,7 @@
                       <p class="max-w-56 truncate text-xs text-zinc-500">{{ d.objet }}</p>
                     }
                   </td>
-                  <td>{{ d.date | date: "d MMM y" }}</td>
+                  <td>{{ d.date | dateApp: "moyenne" }}</td>
                   <td class="text-right font-medium text-zinc-900 tabular-nums">
                     {{ d.totalTtc / 100 | currency: "EUR" }}
                   </td>

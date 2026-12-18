@@ -2,6 +2,7 @@ import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 
 import { euros } from "../../core/calcul/calcul";
+import { localeCourante } from "../../core/i18n/langue";
 
 /** Totaux d'un document, en centimes, tels qu'ils s'affichent sous les lignes. */
 export interface TotauxAffiches {
@@ -99,7 +100,7 @@ export class TotauxDocumentComponent {
     const t = this.totaux();
     if (t.cout === null || t.cout === undefined) return null;
     const marge = t.totalHt - t.cout;
-    const taux = t.totalHt ? `${((marge / t.totalHt) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : null;
+    const taux = t.totalHt ? `${((marge / t.totalHt) * 100).toLocaleString(localeCourante(), { maximumFractionDigits: 1 })} %` : null;
     return { cout: t.cout, marge, taux };
   });
 }

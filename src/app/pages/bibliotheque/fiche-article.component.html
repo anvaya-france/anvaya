@@ -274,7 +274,7 @@
                         </td>
                         <td>
                           @if (b.debut || b.fin) {
-                            {{ b.debut ? (b.debut | date: "d MMM y") : "…" }} → {{ b.fin ? (b.fin | date: "d MMM y") : "…" }}
+                            {{ b.debut ? (b.debut | dateApp: "moyenne") : "…" }} → {{ b.fin ? (b.fin | dateApp: "moyenne") : "…" }}
                           } @else {
                             <span class="text-zinc-400">-</span>
                           }
@@ -310,7 +310,7 @@
                     </td>
                     <td>
                       @if (p.debut || p.fin) {
-                        {{ p.debut ? (p.debut | date: "d MMM y") : "…" }} → {{ p.fin ? (p.fin | date: "d MMM y") : "…" }}
+                        {{ p.debut ? (p.debut | dateApp: "moyenne") : "…" }} → {{ p.fin ? (p.fin | dateApp: "moyenne") : "…" }}
                       } @else {
                         <span class="text-zinc-400">-</span>
                       }
@@ -392,7 +392,7 @@
                     <td class="text-right tabular-nums">{{ enEuros(s.prixAchat) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
                     <td class="text-right tabular-nums">{{ s.remise ? pct(s.remise) + " %" : "-" }}</td>
                     <td class="text-right tabular-nums">{{ enEuros(s.prixNet) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
-                    <td>{{ s.datePrix ? (s.datePrix | date: "d MMM y") : "-" }}</td>
+                    <td>{{ s.datePrix ? (s.datePrix | dateApp: "moyenne") : "-" }}</td>
                   </tr>
                 }
               </tbody>

@@ -13,6 +13,7 @@ mod error;
 mod export;
 mod expression;
 mod fournisseurs;
+mod i18n;
 mod impression;
 mod parametres;
 mod pdp;
@@ -82,6 +83,8 @@ pub fn run() {
             // Plusieurs sociétés (phase 14) : la dernière ouverte, sinon la principale (`anvaya.db`).
             let emplacements = societes::Emplacements { documents: dossier_documents(app, &dossier), dossier_donnees: dossier.clone() };
             let mut registre = societes::Registre::charger(&dossier);
+            // Langue de l'interface (docs/i18n.md) : avant tout message ou document.
+            i18n::definir_langue_interface(registre.langue.as_deref().and_then(i18n::Langue::depuis_code).unwrap_or_default());
             let (entree, avertissement) = societes::societe_de_demarrage(&emplacements, &registre);
             let conn = societes::ouvrir_base(&emplacements.societe(&entree), entree.ouverte_le.is_some() || entree.id == societes::PRINCIPALE)?;
             societes::noter_ouverture(&mut registre, &entree.id, &conn);
@@ -395,6 +398,8 @@ pub fn run() {
             sauvegarde::sauvegarder_maintenant,
             sauvegarde::restaurer,
             sauvegarde::lister_sauvegardes_auto,
+            i18n::commands::lire_langue_interface,
+            i18n::commands::changer_langue_interface,
             societes::commands::lister_societes,
             societes::commands::societe_ouverte,
             societes::commands::ouvrir_societe,

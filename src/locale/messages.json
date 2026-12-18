@@ -1,0 +1,15 @@
+{
+  "locale": "fr",
+  "translations": {
+    "3807522369121443545": "Langue",
+    "281134322890464353": "Ventes",
+    "4019422797206036470": "Nouveau",
+    "6182506781555621566": "À traiter",
+    "6597592480867727713": "Tout est à jour.",
+    "1082633572279432207": "À traiter : tout est à jour",
+    "606136947551842143": "À traiter ({$nombre} sujet)",
+    "8450586502603636928": "À traiter ({$nombre} sujets)",
+    "8289743688837406518": "Langue de l'interface",
+    "5264366827173767286": "Les écrans, les messages et l'assistant Clippy. Les documents envoyés à vos clients sortent dans la langue de chaque client."
+  }
+}

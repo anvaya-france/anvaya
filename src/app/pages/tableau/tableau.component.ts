@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, formatCurrency, formatDate, formatPercent } from "@angular/common";
+import { CurrencyPipe, formatCurrency, formatPercent } from "@angular/common";
 import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -9,6 +9,8 @@ import { VentesService } from "../../core/ventes/ventes.service";
 import { IconComponent, IconName } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { BadgeEtatComponent } from "../../shared/ventes/badge-etat";
+import { DateAppPipe, formaterDate } from "../../core/i18n/dates";
+import { localeCourante } from "../../core/i18n/langue";
 
 interface Kpi {
   id: string;
@@ -51,19 +53,19 @@ const JOUR = 86_400_000;
 @Component({
   selector: "app-tableau",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, BadgeEtatComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, BadgeEtatComponent],
   templateUrl: "./tableau.component.html",
 })
 export class TableauComponent {
   private readonly ventes = inject(VentesService);
   private readonly parametres = inject(ParametresService);
   private readonly locale = inject(LOCALE_ID);
-  private readonly relatif = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
+  private readonly relatif = new Intl.RelativeTimeFormat(localeCourante(), { numeric: "auto" });
 
   /** Mentions légales encore absentes de la fiche entreprise. */
   protected readonly mentionsManquantes = computed(() => (this.parametres.etat()?.mentionsManquantes ?? []).map((m) => m.libelle));
 
-  protected readonly sousTitre = "Aperçu de votre activité · " + formatDate(new Date(), "EEEE d MMMM y", this.locale);
+  protected readonly sousTitre = "Aperçu de votre activité · " + formaterDate(new Date(), "longueJour");
 
   protected readonly donnees = signal<TableauDeBord | null>(null);
   protected readonly chargement = signal(false);

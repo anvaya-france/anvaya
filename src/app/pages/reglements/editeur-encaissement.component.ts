@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -24,6 +24,7 @@ import { allerALaPremiereErreur, appliquerErreurServeur, effacerErreursServeur }
 import { BarreActionsComponent, SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
 import { NotificationService } from "../../shared/ui/notifications";
 import { ChoixClientComponent } from "../../shared/ventes/choix-client";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -42,8 +43,8 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
   selector: "app-editeur-encaissement",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateAppPipe,
     CurrencyPipe,
-    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     IconComponent,
@@ -106,13 +107,13 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
       @if (r.dateRejet) {
         <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-reglement="rejete">
           <app-icon name="x" class="size-5 text-rose-600" />
-          <p>Règlement rejeté le {{ r.dateRejet | date: "d MMMM y" }}{{ r.motifRejet ? " : " + r.motifRejet : "" }}. Les factures qu'il réglait sont de nouveau dues.</p>
+          <p>Règlement rejeté le {{ r.dateRejet | dateApp: "longue" }}{{ r.motifRejet ? " : " + r.motifRejet : "" }}. Les factures qu'il réglait sont de nouveau dues.</p>
         </div>
       } @else if (r.depose) {
         <div class="mb-4 flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="note" data-reglement="depose">
           <app-icon name="landmark" class="size-5 text-emerald-600" />
           <p>
-            Chèque remis en banque le {{ r.dateRemise | date: "d MMMM y" }}
+            Chèque remis en banque le {{ r.dateRemise | dateApp: "longue" }}
             (<a [routerLink]="['/remises-cheques', r.remiseId]" class="font-mono font-medium underline">{{ r.remiseNumero }}</a>) : il ne se modifie plus,
             seule sa répartition sur les factures peut changer.
           </p>
@@ -238,13 +239,13 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
                   <tr class="border-b border-zinc-100" [attr.data-echeance]="e.numero + '-' + e.nature">
                     <td class="px-4 py-2">
                       <a [routerLink]="['/factures', e.documentId]" class="font-mono font-medium text-zinc-900 hover:underline">{{ e.numero }}</a>
-                      <span class="ml-1 text-xs text-zinc-500">{{ e.dateDocument | date: "d MMM y" }}</span>
+                      <span class="ml-1 text-xs text-zinc-500">{{ e.dateDocument | dateApp: "moyenne" }}</span>
                       @if (e.nature === "retenue") {
                         <span class="block text-xs text-zinc-500">{{ natures.retenue }}</span>
                       }
                     </td>
                     <td class="px-4 py-2 text-zinc-600">
-                      {{ e.dateEcheance | date: "d MMM y" }}
+                      {{ e.dateEcheance | dateApp: "moyenne" }}
                       @if (e.joursRetard) {
                         <span class="block text-xs font-medium text-rose-700">{{ retard(e.joursRetard) }}</span>
                       }

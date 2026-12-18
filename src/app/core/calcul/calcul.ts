@@ -8,6 +8,7 @@
  * Unités : quantités en millièmes, prix en dix-millièmes d'euro,
  * pourcentages en centièmes, montants en centimes.
  */
+import { separateurDecimal, versPointDecimal } from "../i18n/nombres";
 
 export const DECIMALES = { quantite: 3, prix: 4, pourcentage: 2, montant: 2 } as const;
 const CENT_POUR_CENT = 10_000n;
@@ -278,24 +279,24 @@ export function htsAcompte(montantTtc: number, taux: { ttc: number; taux: number
 }
 
 /**
- * Convertit un nombre saisi (« 12,5 », « 1 234.56 », « -3 ») en unités entières.
+ * Convertit un nombre saisi (« 12,5 », « 1 234.56 », « -3 » ; « 1,234.5 » en anglais) en unités entières.
  * `null` si ce n'est pas un nombre ou s'il a trop de décimales.
  */
 export function versUnites(texte: string | null | undefined, decimales: number): number | null {
-  const propre = (texte ?? "").replace(/\s/g, "").replace(",", ".");
+  const propre = versPointDecimal((texte ?? "").replace(/\s/g, ""));
   const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(propre);
   if (!m || (m[2] === "" && !m[3]) || (m[3] ?? "").length > decimales) return null;
   const valeur = Number(m[2] || "0") * 10 ** decimales + Number((m[3] ?? "").padEnd(decimales, "0") || "0");
   return m[1] ? -valeur : valeur;
 }
 
-/** Unités entières → texte décimal français, sans zéros inutiles (`12500`, 3 → « 12,5 »). */
+/** Unités entières → texte décimal dans la langue de l'interface, sans zéros inutiles (`12500`, 3 → « 12,5 » ; « 12.5 » en anglais). */
 export function depuisUnites(valeur: number, decimales: number): string {
   const signe = valeur < 0 ? "-" : "";
   const absolu = Math.abs(valeur);
   const entiere = Math.floor(absolu / 10 ** decimales);
   const fraction = String(absolu % 10 ** decimales).padStart(decimales, "0").replace(/0+$/, "");
-  return `${signe}${entiere}${fraction ? "," + fraction : ""}`;
+  return `${signe}${entiere}${fraction ? separateurDecimal() + fraction : ""}`;
 }
 
 /** Centimes → euros (nombre), pour les pipes d'affichage. */

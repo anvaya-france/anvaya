@@ -27,6 +27,7 @@ import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.d
 import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { localeCourante } from "../../core/i18n/langue";
 
 const jourIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dateFr = (iso: string) => iso.split("-").reverse().join("/");
@@ -275,7 +276,7 @@ export class EReportingComponent {
   });
   protected readonly libelleMois = computed(() => {
     const [a, m] = this.mois().split("-").map(Number);
-    return new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    return new Date(a, m - 1, 1).toLocaleDateString(localeCourante(), { month: "long", year: "numeric" });
   });
   protected readonly avantObligation = computed(() => this.fin() < OBLIGATION_EMISSION_PDP);
 

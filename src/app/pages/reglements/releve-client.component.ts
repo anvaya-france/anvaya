@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -15,6 +15,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ChoixClientComponent } from "../../shared/ventes/choix-client";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
   { mode: "releve", libelle: "Relevé de compte", aide: "Mouvements d'une période, avec le solde après chacun." },
@@ -29,7 +30,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
 @Component({
   selector: "app-releve-client",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, ChoixClientComponent, ApercuPdfComponent, EnvoiEmailComponent],
+  imports: [DateAppPipe, CurrencyPipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, ChoixClientComponent, ApercuPdfComponent, EnvoiEmailComponent],
   template: `
     <app-page-header title="Relevé de compte client" subtitle="Relevé d'une période ou situation du compte à une date, à imprimer ou à envoyer.">
       @if (clientId(); as id) {
@@ -95,7 +96,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
     } @else if (mode() === "releve" && releve(); as r) {
       <dl class="mb-6 grid gap-4 sm:grid-cols-4" data-releve="totaux">
         <div class="card p-5">
-          <dt class="text-sm text-zinc-500">Solde au {{ veille() | date: "dd/MM/yyyy" }}</dt>
+          <dt class="text-sm text-zinc-500">Solde au {{ veille() | dateApp: "courte" }}</dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" data-total="initial">{{ euros(r.soldeInitial) | currency }}</dd>
         </div>
         <div class="card p-5">
@@ -107,7 +108,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
           <dd class="mt-1 text-xl font-semibold tabular-nums" data-total="credit">{{ euros(r.totalCredit) | currency }}</dd>
         </div>
         <div class="card p-5">
-          <dt class="text-sm text-zinc-500">Solde au {{ r.au | date: "dd/MM/yyyy" }}</dt>
+          <dt class="text-sm text-zinc-500">Solde au {{ r.au | dateApp: "courte" }}</dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" [class.text-rose-700]="r.soldeFinal > 0" data-total="final">{{ euros(r.soldeFinal) | currency }}</dd>
           <p class="mt-1 text-xs text-zinc-500">{{ sensSolde(r.soldeFinal) }}</p>
         </div>
@@ -127,12 +128,12 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
           </thead>
           <tbody>
             <tr class="border-b border-zinc-100 text-zinc-500">
-              <td class="px-4 py-2" colspan="6">Solde au {{ veille() | date: "dd/MM/yyyy" }}</td>
+              <td class="px-4 py-2" colspan="6">Solde au {{ veille() | dateApp: "courte" }}</td>
               <td class="px-4 py-2 text-right tabular-nums">{{ euros(r.soldeInitial) | currency }}</td>
             </tr>
             @for (m of r.mouvements; track $index) {
               <tr class="border-b border-zinc-100" [attr.data-mouvement]="m.nature" [attr.data-numero]="m.numero">
-                <td class="px-4 py-2 whitespace-nowrap">{{ m.date | date: "dd/MM/yyyy" }}</td>
+                <td class="px-4 py-2 whitespace-nowrap">{{ m.date | dateApp: "courte" }}</td>
                 <td class="px-4 py-2 whitespace-nowrap">
                   @if (lien(m); as l) {
                     <a [routerLink]="l" class="font-mono font-medium text-zinc-900 hover:underline">{{ m.numero }}</a>
@@ -141,7 +142,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
                   }
                 </td>
                 <td class="px-4 py-2" [class.text-rose-700]="m.nature === 'rejet'">{{ m.libelle }}</td>
-                <td class="px-4 py-2 whitespace-nowrap text-zinc-600">{{ m.echeance | date: "dd/MM/yyyy" }}</td>
+                <td class="px-4 py-2 whitespace-nowrap text-zinc-600">{{ m.echeance | dateApp: "courte" }}</td>
                 <td class="px-4 py-2 text-right tabular-nums">{{ m.debit ? (euros(m.debit) | currency) : "" }}</td>
                 <td class="px-4 py-2 text-right tabular-nums">{{ m.credit ? (euros(m.credit) | currency) : "" }}</td>
                 <td class="px-4 py-2 text-right font-medium tabular-nums">{{ euros(m.solde) | currency }}</td>
@@ -169,7 +170,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
           <dd class="mt-1 text-xl font-semibold tabular-nums" data-total="credits">{{ euros(s.credits) | currency }}</dd>
         </div>
         <div class="card p-5">
-          <dt class="text-sm text-zinc-500">Solde au {{ s.au | date: "dd/MM/yyyy" }}</dt>
+          <dt class="text-sm text-zinc-500">Solde au {{ s.au | dateApp: "courte" }}</dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" data-total="final">{{ euros(s.solde) | currency }}</dd>
           <p class="mt-1 text-xs text-zinc-500">{{ sensSolde(s.solde) }}</p>
         </div>
@@ -205,8 +206,8 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
                     <span class="ml-1 text-xs text-zinc-500">non affecté</span>
                   }
                 </td>
-                <td class="px-4 py-2 whitespace-nowrap">{{ e.date | date: "dd/MM/yyyy" }}</td>
-                <td class="px-4 py-2 whitespace-nowrap text-zinc-600">{{ e.dateEcheance | date: "dd/MM/yyyy" }}</td>
+                <td class="px-4 py-2 whitespace-nowrap">{{ e.date | dateApp: "courte" }}</td>
+                <td class="px-4 py-2 whitespace-nowrap text-zinc-600">{{ e.dateEcheance | dateApp: "courte" }}</td>
                 <td class="px-4 py-2 text-right tabular-nums">{{ euros(e.montant) | currency }}</td>
                 <td class="px-4 py-2 text-right font-medium tabular-nums">{{ euros(e.reste) | currency }}</td>
                 <td class="px-4 py-2 text-right">

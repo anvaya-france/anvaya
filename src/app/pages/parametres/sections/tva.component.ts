@@ -16,6 +16,7 @@ import { ConfirmationService } from "../../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../../shared/ui/erreurs";
 import { NotificationService } from "../../../shared/ui/notifications";
 import { nombreValidator } from "../../../shared/grille-lignes/lignes";
+import { versDecimaleLocale } from "../../../core/i18n/nombres";
 
 /** Préférences › TVA : taux, comptes et mentions. */
 @Component({
@@ -166,7 +167,7 @@ export class TvaComponent {
     this.enCours = t.id;
     this.form.reset({
       libelle: t.libelle,
-      taux: String(t.taux / 100).replace(".", ","),
+      taux: versDecimaleLocale(String(t.taux / 100)),
       compteCollecte: t.compteCollecte,
       compteDeductible: t.compteDeductible,
       mention: t.mention ?? "",

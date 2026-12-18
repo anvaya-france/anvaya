@@ -155,7 +155,8 @@ export default async function (page, { verifier, capture }) {
     // Un groupe peut se refermer quand l'état mémorisé du menu arrive : il est rouvert.
     if (!(await page.js(`!!document.querySelector('a[data-menu="${id}"]')`))) for (const g of tousLesGroupes) await ouvrirGroupe(page, g);
     await page.cliquer(`a[data-menu="${id}"]`);
-    await page.attendre(`location.pathname === ${JSON.stringify(chemin)} && document.querySelector('app-page-header h1')?.textContent.trim() === ${JSON.stringify(titre)}`, {
+    // Le titre est celui de l'en-tête de page ; un écran plein (Modèles d'impression) a son propre h1.
+    await page.attendre(`location.pathname === ${JSON.stringify(chemin)} && (document.querySelector('app-page-header h1') ?? document.querySelector('app-shell main h1'))?.textContent.trim() === ${JSON.stringify(titre)}`, {
       message: `${id} → ${chemin}`,
     }).then(
       () => verifier(`« ${titre} » s'ouvre`, true),

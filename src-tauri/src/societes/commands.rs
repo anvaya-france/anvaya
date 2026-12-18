@@ -40,6 +40,14 @@ impl EtatSocietes {
     fn enregistrer(&self, registre: &Registre) -> Resultat<()> {
         registre.enregistrer(&self.emplacements.dossier_donnees)
     }
+
+    /// Relit le registre, le modifie et l'enregistre, une modification à la fois.
+    pub(crate) fn modifier_registre(&self, modifier: impl FnOnce(&mut Registre)) -> Resultat<()> {
+        let _verrou = self.verrouiller();
+        let mut registre = self.registre();
+        modifier(&mut registre);
+        self.enregistrer(&registre)
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]

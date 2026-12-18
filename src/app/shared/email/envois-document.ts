@@ -1,23 +1,23 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 
 import { versErreurApp } from "../../core/commande";
 import { EnvoiEmail } from "../../core/email/email.model";
 import { EmailService } from "../../core/email/email.service";
 import { NotificationService } from "../ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Journal des envois par email d'un document. */
 @Component({
   selector: "app-envois-document",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DateAppPipe],
   template: `
     <div class="card overflow-hidden" data-envois>
       <h2 class="border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium tracking-wide text-zinc-500 uppercase">Envois par email</h2>
       <ul class="divide-y divide-zinc-100 text-sm">
         @for (e of envois(); track e.id) {
           <li class="flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-2.5" [attr.data-envoi-statut]="e.statut">
-            <span class="w-40 text-zinc-600">{{ e.envoyeLe | date: "d MMM y, HH:mm" }}</span>
+            <span class="w-40 text-zinc-600">{{ e.envoyeLe | dateApp: "moyenneHeure" }}</span>
             <span class="min-w-0 flex-1">
               <span class="font-medium text-zinc-900">{{ (e.destinataires?.a ?? []).join(", ") }}</span>
               <span class="block text-zinc-500">{{ e.objet }}</span>

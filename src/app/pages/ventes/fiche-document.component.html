@@ -64,7 +64,7 @@
       <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-zinc-500">
         <a [routerLink]="['/clients', d.clientId]" class="font-medium text-zinc-700 hover:text-brand-700 hover:underline" data-document="client">{{ d.clientNom }}</a>
         <span aria-hidden="true">·</span>
-        <span>{{ d.date | date: "d MMMM y" }}</span>
+        <span>{{ d.date | dateApp: "longue" }}</span>
         @if (d.objet) {
           <span aria-hidden="true">·</span>
           <span>{{ d.objet }}</span>
@@ -320,13 +320,13 @@
   @if (d.etatAffiche === "expire") {
     <div class="mb-4 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-document="expire">
       <app-icon name="clock" class="size-5 text-amber-600" />
-      <p>La validité de ce devis est dépassée depuis le {{ d.dateValidite | date: "d MMMM y" }}. Relancez le client ou établissez un nouveau devis.</p>
+      <p>La validité de ce devis est dépassée depuis le {{ d.dateValidite | dateApp: "longue" }}. Relancez le client ou établissez un nouveau devis.</p>
     </div>
   }
   @if (d.etat === "accepte" && d.dateAcceptation) {
     <div class="mb-4 flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="note" data-document="accepte">
       <app-icon name="check-circle" class="size-5 text-emerald-600" />
-      <p>Accepté par le client le {{ d.dateAcceptation | date: "d MMMM y" }}. Le devis n'est plus modifiable.</p>
+      <p>Accepté par le client le {{ d.dateAcceptation | dateApp: "longue" }}. Le devis n'est plus modifiable.</p>
     </div>
   }
   @if (d.etat === "cloturee") {
@@ -451,10 +451,10 @@
           }
           <dl class="mt-3 space-y-1 text-zinc-600">
             @if (d.dateDebutTravaux) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Début :</dt><dd>{{ d.dateDebutTravaux | date: "d MMMM y" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500">Début :</dt><dd>{{ d.dateDebutTravaux | dateApp: "longue" }}</dd></div>
             }
             @if (d.dateLivraison) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Livraison prévue :</dt><dd data-document="livraison-prevue">{{ d.dateLivraison | date: "d MMMM y" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500">Livraison prévue :</dt><dd data-document="livraison-prevue">{{ d.dateLivraison | dateApp: "longue" }}</dd></div>
             }
             @if (d.dureeTravaux) {
               <div class="flex gap-2"><dt class="text-zinc-500">Durée :</dt><dd>{{ d.dureeTravaux }}</dd></div>
@@ -468,16 +468,16 @@
           <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Conditions</h2>
           <dl class="mt-2 space-y-1 text-zinc-600">
             @if (d.dateValidite) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Valable jusqu'au :</dt><dd data-document="validite">{{ d.dateValidite | date: "d MMMM y" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500">Valable jusqu'au :</dt><dd data-document="validite">{{ d.dateValidite | dateApp: "longue" }}</dd></div>
             }
             @if (d.conditionPaiement) {
               <div class="flex gap-2"><dt class="text-zinc-500">Paiement :</dt><dd>{{ d.conditionPaiement }}</dd></div>
             }
             @if (type === "facture" && d.dateEcheance) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Échéance :</dt><dd data-document="echeance">{{ d.dateEcheance | date: "d MMMM y" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500">Échéance :</dt><dd data-document="echeance">{{ d.dateEcheance | dateApp: "longue" }}</dd></div>
             }
             @if (type === "facture" && d.totaux.retenueGarantie && d.dateEcheanceRetenue) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Retenue libérée le :</dt><dd>{{ d.dateEcheanceRetenue | date: "d MMMM y" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500">Retenue libérée le :</dt><dd>{{ d.dateEcheanceRetenue | dateApp: "longue" }}</dd></div>
             }
             @if (d.acomptePourcent) {
               <div class="flex gap-2"><dt class="text-zinc-500">Acompte :</dt><dd>{{ d.acomptePourcent / 100 }} %</dd></div>
@@ -645,7 +645,7 @@
             @for (r of d.acomptesRecus; track r.id) {
               <li>
                 <a [routerLink]="['/encaissements', r.id]" class="font-mono font-medium text-zinc-900 hover:underline">{{ r.numero }}</a>
-                <span class="ml-1 text-zinc-500">du {{ r.date | date: "d MMM y" }} · {{ euros(r.montant) | currency }}</span>
+                <span class="ml-1 text-zinc-500">du {{ r.date | dateApp: "moyenne" }} · {{ euros(r.montant) | currency }}</span>
                 @if (r.libre) {
                   <span class="ml-1 text-amber-700">dont {{ euros(r.libre) | currency }} pas encore facturé</span>
                 } @else {
@@ -672,7 +672,7 @@
                 <a [routerLink]="lienDocument(l.type, l.id)" class="ml-1 font-medium text-zinc-900 hover:text-brand-700 hover:underline">
                   {{ libelleType(l.type) }} {{ l.numero ?? "brouillon" }}
                 </a>
-                <span class="ml-1 text-zinc-500">du {{ l.date | date: "d MMM y" }} · {{ euros(l.totalTtc) | currency }} TTC</span>
+                <span class="ml-1 text-zinc-500">du {{ l.date | dateApp: "moyenne" }} · {{ euros(l.totalTtc) | currency }} TTC</span>
               </li>
             }
           </ul>
@@ -690,7 +690,7 @@
                 </a>
                 <span class="ml-1 text-zinc-700">{{ c.fournisseurNom }}</span>
                 <span class="ml-1 text-zinc-500">
-                  du {{ c.date | date: "d MMM y" }} · {{ etatAchat(c.etat, c.type) }}@if (receptionDe(c); as r) { · {{ r }} } · {{ euros(c.totalHt) | currency }} HT
+                  du {{ c.date | dateApp: "moyenne" }} · {{ etatAchat(c.etat, c.type) }}@if (receptionDe(c); as r) { · {{ r }} } · {{ euros(c.totalHt) | currency }} HT
                 </span>
               </li>
             }
@@ -702,7 +702,7 @@
       <div class="space-y-4" data-document="mentions">
         <p class="text-sm text-zinc-500">
           @if (d.mentionsFigees) {
-            Mentions figées le {{ d.emisLe | date: "d MMMM y 'à' HH:mm" }} : elles ne changent plus si vos paramètres évoluent.
+            Mentions figées le {{ d.emisLe | dateApp: "longueHeure" }} : elles ne changent plus si vos paramètres évoluent.
           } @else {
             Mentions calculées à partir de vos paramètres actuels ; elles seront figées à la finalisation.
           }

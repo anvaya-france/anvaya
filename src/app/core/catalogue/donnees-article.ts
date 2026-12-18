@@ -14,6 +14,7 @@ import {
   TypeAssociation,
   TypeReference,
 } from "./catalogue.model";
+import { versDecimaleLocale, versPointDecimal } from "../i18n/nombres";
 
 /**
  * Données d'article de l'étape C4a dans le formulaire : propriétés, références, articles
@@ -66,7 +67,7 @@ export type ProprieteForm = FormGroup<{
 export function valeurFormulaire(def: Pick<Propriete, "typeDonnee">, valeur: string | null, valeurId: number | null): string {
   switch (def.typeDonnee) {
     case "nombre":
-      return valeur ? valeur.replace(".", ",") : "";
+      return valeur ? versDecimaleLocale(valeur) : "";
     case "liste":
       return valeurId !== null ? String(valeurId) : "";
     default:
@@ -98,7 +99,8 @@ export function versSaisieProprietes(lignes: ProprieteForm["value"][], definitio
     const t = (l.valeur ?? "").trim();
     if (!t) return { proprieteId: l.proprieteId ?? null, valeur: null, valeurId: null };
     if (def?.typeDonnee === "liste") return { proprieteId: l.proprieteId ?? null, valeur: null, valeurId: Number(t) };
-    return { proprieteId: l.proprieteId ?? null, valeur: t, valeurId: null };
+    // Un nombre part en Rust au point décimal, quelle que soit la langue de saisie.
+    return { proprieteId: l.proprieteId ?? null, valeur: def?.typeDonnee === "nombre" ? versPointDecimal(t) : t, valeurId: null };
   });
 }
 
@@ -134,7 +136,7 @@ export function libelleValeur(def: Pick<Propriete, "typeDonnee" | "valeurs" | "u
     case "booleen":
       return canonique === "true" ? "Oui" : "Non";
     case "nombre":
-      return `${canonique.replace(".", ",")}${def.unite ? ` ${def.unite}` : ""}`;
+      return `${versDecimaleLocale(canonique)}${def.unite ? ` ${def.unite}` : ""}`;
     case "date": {
       const [a, m, j] = canonique.split("-");
       return j ? `${j}/${m}/${a}` : canonique;

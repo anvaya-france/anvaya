@@ -245,7 +245,7 @@
                       {{ c.valeur(ligne) === null || c.valeur(ligne) === undefined ? "-" : ($any(c.valeur(ligne)) | number) }}
                     }
                     @case ("date") {
-                      {{ c.valeur(ligne) ? ($any(c.valeur(ligne)) | date: "d MMM y") : "-" }}
+                      {{ c.valeur(ligne) ? ($any(c.valeur(ligne)) | dateApp: "moyenne") : "-" }}
                     }
                     @default {
                       {{ texteCellule(c, ligne) || "-" }}

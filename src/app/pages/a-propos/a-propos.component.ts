@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { getVersion } from "@tauri-apps/api/app";
@@ -11,6 +10,7 @@ import { InfosBase, SauvegardeService, tailleLisible } from "../../core/sauvegar
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 export const LIEN_GITHUB = "https://github.com/anvaya-france/anvaya";
 export const LIEN_LICENCE_GPL = "https://www.gnu.org/licenses/gpl-3.0.html";
@@ -21,7 +21,7 @@ export const LIEN_OPENCONCERTO = "https://www.openconcerto.org";
 @Component({
   selector: "app-a-propos",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, RouterLink, IconComponent, PageHeaderComponent],
   templateUrl: "./a-propos.component.html",
 })
 export class AProposComponent {

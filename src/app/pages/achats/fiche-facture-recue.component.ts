@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
@@ -23,6 +22,8 @@ import {
 import { IconComponent } from "../../shared/icon.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { localeCourante } from "../../core/i18n/langue";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * Fiche d'une facture reçue par la plateforme (étape 7E) : le rendu PDF et les données lues,
@@ -32,7 +33,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-fiche-facture-recue",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent],
+  imports: [DateAppPipe, FormsModule, RouterLink, IconComponent],
   template: `
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
@@ -46,7 +47,7 @@ import { NotificationService } from "../../shared/ui/notifications";
             <span class="ml-2 inline-flex rounded-full px-2 py-0.5 align-middle text-xs font-medium ring-1 ring-inset" [class]="etat(f).badge" data-recue="etat">{{ etat(f).libelle }}</span>
           </h1>
           <p class="mt-1 text-sm text-zinc-500">
-            {{ f.fournisseurNom }} · {{ f.dateEmission | date: "d MMMM y" }} · {{ montant(f.totalTtc) }} TTC
+            {{ f.fournisseurNom }} · {{ f.dateEmission | dateApp: "longue" }} · {{ montant(f.totalTtc) }} TTC
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -141,10 +142,10 @@ import { NotificationService } from "../../shared/ui/notifications";
               <dt>Numéro</dt>
               <dd class="font-mono text-zinc-900">{{ f.numero }}</dd>
               <dt>Date</dt>
-              <dd>{{ f.dateEmission | date: "d MMMM y" }}</dd>
+              <dd>{{ f.dateEmission | dateApp: "longue" }}</dd>
               @if (f.dateEcheance) {
                 <dt>Échéance</dt>
-                <dd class="font-medium text-zinc-900">{{ f.dateEcheance | date: "d MMMM y" }}</dd>
+                <dd class="font-medium text-zinc-900">{{ f.dateEcheance | dateApp: "longue" }}</dd>
               }
               @if (f.conditionsPaiement) {
                 <dt>Conditions</dt>
@@ -234,7 +235,7 @@ import { NotificationService } from "../../shared/ui/notifications";
               <ol class="space-y-2">
                 @for (e of evenementsRecents(f); track e.id) {
                   <li>
-                    <p><span class="font-medium text-zinc-900">{{ e.libelle }}</span><span class="ml-2 text-xs text-zinc-500">{{ e.date | date: "d MMM y, HH:mm" }} · {{ e.code }}</span></p>
+                    <p><span class="font-medium text-zinc-900">{{ e.libelle }}</span><span class="ml-2 text-xs text-zinc-500">{{ e.date | dateApp: "moyenneHeure" }} · {{ e.code }}</span></p>
                     @if (e.motif) {
                       <p class="text-xs text-zinc-600">Motif : {{ libelleMotif(e.motif) }}</p>
                     }
@@ -331,9 +332,9 @@ export class FicheFactureRecueComponent {
 
   protected readonly a = (action: ActionRecue) => this.f()?.actions.includes(action) ?? false;
   protected readonly etat = (f: FactureRecue) => INFO_ETAT_RECUE[f.etat];
-  protected readonly montant = (c: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(euros(c));
+  protected readonly montant = (c: number) => new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR" }).format(euros(c));
   protected readonly quantite = (q: number) => depuisUnites(q, DECIMALES.quantite);
-  protected readonly prix = (p: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(p / 10_000);
+  protected readonly prix = (p: number) => new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(p / 10_000);
   protected readonly taux = (t: number) => `${depuisUnites(t, DECIMALES.pourcentage)} %`;
   protected readonly routeDocument = (f: FactureRecue) => (f.avoir ? "/avoirs-fournisseurs" : "/factures-fournisseurs");
   protected readonly evenementsRecents = (f: FactureRecue) => [...f.evenements].reverse();

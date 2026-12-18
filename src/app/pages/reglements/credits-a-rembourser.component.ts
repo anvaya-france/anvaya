@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
@@ -11,6 +11,7 @@ import { ReglementsService } from "../../core/reglements/reglements.service";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -34,7 +35,7 @@ interface Saisie {
 @Component({
   selector: "app-credits-a-rembourser",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
   template: `
     <a routerLink="/remboursements" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
@@ -105,7 +106,7 @@ interface Saisie {
         <tbody>
           @for (c of credits(); track c.type + c.id) {
             <tr class="border-b border-zinc-100" [attr.data-credit]="c.numero">
-              <td class="px-4 py-2 text-zinc-600">{{ c.date | date: "d MMM y" }}</td>
+              <td class="px-4 py-2 text-zinc-600">{{ c.date | dateApp: "moyenne" }}</td>
               <td class="px-4 py-2"><a [routerLink]="['/clients', c.clientId]" class="font-medium text-zinc-900 hover:underline">{{ c.clientNom }}</a></td>
               <td class="px-4 py-2">
                 @if (c.type === "avoir") {

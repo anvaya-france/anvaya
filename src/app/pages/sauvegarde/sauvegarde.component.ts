@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
@@ -24,6 +23,8 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
 import { NotificationService } from "../../shared/ui/notifications";
+import { localeCourante } from "../../core/i18n/langue";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const FILTRE_SAUVEGARDE = { name: `Sauvegarde ${NOM_APPLICATION}`, extensions: ["sqlite"] };
 const CLE_RESTAURATION = "anvaya.restauration";
@@ -42,7 +43,7 @@ const LIBELLES_ORIGINE: Record<string, string> = {
   selector: "app-sauvegarde",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
+    DateAppPipe,
     FormsModule,
     IconComponent,
     PageHeaderComponent,
@@ -460,7 +461,7 @@ export class SauvegardeComponent {
   protected telechargerFicheSecours(): void {
     const phrase = this.phraseChiffrementSaisie().trim();
     if (!phrase) return;
-    const date = new Date().toLocaleDateString("fr-FR");
+    const date = new Date().toLocaleDateString(localeCourante());
     const contenu = [
       `ANVAYA® - FICHE DE SECOURS (CHIFFREMENT GOOGLE DRIVE)`,
       `Date : ${date}`,

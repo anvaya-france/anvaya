@@ -5,6 +5,7 @@ import { Propriete } from "../../core/catalogue/catalogue.model";
 import { Attendue, ProprieteForm, creerPropriete } from "../../core/catalogue/donnees-article";
 import { IconComponent } from "../icon.component";
 import { ChampComponent } from "../ui/champ";
+import { versDecimaleLocale } from "../../core/i18n/nombres";
 
 /**
  * Propriétés d'un article (étape C4a) : celles qu'attend sa famille (ou une famille parente)
@@ -147,7 +148,7 @@ export class EditeurProprietesComponent {
     const parts: string[] = [];
     if (a) parts.push(`Attendue par ${a.famille}`);
     if (def.typeDonnee === "nombre" && (def.valeurMin !== null || def.valeurMax !== null)) {
-      const n = (v: number) => String(v).replace(".", ",");
+      const n = (v: number) => versDecimaleLocale(String(v));
       parts.push(def.valeurMin !== null && def.valeurMax !== null ? `de ${n(def.valeurMin)} à ${n(def.valeurMax)}` : def.valeurMin !== null ? `au moins ${n(def.valeurMin)}` : `au plus ${n(def.valeurMax!)}`);
     }
     return parts.join(" · ");

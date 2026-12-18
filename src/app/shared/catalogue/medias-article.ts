@@ -1,5 +1,5 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
-import { DatePipe, NgTemplateOutlet } from "@angular/common";
+import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 
@@ -11,13 +11,15 @@ import { IconComponent } from "../icon.component";
 import { ChampComponent } from "../ui/champ";
 import { ConfirmationService } from "../ui/confirmation";
 import { NotificationService } from "../ui/notifications";
+import { versDecimaleLocale } from "../../core/i18n/nombres";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Taille lisible : 12 345 octets → « 12,1 ko ». */
 export function tailleLisible(octets: number): string {
   if (octets < 1024) return `${octets} o`;
   const ko = octets / 1024;
-  if (ko < 1024) return `${ko.toFixed(1).replace(".", ",")} ko`;
-  return `${(ko / 1024).toFixed(1).replace(".", ",")} Mo`;
+  if (ko < 1024) return `${versDecimaleLocale(ko.toFixed(1))} ko`;
+  return `${versDecimaleLocale((ko / 1024).toFixed(1))} Mo`;
 }
 
 /**
@@ -27,7 +29,7 @@ export function tailleLisible(octets: number): string {
 @Component({
   selector: "app-medias-article",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, NgTemplateOutlet, CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, ChampComponent],
+  imports: [DateAppPipe, ReactiveFormsModule, NgTemplateOutlet, CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, ChampComponent],
   template: `
     <div class="space-y-6">
       <div class="flex flex-wrap gap-2">
@@ -124,7 +126,7 @@ export function tailleLisible(octets: number): string {
                   <td>{{ libellesRole[m.role] }}</td>
                   <td class="text-zinc-500">{{ m.url ? "Lien" : m.typeMime }}</td>
                   <td class="text-right tabular-nums">{{ m.url ? "-" : taille(m.taille) }}</td>
-                  <td>{{ m.creeLe | date: "d MMM y" }}</td>
+                  <td>{{ m.creeLe | dateApp: "moyenne" }}</td>
                   <td><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: m }" /></td>
                 </tr>
               }

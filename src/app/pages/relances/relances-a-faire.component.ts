@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 
@@ -11,6 +11,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { ApercuPdfComponent } from "../../shared/impression/apercu-pdf";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Une proposition et ce que l'utilisateur en garde. */
 interface Ligne {
@@ -28,7 +29,7 @@ interface Ligne {
 @Component({
   selector: "app-relances-a-faire",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, ApercuPdfComponent],
   template: `
     <app-page-header title="Relances à faire" subtitle="Clients dont le retard atteint le délai d'un niveau de relance (Préférences › Relances).">
       <a routerLink="/relances" class="btn btn-secondary">Historique des relances</a>
@@ -108,7 +109,7 @@ interface Ligne {
               <td class="px-4 py-3">
                 <a [routerLink]="['/clients', p.clientId]" class="font-medium text-zinc-900 hover:underline">{{ p.clientNom }}</a>
                 @if (p.derniereRelance; as d) {
-                  <p class="text-xs text-zinc-500">Dernière relance : {{ d.numero }} du {{ d.date | date: "d MMM y" }} (niveau {{ d.niveau }})</p>
+                  <p class="text-xs text-zinc-500">Dernière relance : {{ d.numero }} du {{ d.date | dateApp: "moyenne" }} (niveau {{ d.niveau }})</p>
                 }
                 @for (a of p.avertissements; track a) {
                   <p class="text-xs text-amber-700">{{ a }}</p>

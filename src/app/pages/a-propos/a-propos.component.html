@@ -87,7 +87,7 @@
           }
         </p>
         @if (miseAJour.derniereVerification(); as d) {
-          <p class="mt-1 text-xs text-zinc-400">Dernière vérification : {{ d | date: "d MMMM y 'à' HH:mm" }}</p>
+          <p class="mt-1 text-xs text-zinc-400">Dernière vérification : {{ d | dateApp: "longueHeure" }}</p>
         }
       </div>
 

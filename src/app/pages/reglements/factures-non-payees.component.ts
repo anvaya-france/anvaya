@@ -11,6 +11,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { localeCourante } from "../../core/i18n/langue";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -128,7 +129,7 @@ export class FacturesNonPayeesComponent {
   protected readonly cle = (e: EcheanceOuverte) => e.id;
   protected readonly libelleRetard = libelleRetard;
   private readonly jour = aujourdHui();
-  private readonly monnaie = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+  private readonly monnaie = new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR" });
   protected readonly format = (c: number) => this.monnaie.format(euros(c));
 
   protected readonly totalDu = computed(() => this.echeances().reduce((s, e) => s + e.reste, 0));

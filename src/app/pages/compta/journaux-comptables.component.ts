@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -26,6 +26,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * Comptabilité › États › « Journaux » (étape 10C) : le journal centralisateur (total de chaque
@@ -34,7 +35,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 @Component({
   selector: "app-journaux-comptables",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, ListeComponent, ListeVideDirective, MenuExportComponent, ApercuPdfComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, ListeComponent, ListeVideDirective, MenuExportComponent, ApercuPdfComponent],
   template: `
     <app-page-header title="Journaux" subtitle="Le total de chaque journal mois par mois, et le détail d'un journal.">
       <button type="button" class="btn btn-secondary" data-action="apercu-etat" [disabled]="!centralisateur()" (click)="ouvrirApercu(null)">
@@ -89,7 +90,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
           <tbody>
             @for (l of d.lignes; track $index) {
               <tr [class.text-zinc-500]="!l.validee" [class.border-t-2]="$index > 0 && d.lignes[$index - 1].ecritureId !== l.ecritureId" [class.border-zinc-300]="$index > 0 && d.lignes[$index - 1].ecritureId !== l.ecritureId">
-                <td>{{ l.date | date: "dd/MM/y" }}</td>
+                <td>{{ l.date | dateApp: "courte" }}</td>
                 <td><a [routerLink]="['/ecritures', l.ecritureId]" class="text-brand-700 hover:underline">{{ l.pieceRef }}</a></td>
                 <td class="font-mono text-xs" [title]="l.compteLibelle">{{ l.compte }}</td>
                 <td class="font-mono text-xs">{{ l.tiersCode ?? "" }}</td>

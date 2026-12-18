@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -12,6 +12,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * Comptabilité › Contrôle › « Validation » (étape 10D, docs/comptabilite.md) : ce que validerait
@@ -22,7 +23,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-validation",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
   template: `
     <app-page-header title="Validation des écritures" subtitle="Rend les écritures définitives : numéro continu par exercice, plus aucune modification.">
       <a routerLink="/parametres/exercice" class="btn btn-secondary">Exercices</a>
@@ -39,7 +40,7 @@ import { NotificationService } from "../../shared/ui/notifications";
           }
         </ul>
         @if (b.dateVerrouillage) {
-          <p>Comptabilité verrouillée jusqu'au {{ b.dateVerrouillage | date: "d MMMM y" }}.</p>
+          <p>Comptabilité verrouillée jusqu'au {{ b.dateVerrouillage | dateApp: "longue" }}.</p>
         }
         @if (b.sauvegarde) {
           <p class="text-emerald-800">Sauvegarde faite juste avant : {{ fichier(b.sauvegarde) }}</p>
@@ -69,7 +70,7 @@ import { NotificationService } from "../../shared/ui/notifications";
       @if (apercu(); as a) {
         <p class="w-full text-zinc-600" data-validation="verrou">
           @if (a.dateVerrouillage) {
-            Comptabilité verrouillée jusqu'au {{ a.dateVerrouillage | date: "d MMMM y" }}.
+            Comptabilité verrouillée jusqu'au {{ a.dateVerrouillage | dateApp: "longue" }}.
           } @else {
             Rien n'est encore verrouillé.
           }
@@ -99,7 +100,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 
       <div class="grid gap-4 lg:grid-cols-2">
         <section class="card overflow-x-auto" data-validation="journaux">
-          <h2 class="border-b border-zinc-200 px-5 py-3 font-semibold text-zinc-900">À valider jusqu'au {{ a.jusquAu | date: "d MMMM y" }}</h2>
+          <h2 class="border-b border-zinc-200 px-5 py-3 font-semibold text-zinc-900">À valider jusqu'au {{ a.jusquAu | dateApp: "longue" }}</h2>
           <table class="data-table">
             <thead>
               <tr>
@@ -183,7 +184,7 @@ import { NotificationService } from "../../shared/ui/notifications";
               @for (b of a.banques; track b.banqueId) {
                 <tr [attr.data-banque]="b.nom">
                   <td><a routerLink="/rapprochement" [queryParams]="{ banque: b.banqueId, vue: 'etat' }" class="text-brand-700 hover:underline">{{ b.nom }}</a></td>
-                  <td>{{ b.au | date: "dd/MM/y" }}</td>
+                  <td>{{ b.au | dateApp: "courte" }}</td>
                   <td class="text-right tabular-nums" [class.text-amber-800]="b.aPointer > 0">{{ b.aPointer }}</td>
                   <td class="text-right tabular-nums" [class.text-emerald-700]="b.ecart === 0" [class.text-rose-700]="b.ecart !== null && b.ecart !== 0">
                     {{ b.ecart === null ? "—" : (euros(b.ecart) | currency: "EUR") }}

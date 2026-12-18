@@ -1,5 +1,5 @@
 import { CdkMenu, CdkMenuItem, CdkMenuItemCheckbox, CdkMenuTrigger } from "@angular/cdk/menu";
-import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from "@angular/common";
+import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,6 +40,7 @@ import {
   PreferencesListe,
   Tri,
 } from "./liste.types";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const PAR_PAGE = 100;
 
@@ -52,9 +53,9 @@ const PAR_PAGE = 100;
   selector: "app-liste",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateAppPipe,
     NgTemplateOutlet,
     CurrencyPipe,
-    DatePipe,
     DecimalPipe,
     CdkMenu,
     CdkMenuItem,

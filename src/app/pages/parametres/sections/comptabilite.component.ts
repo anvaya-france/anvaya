@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -14,6 +13,7 @@ import { appliquerErreurServeur, effacerErreursServeur } from "../../../shared/u
 import { AvecModificationsNonEnregistrees } from "../../../shared/ui/garde-modifications";
 import { BarreActionsComponent, SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
+import { DateAppPipe } from "../../../core/i18n/dates";
 
 /** Journaux des écritures automatiques : champ du formulaire, libellé, type de journal attendu. */
 const JOURNAUX = [
@@ -31,7 +31,7 @@ type CleJournal = (typeof JOURNAUX)[number]["cle"];
 @Component({
   selector: "app-param-comptabilite",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, RouterLink, IconComponent, ChampComponent, SectionFormulaireComponent, BarreActionsComponent],
+  imports: [DateAppPipe, ReactiveFormsModule, RouterLink, IconComponent, ChampComponent, SectionFormulaireComponent, BarreActionsComponent],
   template: `
     <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8">
       <app-section-formulaire
@@ -46,7 +46,7 @@ type CleJournal = (typeof JOURNAUX)[number]["cle"];
             <p class="text-sm text-zinc-500">Des écritures sont validées : ce début ne change plus.</p>
           }
           @if (parametres()?.dateVerrouillage; as v) {
-            <p class="text-sm text-zinc-600" data-compta="verrou">Comptabilité validée jusqu'au {{ v | date: "d MMMM y" }} : rien ne peut plus être daté de ce jour ou avant.</p>
+            <p class="text-sm text-zinc-600" data-compta="verrou">Comptabilité validée jusqu'au {{ v | dateApp: "longue" }} : rien ne peut plus être daté de ce jour ou avant.</p>
           }
           <p class="text-sm text-zinc-500">
             La date de verrouillage avance en validant les écritures :

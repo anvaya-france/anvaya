@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -15,6 +15,7 @@ import { ApercuPdfComponent } from "../impression/apercu-pdf";
 import { LIBELLES_CANAL, RelanceResume, SaisieSuiviEcheance } from "../../core/relances/relances.model";
 import { RelancesService } from "../../core/relances/relances.service";
 import { EcheanceDocument } from "../../core/reglements/reglements.model";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Ligne du formulaire d'imputation d'un avoir. */
 interface LigneImputation {
@@ -35,7 +36,7 @@ interface LigneImputation {
 @Component({
   selector: "app-reglements-document",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, IconComponent, ApercuPdfComponent],
+  imports: [DateAppPipe, CurrencyPipe, FormsModule, RouterLink, IconComponent, ApercuPdfComponent],
   template: `
     @let d = document();
     @if (d.paiement; as p) {
@@ -73,9 +74,9 @@ interface LigneImputation {
                   }
                 </td>
                 <td class="px-4 py-2 text-zinc-600">
-                  {{ e.dateEcheance | date: "d MMM y" }}
+                  {{ e.dateEcheance | dateApp: "moyenne" }}
                   @if (e.dateReport) {
-                    <span class="block text-xs text-sky-700" data-suivi="report">Convenu au {{ e.dateReport | date: "d MMM y" }}{{ e.motifReport ? " : " + e.motifReport : "" }}</span>
+                    <span class="block text-xs text-sky-700" data-suivi="report">Convenu au {{ e.dateReport | dateApp: "moyenne" }}{{ e.motifReport ? " : " + e.motifReport : "" }}</span>
                   }
                   @if (e.joursRetard) {
                     <span class="ml-1 text-xs font-medium text-rose-700">{{ retard(e.joursRetard) }}</span>
@@ -133,7 +134,7 @@ interface LigneImputation {
             @for (r of relances(); track r.id) {
               <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5" [attr.data-relance]="r.numero">
                 <span>
-                  <span class="text-zinc-500">{{ r.date | date: "d MMM y" }}</span>
+                  <span class="text-zinc-500">{{ r.date | dateApp: "moyenne" }}</span>
                   <span class="ml-2 font-mono font-medium text-zinc-900">{{ r.numero }}</span>
                   <span class="ml-2 text-zinc-600">{{ r.libelleNiveau }} · {{ canaux[r.canal] }}</span>
                 </span>
@@ -155,7 +156,7 @@ interface LigneImputation {
           @for (a of p.affectations; track a.id) {
             <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5" [attr.data-affectation]="a.origine">
               <span>
-                <span class="text-zinc-500">{{ a.date | date: "d MMM y" }}</span>
+                <span class="text-zinc-500">{{ a.date | dateApp: "moyenne" }}</span>
                 @switch (a.origine) {
                   @case ("reglement") {
                     <a [routerLink]="['/encaissements', a.pieceId]" class="ml-2 font-mono font-medium text-zinc-900 hover:underline">{{ a.pieceNumero }}</a>
@@ -200,7 +201,7 @@ interface LigneImputation {
             <li class="flex justify-between px-4 py-2" data-imputation>
               <span>
                 <a [routerLink]="['/factures', i.factureId]" class="font-medium text-zinc-900 hover:underline">Facture {{ i.factureNumero }}</a>
-                <span class="ml-1 text-xs text-zinc-500">{{ natures[i.nature] }} · {{ i.date | date: "d MMM y" }}</span>
+                <span class="ml-1 text-xs text-zinc-500">{{ natures[i.nature] }} · {{ i.date | dateApp: "moyenne" }}</span>
               </span>
               <span class="tabular-nums">{{ euros(i.montant) | currency }}</span>
             </li>
@@ -239,7 +240,7 @@ interface LigneImputation {
                 @for (l of lignes(); track l.echeanceId) {
                   <tr class="border-t border-zinc-100" [attr.data-ligne-imputation]="l.numero">
                     <td class="py-1.5 font-mono">{{ l.numero }} <span class="font-sans text-xs text-zinc-500">{{ natures[l.nature] }}</span></td>
-                    <td class="py-1.5 text-zinc-600">{{ l.dateEcheance | date: "d MMM y" }}</td>
+                    <td class="py-1.5 text-zinc-600">{{ l.dateEcheance | dateApp: "moyenne" }}</td>
                     <td class="py-1.5 text-right tabular-nums">{{ euros(l.maximum) | currency }}</td>
                     <td class="py-1.5 text-right">
                       <input class="input w-32 text-right tabular-nums" inputmode="decimal" [name]="'imp' + l.echeanceId" [(ngModel)]="l.saisie" aria-label="Montant imputé" />

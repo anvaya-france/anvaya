@@ -39,6 +39,8 @@ import { NotificationService } from "../../shared/ui/notifications";
 import { ChoixClientComponent } from "../../shared/ventes/choix-client";
 import { TableauSituationComponent } from "../../shared/ventes/tableau-situation";
 import { euros as eurosDe } from "../../core/calcul/calcul";
+import { localeCourante } from "../../core/i18n/langue";
+import { versDecimaleLocale } from "../../core/i18n/nombres";
 
 const LIBELLES_ADRESSE: Record<AdresseDocument["type"], string> = {
   principale: "Adresse principale",
@@ -349,7 +351,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
   }
 
   private eurosFr(centimes: number): string {
-    return eurosDe(centimes).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+    return eurosDe(centimes).toLocaleString(localeCourante(), { style: "currency", currency: "EUR" });
   }
 
   constructor() {
@@ -815,7 +817,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
         this.collage.set(null);
       } else {
         // La ligne telle que collée revient (audit : « 1200×1450 » revenait « 1450;1200 »).
-        const texte = restants.map((x) => x.brut ?? (x.quantite !== null ? `${x.texte};${String(x.quantite / 1000).replace(".", ",")}` : x.texte)).join("\n");
+        const texte = restants.map((x) => x.brut ?? (x.quantite !== null ? `${x.texte};${versDecimaleLocale(String(x.quantite / 1000))}` : x.texte)).join("\n");
         this.collage.set({ texte, refus, envoi: false });
       }
       if (ajoutees) this.notifications.succes(ajoutees > 1 ? `${ajoutees} lignes configurées ajoutées.` : "1 ligne configurée ajoutée.");

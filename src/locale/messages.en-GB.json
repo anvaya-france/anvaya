@@ -1,0 +1,12 @@
+{
+  "locale": "en-GB",
+  "translations": {
+    "281134322890464353": "Sales",
+    "4019422797206036470": "New",
+    "6182506781555621566": "To do",
+    "6597592480867727713": "Everything is up to date.",
+    "1082633572279432207": "To do: everything is up to date",
+    "606136947551842143": "To do ({$nombre} item)",
+    "8450586502603636928": "To do ({$nombre} items)"
+  }
+}

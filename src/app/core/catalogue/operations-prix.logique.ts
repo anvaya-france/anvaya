@@ -1,12 +1,14 @@
 import { enEuros } from "./calcul-catalogue";
 import { ArticleResume } from "./catalogue.model";
 import { CalculOperation, CiblesOperation, GenrePrix, LigneOperation, OperationPrix } from "./operations-prix.model";
+import { localeCourante } from "../i18n/langue";
+import { versDecimaleLocale } from "../i18n/nombres";
 
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const euros = new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 /** Un prix (1/10 000 €) ou un coefficient (millièmes), écrit pour l'écran. */
 export function valeurLisible(genre: GenrePrix, v: number): string {
-  if (genre === "coefficient") return (v / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  if (genre === "coefficient") return (v / 1000).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 3 });
   return euros.format(enEuros(v));
 }
 
@@ -14,7 +16,7 @@ export function valeurLisible(genre: GenrePrix, v: number): string {
 export function ecartPourcent(l: Pick<LigneOperation, "ancien" | "nouveau">): string {
   if (l.ancien === 0) return "";
   const p = ((l.nouveau - l.ancien) / l.ancien) * 100;
-  const t = Math.abs(p).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  const t = Math.abs(p).toLocaleString(localeCourante(), { maximumFractionDigits: 1 });
   return `${p >= 0 ? "+" : "−"} ${t} %`;
 }
 
@@ -36,7 +38,7 @@ export function resumeGenres(parGenre: [GenrePrix, number][]): string {
 /** Le calcul écrit pour la liste : « + 5 %, finir en ,90 », « formule round(prix * 1.04, 1) ». */
 export function resumeCalcul(c: CalculOperation): string {
   const arrondi = { aucun: "", centime: "au centime", dixieme: "à 0,10 €", euro: "à l'euro", fin90: "finir en ,90" }[c.arrondi];
-  const v = (c.valeur ?? "").trim().replace(".", ",");
+  const v = versDecimaleLocale((c.valeur ?? "").trim());
   const signe = v.startsWith("-") ? "−" : "+";
   const nombre = v.replace(/^[-+]/, "");
   const base = c.mode === "formule" ? `formule ${c.formule ?? ""}` : c.mode === "pourcent" ? `${signe} ${nombre} %` : `${signe} ${nombre} €`;

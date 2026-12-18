@@ -1,4 +1,4 @@
-import { DatePipe } from "@angular/common";
+import { DecimalPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
@@ -17,6 +17,8 @@ import { HistoriqueAuditComponent } from "../../shared/tiers/historique-audit";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
+import { versDecimaleLocale, versPointDecimal } from "../../core/i18n/nombres";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 interface LigneFamille {
   famille: FamilleCatalogue | null;
@@ -27,7 +29,7 @@ interface LigneFamille {
 @Component({
   selector: "app-catalogue-fournisseur",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, OngletsComponent, ArticlesCatalogueComponent, HistoriqueAuditComponent],
+  imports: [DateAppPipe, DecimalPipe, FormsModule, RouterLink, IconComponent, OngletsComponent, ArticlesCatalogueComponent, HistoriqueAuditComponent],
   template: `
     <a routerLink="/catalogues-fournisseurs" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" /> Catalogues fournisseurs
@@ -49,9 +51,9 @@ interface LigneFamille {
           </h1>
           <p class="mt-1 text-sm text-zinc-500">
             <a [routerLink]="['/fournisseurs', c.fournisseurId]" class="font-medium text-zinc-700 hover:text-brand-700 hover:underline">{{ c.fournisseurNom }}</a>
-            · <span class="font-mono">{{ c.code }}</span> · {{ c.articles.toLocaleString("fr-FR") }} articles
+            · <span class="font-mono">{{ c.code }}</span> · {{ c.articles | number }} articles
             @if (c.archives) {
-              ({{ c.archives.toLocaleString("fr-FR") }} archivés)
+              ({{ c.archives | number }} archivés)
             }
             · lecture seule, mis à jour par l'import
           </p>
@@ -162,7 +164,7 @@ interface LigneFamille {
                   <tbody>
                     @for (i of imports(); track i.id) {
                       <tr>
-                        <td class="whitespace-nowrap">{{ i.date | date: "d MMM y, HH:mm" }}</td>
+                        <td class="whitespace-nowrap">{{ i.date | dateApp: "moyenneHeure" }}</td>
                         <td>
                           {{ i.fichier }}
                           <span class="ml-1 text-xs text-zinc-500 uppercase">{{ i.format }}</span>
@@ -301,13 +303,13 @@ export class CatalogueFournisseurComponent {
     const c = this.catalogue();
     this.choisie.set(f?.id ?? null);
     const remise = f ? f.remise : (c?.remise ?? null);
-    this.remise = remise === null ? "" : String(remise / 100).replace(".", ",");
+    this.remise = remise === null ? "" : versDecimaleLocale(String(remise / 100));
     this.familleLiee = f ? f.familleLieeId : (c?.familleLiee?.id ?? null);
     this.erreurReglage.set(null);
   }
 
   protected async enregistrerReglage(): Promise<void> {
-    const texte = this.remise.trim().replace(",", ".").replace("%", "");
+    const texte = versPointDecimal(this.remise.trim().replace("%", "").trim());
     const valeur = texte === "" ? null : Math.round(Number(texte) * 100);
     if (valeur !== null && (Number.isNaN(valeur) || valeur < 0 || valeur > 10000)) {
       this.erreurReglage.set("La remise fournisseur est comprise entre 0 et 100 %.");

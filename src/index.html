@@ -173,6 +173,28 @@
         <p class="boot-label">Chargement de votre espace…</p>
       </div>
     </div>
+    <script>
+      // Écran de chargement dans la langue de l'interface, avant Angular : la langue est la copie
+      // gardée par src/app/core/i18n/chargement.ts (CLE_LANGUE). Ces deux textes sont les seuls
+      // traduits ici ; les relire avec les lots de traduction (docs/i18n.md).
+      (function () {
+        var textes = {
+          "en-GB": ["Loading anvaya", "Loading your workspace…"],
+          "es-ES": ["Cargando anvaya", "Cargando su espacio…"],
+        };
+        try {
+          var langue = localStorage.getItem("anvaya.langue");
+          var t = textes[langue];
+          if (!t) return;
+          document.documentElement.lang = langue;
+          var chargeur = document.getElementById("anvaya-boot-loader");
+          chargeur.setAttribute("aria-label", t[0]);
+          chargeur.querySelector(".boot-label").textContent = t[1];
+        } catch (e) {
+          // Stockage indisponible : l'écran reste en français.
+        }
+      })();
+    </script>
 
     <app-root></app-root>
   </body>

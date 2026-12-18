@@ -80,14 +80,14 @@
     >
       <app-icon name="plus" class="size-4" />
       @if (!estCompact()) {
-        <span class="flex-1 text-left">Nouveau</span>
+        <span class="flex-1 text-left" i18n="Bouton du menu qui crée un document ou une fiche">Nouveau</span>
         <app-icon
           name="chevron-down"
           class="size-4 transition-transform duration-150"
           [class]="creationsOuvertes() ? 'rotate-180' : ''"
         />
       } @else {
-        <span class="sr-only">Nouveau</span>
+        <span class="sr-only" i18n="Bouton du menu qui crée un document ou une fiche">Nouveau</span>
       }
     </button>
 

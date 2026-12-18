@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -13,6 +13,7 @@ import { ParametresService } from "../../core/parametres/parametres.service";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -33,7 +34,7 @@ interface Ligne {
 @Component({
   selector: "app-paiement-fournisseur",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, CurrencyPipe, DatePipe, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, FormsModule, RouterLink, CurrencyPipe, IconComponent, PageHeaderComponent],
   template: `
     <app-page-header title="Nouveau paiement fournisseur" subtitle="Les factures réglées, les avoirs déduits d'abord, puis le paiement.">
       <a routerLink="/factures-fournisseurs-a-payer" class="btn btn-secondary">Annuler</a>
@@ -106,7 +107,7 @@ interface Ligne {
                 <tr [attr.data-facture-a-regler]="l.echeance.numeroFournisseur">
                   <td class="py-2"><input type="checkbox" class="size-4 accent-brand-600" [(ngModel)]="l.coche" [name]="'coche' + l.echeance.id" (ngModelChange)="cocher(l)" [attr.aria-label]="'Régler ' + l.echeance.numeroFournisseur" /></td>
                   <td class="py-2 pr-2">n° {{ l.echeance.numeroFournisseur }} <span class="font-mono text-xs text-zinc-500">{{ l.echeance.numero }}</span></td>
-                  <td class="py-2 pr-2" [class.text-rose-700]="l.echeance.enRetard">{{ l.echeance.dateEcheance | date: "d MMM y" }}</td>
+                  <td class="py-2 pr-2" [class.text-rose-700]="l.echeance.enRetard">{{ l.echeance.dateEcheance | dateApp: "moyenne" }}</td>
                   <td class="py-2 pr-2 text-right tabular-nums">{{ euros(l.echeance.reste) | currency: "EUR" }}</td>
                   <td class="py-2 text-right">
                     <input class="input w-32 text-right" inputmode="decimal" [(ngModel)]="l.montant" [name]="'montant' + l.echeance.id" [disabled]="!l.coche" (ngModelChange)="version.update((v) => v + 1)" [attr.aria-label]="'À régler ' + l.echeance.numeroFournisseur" />
@@ -124,7 +125,7 @@ interface Ligne {
             @for (a of avoirs(); track a.id) {
               <label class="mt-1 flex items-center gap-2">
                 <input type="checkbox" class="size-4 accent-brand-600" [checked]="avoirsCoches().has(a.id)" (change)="cocherAvoir(a.id)" [attr.data-avoir]="a.numeroFournisseur" />
-                Avoir n° {{ a.numeroFournisseur }} du {{ a.date | date: "d MMM y" }} : {{ euros(a.libre) | currency: "EUR" }} disponibles
+                Avoir n° {{ a.numeroFournisseur }} du {{ a.date | dateApp: "moyenne" }} : {{ euros(a.libre) | currency: "EUR" }} disponibles
               </label>
             }
           </div>

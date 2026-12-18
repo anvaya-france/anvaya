@@ -23,6 +23,7 @@ import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { localeCourante } from "../../core/i18n/langue";
 
 /** Bibliothèque › Articles : familles à gauche, articles et ouvrages à droite. */
 @Component({
@@ -420,7 +421,7 @@ const COLONNES: ColonneListe<ArticleResume>[] = [
   { id: "cout", libelle: "Coût HT", type: "montant", decimales: 4, valeur: (a) => enEuros(a.cout) },
   { id: "prixVente", libelle: "Prix HT", type: "montant", decimales: 4, valeur: (a) => (a.surDemande ? null : enEuros(a.prixVente)) },
   { id: "marge", libelle: "Marge %", type: "nombre", valeur: (a) => (a.marge.tauxMarge === null ? null : a.marge.tauxMarge / 100) },
-  { id: "tva", libelle: "TVA", valeur: (a) => `${(a.tauxTva / 100).toLocaleString("fr-FR")} %`, visible: false },
+  { id: "tva", libelle: "TVA", valeur: (a) => `${(a.tauxTva / 100).toLocaleString(localeCourante())} %`, visible: false },
   { id: "fournisseur", libelle: "Fournisseur principal", valeur: (a) => a.fournisseurPrincipal, visible: false },
   { id: "codeBarre", libelle: "Code-barres", valeur: (a) => a.codeBarre, visible: false },
   { id: "creeLe", libelle: "Ajouté le", type: "date", valeur: (a) => a.creeLe, visible: false },

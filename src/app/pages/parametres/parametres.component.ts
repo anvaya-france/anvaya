@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, isDevMode } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 
 import { PageHeaderComponent } from "../../shared/page-header.component";
@@ -50,5 +50,7 @@ export class ParametresComponent {
     { route: "email", libelle: "Email" },
     { route: "pdp", libelle: "Facture électronique" },
     { route: "assistant", libelle: "Assistant (Clippy)" },
+    // Langue de l'interface : visible en développement jusqu'à la fin de la traduction (docs/i18n.md).
+    ...(isDevMode() ? [{ route: "langue", libelle: $localize`:Section des préférences:Langue` }] : []),
   ];
 }

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -11,6 +11,8 @@ import { libelleCalcul, libelleOrigineRemise, pourcent } from "../../core/catalo
 import { versErreurApp } from "../../core/commande";
 import { SimulateurPrixComponent } from "../../shared/catalogue/simulateur-prix";
 import { IconComponent } from "../../shared/icon.component";
+import { localeCourante } from "../../core/i18n/langue";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * Article d'un catalogue fournisseur, en lecture seule (`/catalogues-fournisseurs/:id/articles/:articleId`) :
@@ -19,7 +21,7 @@ import { IconComponent } from "../../shared/icon.component";
 @Component({
   selector: "app-article-fournisseur",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent, SimulateurPrixComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, SimulateurPrixComponent],
   template: `
     <a [routerLink]="['/catalogues-fournisseurs', catalogueId()]" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" /> {{ fiche()?.catalogue ?? "Catalogue" }}
@@ -124,10 +126,10 @@ import { IconComponent } from "../../shared/icon.component";
             }
             @if (a.datePrix) {
               <dt class="text-zinc-600">Date du prix</dt>
-              <dd>{{ a.datePrix | date: "d MMMM y" }}</dd>
+              <dd>{{ a.datePrix | dateApp: "longue" }}</dd>
             }
             <dt class="text-zinc-600">Mis à jour</dt>
-            <dd>{{ a.modifieLe | date: "d MMM y, HH:mm" }}</dd>
+            <dd>{{ a.modifieLe | dateApp: "moyenneHeure" }}</dd>
           </dl>
           @if (a.description) {
             <p class="mt-4 text-sm whitespace-pre-line text-zinc-700">{{ a.description }}</p>
@@ -179,7 +181,7 @@ export class ArticleFournisseurComponent {
   protected readonly libelleCalcul = libelleCalcul;
   protected readonly libelleOrigineRemise = libelleOrigineRemise;
   protected quantite(milliemes: number): string {
-    return (milliemes / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 });
+    return (milliemes / 1000).toLocaleString(localeCourante(), { maximumFractionDigits: 3 });
   }
   protected readonly origineTva: Record<string, string> = {
     famille_liee: "(famille liée)",

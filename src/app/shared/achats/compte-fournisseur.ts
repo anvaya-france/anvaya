@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -8,6 +8,7 @@ import { AchatsService } from "../../core/achats/achats.service";
 import { euros } from "../../core/calcul/calcul";
 import { versErreurApp } from "../../core/commande";
 import { IconComponent } from "../icon.component";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -22,7 +23,7 @@ const aujourdHui = () => {
 @Component({
   selector: "app-compte-fournisseur",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, CurrencyPipe, DatePipe, IconComponent],
+  imports: [DateAppPipe, FormsModule, RouterLink, CurrencyPipe, IconComponent],
   template: `
     <div class="space-y-4" data-compte-fournisseur>
       <div class="flex flex-wrap items-end gap-4">
@@ -60,7 +61,7 @@ const aujourdHui = () => {
             <tbody class="divide-y divide-zinc-100">
               @for (m of c.mouvements; track m.type + m.id) {
                 <tr [attr.data-mouvement]="m.type">
-                  <td class="px-3 py-2">{{ m.date | date: "dd/MM/y" }}</td>
+                  <td class="px-3 py-2">{{ m.date | dateApp: "courte" }}</td>
                   <td class="px-3 py-2"><a [routerLink]="lien(m)" class="font-mono text-xs text-brand-700 hover:underline">{{ m.numero }}</a></td>
                   <td class="px-3 py-2">{{ m.libelle }}</td>
                   <td class="px-3 py-2 text-right tabular-nums">{{ m.du ? (euros(m.du) | currency: "EUR") : "" }}</td>

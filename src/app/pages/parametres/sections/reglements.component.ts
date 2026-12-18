@@ -1,5 +1,4 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -21,6 +20,7 @@ import { SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
 import { DECIMALES, depuisUnites, versUnites } from "../../../core/calcul/calcul";
 import { ReglementsService } from "../../../core/reglements/reglements.service";
+import { DateAppPipe } from "../../../core/i18n/dates";
 
 type Mode = "jours" | "fin_de_mois" | "jour_du_mois";
 
@@ -37,8 +37,8 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
   selector: "app-param-reglements",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateAppPipe,
     ReactiveFormsModule,
-    DatePipe,
     CdkMenu,
     CdkMenuItem,
     CdkMenuTrigger,
@@ -123,8 +123,8 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
               Condition active
             </label>
             <p class="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700 sm:col-span-6" data-condition="apercu">
-              Facture du {{ aujourdHui | date: "d MMMM y" }} → échéance le
-              <strong>{{ apercu() | date: "EEEE d MMMM y" }}</strong>
+              Facture du {{ aujourdHui | dateApp: "longue" }} → échéance le
+              <strong>{{ apercu() | dateApp: "longueJour" }}</strong>
             </p>
             <div class="flex gap-2 sm:col-span-6">
               <button type="submit" class="btn btn-primary">Enregistrer</button>

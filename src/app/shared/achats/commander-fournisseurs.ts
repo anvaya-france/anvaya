@@ -8,6 +8,7 @@ import { versErreurApp } from "../../core/commande";
 import { FournisseursService } from "../../core/fournisseurs/fournisseurs.service";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
+import { localeCourante } from "../../core/i18n/langue";
 
 /** Une ligne à commander, telle que l'utilisateur la règle. */
 interface Choix {
@@ -139,7 +140,7 @@ export class CommanderFournisseursComponent implements OnInit {
 
   protected readonly qte = (q: number) => depuisUnites(q, DECIMALES.quantite);
   /** Prix net (1/10 000 €). */
-  protected readonly prix = (p: number) => `${(p / 10_000).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
+  protected readonly prix = (p: number) => `${(p / 10_000).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
 
   /** Recalculés à chaque changement de case, de fournisseur ou de quantité (événements du dialogue). */
   protected nombreCommandes(): number {

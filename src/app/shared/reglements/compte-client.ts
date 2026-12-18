@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from "@angular/common";
+import { CurrencyPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -10,12 +10,13 @@ import { NotificationService } from "../ui/notifications";
 import { versErreurApp } from "../../core/commande";
 import { LIBELLES_CANAL, RelanceResume, SuspensionClient } from "../../core/relances/relances.model";
 import { RelancesService } from "../../core/relances/relances.service";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Onglet « Compte » d'un client : ce qu'il doit, ses crédits libres, ses derniers règlements (phase 6). */
 @Component({
   selector: "app-compte-client",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, IconComponent],
+  imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent],
   template: `
     @let s = situation();
     <div class="space-y-6" data-compte="client">
@@ -77,7 +78,7 @@ import { RelancesService } from "../../core/relances/relances.service";
                   }
                 </td>
                 <td class="px-4 py-2 text-zinc-600">
-                  {{ e.dateEcheance | date: "d MMM y" }}
+                  {{ e.dateEcheance | dateApp: "moyenne" }}
                   @if (e.joursRetard) {
                     <span class="ml-1 text-xs font-medium text-rose-700">{{ retard(e.joursRetard) }}</span>
                   }
@@ -105,7 +106,7 @@ import { RelancesService } from "../../core/relances/relances.service";
                     <a [routerLink]="['/encaissements', c.id]" class="font-mono font-medium text-zinc-900 hover:underline">{{ c.numero }}</a>
                     <span class="ml-1 text-zinc-500">règlement non affecté</span>
                   }
-                  <span class="ml-1 text-xs text-zinc-500">du {{ c.date | date: "d MMM y" }}</span>
+                  <span class="ml-1 text-xs text-zinc-500">du {{ c.date | dateApp: "moyenne" }}</span>
                 </span>
                 <span class="flex items-center gap-3">
                   <span class="font-medium text-emerald-700 tabular-nums">{{ euros(c.libre) | currency }}</span>
@@ -130,7 +131,7 @@ import { RelancesService } from "../../core/relances/relances.service";
             @for (r of relances(); track r.id) {
               <li class="flex flex-wrap justify-between gap-3 px-5 py-2.5" [attr.data-relance]="r.numero">
                 <span>
-                  <span class="text-zinc-500">{{ r.date | date: "d MMM y" }}</span>
+                  <span class="text-zinc-500">{{ r.date | dateApp: "moyenne" }}</span>
                   <span class="ml-2 font-mono font-medium text-zinc-900">{{ r.numero }}</span>
                   <span class="ml-2 text-zinc-600">{{ r.libelleNiveau }} · {{ canaux[r.canal] }}</span>
                 </span>
@@ -147,7 +148,7 @@ import { RelancesService } from "../../core/relances/relances.service";
           @for (r of s.derniersReglements; track r.id) {
             <li class="flex flex-wrap justify-between gap-3 px-5 py-2.5">
               <span>
-                <span class="text-zinc-500">{{ r.date | date: "d MMM y" }}</span>
+                <span class="text-zinc-500">{{ r.date | dateApp: "moyenne" }}</span>
                 <a [routerLink]="['/encaissements', r.id]" class="ml-2 font-mono font-medium text-zinc-900 hover:underline">{{ r.numero }}</a>
                 <span class="ml-1 text-zinc-500">{{ r.moyenLibelle }}@if (r.factures.length) { · {{ r.factures.join(", ") }} }</span>
               </span>

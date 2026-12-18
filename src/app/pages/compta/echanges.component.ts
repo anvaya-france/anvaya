@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -30,6 +29,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { OngletsComponent } from "../../shared/ui/onglets";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 type Vue = "exporter" | "importer" | "historique";
 
@@ -44,7 +44,7 @@ const CLE_REGLAGES = "exports-comptables";
 @Component({
   selector: "app-echanges-comptables",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, OngletsComponent],
+  imports: [DateAppPipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, OngletsComponent],
   template: `
     <app-page-header title="Exports et imports comptables" subtitle="Le FEC, les fichiers pour le logiciel de votre comptable, l'import d'écritures." />
     <app-onglets class="mb-4" libelle="Échanges" parametre="vue" [onglets]="onglets" [actif]="vue()" (actifChange)="changerVue($any($event))" />
@@ -106,7 +106,7 @@ const CLE_REGLAGES = "exports-comptables";
         <section class="card mb-4 p-5 text-sm" data-echanges="apercu">
           <p class="text-zinc-900">
             <span class="font-semibold" data-apercu-export="ecritures">{{ a.ecritures }}</span> écriture{{ a.ecritures > 1 ? "s" : "" }} ({{ a.lignes }} lignes) du
-            {{ a.du | date: "dd/MM/y" }} au {{ a.au | date: "dd/MM/y" }} · fichier <span class="font-mono">{{ a.nomFichier }}</span>
+            {{ a.du | dateApp: "courte" }} au {{ a.au | dateApp: "courte" }} · fichier <span class="font-mono">{{ a.nomFichier }}</span>
           </p>
           @if (a.nonValidees > 0 && format() !== "fec_provisoire") {
             <p class="mt-2 text-amber-800" data-echanges="non-validees">
@@ -156,7 +156,7 @@ const CLE_REGLAGES = "exports-comptables";
           <p class="mt-1 text-zinc-600" data-analyse="resume">
             {{ a.ecritures }} écriture{{ a.ecritures > 1 ? "s" : "" }} ({{ a.lignes }} lignes)
             @if (a.du && a.au) {
-              du {{ a.du | date: "dd/MM/y" }} au {{ a.au | date: "dd/MM/y" }}
+              du {{ a.du | dateApp: "courte" }} au {{ a.au | dateApp: "courte" }}
             }
           </p>
           @for (e of a.erreurs; track $index) {
@@ -169,12 +169,12 @@ const CLE_REGLAGES = "exports-comptables";
                 <input type="radio" name="mode" value="ecritures" data-mode="ecritures" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
                 Les écritures telles quelles
                 @if (a.avantDebut > 0) {
-                  <span class="text-amber-800">({{ a.avantDebut }} datée{{ a.avantDebut > 1 ? "s" : "" }} d'avant le début de la comptabilité, le {{ a.debut | date: "dd/MM/y" }} : refusées)</span>
+                  <span class="text-amber-800">({{ a.avantDebut }} datée{{ a.avantDebut > 1 ? "s" : "" }} d'avant le début de la comptabilité, le {{ a.debut | dateApp: "courte" }} : refusées)</span>
                 }
               </label>
               <label class="mt-1 flex items-center gap-2">
                 <input type="radio" name="mode" value="a_nouveaux" data-mode="a_nouveaux" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
-                Les soldes en à-nouveaux au {{ a.debut | date: "dd/MM/y" }} (FEC de l'exercice précédent)
+                Les soldes en à-nouveaux au {{ a.debut | dateApp: "courte" }} (FEC de l'exercice précédent)
               </label>
             </fieldset>
             @if (mode() === "ecritures") {
@@ -243,12 +243,12 @@ const CLE_REGLAGES = "exports-comptables";
           <tbody>
             @for (x of echanges(); track x.id) {
               <tr [attr.data-echange]="x.format" [class.text-zinc-400]="x.annuleLe">
-                <td class="text-sm">{{ x.creeLe | date: "dd/MM/y HH:mm" }}</td>
+                <td class="text-sm">{{ x.creeLe | dateApp: "courteHeure" }}</td>
                 <td class="text-sm">{{ x.sens === "export" ? "Export" : "Import" }} · {{ libelle(x.format) }}</td>
                 <td class="text-sm">{{ x.fichier }}</td>
                 <td class="text-sm">
                   @if (x.du && x.au) {
-                    {{ x.du | date: "dd/MM/y" }} – {{ x.au | date: "dd/MM/y" }}
+                    {{ x.du | dateApp: "courte" }} – {{ x.au | dateApp: "courte" }}
                   }
                 </td>
                 <td class="text-right tabular-nums">{{ x.ecritures }}</td>

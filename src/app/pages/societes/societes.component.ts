@@ -1,4 +1,3 @@
-import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -15,6 +14,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
+import { DateAppPipe } from "../../core/i18n/dates";
 
 /**
  * Paramètres › Sociétés (phase 14) : une base par société. Ouvrir une autre société, en créer une,
@@ -23,7 +23,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-societes",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, FormsModule, IconComponent, PageHeaderComponent],
   template: `
     <app-page-header
       title="Sociétés"
@@ -80,14 +80,14 @@ import { NotificationService } from "../../shared/ui/notifications";
                 SIREN {{ s.siren }} ·
               }
               @if (s.ouverteLe) {
-                Ouverte le {{ s.ouverteLe | date: "d MMMM y 'à' HH:mm" }}
+                Ouverte le {{ s.ouverteLe | dateApp: "longueHeure" }}
               } @else {
                 Jamais ouverte
               }
               @if (!s.introuvable) {
                 · {{ tailleLisible(s.taille) }} ·
                 @if (s.derniereSauvegarde; as d) {
-                  dernière sauvegarde le {{ d | date: "d MMMM y" }}
+                  dernière sauvegarde le {{ d | dateApp: "longue" }}
                 } @else {
                   aucune sauvegarde
                 }

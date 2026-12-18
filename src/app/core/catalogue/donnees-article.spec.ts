@@ -93,7 +93,8 @@ describe("données d'article", () => {
       ),
     ).toEqual([
       { proprieteId: 1, valeur: null, valeurId: 10 },
-      { proprieteId: 2, valeur: "3,5", valeurId: null },
+      // Un nombre part au point décimal, quelle que soit la langue de saisie (docs/i18n.md).
+      { proprieteId: 2, valeur: "3.5", valeurId: null },
       { proprieteId: 3, valeur: null, valeurId: null },
     ]);
     expect(libelleValeur(essence, "chene")).toBe("Chêne");
