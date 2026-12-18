@@ -16,10 +16,10 @@ import { DateAppPipe } from "../../core/i18n/dates";
 
 /** Taille lisible : 12 345 octets → « 12,1 ko ». */
 export function tailleLisible(octets: number): string {
-  if (octets < 1024) return `${octets} o`;
+  if (octets < 1024) return $localize`:Taille de fichier en octets:${octets}:taille: o`;
   const ko = octets / 1024;
-  if (ko < 1024) return `${versDecimaleLocale(ko.toFixed(1))} ko`;
-  return `${versDecimaleLocale((ko / 1024).toFixed(1))} Mo`;
+  if (ko < 1024) return $localize`:Taille de fichier en kilo-octets:${versDecimaleLocale(ko.toFixed(1))}:taille: ko`;
+  return $localize`:Taille de fichier en mégaoctets:${versDecimaleLocale((ko / 1024).toFixed(1))}:taille: Mo`;
 }
 
 /**
@@ -34,22 +34,22 @@ export function tailleLisible(octets: number): string {
     <div class="space-y-6">
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-secondary" data-medias="fichier" [disabled]="occupe()" (click)="ajouterFichier()">
-          <app-icon name="upload" class="size-4" /> Ajouter un fichier…
+          <app-icon name="upload" class="size-4" /> <ng-container i18n>Ajouter un fichier…</ng-container>
         </button>
         <button type="button" class="btn btn-secondary" data-medias="lien" (click)="lien.set(!lien())">
-          <app-icon name="external-link" class="size-4" /> Ajouter un lien…
+          <app-icon name="external-link" class="size-4" /> <ng-container i18n>Ajouter un lien…</ng-container>
         </button>
       </div>
 
       @if (lien()) {
         <form class="card grid gap-4 p-5 sm:grid-cols-6" [formGroup]="formLien" (ngSubmit)="ajouterLien()" data-medias="formulaire-lien">
-          <app-champ class="sm:col-span-3" libelle="Adresse" requis>
+          <app-champ class="sm:col-span-3" libelle="Adresse" i18n-libelle="Adresse web d'un lien" requis>
             <input id="media-url" class="input" formControlName="url" placeholder="https://…" />
           </app-champ>
-          <app-champ class="sm:col-span-2" libelle="Nom">
-            <input id="media-nom" class="input" formControlName="nom" placeholder="Fiche du fabricant" />
+          <app-champ class="sm:col-span-2" libelle="Nom" i18n-libelle="Nom d'un lien">
+            <input id="media-nom" class="input" formControlName="nom" placeholder="Fiche du fabricant" i18n-placeholder="Exemple de nom d'un lien" />
           </app-champ>
-          <app-champ libelle="Rôle">
+          <app-champ libelle="Rôle" i18n-libelle="Rôle d'un média d'article">
             <select id="media-role-lien" class="input" formControlName="role">
               @for (r of rolesDocuments; track r[0]) {
                 <option [value]="r[0]">{{ r[1] }}</option>
@@ -57,8 +57,8 @@ export function tailleLisible(octets: number): string {
             </select>
           </app-champ>
           <div class="flex gap-2 sm:col-span-6">
-            <button type="submit" class="btn btn-primary">Ajouter</button>
-            <button type="button" class="btn btn-secondary" (click)="lien.set(false)">Annuler</button>
+            <button type="submit" class="btn btn-primary" i18n="Bouton qui ajoute un lien">Ajouter</button>
+            <button type="button" class="btn btn-secondary" (click)="lien.set(false)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
           </div>
         </form>
       }
@@ -66,19 +66,19 @@ export function tailleLisible(octets: number): string {
       @if (edition(); as m) {
         <form class="card grid gap-4 p-5 sm:grid-cols-6" [formGroup]="formMedia" (ngSubmit)="enregistrerMedia(m)" data-medias="formulaire">
           <p class="text-sm font-medium text-zinc-900 sm:col-span-6">{{ m.nomFichier }}</p>
-          <app-champ class="sm:col-span-2" libelle="Rôle">
+          <app-champ class="sm:col-span-2" libelle="Rôle" i18n-libelle="Rôle d'un média d'article">
             <select id="media-role" class="input" formControlName="role">
               @for (r of rolesPour(m); track r[0]) {
                 <option [value]="r[0]">{{ r[1] }}</option>
               }
             </select>
           </app-champ>
-          <app-champ class="sm:col-span-4" libelle="Texte de remplacement" aide="Décrit l'image pour qui ne la voit pas.">
+          <app-champ class="sm:col-span-4" libelle="Texte de remplacement" i18n-libelle aide="Décrit l'image pour qui ne la voit pas." i18n-aide>
             <input id="media-alt" class="input" formControlName="texteAlternatif" />
           </app-champ>
           <div class="flex gap-2 sm:col-span-6">
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
-            <button type="button" class="btn btn-secondary" (click)="edition.set(null)">Annuler</button>
+            <button type="submit" class="btn btn-primary" i18n>Enregistrer</button>
+            <button type="button" class="btn btn-secondary" (click)="edition.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
           </div>
         </form>
       }
@@ -90,7 +90,7 @@ export function tailleLisible(octets: number): string {
               <div class="relative aspect-[4/3] bg-zinc-100">
                 <img class="size-full object-cover" [src]="url(m.mediaId)" [alt]="m.texteAlternatif ?? m.nomFichier" loading="lazy" decoding="async" />
                 @if (m.role === "principal") {
-                  <span class="absolute top-2 left-2 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-medium text-white" data-media-role="principal">★ Principale</span>
+                  <span class="absolute top-2 left-2 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-medium text-white" data-media-role="principal">★ <ng-container i18n="accord avec « image »|Badge de l'image principale d'un article">Principale</ng-container></span>
                 }
               </div>
               <div class="flex items-center justify-between gap-2 px-3 py-2">
@@ -107,15 +107,15 @@ export function tailleLisible(octets: number): string {
 
       @if (documents().length) {
         <div class="card overflow-x-auto">
-          <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900">Documents et liens</h2>
+          <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900" i18n>Documents et liens</h2>
           <table class="data-table" data-medias="documents">
             <thead>
               <tr>
-                <th>Nom</th>
-                <th>Rôle</th>
-                <th>Type</th>
-                <th class="text-right">Taille</th>
-                <th>Ajouté le</th>
+                <th i18n>Nom</th>
+                <th i18n="Rôle d'un média d'article">Rôle</th>
+                <th i18n="Type de fichier d'un média">Type</th>
+                <th class="text-right" i18n="Taille d'un fichier">Taille</th>
+                <th i18n="accord avec « média »|">Ajouté le</th>
                 <th class="w-0"></th>
               </tr>
             </thead>
@@ -124,7 +124,13 @@ export function tailleLisible(octets: number): string {
                 <tr [attr.data-media]="m.nomFichier">
                   <td class="font-medium text-zinc-900">{{ m.nomFichier }}</td>
                   <td>{{ libellesRole[m.role] }}</td>
-                  <td class="text-zinc-500">{{ m.url ? "Lien" : m.typeMime }}</td>
+                  <td class="text-zinc-500">
+                    @if (m.url) {
+                      <ng-container i18n="Type d'un média, lien web">Lien</ng-container>
+                    } @else {
+                      {{ m.typeMime }}
+                    }
+                  </td>
                   <td class="text-right tabular-nums">{{ m.url ? "-" : taille(m.taille) }}</td>
                   <td>{{ m.creeLe | dateApp: "moyenne" }}</td>
                   <td><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: m }" /></td>
@@ -136,14 +142,14 @@ export function tailleLisible(octets: number): string {
       }
 
       @if (!medias().length && !lien()) {
-        <p class="card p-5 text-sm text-zinc-500">
+        <p class="card p-5 text-sm text-zinc-500" i18n>
           Aucun média. Ajoutez des photos (la première devient l'image principale), des fiches techniques ou des notices.
         </p>
       }
     </div>
 
     <ng-template #actions let-m>
-      <button type="button" class="btn-icon" [attr.aria-label]="'Actions pour ' + m.nomFichier" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: m }">
+      <button type="button" class="btn-icon" [attr.aria-label]="aria.actionsPour(m.nomFichier)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: m }">
         <app-icon name="more-horizontal" class="size-5" />
       </button>
     </ng-template>
@@ -152,34 +158,38 @@ export function tailleLisible(octets: number): string {
       <div cdkMenu class="menu">
         @if (m.type === "image" && !m.url && m.role !== "principal") {
           <button cdkMenuItem class="menu-item" data-action="principale" (cdkMenuItemTriggered)="principale(m)">
-            <app-icon name="check-circle" class="size-4 text-zinc-400" /> Image principale
+            <app-icon name="check-circle" class="size-4 text-zinc-400" /> <ng-container i18n="Action qui fait d'une image l'image principale de l'article">Image principale</ng-container>
           </button>
         }
         <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(m)">
-          <app-icon name="pencil" class="size-4 text-zinc-400" /> Modifier
+          <app-icon name="pencil" class="size-4 text-zinc-400" /> <ng-container i18n>Modifier</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="monter" (cdkMenuItemTriggered)="deplacer(m, -1)">
-          <app-icon name="chevron-up" class="size-4 text-zinc-400" /> Monter
+          <app-icon name="chevron-up" class="size-4 text-zinc-400" /> <ng-container i18n="Action qui monte un élément dans une liste">Monter</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="descendre" (cdkMenuItemTriggered)="deplacer(m, 1)">
-          <app-icon name="chevron-down" class="size-4 text-zinc-400" /> Descendre
+          <app-icon name="chevron-down" class="size-4 text-zinc-400" /> <ng-container i18n="Action qui descend un élément dans une liste">Descendre</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="ouvrir" (cdkMenuItemTriggered)="ouvrir(m)">
-          <app-icon name="external-link" class="size-4 text-zinc-400" /> Ouvrir
+          <app-icon name="external-link" class="size-4 text-zinc-400" /> <ng-container i18n>Ouvrir</ng-container>
         </button>
         @if (!m.url) {
           <button cdkMenuItem class="menu-item" data-action="enregistrer" (cdkMenuItemTriggered)="enregistrerSous(m)">
-            <app-icon name="download" class="size-4 text-zinc-400" /> Enregistrer sous…
+            <app-icon name="download" class="size-4 text-zinc-400" /> <ng-container i18n>Enregistrer sous…</ng-container>
           </button>
         }
         <button cdkMenuItem class="menu-item" data-action="retirer" (cdkMenuItemTriggered)="retirer(m)">
-          <app-icon name="trash" class="size-4 text-zinc-400" /> Retirer
+          <app-icon name="trash" class="size-4 text-zinc-400" /> <ng-container i18n="Action qui retire un média de l'article">Retirer</ng-container>
         </button>
       </div>
     </ng-template>
   `,
 })
 export class MediasArticleComponent {
+  /** Libellés accessibles avec une valeur : `aria-label` interpolé et balisé n'est pas rendu par Angular (docs/i18n.md). */
+  protected readonly aria = {
+    actionsPour: (fichier: string | number) => $localize`:Bouton du menu des actions d'un média, nom du fichier:Actions pour ${fichier}:fichier:`,
+  };
   private readonly catalogue = inject(CatalogueService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
@@ -231,18 +241,18 @@ export class MediasArticleComponent {
 
   protected async ajouterFichier(): Promise<void> {
     const chemin = await choisirFichierAOuvrir({
-      titre: "Ajouter un fichier à l'article",
+      titre: $localize`Ajouter un fichier à l'article`,
       filtres: [
-        { name: "Images et PDF", extensions: ["png", "jpg", "jpeg", "webp", "gif", "pdf"] },
-        { name: "Tous les fichiers", extensions: ["*"] },
+        { name: $localize`:Filtre de fichiers:Images et PDF`, extensions: ["png", "jpg", "jpeg", "webp", "gif", "pdf"] },
+        { name: $localize`:Filtre de fichiers:Tous les fichiers`, extensions: ["*"] },
       ],
     });
-    if (chemin) await this.faire(() => this.catalogue.ajouterMedia(this.articleId(), chemin), "Fichier ajouté.");
+    if (chemin) await this.faire(() => this.catalogue.ajouterMedia(this.articleId(), chemin), $localize`Fichier ajouté.`);
   }
 
   protected async ajouterLien(): Promise<void> {
     const v = this.formLien.getRawValue();
-    const ok = await this.faire(() => this.catalogue.ajouterLien(this.articleId(), v.url, v.nom.trim() || null, v.role), "Lien ajouté.");
+    const ok = await this.faire(() => this.catalogue.ajouterLien(this.articleId(), v.url, v.nom.trim() || null, v.role), $localize`Lien ajouté.`);
     if (ok) {
       this.lien.set(false);
       this.formLien.reset();
@@ -261,7 +271,7 @@ export class MediasArticleComponent {
   }
 
   protected async principale(m: MediaArticle): Promise<void> {
-    await this.faire(() => this.catalogue.modifierMedia(this.articleId(), m.mediaId, "principal", m.texteAlternatif), "Image principale changée.");
+    await this.faire(() => this.catalogue.modifierMedia(this.articleId(), m.mediaId, "principal", m.texteAlternatif), $localize`Image principale changée.`);
   }
 
   protected async deplacer(m: MediaArticle, sens: -1 | 1): Promise<void> {
@@ -283,11 +293,15 @@ export class MediasArticleComponent {
 
   protected async enregistrerSous(m: MediaArticle): Promise<void> {
     const extension = m.nomFichier.includes(".") ? m.nomFichier.split(".").pop()! : "*";
-    const chemin = await choisirFichierAEnregistrer({ titre: "Enregistrer le fichier", nomParDefaut: m.nomFichier, filtres: [{ name: "Fichier", extensions: [extension] }] });
+    const chemin = await choisirFichierAEnregistrer({
+      titre: $localize`Enregistrer le fichier`,
+      nomParDefaut: m.nomFichier,
+      filtres: [{ name: $localize`:Filtre de fichiers:Fichier`, extensions: [extension] }],
+    });
     if (!chemin) return;
     try {
       await this.catalogue.enregistrerMedia(m.mediaId, chemin);
-      this.notifications.succes("Fichier enregistré.");
+      this.notifications.succes($localize`Fichier enregistré.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -295,11 +309,11 @@ export class MediasArticleComponent {
 
   protected async retirer(m: MediaArticle): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: `Retirer « ${m.nomFichier} » ?`,
-      message: "Le média ne sera plus attaché à cet article (le fichier est supprimé de la base si plus rien ne l'utilise).",
-      libelleConfirmer: "Retirer",
+      titre: $localize`Retirer « ${m.nomFichier}:nomFichier: » ?`,
+      message: $localize`Le média ne sera plus attaché à cet article (le fichier est supprimé de la base si plus rien ne l'utilise).`,
+      libelleConfirmer: $localize`:Bouton qui confirme le retrait d'un média:Retirer`,
       danger: true,
     });
-    if (ok) await this.faire(() => this.catalogue.retirerMedia(this.articleId(), m.mediaId), "Média retiré.");
+    if (ok) await this.faire(() => this.catalogue.retirerMedia(this.articleId(), m.mediaId), $localize`Média retiré.`);
   }
 }

@@ -8,6 +8,7 @@ use serde::Serialize;
 use super::fichiers::empreinte;
 use super::VERSION_MODELES;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypePiece {
@@ -34,17 +35,18 @@ impl TypePiece {
             "recu" => Ok(Self::Recu),
             "relance" => Ok(Self::Relance),
             "releve" => Ok(Self::Releve),
-            _ => Err(AppError::validation("type", "Type de pièce inconnu.")),
+            _ => Err(AppError::validation("type", tr!("Type de pièce inconnu."))),
         }
     }
 
-    /// Dossier dans le dossier des documents.
+    /// Dossier dans le dossier des documents, sous son nom français : `fichiers::copier_dans` le
+    /// traduit dans la langue de l'interface, sauf si le dossier français existe déjà.
     pub fn dossier(self) -> &'static str {
         match self {
-            Self::RemiseCheques => "Remises de chèques",
-            Self::Recu => "Reçus de paiement",
-            Self::Relance => "Relances",
-            Self::Releve => "Relevés de compte",
+            Self::RemiseCheques => "Remises de chèques", // i18n-ignorer : nom français du dossier, traduit par `fichiers::dossier_archive`
+            Self::Recu => "Reçus de paiement", // i18n-ignorer : nom français du dossier, traduit par `fichiers::dossier_archive`
+            Self::Relance => "Relances", // i18n-ignorer : nom français du dossier, traduit par `fichiers::dossier_archive`
+            Self::Releve => "Relevés de compte", // i18n-ignorer : nom français du dossier, traduit par `fichiers::dossier_archive`
         }
     }
 }

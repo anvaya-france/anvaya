@@ -14,6 +14,7 @@ import {
   TypeAssociation,
   TypeReference,
 } from "./catalogue.model";
+import { formaterDate } from "../i18n/dates";
 import { versDecimaleLocale, versPointDecimal } from "../i18n/nombres";
 
 /**
@@ -134,12 +135,11 @@ export function libelleValeur(def: Pick<Propriete, "typeDonnee" | "valeurs" | "u
     case "liste":
       return def.valeurs.find((v) => v.code === canonique)?.libelle ?? canonique;
     case "booleen":
-      return canonique === "true" ? "Oui" : "Non";
+      return canonique === "true" ? $localize`Oui` : $localize`Non`;
     case "nombre":
       return `${versDecimaleLocale(canonique)}${def.unite ? ` ${def.unite}` : ""}`;
     case "date": {
-      const [a, m, j] = canonique.split("-");
-      return j ? `${j}/${m}/${a}` : canonique;
+      return /^\d{4}-\d{2}-\d{2}$/.test(canonique) ? formaterDate(canonique, "courte") : canonique;
     }
     default:
       return canonique;

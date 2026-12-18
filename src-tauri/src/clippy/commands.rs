@@ -64,7 +64,7 @@ pub async fn tester_clippy(
             .ok_or_else(|| {
                 AppError::validation(
                     "cleApi",
-                    "Aucune clé API Gemini enregistrée. Saisissez votre clé avant de tester.",
+                    crate::tr!("Aucune clé API Gemini enregistrée. Saisissez votre clé avant de tester."),
                 )
             })?,
     };
@@ -75,7 +75,7 @@ pub async fn tester_clippy(
         gemini::tester_connexion(base_url.as_deref(), &modele_effectif, &cle_effective)
     })
     .await
-    .map_err(|e| AppError::base(format!("Tâche interrompue : {e}")))?
+    .map_err(|e| AppError::base(crate::tr!("Tâche interrompue : {erreur}", erreur = e)))?
 }
 
 /// Modèles Gemini disponibles pour la clé saisie (ou enregistrée).
@@ -85,12 +85,12 @@ pub async fn lister_modeles_clippy(etat: State<'_, EtatClippy>, cle_api: Option<
         Some(s) => s.to_string(),
         None => parametres::lire_cle_api(&etat.dossier_donnees)?
             .filter(|s| !s.trim().is_empty())
-            .ok_or_else(|| AppError::validation("cleApi", "Aucune clé API Gemini enregistrée."))?,
+            .ok_or_else(|| AppError::validation("cleApi", crate::tr!("Aucune clé API Gemini enregistrée.")))?,
     };
     let base_url = etat.url_api_override.clone();
     tauri::async_runtime::spawn_blocking(move || gemini::lister_modeles(base_url.as_deref(), &cle))
         .await
-        .map_err(|e| AppError::base(format!("Tâche interrompue : {e}")))?
+        .map_err(|e| AppError::base(crate::tr!("Tâche interrompue : {erreur}", erreur = e)))?
 }
 
 #[tauri::command]
@@ -114,7 +114,7 @@ pub async fn clippy_discuter(
         .ok_or_else(|| {
             AppError::validation(
                 "cleApi",
-                "Clé API Gemini non configurée. Ajoutez votre clé dans Préférences › Assistant (Clippy).",
+                crate::tr!("Clé API Gemini non configurée. Ajoutez votre clé dans Préférences › Assistant (Clippy)."),
             )
         })?;
 
@@ -124,5 +124,5 @@ pub async fn clippy_discuter(
         gemini::discuter(base_url.as_deref(), &modele, &cle, &requete, &ctx)
     })
     .await
-    .map_err(|e| AppError::base(format!("Tâche interrompue : {e}")))?
+    .map_err(|e| AppError::base(crate::tr!("Tâche interrompue : {erreur}", erreur = e)))?
 }

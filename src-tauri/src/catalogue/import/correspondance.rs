@@ -56,35 +56,27 @@ impl Champ {
         Champ::Etat,
     ];
 
-    pub fn libelle(self) -> &'static str {
+    /// Message qui demande la colonne du champ (une phrase entière par champ).
+    pub fn colonne_a_choisir(self) -> String {
         match self {
-            Champ::Reference => "la référence",
-            Champ::Designation => "la désignation",
-            Champ::Description => "la description",
-            Champ::Prix => "le prix public",
-            Champ::QuantitePrix => "la quantité de prix",
-            Champ::Unite => "l'unité",
-            Champ::Ean => "l'EAN",
-            Champ::Tva => "la TVA",
-            Champ::Famille1 => "la famille",
-            Champ::LibelleFamille1 => "le libellé de la famille",
-            Champ::Famille2 => "la sous-famille",
-            Champ::LibelleFamille2 => "le libellé de la sous-famille",
-            Champ::Famille3 => "la sous-sous-famille",
-            Champ::LibelleFamille3 => "le libellé de la sous-sous-famille",
-            Champ::Marque => "la marque",
-            Champ::ReferenceFabricant => "la référence du fabricant",
-            Champ::DatePrix => "la date du prix",
-            Champ::Etat => "l'état",
-        }
-    }
-
-    /// « de la référence », « du prix public »…
-    pub fn de(self) -> String {
-        match self {
-            Champ::Prix => "du prix public".into(),
-            Champ::QuantitePrix => "de la quantité de prix".into(),
-            autre => format!("de {}", autre.libelle()),
+            Champ::Reference => crate::tr!("Choisissez la colonne de la référence."),
+            Champ::Designation => crate::tr!("Choisissez la colonne de la désignation."),
+            Champ::Description => crate::tr!("Choisissez la colonne de la description."),
+            Champ::Prix => crate::tr!("Choisissez la colonne du prix public."),
+            Champ::QuantitePrix => crate::tr!("Choisissez la colonne de la quantité de prix."),
+            Champ::Unite => crate::tr!("Choisissez la colonne de l'unité."),
+            Champ::Ean => crate::tr!("Choisissez la colonne de l'EAN."),
+            Champ::Tva => crate::tr!("Choisissez la colonne de la TVA."),
+            Champ::Famille1 => crate::tr!("Choisissez la colonne de la famille."),
+            Champ::LibelleFamille1 => crate::tr!("Choisissez la colonne du libellé de la famille."),
+            Champ::Famille2 => crate::tr!("Choisissez la colonne de la sous-famille."),
+            Champ::LibelleFamille2 => crate::tr!("Choisissez la colonne du libellé de la sous-famille."),
+            Champ::Famille3 => crate::tr!("Choisissez la colonne de la sous-sous-famille."),
+            Champ::LibelleFamille3 => crate::tr!("Choisissez la colonne du libellé de la sous-sous-famille."),
+            Champ::Marque => crate::tr!("Choisissez la colonne de la marque."),
+            Champ::ReferenceFabricant => crate::tr!("Choisissez la colonne de la référence du fabricant."),
+            Champ::DatePrix => crate::tr!("Choisissez la colonne de la date du prix."),
+            Champ::Etat => crate::tr!("Choisissez la colonne de l'état."),
         }
     }
 
@@ -283,7 +275,7 @@ pub fn positions(colonnes: &BTreeMap<Champ, Vec<String>>, intitules: &[String]) 
         for nom in noms {
             match intitules.iter().position(|i| i.eq_ignore_ascii_case(nom)) {
                 Some(p) => liste.push(p),
-                None => return Err(format!("La colonne « {nom} » n'est plus dans le fichier : vérifiez la correspondance.")),
+                None => return Err(crate::tr!("La colonne « {nom} » n'est plus dans le fichier : vérifiez la correspondance.", nom = nom)),
             }
         }
         if !liste.is_empty() {
@@ -292,7 +284,7 @@ pub fn positions(colonnes: &BTreeMap<Champ, Vec<String>>, intitules: &[String]) 
     }
     for champ in Champ::TOUS.into_iter().filter(|c| c.obligatoire()) {
         if !positions.contains_key(&champ) {
-            return Err(format!("Choisissez la colonne {}.", champ.de()));
+            return Err(champ.colonne_a_choisir());
         }
     }
     Ok(positions)

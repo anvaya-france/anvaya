@@ -8,6 +8,7 @@ use tauri::State;
 use super::erreur;
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,13 +51,13 @@ pub fn verifier_ouvert(conn: &Connection, champ: &str, date: &str) -> Resultat<(
         |r| r.get(0),
     )?;
     if cloture {
-        return erreur(champ, "Cette date appartient à un exercice clôturé.");
+        return erreur(champ, tr!("Cette date appartient à un exercice clôturé."));
     }
     Ok(())
 }
 
 fn date(champ: &str, valeur: &str) -> Resultat<NaiveDate> {
-    NaiveDate::parse_from_str(valeur, "%Y-%m-%d").or_else(|_| erreur(champ, "Date invalide."))
+    NaiveDate::parse_from_str(valeur, "%Y-%m-%d").or_else(|_| erreur(champ, tr!("Date invalide.")))
 }
 
 /// Modifie les dates d'un exercice ouvert.
@@ -65,18 +66,18 @@ pub(crate) fn modifier_dans(tx: &Transaction<'_>, id: i64, debut: &str, fin: &st
     let d = date("dateDebut", debut)?;
     let f = date("dateFin", fin)?;
     if f <= d {
-        return erreur("dateFin", "La fin de l'exercice doit être postérieure à son début.");
+        return erreur("dateFin", tr!("La fin de l'exercice doit être postérieure à son début."));
     }
     let exercices = lister(tx)?;
     let Some(actuel) = exercices.iter().find(|e| e.id == id) else {
-        return erreur("id", "Exercice introuvable.");
+        return erreur("id", tr!("Exercice introuvable."));
     };
     if actuel.cloture {
-        return erreur("id", "Un exercice clôturé ne peut plus être modifié.");
+        return erreur("id", tr!("Un exercice clôturé ne peut plus être modifié."));
     }
     let valide: bool = tx.query_row("SELECT EXISTS (SELECT 1 FROM ecritures WHERE exercice_id = ?1 AND validee_le IS NOT NULL)", [id], |r| r.get(0))?;
     if valide {
-        return erreur("id", "Des écritures de cet exercice sont validées : ses dates ne changent plus.");
+        return erreur("id", tr!("Des écritures de cet exercice sont validées : ses dates ne changent plus."));
     }
     let premier = exercices.iter().all(|e| e.id == id || e.date_debut > actuel.date_debut);
     let duree_max = if premier { 24 } else { 12 };
@@ -85,9 +86,9 @@ pub(crate) fn modifier_dans(tx: &Transaction<'_>, id: i64, debut: &str, fin: &st
         return erreur(
             "dateFin",
             if premier {
-                "Le premier exercice ne peut pas dépasser 24 mois."
+                tr!("Le premier exercice ne peut pas dépasser 24 mois.")
             } else {
-                "Un exercice ne peut pas dépasser 12 mois."
+                tr!("Un exercice ne peut pas dépasser 12 mois.")
             },
         );
     }
@@ -95,7 +96,7 @@ pub(crate) fn modifier_dans(tx: &Transaction<'_>, id: i64, debut: &str, fin: &st
         .iter()
         .any(|e| e.id != id && e.date_debut.as_str() <= fin && e.date_fin.as_str() >= debut);
     if chevauche {
-        return erreur("dateDebut", "Ces dates chevauchent un autre exercice.");
+        return erreur("dateDebut", tr!("Ces dates chevauchent un autre exercice."));
     }
     tx.execute("UPDATE exercices SET date_debut = ?1, date_fin = ?2 WHERE id = ?3", params![debut, fin, id])?;
     Ok(())

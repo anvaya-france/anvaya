@@ -39,29 +39,34 @@ interface LigneExport {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, MenuExportComponent, ApercuPdfComponent],
   template: `
-    <app-page-header title="Grand livre" subtitle="Chaque compte avec son report, ses mouvements et son solde sur la période.">
+    <app-page-header
+      title="Grand livre"
+      i18n-title="Titre de l'état comptable"
+      subtitle="Chaque compte avec son report, ses mouvements et son solde sur la période."
+      i18n-subtitle="solde comptable|Sous-titre du grand livre"
+    >
       <app-menu-export [desactive]="!gl()" (exporter)="exporter($event)" />
       <button type="button" class="btn btn-secondary" data-action="apercu-etat" [disabled]="!gl()" (click)="ouvrirApercu()">
         <app-icon name="printer" class="size-4" />
-        Aperçu et impression
+        <ng-container i18n>Aperçu et impression</ng-container>
       </button>
     </app-page-header>
     <app-periode-etat [(du)]="du" [(au)]="au" [(validees)]="validees" (changer)="charger()">
       <label class="flex flex-col gap-1 text-zinc-600">
-        Comptes
+        <ng-container i18n="Champ, genre des comptes du grand livre">Comptes</ng-container>
         <select class="input w-44" data-champ="genre" (change)="genre.set($any($event.target).value); charger()">
-          <option value="generale" [selected]="genre() === 'generale'">Généraux</option>
-          <option value="clients" [selected]="genre() === 'clients'">Clients</option>
-          <option value="fournisseurs" [selected]="genre() === 'fournisseurs'">Fournisseurs</option>
+          <option value="generale" [selected]="genre() === 'generale'" i18n="accord avec « compte »|Comptes généraux">Généraux</option>
+          <option value="clients" [selected]="genre() === 'clients'" i18n="Comptes des clients">Clients</option>
+          <option value="fournisseurs" [selected]="genre() === 'fournisseurs'" i18n="Comptes des fournisseurs">Fournisseurs</option>
         </select>
       </label>
       @if (genre() === "generale") {
         <label class="flex flex-col gap-1 text-zinc-600">
-          Du compte
+          <ng-container i18n="Début d'une plage de numéros de compte">Du compte</ng-container>
           <input class="input w-28 font-mono" data-champ="compteDe" placeholder="1" [value]="compteDe()" (change)="compteDe.set($any($event.target).value.trim()); charger()" />
         </label>
         <label class="flex flex-col gap-1 text-zinc-600">
-          Au compte
+          <ng-container i18n="Fin d'une plage de numéros de compte">Au compte</ng-container>
           <input class="input w-28 font-mono" data-champ="compteA" placeholder="8" [value]="compteA()" (change)="compteA.set($any($event.target).value.trim()); charger()" />
         </label>
       }
@@ -74,13 +79,13 @@ interface LigneExport {
         <table class="data-table">
           <thead>
             <tr>
-              <th scope="col" class="w-28">Date</th>
-              <th scope="col" class="w-14">Jnl</th>
-              <th scope="col" class="w-36">Pièce</th>
-              <th scope="col">Libellé</th>
-              <th scope="col" class="w-32 text-right">Débit</th>
-              <th scope="col" class="w-32 text-right">Crédit</th>
-              <th scope="col" class="w-36 text-right">Solde</th>
+              <th scope="col" class="w-28" i18n>Date</th>
+              <th scope="col" class="w-14" i18n="journal comptable|Colonne, Jnl abrège journal">Jnl</th>
+              <th scope="col" class="w-36" i18n="Colonne, pièce comptable">Pièce</th>
+              <th scope="col" i18n="Colonne">Libellé</th>
+              <th scope="col" class="w-32 text-right" i18n="Colonne">Débit</th>
+              <th scope="col" class="w-32 text-right" i18n="Colonne">Crédit</th>
+              <th scope="col" class="w-36 text-right" i18n="solde comptable|Colonne">Solde</th>
             </tr>
           </thead>
           @for (c of g.comptes; track c.numero) {
@@ -96,7 +101,7 @@ interface LigneExport {
                 <td>{{ du() | dateApp: "courte" }}</td>
                 <td></td>
                 <td></td>
-                <td>Report</td>
+                <td i18n="solde comptable|Ligne du solde reporté au début de la période">Report</td>
                 <td class="text-right tabular-nums">{{ c.report > 0 ? (euros(c.report) | currency: "EUR") : "" }}</td>
                 <td class="text-right tabular-nums">{{ c.report < 0 ? (euros(-c.report) | currency: "EUR") : "" }}</td>
                 <td class="text-right tabular-nums">{{ solde(c.report) }}</td>
@@ -118,7 +123,7 @@ interface LigneExport {
                 </tr>
               }
               <tr class="font-medium">
-                <td colspan="4" class="text-right">Total {{ c.numero }}</td>
+                <td colspan="4" class="text-right" i18n="Total d'un compte">Total {{ c.numero // i18n(ph="compte") }}</td>
                 <td class="text-right tabular-nums">{{ euros(c.debit) | currency: "EUR" }}</td>
                 <td class="text-right tabular-nums">{{ euros(c.credit) | currency: "EUR" }}</td>
                 <td class="text-right tabular-nums" data-solde-gl>{{ solde(c.solde) }}</td>
@@ -127,20 +132,20 @@ interface LigneExport {
           } @empty {
             <tbody>
               <tr>
-                <td colspan="7" class="py-8 text-center text-sm text-zinc-500">Aucun compte mouvementé sur la période.</td>
+                <td colspan="7" class="py-8 text-center text-sm text-zinc-500" i18n>Aucun compte mouvementé sur la période.</td>
               </tr>
             </tbody>
           }
           <tfoot>
             <tr class="font-semibold">
-              <td colspan="4">Total général ({{ g.comptes.length }} compte{{ g.comptes.length > 1 ? "s" : "" }})</td>
+              <td colspan="4" i18n="Total du grand livre">{g.comptes.length, plural, one {Total général ({{ g.comptes.length }} compte)} other {Total général ({{ g.comptes.length }} comptes)}}</td>
               <td class="text-right tabular-nums" data-total="debit">{{ euros(g.debit) | currency: "EUR" }}</td>
               <td class="text-right tabular-nums" data-total="credit">{{ euros(g.credit) | currency: "EUR" }}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
-        <p class="border-t border-zinc-200 px-5 py-2 text-xs text-zinc-500">
+        <p class="border-t border-zinc-200 px-5 py-2 text-xs text-zinc-500" i18n="validation des écritures|Aide sous le grand livre">
           En gris : écritures pas encore validées. Les comptes de charges et de produits repartent de zéro au début de l'exercice.
         </p>
       </section>
@@ -228,7 +233,7 @@ export class GrandLivreComponent {
     const g = this.gl();
     if (!g) return;
     const lignes: LigneExport[] = g.comptes.flatMap((c) => [
-      { numero: c.numero, intitule: c.libelle, date: this.du(), journal: "", piece: "", libelle: "Report", debit: Math.max(c.report, 0), credit: Math.max(-c.report, 0), solde: c.report },
+      { numero: c.numero, intitule: c.libelle, date: this.du(), journal: "", piece: "", libelle: $localize`:solde comptable|Libellé de la ligne du solde reporté, dans l'export:Report`, debit: Math.max(c.report, 0), credit: Math.max(-c.report, 0), solde: c.report },
       ...c.mouvements.map((m) => ({
         numero: c.numero,
         intitule: c.libelle,
@@ -242,16 +247,16 @@ export class GrandLivreComponent {
       })),
     ]);
     const colonnes: ColonneListe<LigneExport>[] = [
-      { id: "numero", libelle: "Compte", valeur: (l) => l.numero },
-      { id: "intitule", libelle: "Intitulé", valeur: (l) => l.intitule },
-      { id: "date", libelle: "Date", type: "date", valeur: (l) => l.date },
-      { id: "journal", libelle: "Journal", valeur: (l) => l.journal },
-      { id: "piece", libelle: "Pièce", valeur: (l) => l.piece },
-      { id: "libelle", libelle: "Libellé", valeur: (l) => l.libelle },
-      { id: "debit", libelle: "Débit", type: "montant", valeur: (l) => euros(l.debit) },
-      { id: "credit", libelle: "Crédit", type: "montant", valeur: (l) => euros(l.credit) },
-      { id: "solde", libelle: "Solde", type: "montant", valeur: (l) => euros(l.solde) },
+      { id: "numero", libelle: $localize`:Colonne, numéro de compte:Compte`, valeur: (l) => l.numero },
+      { id: "intitule", libelle: $localize`:Colonne, intitulé du compte:Intitulé`, valeur: (l) => l.intitule },
+      { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (l) => l.date },
+      { id: "journal", libelle: $localize`:journal comptable|Colonne:Journal`, valeur: (l) => l.journal },
+      { id: "piece", libelle: $localize`:Colonne, pièce comptable:Pièce`, valeur: (l) => l.piece },
+      { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (l) => l.libelle },
+      { id: "debit", libelle: $localize`:Colonne:Débit`, type: "montant", valeur: (l) => euros(l.debit) },
+      { id: "credit", libelle: $localize`:Colonne:Crédit`, type: "montant", valeur: (l) => euros(l.credit) },
+      { id: "solde", libelle: $localize`:solde comptable|Colonne:Solde`, type: "montant", valeur: (l) => euros(l.solde) },
     ];
-    void this.exports.exporter(format, "Grand livre", colonnes, lignes);
+    void this.exports.exporter(format, $localize`:Titre de l'état comptable:Grand livre`, colonnes, lignes);
   }
 }

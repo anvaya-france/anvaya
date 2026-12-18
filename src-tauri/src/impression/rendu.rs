@@ -9,6 +9,7 @@ use typst_pdf::{PdfOptions, PdfStandard, PdfStandards, Timestamp};
 
 use super::monde::Monde;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 /// Un PDF produit, avec son nombre de pages et les avertissements de Typst.
 pub struct Rendu {
@@ -55,10 +56,10 @@ pub fn rendre(principal: &str, fichiers: Vec<(&str, Vec<u8>)>, ident: &str, date
     let mut avertissements: Vec<String> = resultat.warnings.iter().map(|d| d.message.to_string()).collect();
     if !remplaces.is_empty() {
         let liste: String = remplaces.iter().take(10).map(|c| format!("« {c} »")).collect::<Vec<_>>().join(", ");
-        avertissements.push(format!("Caractères que l'impression ne sait pas dessiner, remplacés par « ? » : {liste}."));
+        avertissements.push(tr!("Caractères que l'impression ne sait pas dessiner, remplacés par « ? » : {liste}.", liste = liste));
     }
     let document = resultat.output.map_err(|erreurs| erreur_modele(&erreurs))?;
-    let standards = PdfStandards::new(&[PdfStandard::A_3b]).map_err(|e| AppError::base(format!("Norme PDF : {}", e.message())))?;
+    let standards = PdfStandards::new(&[PdfStandard::A_3b]).map_err(|e| AppError::base(tr!("Norme PDF : {erreur}", erreur = e.message())))?;
     let options = PdfOptions {
         ident: Smart::Custom(ident.to_string()),
         creator: Smart::Custom(Some(crate::application::NOM.into())),
@@ -92,7 +93,7 @@ fn erreur_modele(erreurs: &[typst::diag::SourceDiagnostic]) -> AppError {
             texte
         })
         .collect();
-    AppError::base(format!("Erreur du modèle d'impression : {}", details.join(" ; ")))
+    AppError::base(tr!("Erreur du modèle d'impression : {details}", details = details.join(" ; ")))
 }
 
 /// Caractères de mise en forme sans glyphe (Unicode « Cf ») que les textes collés apportent.

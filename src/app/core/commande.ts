@@ -7,8 +7,7 @@ export interface ErreurApp {
   message: string;
 }
 
-export const MESSAGE_HORS_TAURI =
-  "La base de données n'est disponible que dans l'application (npm run tauri dev).";
+export const MESSAGE_HORS_TAURI = $localize`La base de données n'est disponible que dans l'application (npm run tauri dev).`;
 
 /** Faux dans un simple navigateur (npm start) : pas d'accès à la base. */
 export const baseDisponible = isTauri();
@@ -17,7 +16,7 @@ export function versErreurApp(e: unknown): ErreurApp {
   if (typeof e === "object" && e !== null && "message" in e && "type" in e) {
     return e as ErreurApp;
   }
-  return { type: "base", message: typeof e === "string" ? e : "Une erreur inattendue est survenue." };
+  return { type: "base", message: typeof e === "string" ? e : $localize`Une erreur inattendue est survenue.` };
 }
 
 /**

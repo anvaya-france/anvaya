@@ -122,6 +122,10 @@ export class SauvegardeService {
 
 /** Taille lisible : « 124 Ko », « 1,2 Mo ». */
 export function tailleLisible(octets: number): string {
-  if (octets < 1024 * 1024) return `${Math.max(1, Math.round(octets / 1024))} Ko`;
-  return `${versDecimaleLocale((octets / (1024 * 1024)).toFixed(1))} Mo`;
+  if (octets < 1024 * 1024) {
+    const taille = Math.max(1, Math.round(octets / 1024));
+    return $localize`:Taille en kilo-octets:${taille}:taille: Ko`;
+  }
+  const taille = versDecimaleLocale((octets / (1024 * 1024)).toFixed(1));
+  return $localize`:Taille en mégaoctets:${taille}:taille: Mo`;
 }

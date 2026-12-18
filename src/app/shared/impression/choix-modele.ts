@@ -13,7 +13,7 @@ let suivant = 0;
   template: `
     @if (service.disponible) {
       <div [attr.data-choix-modele]="cible()">
-        <label class="label" [for]="champ">Modèle d'impression</label>
+        <label class="label" [for]="champ" i18n>Modèle d'impression</label>
         <select
           [id]="champ"
           class="input"
@@ -22,18 +22,22 @@ let suivant = 0;
           [value]="choix()?.choisi ?? ''"
           (change)="choisir($any($event.target).value)"
         >
-          <option value="">{{ document() ? "Automatique" : "Selon le type de document" }}</option>
+          @if (document()) {
+            <option value="" i18n="accord avec « modèle »|Modèle d'impression choisi automatiquement">Automatique</option>
+          } @else {
+            <option value="" i18n>Selon le type de document</option>
+          }
           @for (m of proposes(); track m.id) {
-            <option [value]="m.id" [selected]="m.id === choix()?.choisi">{{ m.nom }}{{ m.archive ? " (archivé)" : "" }}</option>
+            <option [value]="m.id" [selected]="m.id === choix()?.choisi">{{ libelleModele(m) }}</option>
           }
         </select>
         @if (choix()?.effectif; as e) {
-          <p class="mt-1 text-xs text-zinc-500" data-choix-modele="effectif">
-            Modèle utilisé : <span class="font-medium text-zinc-700">{{ e.nom }}</span> ({{ origine(e.source) }})
+          <p class="mt-1 text-xs text-zinc-500" data-choix-modele="effectif" i18n>
+            Modèle utilisé : <span class="font-medium text-zinc-700">{{ e.nom // i18n(ph="modele") }}</span> ({{ origine(e.source) // i18n(ph="origine") }})
           </p>
         }
         @if (choix()?.fige) {
-          <p class="mt-1 text-xs text-zinc-500">Émis : son PDF d'origine ne change plus.</p>
+          <p class="mt-1 text-xs text-zinc-500" i18n="Facture ou avoir émis">Émis : son PDF d'origine ne change plus.</p>
         }
         @if (erreur(); as e) {
           <p class="mt-1 text-xs text-rose-700" role="alert">{{ e }}</p>
@@ -76,6 +80,10 @@ export class ChoixModeleImpressionComponent {
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     }
+  }
+
+  protected libelleModele(m: ModeleResume): string {
+    return m.archive ? $localize`:accord avec « modèle »|Modèle d'impression archivé:${m.nom}:modele: (archivé)` : m.nom;
   }
 
   protected origine(source: Parameters<typeof origineModele>[0]): string {

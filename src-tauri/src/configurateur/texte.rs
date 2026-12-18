@@ -5,6 +5,7 @@ use rust_decimal::Decimal;
 
 use crate::expression::evaluation::{Contexte, Valeur};
 use crate::expression::Expression;
+use crate::tr;
 
 /// Nombre à la française : virgule décimale, espace insécable fine entre les milliers à
 /// partir de 10 000 (« 1200 », « 12 500 », « 2,5 »).
@@ -57,9 +58,9 @@ pub fn parties(modele: &str) -> Result<Vec<String>, String> {
             continue;
         }
         if c == b'}' {
-            return Err("Accolade fermante sans ouvrante : écrivez }} pour une accolade.".into());
+            return Err(tr!("Accolade fermante sans ouvrante : écrivez }} pour une accolade."));
         }
-        let fin = reste[i + 1..].find('}').ok_or("Accolade ouvrante sans fermante : écrivez {{ pour une accolade.")?;
+        let fin = reste[i + 1..].find('}').ok_or_else(|| tr!("Accolade ouvrante sans fermante : écrivez {{ pour une accolade."))?;
         liste.push(reste[i + 1..i + 1 + fin].to_string());
         reste = &reste[i + 2 + fin..];
     }
@@ -80,11 +81,14 @@ pub fn rendre(modele: &str, ctx: &dyn Contexte) -> Result<String, String> {
             continue;
         }
         if c == b'}' {
-            return Err("Accolade fermante sans ouvrante : écrivez }} pour une accolade.".into());
+            return Err(tr!("Accolade fermante sans ouvrante : écrivez }} pour une accolade."));
         }
-        let fin = reste[i + 1..].find('}').ok_or("Accolade ouvrante sans fermante : écrivez {{ pour une accolade.")?;
+        let fin = reste[i + 1..].find('}').ok_or_else(|| tr!("Accolade ouvrante sans fermante : écrivez {{ pour une accolade."))?;
         let formule = &reste[i + 1..i + 1 + fin];
-        let valeur = Expression::analyser(formule).and_then(|e| e.evaluer(ctx)).map_err(|e| format!("{{{formule}}} : {}", e.message))?;
+        let valeur = Expression::analyser(formule).and_then(|e| e.evaluer(ctx)).map_err(|e| {
+            // La partie citée avec ses accolades, telle qu'écrite dans le modèle de texte.
+            tr!("{partie} : {message}", partie = format!("{{{formule}}}"), message = e.message)
+        })?;
         sortie.push_str(&formater(&valeur));
         reste = &reste[i + 2 + fin..];
     }

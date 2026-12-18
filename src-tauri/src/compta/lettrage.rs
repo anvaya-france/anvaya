@@ -20,6 +20,7 @@ use serde_json::json;
 use super::model::{FiltreLettrage, LigneLettrage, ResultatLettrage, TableauLettrage, VueLettrage};
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::repo::aujourd_hui;
 
 /// Compte et tiers : le périmètre d'un code de lettrage.
@@ -266,7 +267,7 @@ pub fn tableau(conn: &mut Connection, f: &FiltreLettrage) -> Resultat<TableauLet
     let compte_libelle: String = conn
         .query_row("SELECT libelle FROM comptes WHERE numero = ?1", [&compte], |r| r.get(0))
         .optional()?
-        .ok_or_else(|| AppError::validation("compte", "Compte inconnu."))?;
+        .ok_or_else(|| AppError::validation("compte", tr!("Compte inconnu.")))?;
     let mut lignes: Vec<LigneLettrage> = conn
         .prepare(
             "SELECT l.id, e.id, e.date, e.journal, e.piece_ref, l.libelle, l.client_id, l.fournisseur_id, coalesce(cl.code, fo.code),
@@ -334,7 +335,7 @@ fn choisies(conn: &Connection, ids: &[i64]) -> Resultat<Vec<LigneChoisie>> {
                 Ok(LigneChoisie { id, portee: (r.get(0)?, r.get(1)?, r.get(2)?), montant: r.get(3)?, lettrage: r.get(4)?, manuel: r.get(5)? })
             })
             .optional()?
-            .ok_or_else(|| AppError::validation("lignes", "Ligne d'écriture introuvable."))?;
+            .ok_or_else(|| AppError::validation("lignes", tr!("Ligne d'écriture introuvable.")))?;
         liste.push(l);
     }
     Ok(liste)
@@ -352,7 +353,9 @@ fn lignes_du_code(tx: &Connection, portee: &Portee, code: &str) -> Resultat<Vec<
     Ok(lignes)
 }
 
-const LETTRE_AUTO: &str = "Une ligne choisie est lettrée d'après les affectations (règlement, avoir, écart) : corrigez l'affectation depuis la fiche de la pièce.";
+fn lettre_auto() -> String {
+    tr!("Une ligne choisie est lettrée d'après les affectations (règlement, avoir, écart) : corrigez l'affectation depuis la fiche de la pièce.")
+}
 
 fn tracer(tx: &Transaction<'_>, action: ActionAudit, portee: &Portee, code: &str, lignes: &[i64]) -> Resultat<()> {
     let details = json!({ "compte": portee.0, "clientId": portee.1, "fournisseurId": portee.2, "code": code, "lignes": lignes });
@@ -364,14 +367,14 @@ fn tracer(tx: &Transaction<'_>, action: ActionAudit, portee: &Portee, code: &str
 pub fn lettrer(conn: &mut Connection, ids: &[i64]) -> Resultat<ResultatLettrage> {
     let lignes = choisies(conn, ids)?;
     let Some(premiere) = lignes.first() else {
-        return Err(AppError::validation("lignes", "Choisissez les lignes à lettrer."));
+        return Err(AppError::validation("lignes", tr!("Choisissez les lignes à lettrer.")));
     };
     let portee = premiere.portee.clone();
     if lignes.iter().any(|l| l.portee != portee) {
-        return Err(AppError::validation("lignes", "Les lignes à lettrer sont sur un même compte et un même client ou fournisseur."));
+        return Err(AppError::validation("lignes", tr!("Les lignes à lettrer sont sur un même compte et un même client ou fournisseur.")));
     }
     if lignes.iter().any(|l| l.lettrage.is_some() && !l.manuel) {
-        return Err(AppError::validation("lignes", LETTRE_AUTO));
+        return Err(AppError::validation("lignes", lettre_auto()));
     }
     let tx = conn.transaction()?;
     // Les groupes manuels touchés se fondent dans le nouveau lettrage.
@@ -381,7 +384,7 @@ pub fn lettrer(conn: &mut Connection, ids: &[i64]) -> Resultat<ResultatLettrage>
         membres.extend(lignes_du_code(&tx, &portee, code)?);
     }
     if membres.len() < 2 {
-        return Err(AppError::validation("lignes", "Choisissez au moins deux lignes."));
+        return Err(AppError::validation("lignes", tr!("Choisissez au moins deux lignes.")));
     }
     let code = match codes.iter().min_by_key(|c| cle_code(c)) {
         Some(c) => c.clone(),
@@ -405,11 +408,11 @@ pub fn lettrer(conn: &mut Connection, ids: &[i64]) -> Resultat<ResultatLettrage>
 pub fn delettrer(conn: &mut Connection, ids: &[i64]) -> Resultat<usize> {
     let lignes = choisies(conn, ids)?;
     if lignes.iter().any(|l| l.lettrage.is_some() && !l.manuel) {
-        return Err(AppError::validation("lignes", LETTRE_AUTO));
+        return Err(AppError::validation("lignes", lettre_auto()));
     }
     let groupes: BTreeSet<(Portee, String)> = lignes.iter().filter_map(|l| l.lettrage.clone().map(|c| (l.portee.clone(), c))).collect();
     if groupes.is_empty() {
-        return Err(AppError::validation("lignes", "Aucune des lignes choisies n'est lettrée."));
+        return Err(AppError::validation("lignes", tr!("Aucune des lignes choisies n'est lettrée.")));
     }
     let tx = conn.transaction()?;
     let mut total = 0;

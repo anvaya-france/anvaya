@@ -20,6 +20,7 @@ import {
   TypeDocumentModele,
 } from "../../core/impression/modeles-impression";
 import { IconComponent } from "../../shared/icon.component";
+import { TexteMultilingueComponent } from "../../shared/ui/texte-multilingue";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifications";
 import { NotificationService } from "../../shared/ui/notifications";
@@ -28,11 +29,11 @@ import { NotificationService } from "../../shared/ui/notifications";
 const PALETTE = ["#d97706", "#1d4e89", "#0f766e", "#15803d", "#b91c1c", "#6d28d9", "#be185d", "#18181b"];
 
 const COLONNES: { cle: keyof ReglagesModele["colonnes"]; libelle: string; impose: boolean }[] = [
-  { cle: "code", libelle: "Code de l'article", impose: false },
-  { cle: "unite", libelle: "Unité", impose: false },
-  { cle: "prix", libelle: "Prix unitaire HT", impose: true },
-  { cle: "remise", libelle: "Remise", impose: true },
-  { cle: "tva", libelle: "Taux de TVA", impose: true },
+  { cle: "code", libelle: $localize`:Colonne imprimée:Code de l'article`, impose: false },
+  { cle: "unite", libelle: $localize`:Colonne imprimée:Unité`, impose: false },
+  { cle: "prix", libelle: $localize`:Colonne imprimée:Prix unitaire HT`, impose: true },
+  { cle: "remise", libelle: $localize`:remise de prix|Colonne imprimée:Remise`, impose: true },
+  { cle: "tva", libelle: $localize`:Colonne imprimée:Taux de TVA`, impose: true },
 ];
 
 const TITRES: CleTitre[] = ["code", "designation", "quantite", "unite", "prix", "remise", "tva", "total"];
@@ -42,11 +43,11 @@ const copie = (r: ReglagesModele): ReglagesModele => JSON.parse(JSON.stringify(r
 type Onglet = "modele" | "charte" | "entete" | "tableau" | "page";
 
 const ONGLETS: { id: Onglet; libelle: string }[] = [
-  { id: "modele", libelle: "Modèle" },
-  { id: "charte", libelle: "Charte" },
-  { id: "entete", libelle: "En-tête" },
-  { id: "tableau", libelle: "Tableau" },
-  { id: "page", libelle: "Mise en page" },
+  { id: "modele", libelle: $localize`:Onglet des modèles d'impression:Modèle` },
+  { id: "charte", libelle: $localize`:Onglet des modèles d'impression, charte graphique:Charte` },
+  { id: "entete", libelle: $localize`:Onglet des modèles d'impression:En-tête` },
+  { id: "tableau", libelle: $localize`:Onglet des modèles d'impression, tableau des lignes:Tableau` },
+  { id: "page", libelle: $localize`:Onglet des modèles d'impression:Mise en page` },
 ];
 
 /** Paramètres › Modèles d'impression : la charte de tous les PDF et des modèles de mise en page
@@ -60,7 +61,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
     "(document:keydown.escape)": "echap()",
     "(document:click)": "clicAilleurs($event)",
   },
-  imports: [IconComponent],
+  imports: [IconComponent, TexteMultilingueComponent],
   template: `
     @if (!service.disponible) {
       <div class="p-6">
@@ -71,7 +72,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
         <!-- Barre du haut : titre, choix du modèle, enregistrement -->
         <header class="flex flex-wrap items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 sm:px-6">
           <h1 class="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-zinc-900">
-            Modèles d'impression
+            <ng-container i18n="Titre de la page">Modèles d'impression</ng-container>
             <span class="text-zinc-400" [title]="presentation">
               <app-icon name="info" class="size-4" />
             </span>
@@ -89,7 +90,13 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
             >
               <span class="flex min-w-0 items-center gap-2">
                 <app-icon name="file-text" class="size-4 text-zinc-400" />
-                <span class="truncate">{{ modele()?.nom ?? "Choisir un modèle" }}</span>
+                <span class="truncate">
+                  @if (modele(); as m) {
+                    {{ m.nom }}
+                  } @else {
+                    <ng-container i18n="Modèle d'impression">Choisir un modèle</ng-container>
+                  }
+                </span>
               </span>
               <app-icon name="chevron-down" class="size-4 text-zinc-400 transition-transform" [class.rotate-180]="listeOuverte()" />
             </button>
@@ -99,7 +106,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
               class="absolute top-full left-0 z-30 mt-1.5 w-80 rounded-xl border border-zinc-200 bg-white py-1.5 shadow-xl"
               [class.hidden]="!listeOuverte()"
             >
-              <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase">Modèles</p>
+              <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase" i18n="Modèles d'impression">Modèles</p>
               <ul class="max-h-80 overflow-y-auto">
                 @for (m of modelesAffiches(); track m.id) {
                   <li>
@@ -115,11 +122,13 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                         <span class="flex items-center gap-1.5 font-medium text-zinc-900">
                           {{ m.nom }}
                           @if (m.archive) {
-                            <span class="rounded bg-zinc-100 px-1.5 text-[10px] font-medium text-zinc-500">archivé</span>
+                            <span class="rounded bg-zinc-100 px-1.5 text-[10px] font-medium text-zinc-500" i18n="accord avec « modèle »|">archivé</span>
                           }
                         </span>
                         @if (m.defauts.length) {
-                          <span class="mt-0.5 block text-xs text-zinc-500">Par défaut : {{ libellesDefauts(m) }}</span>
+                          <span class="mt-0.5 block text-xs text-zinc-500" i18n="Types de documents dont c'est le modèle par défaut"
+                            >Par défaut : {{ libellesDefauts(m) // i18n(ph="types") }}</span
+                          >
                         }
                       </span>
                     </button>
@@ -129,25 +138,25 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
               @if (nombreArchives()) {
                 <label class="mt-1 flex items-center gap-2 border-t border-zinc-100 px-3 pt-2 text-xs text-zinc-500">
                   <input type="checkbox" class="size-3.5 accent-brand-600" [checked]="afficherArchives()" (change)="afficherArchives.set(!afficherArchives())" />
-                  Afficher les archivés ({{ nombreArchives() }})
+                  <ng-container i18n="accord avec « modèle »|">Afficher les archivés ({{ nombreArchives() // i18n(ph="nombre") }})</ng-container>
                 </label>
               }
             </div>
           </div>
 
           <button type="button" class="btn btn-secondary" data-modeles="nouveau" (click)="nouveau()">
-            <app-icon name="plus" class="size-4" /> Nouveau
+            <app-icon name="plus" class="size-4" /> <ng-container i18n="accord avec « modèle »|Bouton, nouveau modèle d'impression">Nouveau</ng-container>
           </button>
 
           <div class="ml-auto flex items-center gap-2">
             @if (modificationsNonEnregistrees()) {
               <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200" data-modele="modifie">
-                Modifications non enregistrées
+                <ng-container i18n>Modifications non enregistrées</ng-container>
               </span>
             }
-            <button type="button" class="btn btn-secondary" [disabled]="!modificationsNonEnregistrees()" (click)="annuler()">Annuler</button>
+            <button type="button" class="btn btn-secondary" [disabled]="!modificationsNonEnregistrees()" (click)="annuler()" i18n="bouton annuler|">Annuler</button>
             <button type="button" class="btn btn-primary" data-modele="enregistrer" [disabled]="!modificationsNonEnregistrees() || enregistrement()" (click)="enregistrer()">
-              Enregistrer
+              <ng-container i18n>Enregistrer</ng-container>
             </button>
           </div>
         </header>
@@ -163,7 +172,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
             [class]="apercuAgrandi() ? 'hidden' : 'flex'"
             data-modele="reglages"
           >
-            <div class="flex gap-1 overflow-x-auto border-b border-zinc-200 px-3 lg:overflow-visible" role="tablist" aria-label="Réglages du modèle" (keydown)="clavierOnglets($event)">
+            <div class="flex gap-1 overflow-x-auto border-b border-zinc-200 px-3 lg:overflow-visible" role="tablist" aria-label="Réglages du modèle" i18n-aria-label (keydown)="clavierOnglets($event)">
               @for (o of onglets; track o.id) {
                 <button
                   type="button"
@@ -187,34 +196,43 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                 <!-- Modèle : nom, actions, utilisation -->
                 <div id="panneau-modele" role="tabpanel" aria-labelledby="onglet-modele" class="space-y-5" [class.hidden]="onglet() !== 'modele'">
                   <label class="block">
-                    <span class="label">Nom du modèle</span>
+                    <span class="label" i18n>Nom du modèle</span>
                     <input class="input" data-modele="nom" [value]="nom()" [disabled]="m.standard" (input)="nom.set(valeur($event))" />
                     @if (m.standard) {
-                      <span class="mt-1 block text-xs text-zinc-500">Le modèle « Standard » ne se renomme pas : dupliquez-le pour créer le vôtre.</span>
+                      <span class="mt-1 block text-xs text-zinc-500" i18n="« Standard » est le nom du modèle livré avec anvaya"
+                        >Le modèle « Standard » ne se renomme pas : dupliquez-le pour créer le vôtre.</span
+                      >
                     }
                   </label>
                   <div class="flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" data-modele="dupliquer" [disabled]="modificationsNonEnregistrees()" [title]="modificationsNonEnregistrees() ? 'Enregistrez d\\'abord vos modifications.' : ''" (click)="dupliquer()">
-                      <app-icon name="copy" class="size-3.5" /> Dupliquer
+                    <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" data-modele="dupliquer" [disabled]="modificationsNonEnregistrees()" [title]="modificationsNonEnregistrees() ? textes.enregistrerDabord : ''" (click)="dupliquer()">
+                      <app-icon name="copy" class="size-3.5" /> <ng-container i18n>Dupliquer</ng-container>
                     </button>
                     @if (!m.standard) {
                       <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" data-modele="archiver" (click)="archiver()">
-                        <app-icon name="archive" class="size-3.5" /> {{ m.archive ? "Restaurer" : "Archiver" }}
+                        <app-icon name="archive" class="size-3.5" />
+                        @if (m.archive) {
+                          <ng-container i18n>Restaurer</ng-container>
+                        } @else {
+                          <ng-container i18n>Archiver</ng-container>
+                        }
                       </button>
                       <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs text-rose-700" data-modele="supprimer" (click)="supprimer()">
-                        <app-icon name="trash" class="size-3.5" /> Supprimer
+                        <app-icon name="trash" class="size-3.5" /> <ng-container i18n>Supprimer</ng-container>
                       </button>
                     }
                   </div>
                   @if (m.documents) {
-                    <p class="text-xs text-zinc-500" data-modele="utilisation">Choisi sur {{ m.documents }} document{{ m.documents > 1 ? "s" : "" }}.</p>
+                    <p class="text-xs text-zinc-500" data-modele="utilisation" i18n="accord avec « modèle »|">
+                      {m.documents, plural, one {Choisi sur {{ m.documents // i18n(ph="nombre") }} document.} other {Choisi sur {{ m.documents // i18n(ph="nombre") }} documents.}}
+                    </p>
                   }
 
                   <div class="border-t border-zinc-100 pt-5">
-                    <h2 class="text-sm font-semibold text-zinc-900">Modèle par défaut de</h2>
-                    <p class="mt-1 mb-3 text-xs text-zinc-500">Un client, un fournisseur ou un document peut en choisir un autre sur sa fiche.</p>
+                    <h2 class="text-sm font-semibold text-zinc-900" i18n="Suivi de la liste des types de documents">Modèle par défaut de</h2>
+                    <p class="mt-1 mb-3 text-xs text-zinc-500" i18n>Un client, un fournisseur ou un document peut en choisir un autre sur sa fiche.</p>
                     @if (m.archive) {
-                      <p class="text-sm text-zinc-500">Un modèle archivé n'est le modèle par défaut d'aucun document.</p>
+                      <p class="text-sm text-zinc-500" i18n>Un modèle archivé n'est le modèle par défaut d'aucun document.</p>
                     } @else {
                       <div class="space-y-1.5">
                         @for (t of types; track t.type) {
@@ -222,7 +240,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                             <input type="checkbox" class="size-4 accent-brand-600" [attr.data-defaut]="t.type" [checked]="defauts().includes(t.type)" (change)="basculerDefaut(t.type)" />
                             {{ t.libelle }}
                             @if (!defauts().includes(t.type) && proprietaire(t.type); as autre) {
-                              <span class="text-xs text-zinc-400">(actuellement : {{ autre }})</span>
+                              <span class="text-xs text-zinc-400" i18n="Modèle par défaut actuel de ce type de document">(actuellement : {{ autre // i18n(ph="modele") }})</span>
                             }
                           </label>
                         }
@@ -235,88 +253,93 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
 
                 <!-- Charte : commune à tous les PDF -->
                 <div id="panneau-charte" role="tabpanel" aria-labelledby="onglet-charte" class="space-y-5" [class.hidden]="onglet() !== 'charte'">
-                  <p class="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-900">La charte s'applique à tous les documents et courriers, quel que soit le modèle.</p>
+                  <p class="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-900" i18n>La charte s'applique à tous les documents et courriers, quel que soit le modèle.</p>
                   <div>
-                    <span class="label">Couleur principale</span>
+                    <span class="label" i18n>Couleur principale</span>
                     <div class="flex flex-wrap items-center gap-2" data-charte="couleur">
                       @for (c of palette; track c) {
-                        <button type="button" class="size-7 rounded-full ring-offset-2" [style.background]="c" [class.ring-2]="couleurCharte() === c" [class.ring-zinc-900]="couleurCharte() === c" [attr.aria-label]="'Couleur ' + c" (click)="couleurCharte.set(c)"></button>
+                        <button type="button" class="size-7 rounded-full ring-offset-2" [style.background]="c" [class.ring-2]="couleurCharte() === c" [class.ring-zinc-900]="couleurCharte() === c" [attr.aria-label]="textes.couleur(c)" (click)="couleurCharte.set(c)"></button>
                       }
                     </div>
                     <div class="mt-2 flex items-center gap-2">
-                      <input type="color" class="size-8 cursor-pointer rounded border border-zinc-200" [value]="couleurValide(couleurCharte())" (input)="couleurCharte.set(valeur($event))" aria-label="Choisir une couleur" />
+                      <input type="color" class="size-8 cursor-pointer rounded border border-zinc-200" [value]="couleurValide(couleurCharte())" (input)="couleurCharte.set(valeur($event))" aria-label="Choisir une couleur" i18n-aria-label />
                       <input class="input w-28 font-mono text-sm" data-charte="hexa" [value]="couleurCharte()" (input)="couleurCharte.set(valeur($event))" />
                     </div>
-                    <p class="mt-1 text-xs text-zinc-500">Titres, en-têtes de tableau et filets. Un modèle peut avoir sa propre couleur (onglet En-tête).</p>
+                    <p class="mt-1 text-xs text-zinc-500" i18n="En-tête est le nom d'un onglet">Titres, en-têtes de tableau et filets. Un modèle peut avoir sa propre couleur (onglet En-tête).</p>
                   </div>
-                  <label class="block">
-                    <span class="label">Texte au bas de chaque page</span>
-                    <input class="input" data-charte="texte-pied" maxlength="200" placeholder="Artisan certifié RGE · Assurance décennale n° …" [value]="textePied()" (input)="textePied.set(valeur($event))" />
+                  <label class="block" for="charte-texte-pied">
+                    <span class="label" i18n>Texte au bas de chaque page</span>
+                    <app-texte-multilingue table="charte_impression" [ligneId]="1" champ="texte_pied" [longueurMax]="200">
+                      <input id="charte-texte-pied" class="input" data-charte="texte-pied" maxlength="200" placeholder="Artisan certifié RGE · Assurance décennale n° …"
+                        i18n-placeholder="Exemple de texte de bas de page ; RGE est un label français, à garder" [value]="textePied()" (input)="textePied.set(valeur($event))" />
+                    </app-texte-multilingue>
                   </label>
                   <div data-charte="labels">
-                    <span class="label">Labels et certifications (4 au plus)</span>
+                    <span class="label" i18n>Labels et certifications (4 au plus)</span>
                     <div class="flex flex-wrap items-center gap-3">
                       @for (l of labels(); track l.id) {
                         <div class="relative rounded-lg border border-zinc-200 p-1.5">
                           <img [src]="l.image" [alt]="l.nom" class="h-10 w-auto max-w-24 object-contain" />
-                          <button type="button" class="absolute -top-2 -right-2 rounded-full bg-white p-0.5 text-zinc-500 shadow ring-1 ring-zinc-200 hover:text-rose-700" [attr.aria-label]="'Retirer ' + l.nom" (click)="retirerLabel(l.id)">
+                          <button type="button" class="absolute -top-2 -right-2 rounded-full bg-white p-0.5 text-zinc-500 shadow ring-1 ring-zinc-200 hover:text-rose-700" [attr.aria-label]="textes.retirer(l.nom)" (click)="retirerLabel(l.id)">
                             <app-icon name="x" class="size-3.5" />
                           </button>
                         </div>
                       }
                       @if (labels().length < 4) {
                         <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" data-charte="ajouter-label" (click)="ajouterLabel()">
-                          <app-icon name="plus" class="size-3.5" /> Ajouter une image…
+                          <app-icon name="plus" class="size-3.5" /> <ng-container i18n>Ajouter une image…</ng-container>
                         </button>
                       }
                     </div>
-                    <p class="mt-1 text-xs text-zinc-500">Imprimés en bas de page, au-dessus de la ligne légale : RGE, Qualibat, Handibat… (PNG, JPEG ou WebP, 1 Mo au plus).</p>
+                    <p class="mt-1 text-xs text-zinc-500" i18n="RGE, Qualibat et Handibat sont des labels français, à garder">
+                      Imprimés en bas de page, au-dessus de la ligne légale : RGE, Qualibat, Handibat… (PNG, JPEG ou WebP, 1 Mo au plus).
+                    </p>
                   </div>
                 </div>
 
                 <!-- En-tête et adresse -->
                 <div id="panneau-entete" role="tabpanel" aria-labelledby="onglet-entete" class="space-y-4" [class.hidden]="onglet() !== 'entete'">
                   <label class="block">
-                    <span class="label">Logo</span>
+                    <span class="label" i18n>Logo</span>
                     <select class="input" data-reglage="logoPosition" [value]="reglages().logoPosition" (change)="regler('logoPosition', valeur($event))">
-                      <option value="dessus">Au-dessus du nom</option>
-                      <option value="cote">À côté du nom</option>
+                      <option value="dessus" i18n="Position du logo">Au-dessus du nom</option>
+                      <option value="cote" i18n="Position du logo">À côté du nom</option>
                     </select>
                   </label>
                   <label class="block">
-                    <span class="label">Taille du logo</span>
+                    <span class="label" i18n>Taille du logo</span>
                     <select class="input" data-reglage="logoTaille" [value]="reglages().logoTaille" (change)="regler('logoTaille', valeur($event))">
-                      <option value="petit">Petit (12 mm)</option>
-                      <option value="moyen">Moyen (15 mm)</option>
-                      <option value="grand">Grand (22 mm)</option>
+                      <option value="petit" i18n="Taille du logo">Petit (12 mm)</option>
+                      <option value="moyen" i18n="Taille du logo">Moyen (15 mm)</option>
+                      <option value="grand" i18n="Taille du logo">Grand (22 mm)</option>
                     </select>
                   </label>
                   <label class="block">
-                    <span class="label">Fenêtre de l'enveloppe</span>
+                    <span class="label" i18n>Fenêtre de l'enveloppe</span>
                     <select class="input" data-reglage="adresse" [value]="reglages().adresse" (change)="regler('adresse', valeur($event))">
-                      <option value="droite">À droite</option>
-                      <option value="gauche">À gauche (logo au-dessus, entreprise à droite)</option>
+                      <option value="droite" i18n="Position de la fenêtre d'enveloppe">À droite</option>
+                      <option value="gauche" i18n="Position de la fenêtre d'enveloppe">À gauche (logo au-dessus, entreprise à droite)</option>
                     </select>
                   </label>
                   <div>
-                    <span class="label">Couleur du modèle</span>
+                    <span class="label" i18n>Couleur du modèle</span>
                     <div class="flex items-center gap-2">
                       <label class="flex items-center gap-2 text-sm text-zinc-700">
                         <input type="checkbox" class="size-4 accent-brand-600" data-reglage="couleurPropre" [checked]="reglages().couleur !== null" (change)="basculerCouleur()" />
-                        Propre à ce modèle
+                        <ng-container i18n="accord avec « couleur »|">Propre à ce modèle</ng-container>
                       </label>
                       @if (reglages().couleur; as c) {
-                        <input type="color" class="size-8 cursor-pointer rounded border border-zinc-200" data-reglage="couleur" [value]="couleurValide(c)" (input)="regler('couleur', valeur($event))" aria-label="Couleur du modèle" />
+                        <input type="color" class="size-8 cursor-pointer rounded border border-zinc-200" data-reglage="couleur" [value]="couleurValide(c)" (input)="regler('couleur', valeur($event))" aria-label="Couleur du modèle" i18n-aria-label />
                       }
                     </div>
                   </div>
                   <label class="flex items-center gap-2 text-sm text-zinc-700">
                     <input type="checkbox" class="size-4 accent-brand-600" data-reglage="nomEmetteur" [checked]="reglages().nomEmetteur" (change)="regler('nomEmetteur', coche($event))" />
-                    Nom de l'entreprise (à masquer si le logo l'écrit déjà)
+                    <ng-container i18n>Nom de l'entreprise (à masquer si le logo l'écrit déjà)</ng-container>
                   </label>
                   <label class="flex items-center gap-2 text-sm text-zinc-700">
                     <input type="checkbox" class="size-4 accent-brand-600" data-reglage="titreCouleur" [checked]="reglages().titreCouleur" (change)="regler('titreCouleur', coche($event))" />
-                    Titre du document en couleur
+                    <ng-container i18n>Titre du document en couleur</ng-container>
                   </label>
                 </div>
 
@@ -324,28 +347,28 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                 <div id="panneau-tableau" role="tabpanel" aria-labelledby="onglet-tableau" class="space-y-5" [class.hidden]="onglet() !== 'tableau'">
                   <div class="grid grid-cols-2 gap-3">
                     <label>
-                      <span class="label">En-tête du tableau</span>
+                      <span class="label" i18n>En-tête du tableau</span>
                       <select class="input" data-reglage="enteteTableau" [value]="reglages().enteteTableau" (change)="regler('enteteTableau', valeur($event))">
-                        <option value="plein">Fond de couleur</option>
-                        <option value="clair">Fond clair</option>
-                        <option value="filet">Simple filet</option>
+                        <option value="plein" i18n="Style de l'en-tête du tableau">Fond de couleur</option>
+                        <option value="clair" i18n="Style de l'en-tête du tableau">Fond clair</option>
+                        <option value="filet" i18n="Style de l'en-tête du tableau">Simple filet</option>
                       </select>
                     </label>
                     <label>
-                      <span class="label">Traits</span>
+                      <span class="label" i18n="Traits du tableau">Traits</span>
                       <select class="input" data-reglage="quadrillage" [value]="reglages().quadrillage" (change)="regler('quadrillage', valeur($event))">
-                        <option value="lignes">Sous chaque ligne</option>
-                        <option value="complet">Toutes les cellules</option>
-                        <option value="aucun">Aucun</option>
+                        <option value="lignes" i18n="Traits du tableau">Sous chaque ligne</option>
+                        <option value="complet" i18n="Traits du tableau">Toutes les cellules</option>
+                        <option value="aucun" i18n="accord avec « trait »|Traits du tableau">Aucun</option>
                       </select>
                     </label>
                   </div>
                   <label class="flex items-center gap-2 text-sm text-zinc-700">
                     <input type="checkbox" class="size-4 accent-brand-600" data-reglage="zebre" [checked]="reglages().zebre" (change)="regler('zebre', coche($event))" />
-                    Une ligne sur deux grisée
+                    <ng-container i18n>Une ligne sur deux grisée</ng-container>
                   </label>
                   <div>
-                    <span class="label">Colonnes imprimées</span>
+                    <span class="label" i18n>Colonnes imprimées</span>
                     <div class="space-y-2">
                       @for (c of colonnes; track c.cle) {
                         <label class="flex items-start gap-2 text-sm text-zinc-700">
@@ -354,7 +377,8 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                             {{ c.libelle }}
                             @if (c.impose) {
                               <span class="flex items-center gap-1 text-xs text-zinc-500" data-impose>
-                                <app-icon name="lock" class="size-3" /> Toujours imprimée sur les factures et les avoirs (mention obligatoire)
+                                <app-icon name="lock" class="size-3" />
+                                <ng-container i18n="accord avec « colonne »|">Toujours imprimée sur les factures et les avoirs (mention obligatoire)</ng-container>
                               </span>
                             }
                           </span>
@@ -363,7 +387,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                     </div>
                   </div>
                   <div>
-                    <span class="label">Titres des colonnes</span>
+                    <span class="label" i18n>Titres des colonnes</span>
                     <div class="grid grid-cols-2 gap-2">
                       @for (t of titres; track t) {
                         <label class="text-xs text-zinc-500">
@@ -379,33 +403,33 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                 <div id="panneau-page" role="tabpanel" aria-labelledby="onglet-page" class="space-y-4" [class.hidden]="onglet() !== 'page'">
                   <div class="grid grid-cols-2 gap-3">
                     <label>
-                      <span class="label">Taille du texte</span>
+                      <span class="label" i18n>Taille du texte</span>
                       <select class="input" data-reglage="tailleTexte" [value]="reglages().tailleTexte" (change)="regler('tailleTexte', valeur($event))">
-                        <option value="petite">Petite (8 pt)</option>
-                        <option value="normale">Normale (8,5 pt)</option>
-                        <option value="grande">Grande (9,5 pt)</option>
+                        <option value="petite" i18n="Taille du texte">Petite (8 pt)</option>
+                        <option value="normale" i18n="Taille du texte">Normale (8,5 pt)</option>
+                        <option value="grande" i18n="Taille du texte">Grande (9,5 pt)</option>
                       </select>
                     </label>
                     <label>
-                      <span class="label">Marges</span>
+                      <span class="label" i18n>Marges</span>
                       <select class="input" data-reglage="marges" [value]="reglages().marges" (change)="regler('marges', valeur($event))">
-                        <option value="etroites">Étroites (12 mm)</option>
-                        <option value="normales">Normales (15 mm)</option>
-                        <option value="larges">Larges (20 mm)</option>
+                        <option value="etroites" i18n="Marges de la page">Étroites (12 mm)</option>
+                        <option value="normales" i18n="Marges de la page">Normales (15 mm)</option>
+                        <option value="larges" i18n="Marges de la page">Larges (20 mm)</option>
                       </select>
                     </label>
                   </div>
                   <label class="flex items-center gap-2 text-sm text-zinc-700">
                     <input type="checkbox" class="size-4 accent-brand-600" data-reglage="references" [checked]="reglages().references" (change)="regler('references', coche($event))" />
-                    Références (client, contact, validité…)
+                    <ng-container i18n="Bloc des références du document">Références (client, contact, validité…)</ng-container>
                   </label>
                   <label class="flex items-center gap-2 text-sm text-zinc-700">
                     <input type="checkbox" class="size-4 accent-brand-600" data-reglage="signature" [checked]="reglages().signature" (change)="regler('signature', coche($event))" />
-                    Cadre de signature (devis, bons de livraison)
+                    <ng-container i18n>Cadre de signature (devis, bons de livraison)</ng-container>
                   </label>
                   <label class="flex items-center gap-2 text-sm text-zinc-700">
                     <input type="checkbox" class="size-4 accent-brand-600" data-reglage="pagination" [checked]="reglages().pagination" (change)="regler('pagination', coche($event))" />
-                    Numéros de page
+                    <ng-container i18n>Numéros de page</ng-container>
                   </label>
                 </div>
               }
@@ -419,27 +443,27 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                 type="button"
                 class="btn-icon p-1.5"
                 data-apercu-modele="agrandir"
-                [attr.aria-label]="apercuAgrandi() ? 'Afficher les réglages' : 'Masquer les réglages'"
-                [title]="apercuAgrandi() ? 'Afficher les réglages (Échap)' : 'Masquer les réglages : aperçu sur toute la largeur'"
+                [attr.aria-label]="apercuAgrandi() ? textes.afficherReglages : textes.masquerReglages"
+                [title]="apercuAgrandi() ? textes.afficherReglagesEchap : textes.masquerReglagesLargeur"
                 [attr.aria-pressed]="apercuAgrandi()"
                 (click)="apercuAgrandi.update((a) => !a)"
               >
                 <app-icon [name]="apercuAgrandi() ? 'panel-left-open' : 'panel-left-close'" class="size-4" />
               </button>
-              <h2 class="text-sm font-semibold text-zinc-900">Aperçu</h2>
-              <select class="input ml-2 w-auto py-1 text-sm" data-apercu-modele="type" aria-label="Type de document" [value]="typeApercu()" (change)="changerTypeApercu(valeur($event))">
+              <h2 class="text-sm font-semibold text-zinc-900" i18n>Aperçu</h2>
+              <select class="input ml-2 w-auto py-1 text-sm" data-apercu-modele="type" aria-label="Type de document" i18n-aria-label [value]="typeApercu()" (change)="changerTypeApercu(valeur($event))">
                 @for (t of types; track t.type) {
                   <option [value]="t.type">{{ t.libelle }}</option>
                 }
               </select>
-              <select class="input w-auto max-w-64 py-1 text-sm" data-apercu-modele="document" aria-label="Document affiché" [value]="documentApercu() ?? ''" (change)="changerDocumentApercu(valeur($event))">
-                <option value="">Exemple</option>
+              <select class="input w-auto max-w-64 py-1 text-sm" data-apercu-modele="document" aria-label="Document affiché" i18n-aria-label [value]="documentApercu() ?? ''" (change)="changerDocumentApercu(valeur($event))">
+                <option value="" i18n="Document d'exemple pour l'aperçu">Exemple</option>
                 @for (d of documentsApercu(); track d.id) {
                   <option [value]="d.id">{{ d.libelle }}</option>
                 }
               </select>
               @if (apercuEnCours()) {
-                <span class="ml-auto text-xs text-zinc-500" data-apercu-modele="maj">Mise à jour…</span>
+                <span class="ml-auto text-xs text-zinc-500" data-apercu-modele="maj" i18n="Aperçu en cours de mise à jour">Mise à jour…</span>
               }
             </div>
             @if (apercuErreur(); as e) {
@@ -450,7 +474,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
             }
             <div class="relative min-h-0 flex-1">
               @if (url(); as u) {
-                <iframe [src]="u" class="absolute inset-0 block h-full w-full border-0" title="Aperçu du modèle" data-apercu-modele="cadre" [attr.data-jeton]="jeton()"></iframe>
+                <iframe [src]="u" class="absolute inset-0 block h-full w-full border-0" title="Aperçu du modèle" i18n-title data-apercu-modele="cadre" [attr.data-jeton]="jeton()"></iframe>
               }
             </div>
           </section>
@@ -493,8 +517,16 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
   protected readonly jeton = signal<string | null>(null);
   /** Réglages masqués : l'aperçu occupe toute la largeur (Échap pour revenir). */
   protected readonly apercuAgrandi = signal(false);
-  protected readonly presentation =
-    "Couleur, logo, en-tête et colonnes de vos PDF. Les mentions légales, Factur-X et la fenêtre d'enveloppe restent garanties ; une facture émise garde son PDF d'origine.";
+  protected readonly presentation = $localize`Couleur, logo, en-tête et colonnes de vos PDF. Les mentions légales, Factur-X et la fenêtre d'enveloppe restent garanties ; une facture émise garde son PDF d'origine.`;
+  protected readonly textes = {
+    enregistrerDabord: $localize`Enregistrez d'abord vos modifications.`,
+    couleur: (c: string) => $localize`:Nom accessible d'une pastille de couleur:Couleur ${c}:couleur:`,
+    retirer: (nom: string) => $localize`:Retirer une image de label:Retirer ${nom}:nom:`,
+    afficherReglages: $localize`Afficher les réglages`,
+    masquerReglages: $localize`Masquer les réglages`,
+    afficherReglagesEchap: $localize`:Échap est la touche du clavier:Afficher les réglages (Échap)`,
+    masquerReglagesLargeur: $localize`Masquer les réglages : aperçu sur toute la largeur`,
+  };
   protected readonly onglets = ONGLETS;
   protected readonly onglet = signal<Onglet>("modele");
   /** Liste déroulante des modèles (barre du haut). */
@@ -586,10 +618,10 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
 
   private confirmerAbandon(): Promise<boolean> {
     return this.confirmation.confirmer({
-      titre: "Abandonner les modifications ?",
-      message: "Les modifications de ce modèle et de la charte ne sont pas enregistrées.",
-      libelleConfirmer: "Abandonner",
-      libelleAnnuler: "Continuer",
+      titre: $localize`Abandonner les modifications ?`,
+      message: $localize`Les modifications de ce modèle et de la charte ne sont pas enregistrées.`,
+      libelleConfirmer: $localize`:Abandonner une saisie:Abandonner`,
+      libelleAnnuler: $localize`:Continuer la saisie:Continuer`,
       danger: true,
     });
   }
@@ -606,9 +638,9 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
   protected async nouveau(): Promise<void> {
     if (this.modificationsNonEnregistrees() && !(await this.confirmerAbandon())) return;
     try {
-      const m = await this.service.creer(this.nomLibre("Nouveau modèle"));
+      const m = await this.service.creer(this.nomLibre("Nouveau modèle")); // i18n-ignorer : nom enregistré en base (phase 6)
       await this.charger(m.id);
-      this.notifications.succes(`« ${m.nom} » est créé : réglez-le, puis enregistrez.`);
+      this.notifications.succes($localize`:Modèle d'impression créé:« ${m.nom}:nom: » est créé : réglez-le, puis enregistrez.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -620,7 +652,7 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
     try {
       const copieModele = await this.service.creer(this.nomLibre(`${m.nom} (copie)`), m.id);
       await this.charger(copieModele.id);
-      this.notifications.succes(`« ${copieModele.nom} » est créé.`);
+      this.notifications.succes($localize`:Modèle d'impression créé:« ${copieModele.nom}:nom: » est créé.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -632,7 +664,11 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
     try {
       await this.service.archiver(m.id, !m.archive);
       await this.charger(m.id);
-      this.notifications.succes(m.archive ? `« ${m.nom} » est restauré.` : `« ${m.nom} » est archivé : il n'est plus proposé.`);
+      this.notifications.succes(
+        m.archive
+          ? $localize`:Modèle d'impression:« ${m.nom}:nom: » est restauré.`
+          : $localize`:Modèle d'impression:« ${m.nom}:nom: » est archivé : il n'est plus proposé.`,
+      );
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     }
@@ -642,9 +678,9 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
     const m = this.modele();
     if (!m) return;
     const ok = await this.confirmation.confirmer({
-      titre: `Supprimer « ${m.nom} » ?`,
-      message: "Les clients et fournisseurs qui l'avaient choisi reprendront le modèle par défaut.",
-      libelleConfirmer: "Supprimer",
+      titre: $localize`:Modèle d'impression:Supprimer « ${m.nom}:nom: » ?`,
+      message: $localize`:Modèle d'impression:Les clients et fournisseurs qui l'avaient choisi reprendront le modèle par défaut.`,
+      libelleConfirmer: $localize`Supprimer`,
       danger: true,
     });
     if (!ok) return;
@@ -653,7 +689,7 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
       this.selection.set(null);
       this.modele.set(null);
       await this.charger();
-      this.notifications.succes(`« ${m.nom} » est supprimé.`);
+      this.notifications.succes($localize`:Modèle d'impression:« ${m.nom}:nom: » est supprimé.`);
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     }
@@ -672,7 +708,7 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
       }
       await this.service.enregistrer(m.id, { nom: this.nom().trim(), reglages: this.reglages(), defauts: this.defauts() });
       await this.charger(m.id);
-      this.notifications.succes("Modèle d'impression enregistré.");
+      this.notifications.succes($localize`Modèle d'impression enregistré.`);
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     } finally {
@@ -731,7 +767,10 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
   // --- Charte ---------------------------------------------------------------------------------
 
   protected async ajouterLabel(): Promise<void> {
-    const chemin = await choisirFichierAOuvrir({ titre: "Image du label", filtres: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }] });
+    const chemin = await choisirFichierAOuvrir({
+      titre: $localize`:Titre de la fenêtre de choix de fichier:Image du label`,
+      filtres: [{ name: $localize`:Filtre de la fenêtre de choix de fichier:Images`, extensions: ["png", "jpg", "jpeg", "webp"] }],
+    });
     if (!chemin) return;
     try {
       const c = await this.service.ajouterLabel(chemin);

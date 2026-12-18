@@ -1,4 +1,5 @@
 import type { Adresse, Contact, LibellesTiers } from "../tiers/tiers.model";
+import type { LangueDocument } from "../i18n/langue";
 
 /** Miroir des types Rust (src-tauri/src/fournisseurs/model.rs). */
 export interface SaisieFournisseur {
@@ -24,6 +25,8 @@ export interface SaisieFournisseur {
   conditionsPort: string | null;
   notreNumeroClient: string | null;
   notes: string | null;
+  /** Langue des demandes de prix, commandes et e-mails envoyés au fournisseur. */
+  langue: LangueDocument;
 }
 
 export interface FournisseurResume {

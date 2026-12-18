@@ -20,37 +20,39 @@ const tva = (taux: number): TvaLigne => ({ id: null, taux });
   template: `
     <app-page-header
       title="Grille de lignes"
+      i18n-title
       subtitle="Démonstration de la saisie des lignes de document (devis, factures…)."
+      i18n-subtitle
     >
       <label class="flex items-center gap-2 text-sm text-zinc-600">
-        Remise globale
+        <ng-container i18n="remise de prix|">Remise globale</ng-container>
         <select class="input w-auto" data-demo="remise" (change)="choisirRemise($any($event.target).value)">
-          <option value="aucune">Aucune</option>
+          <option value="aucune" i18n="accord avec « remise »|Aucune remise globale">Aucune</option>
           <option value="5pc">5 %</option>
           <option value="100e">100 €</option>
         </select>
       </label>
     </app-page-header>
     <app-grille-lignes [lignes]="lignes" [remiseGlobale]="remise()" />
-    <p class="mt-4 text-xs text-zinc-500">
+    <p class="mt-4 text-xs text-zinc-500" i18n>
       Clavier : Entrée = ligne suivante · Maj+Entrée = retour à la ligne · Alt+↑/↓ = déplacer · Ctrl+Suppr = supprimer.
     </p>
   `,
 })
 export class GrilleDemoComponent {
   protected readonly lignes = new FormArray<GroupeLigne>([
-    creerLigne("titre", tva(2000), { designation: "Menuiseries extérieures" }),
+    creerLigne("titre", tva(2000), { designation: $localize`:Donnée de démonstration:Menuiseries extérieures` }),
     creerLigne("libre", tva(1000), {
       code: "MO-POSE",
-      designation: "Pose de fenêtre en chêne",
+      designation: $localize`:Donnée de démonstration:Pose de fenêtre en chêne`,
       quantite: "3",
       unite: "u",
       prixUnitaire: "45,50",
     }),
-    creerLigne("libre", tva(2000), { code: "BOI-CHE-27", designation: "Chêne massif 27 mm", quantite: "1", unite: "m²", prixUnitaire: "80" }),
+    creerLigne("libre", tva(2000), { code: "BOI-CHE-27", designation: $localize`:Donnée de démonstration:Chêne massif 27 mm`, quantite: "1", unite: "m²", prixUnitaire: "80" }),
     creerLigne("sous_total"),
-    creerLigne("texte", tva(2000), { designation: "Fournitures livrées sur chantier." }),
-    creerLigne("libre", tva(550), { designation: "Isolation", quantite: "10", unite: "m²", prixUnitaire: "2,35" }),
+    creerLigne("texte", tva(2000), { designation: $localize`:Donnée de démonstration:Fournitures livrées sur chantier.` }),
+    creerLigne("libre", tva(550), { designation: $localize`:Donnée de démonstration:Isolation`, quantite: "10", unite: "m²", prixUnitaire: "2,35" }),
   ]);
 
   private readonly codeRemise = signal("aucune");

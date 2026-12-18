@@ -23,6 +23,7 @@ use crate::commun::archive::{self, TableArchivable};
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::numerotation;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::tiers::{self, Referentiel};
 
 pub const ENTITE: &str = "article";
@@ -224,7 +225,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ArticleDetail> {
             },
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Cet article n'existe pas ou plus."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Cet article n'existe pas ou plus.")))?;
 
     let catalogue = Catalogue::charger(conn)?;
     let evaluations = catalogue.evaluer_tout()?;
@@ -497,7 +498,7 @@ fn attribuer_code(tx: &Transaction<'_>) -> Resultat<String> {
             return Ok(code);
         }
     }
-    Err(AppError::base("Aucun code libre : vérifiez le format des codes articles (Préférences › Numérotation)."))
+    Err(AppError::base(tr!("Aucun code libre : vérifiez le format des codes articles (Préférences › Numérotation).")))
 }
 
 /// Contrôles qui demandent la base. `avant` : la fiche actuelle (modification). Rend les
@@ -518,9 +519,9 @@ fn verifier(
             )
             .optional()?;
         match actif {
-            None => return erreur("modeleConfigurationId", "Ce modèle de configuration n'existe pas."),
+            None => return erreur("modeleConfigurationId", tr!("Ce modèle de configuration n'existe pas.")),
             Some(false) if avant.and_then(|av| av.modele_configuration_id) != Some(m) => {
-                return erreur("modeleConfigurationId", "Ce modèle de configuration est désactivé.")
+                return erreur("modeleConfigurationId", tr!("Ce modèle de configuration est désactivé."))
             }
             _ => {}
         }
@@ -528,8 +529,8 @@ fn verifier(
     let unite = a.unite_id.unwrap_or_default();
     let actif: Option<bool> = tx.query_row("SELECT actif FROM unites WHERE id = ?1", [unite], |r| r.get(0)).optional()?;
     match actif {
-        None => return erreur("uniteId", "Cette unité n'existe pas."),
-        Some(false) if avant.map(|av| av.unite_id) != Some(unite) => return erreur("uniteId", "Cette unité est désactivée."),
+        None => return erreur("uniteId", tr!("Cette unité n'existe pas.")),
+        Some(false) if avant.map(|av| av.unite_id) != Some(unite) => return erreur("uniteId", tr!("Cette unité est désactivée.")),
         _ => {}
     }
     tiers::verifier_reference(tx, Referentiel::TauxTva, "tauxTvaId", a.taux_tva_id, avant.and_then(|av| av.taux_tva_id))?;
@@ -537,10 +538,10 @@ fn verifier(
     let familles_chargees = Familles::charger(tx)?;
     let reglages = familles_chargees.reglages(a.famille_id, a.mode_prix, a.coefficient, a.taux_tva_id);
     if reglages.taux_tva_id.is_none() {
-        return erreur("tauxTvaId", "Choisissez un taux de TVA : ni l'article ni sa famille n'en indiquent.");
+        return erreur("tauxTvaId", tr!("Choisissez un taux de TVA : ni l'article ni sa famille n'en indiquent."));
     }
     if reglages.mode == ModePrix::Coefficient && reglages.coefficient.is_none() {
-        return erreur("coefficient", "Indiquez un coefficient (ex. 1,35) : ni l'article ni sa famille n'en indiquent.");
+        return erreur("coefficient", tr!("Indiquez un coefficient (ex. 1,35) : ni l'article ni sa famille n'en indiquent."));
     }
     // Grilles à conditions : références connues du catalogue, valeurs du bon type, formules.
     if a.baremes.iter().any(|b| !b.lignes.is_empty()) {
@@ -560,7 +561,7 @@ fn verifier(
                 |r| r.get(0),
             )?;
             if !lie {
-                return erreur(format!("baremes.{i}"), "Ce barème n'appartient pas à cet article.");
+                return erreur(format!("baremes.{i}"), tr!("Ce barème n'appartient pas à cet article."));
             }
         }
     }
@@ -573,9 +574,9 @@ fn verifier(
             )
             .optional()?;
         match actif {
-            None => return erreur("familleId", "Cette famille n'existe pas."),
+            None => return erreur("familleId", tr!("Cette famille n'existe pas.")),
             Some(false) if avant.and_then(|av| av.famille_id) != Some(f) => {
-                return erreur("familleId", "Cette famille est désactivée.")
+                return erreur("familleId", tr!("Cette famille est désactivée."))
             }
             _ => {}
         }
@@ -599,14 +600,14 @@ fn verifier(
         if let Some(designation) = existant {
             return Err(AppError::Doublon {
                 champ: "code".into(),
-                message: format!("Ce code est déjà utilisé par l'article « {designation} »."),
+                message: tr!("Ce code est déjà utilisé par l'article « {designation} ».", designation = designation),
             });
         }
     }
     for (i, c) in a.composants.iter().enumerate() {
         let article_id = c.article_id.unwrap_or_default();
         if Some(article_id) == id {
-            return erreur(format!("composants.{i}.articleId"), "Un ouvrage ne peut pas se contenir lui-même.");
+            return erreur(format!("composants.{i}.articleId"), tr!("Un ouvrage ne peut pas se contenir lui-même."));
         }
         let statut: Option<Statut> =
             tx.query_row("SELECT statut FROM articles WHERE id = ?1", [article_id], |r| r.get(0)).optional()?;
@@ -620,11 +621,12 @@ fn verifier(
             )
             .optional()?;
         if let (Some(nom), false) = (catalogue_inactif, deja) {
-            return erreur(format!("composants.{i}.articleId"), format!("Le catalogue « {nom} » est désactivé."));
+            return erreur(format!("composants.{i}.articleId"), tr!("Le catalogue « {nom} » est désactivé.", nom = nom));
         }
-        match statut.map(Statut::refus) {
-            None => return erreur(format!("composants.{i}.articleId"), "Cet article n'existe pas."),
-            Some(Some(raison)) if !deja => return erreur(format!("composants.{i}.articleId"), format!("Cet article {raison}.")),
+        match statut {
+            None => return erreur(format!("composants.{i}.articleId"), tr!("Cet article n'existe pas.")),
+            Some(Statut::Brouillon) if !deja => return erreur(format!("composants.{i}.articleId"), tr!("Cet article est en brouillon.")),
+            Some(Statut::Archive) if !deja => return erreur(format!("composants.{i}.articleId"), tr!("Cet article est archivé.")),
             _ => {}
         }
     }
@@ -634,8 +636,8 @@ fn verifier(
             tx.query_row("SELECT archive FROM fournisseurs WHERE id = ?1", [fournisseur], |r| r.get(0)).optional()?;
         let deja = avant.is_some_and(|av| av.fournisseurs.iter().any(|x| x.fournisseur_id == fournisseur));
         match archive {
-            None => return erreur(format!("fournisseurs.{i}.fournisseurId"), "Ce fournisseur n'existe pas."),
-            Some(true) if !deja => return erreur(format!("fournisseurs.{i}.fournisseurId"), "Ce fournisseur est archivé."),
+            None => return erreur(format!("fournisseurs.{i}.fournisseurId"), tr!("Ce fournisseur n'existe pas.")),
+            Some(true) if !deja => return erreur(format!("fournisseurs.{i}.fournisseurId"), tr!("Ce fournisseur est archivé.")),
             _ => {}
         }
     }
@@ -644,9 +646,9 @@ fn verifier(
         let actif: Option<bool> = tx.query_row("SELECT actif FROM tarifs WHERE id = ?1", [tarif], |r| r.get(0)).optional()?;
         let deja = avant.is_some_and(|av| av.prix_particuliers.iter().any(|x| x.tarif_id == Some(tarif)));
         match actif {
-            None => return erreur(format!("prixParticuliers.{i}.tarifId"), "Ce tarif n'existe pas."),
+            None => return erreur(format!("prixParticuliers.{i}.tarifId"), tr!("Ce tarif n'existe pas.")),
             Some(false) if !deja => {
-                return erreur(format!("prixParticuliers.{i}.tarifId"), "Ce tarif est désactivé (Bibliothèque › Référentiel › Listes de tarifs).")
+                return erreur(format!("prixParticuliers.{i}.tarifId"), tr!("Ce tarif est désactivé (Bibliothèque › Référentiel › Listes de tarifs)."))
             }
             _ => {}
         }
@@ -664,7 +666,7 @@ fn verifier_proprietes(tx: &Transaction<'_>, a: &SaisieArticle, familles: &Famil
     for (i, p) in a.proprietes.iter().enumerate() {
         let Some(pid) = p.propriete_id else { continue };
         let Some(def) = definitions.get(&pid) else {
-            return erreur(format!("proprietes.{i}.proprieteId"), "Propriété introuvable.");
+            return erreur(format!("proprietes.{i}.proprieteId"), tr!("Propriété introuvable."));
         };
         match proprietes::valeur_saisie(def, p.valeur.as_deref(), p.valeur_id) {
             Ok(Some(v)) => valeurs.push((pid, v)),
@@ -682,7 +684,7 @@ fn verifier_proprietes(tx: &Transaction<'_>, a: &SaisieArticle, familles: &Famil
             .iter()
             .position(|p| p.propriete_id == Some(attendue.propriete_id))
             .map_or_else(|| "proprietes".to_string(), |i| format!("proprietes.{i}.valeur"));
-        return erreur(champ, format!("« {nom} » est obligatoire pour les articles de cette famille."));
+        return erreur(champ, tr!("« {nom} » est obligatoire pour les articles de cette famille.", nom = nom));
     }
     Ok(valeurs)
 }
@@ -694,19 +696,20 @@ fn verifier_associations(tx: &Transaction<'_>, liste: &[SaisieAssociation], id: 
         let Some(cible) = s.article_id else { continue };
         let champ = format!("associations.{i}.articleId");
         if Some(cible) == id {
-            return erreur(champ, "Un article ne peut pas être lié à lui-même.");
+            return erreur(champ, tr!("Un article ne peut pas être lié à lui-même."));
         }
         if !vus.insert((cible, s.type_association)) {
-            return erreur(champ, "Cet article est déjà lié avec ce type.");
+            return erreur(champ, tr!("Cet article est déjà lié avec ce type."));
         }
         if super::catalogue_fournisseur_de(tx, cible)?.is_some() {
-            return erreur(champ, "Un article lié vient de « Mes articles », pas d'un catalogue fournisseur.");
+            return erreur(champ, tr!("Un article lié vient de « Mes articles », pas d'un catalogue fournisseur."));
         }
         let statut: Option<Statut> = tx.query_row("SELECT statut FROM articles WHERE id = ?1", [cible], |r| r.get(0)).optional()?;
         let deja = avant.is_some_and(|av| av.associations.iter().any(|x| x.article_id == cible));
-        match statut.map(Statut::refus) {
-            None => return erreur(champ, "Cet article n'existe pas."),
-            Some(Some(raison)) if !deja => return erreur(champ, format!("Cet article {raison}.")),
+        match statut {
+            None => return erreur(champ, tr!("Cet article n'existe pas.")),
+            Some(Statut::Brouillon) if !deja => return erreur(champ, tr!("Cet article est en brouillon.")),
+            Some(Statut::Archive) if !deja => return erreur(champ, tr!("Cet article est archivé.")),
             _ => {}
         }
     }
@@ -724,7 +727,7 @@ fn verifier_eco(tx: &Transaction<'_>, a: &SaisieArticle, mode: ModePrix, avant: 
     if mode == ModePrix::Composants {
         return erreur(
             "ecoContributions",
-            "En « somme des composants », l'éco-contribution vient des composants : retirez ces lignes.",
+            tr!("En « somme des composants », l'éco-contribution vient des composants : retirez ces lignes."),
         );
     }
     let mut dico: Option<Dictionnaire> = None;
@@ -736,11 +739,11 @@ fn verifier_eco(tx: &Transaction<'_>, a: &SaisieArticle, mode: ModePrix, avant: 
                 .optional()?;
             let deja = avant.is_some_and(|av| av.eco_contributions.iter().any(|x| x.eco_contribution_id == Some(ligne)));
             match trouvee {
-                None => return erreur(champ, "Ligne du barème introuvable."),
+                None => return erreur(champ, tr!("Ligne du barème introuvable.")),
                 Some((f, _)) if Some(f.as_str()) != e.filiere.as_deref() => {
-                    return erreur(champ, "Cette ligne du barème est d'une autre filière.")
+                    return erreur(champ, tr!("Cette ligne du barème est d'une autre filière."))
                 }
-                Some((_, false)) if !deja => return erreur(champ, "Cette ligne du barème est désactivée."),
+                Some((_, false)) if !deja => return erreur(champ, tr!("Cette ligne du barème est désactivée.")),
                 _ => {}
             }
         }
@@ -753,7 +756,7 @@ fn verifier_eco(tx: &Transaction<'_>, a: &SaisieArticle, mode: ModePrix, avant: 
             let expr = Expression::analyser(t).map_err(|x| AppError::validation(&champ, x.message))?;
             expression::verifier(&expr, Usage::Nombre, d).map_err(|x| AppError::validation(&champ, x.message))?;
             if expr.references().is_empty() && expr.nombre(&ContexteSimple::default()).is_ok_and(|v| v.is_sign_negative()) {
-                return erreur(champ, "Le montant ne peut pas être négatif.");
+                return erreur(champ, tr!("Le montant ne peut pas être négatif."));
             }
         }
     }
@@ -878,16 +881,16 @@ fn verifier_ligne_grille(dico: &Dictionnaire, l: &SaisieLigneGrille, champ: &str
         let ici = |x: &str| format!("{champ}.conditions.{k}.{x}");
         let expr = Expression::analyser(&c.operande).map_err(|e| AppError::validation(ici("operande"), message(e)))?;
         let genre = expression::verifier(&expr, Usage::Operande, dico).map_err(|e| AppError::validation(ici("operande"), message(e)))?;
-        let nombre = |v: &str| v.trim().replace(',', ".").parse::<rust_decimal::Decimal>().is_ok();
+        let nombre = |v: &str| crate::commun::saisie::point_decimal(v.trim()).parse::<rust_decimal::Decimal>().is_ok();
         if genre == TypeExpr::Nombre && c.operateur != "dans" {
             for (x, v) in [("valeur", Some(&c.valeur)), ("valeurMax", c.valeur_max.as_ref())] {
                 if v.is_some_and(|v| !nombre(v)) {
-                    return erreur(ici(x), format!("« {} » est un nombre : indiquez un nombre (ex. 1200).", c.operande));
+                    return erreur(ici(x), tr!("« {operande} » est un nombre : indiquez un nombre (ex. 1200).", operande = c.operande));
                 }
             }
         }
         if genre == TypeExpr::Liste && !matches!(c.operateur.as_str(), "egal" | "different" | "dans") {
-            return erreur(ici("operateur"), format!("« {} » est une liste : utilisez égal (contient), différent ou dans.", c.operande));
+            return erreur(ici("operateur"), tr!("« {operande} » est une liste : utilisez égal (contient), différent ou dans.", operande = c.operande));
         }
     }
     if let Some(f) = &l.formule {
@@ -991,7 +994,7 @@ fn ecrire_baremes(tx: &Transaction<'_>, article_id: i64, saisis: &[SaisieBareme]
         if reference {
             return Err(AppError::validation(
                 "baremes",
-                "Un barème retiré sert à une règle ou à une réponse du configurateur : il ne peut pas être supprimé.",
+                tr!("Un barème retiré sert à une règle ou à une réponse du configurateur : il ne peut pas être supprimé."),
             ));
         }
         let grille: Option<i64> = tx.query_row("SELECT grille_id FROM baremes WHERE id = ?1", [bareme], |r| r.get(0))?;
@@ -1264,7 +1267,7 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieArticle) -> Result
     // (audit : renommé, la règle ne le trouvait plus, sans rien dire).
     if !code.eq_ignore_ascii_case(&avant.code) {
         if let Some(r) = crate::configurateur::usages::regles_visant(&tx, &avant.code, false)?.first() {
-            return erreur("code", format!("L'article « {} » est ajouté ou retiré par la {r} : changez d'abord la règle.", avant.code));
+            return erreur("code", tr!("L'article « {code} » est ajouté ou retiré par la {regle} : changez d'abord la règle.", code = avant.code, regle = r));
         }
     }
     ecrire(&tx, &a, Some(id), &code, &valeurs)?;

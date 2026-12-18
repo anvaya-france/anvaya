@@ -21,13 +21,13 @@ import { ComposantForm, creerComposant, lignesDeCalcul } from "./composition";
       <table class="data-table" formArrayName="composants">
         <thead>
           <tr>
-            <th class="min-w-64">Article</th>
-            <th class="w-24 text-right">Qté</th>
-            <th class="w-16">Unité</th>
-            <th class="w-20 text-right">Perte %</th>
-            <th class="w-28 text-right">Coût</th>
-            <th class="w-28 text-right">Prix</th>
-            <th class="w-10"><span class="sr-only">Actions</span></th>
+            <th class="min-w-64" i18n>Article</th>
+            <th class="w-24 text-right" i18n="Abréviation de quantité, en-tête de colonne">Qté</th>
+            <th class="w-16" i18n>Unité</th>
+            <th class="w-20 text-right" i18n="En-tête de colonne, pourcentage de perte">Perte %</th>
+            <th class="w-28 text-right" i18n>Coût</th>
+            <th class="w-28 text-right" i18n>Prix</th>
+            <th class="w-10"><span class="sr-only" i18n="En-tête de la colonne des boutons d'une ligne">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -39,27 +39,28 @@ import { ComposantForm, creerComposant, lignesDeCalcul } from "./composition";
                   [fournisseurs]="true"
                   [exclure]="exclusions()"
                   [cle]="'comp-' + i"
-                  [libelleAccessible]="'Composant ' + (i + 1)"
+                  libelleAccessible="Composant {{ i + 1 // i18n(ph='rang') }}"
+                  i18n-libelleAccessible="Nom accessible du champ article d'une ligne de composition"
                 />
               </td>
               <td>
-                <input [id]="'comp-qte-' + i" class="input text-right" formControlName="quantite" inputmode="decimal" [attr.aria-label]="'Quantité ' + (i + 1)" />
+                <input [id]="'comp-qte-' + i" class="input text-right" formControlName="quantite" inputmode="decimal" [attr.aria-label]="aria.quantite(i + 1)" />
               </td>
               <td class="text-sm text-zinc-500">{{ unites()[i] }}</td>
               <td>
-                <input [id]="'comp-perte-' + i" class="input text-right" formControlName="perte" inputmode="decimal" placeholder="0" [attr.aria-label]="'Perte ' + (i + 1)" />
+                <input [id]="'comp-perte-' + i" class="input text-right" formControlName="perte" inputmode="decimal" placeholder="0" [attr.aria-label]="aria.perte(i + 1)" />
               </td>
               <td class="text-right tabular-nums">{{ calcul()[i] ? (enEuros(calcul()[i]!.cout) | currency: "EUR" : "symbol" : "1.2-4") : "-" }}</td>
               <td class="text-right tabular-nums">{{ calcul()[i] ? (enEuros(calcul()[i]!.prix) | currency: "EUR" : "symbol" : "1.2-4") : "-" }}</td>
               <td>
-                <button type="button" class="btn-icon" [attr.aria-label]="'Retirer le composant ' + (i + 1)" (click)="retirer(i)">
+                <button type="button" class="btn-icon" [attr.aria-label]="aria.retirerLeComposant(i + 1)" (click)="retirer(i)">
                   <app-icon name="trash" class="size-4" />
                 </button>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="py-6 text-center text-sm text-zinc-500">
+              <td colspan="7" class="py-6 text-center text-sm text-zinc-500" i18n>
                 Ajoutez les fournitures et la main-d'œuvre nécessaires pour une unité de l'ouvrage.
               </td>
             </tr>
@@ -70,7 +71,7 @@ import { ComposantForm, creerComposant, lignesDeCalcul } from "./composition";
             <td colspan="4">
               <button type="button" class="btn btn-secondary" data-composition="ajouter" (click)="ajouter()">
                 <app-icon name="plus" class="size-4" />
-                Ajouter un composant
+                <ng-container i18n>Ajouter un composant</ng-container>
               </button>
             </td>
             <td class="text-right tabular-nums" data-composition="cout">{{ enEuros(totalCout()) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
@@ -83,6 +84,12 @@ import { ComposantForm, creerComposant, lignesDeCalcul } from "./composition";
   `,
 })
 export class EditeurCompositionComponent {
+  /** Libellés accessibles avec une valeur : `aria-label` interpolé et balisé n'est pas rendu par Angular (docs/i18n.md). */
+  protected readonly aria = {
+    quantite: (rang: string | number) => $localize`:Quantité du composant n:Quantité ${rang}:rang:`,
+    perte: (rang: string | number) => $localize`:Perte du composant n:Perte ${rang}:rang:`,
+    retirerLeComposant: (rang: string | number) => $localize`Retirer le composant ${rang}:rang:`,
+  };
   private readonly catalogue = inject(CatalogueService);
 
   readonly composants = input.required<FormArray<ComposantForm>>();

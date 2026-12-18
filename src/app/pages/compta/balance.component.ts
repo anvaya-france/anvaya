@@ -17,7 +17,11 @@ import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { OngletsComponent } from "../../shared/ui/onglets";
 
-const TITRES: Record<GenreEtat, string> = { generale: "Balance générale", clients: "Balance des clients", fournisseurs: "Balance des fournisseurs" };
+const TITRES: Record<GenreEtat, string> = {
+  generale: $localize`:balance comptable|Titre de l'état:Balance générale`,
+  clients: $localize`:balance comptable|Titre de l'état:Balance des clients`,
+  fournisseurs: $localize`:balance comptable|Titre de l'état:Balance des fournisseurs`,
+};
 
 /**
  * Comptabilité › États › « Balance » (étape 10C) : pour chaque compte (ou client, ou fournisseur),
@@ -29,21 +33,21 @@ const TITRES: Record<GenreEtat, string> = { generale: "Balance générale", clie
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, IconComponent, PageHeaderComponent, PeriodeEtatComponent, ListeComponent, ListeVideDirective, ApercuPdfComponent, OngletsComponent],
   template: `
-    <app-page-header [title]="titre()" subtitle="Soldes d'ouverture, mouvements et soldes de clôture sur la période.">
+    <app-page-header [title]="titre()" subtitle="Soldes d'ouverture, mouvements et soldes de clôture sur la période." i18n-subtitle="solde comptable|Sous-titre de la balance">
       <button type="button" class="btn btn-secondary" data-action="apercu-etat" [disabled]="!balance()" (click)="ouvrirApercu()">
         <app-icon name="printer" class="size-4" />
-        Aperçu et impression
+        <ng-container i18n>Aperçu et impression</ng-container>
       </button>
     </app-page-header>
-    <app-onglets class="mb-4" libelle="Balances" parametre="genre" [onglets]="onglets" [actif]="genre()" (actifChange)="changerGenre($any($event))" />
+    <app-onglets class="mb-4" libelle="Balances" i18n-libelle="balance comptable|Libellé accessible des onglets" parametre="genre" [onglets]="onglets" [actif]="genre()" (actifChange)="changerGenre($any($event))" />
     <app-periode-etat [(du)]="du" [(au)]="au" [(validees)]="validees" (changer)="charger()">
       @if (genre() === "generale") {
         <label class="flex flex-col gap-1 text-zinc-600">
-          Du compte
+          <ng-container i18n="Début d'une plage de numéros de compte">Du compte</ng-container>
           <input class="input w-28 font-mono" data-champ="compteDe" placeholder="1" [value]="compteDe()" (change)="compteDe.set($any($event.target).value.trim()); charger()" />
         </label>
         <label class="flex flex-col gap-1 text-zinc-600">
-          Au compte
+          <ng-container i18n="Fin d'une plage de numéros de compte">Au compte</ng-container>
           <input class="input w-28 font-mono" data-champ="compteA" placeholder="8" [value]="compteA()" (change)="compteA.set($any($event.target).value.trim()); charger()" />
         </label>
       }
@@ -55,6 +59,7 @@ const TITRES: Record<GenreEtat, string> = { generale: "Balance générale", clie
       [cle]="'balance-' + genre()"
       [titreExport]="titre()"
       placeholderRecherche="Compte, intitulé…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes()"
       [lignes]="balance()?.lignes ?? []"
       [cleLigne]="cle"
@@ -63,7 +68,7 @@ const TITRES: Record<GenreEtat, string> = { generale: "Balance générale", clie
       (ouvrir)="ouvrir($event)"
     >
       <ng-template appListeVide>
-        <p class="px-6 py-16 text-center text-sm text-zinc-500">Aucun compte mouvementé sur la période.</p>
+        <p class="px-6 py-16 text-center text-sm text-zinc-500" i18n>Aucun compte mouvementé sur la période.</p>
       </ng-template>
     </app-liste>
     @if (balance(); as b) {
@@ -72,13 +77,13 @@ const TITRES: Record<GenreEtat, string> = { generale: "Balance générale", clie
           <table class="data-table">
             <thead>
               <tr>
-                <th scope="col">Classe</th>
-                <th scope="col" class="text-right">Ouverture débit</th>
-                <th scope="col" class="text-right">Ouverture crédit</th>
-                <th scope="col" class="text-right">Mouvements débit</th>
-                <th scope="col" class="text-right">Mouvements crédit</th>
-                <th scope="col" class="text-right">Solde débiteur</th>
-                <th scope="col" class="text-right">Solde créditeur</th>
+                <th scope="col" i18n="Classe de comptes du plan comptable">Classe</th>
+                <th scope="col" class="text-right" i18n="Colonne, solde d'ouverture au débit">Ouverture débit</th>
+                <th scope="col" class="text-right" i18n="Colonne, solde d'ouverture au crédit">Ouverture crédit</th>
+                <th scope="col" class="text-right" i18n="Colonne, total des mouvements au débit">Mouvements débit</th>
+                <th scope="col" class="text-right" i18n="Colonne, total des mouvements au crédit">Mouvements crédit</th>
+                <th scope="col" class="text-right" i18n="solde comptable|Colonne">Solde débiteur</th>
+                <th scope="col" class="text-right" i18n="solde comptable|Colonne">Solde créditeur</th>
               </tr>
             </thead>
             <tbody>
@@ -97,7 +102,7 @@ const TITRES: Record<GenreEtat, string> = { generale: "Balance générale", clie
           </table>
         </section>
       }
-      <p class="mt-2 text-xs text-zinc-500">
+      <p class="mt-2 text-xs text-zinc-500" i18n="clôture de l'exercice|Aide sous la balance">
         Les comptes de charges et de produits repartent de zéro au début de l'exercice : tant que l'exercice précédent n'est pas clôturé, les
         soldes d'ouverture ne s'équilibrent pas. Double-cliquez sur un compte pour en voir les mouvements.
       </p>
@@ -126,20 +131,20 @@ export class BalanceComponent {
   protected readonly cle = (l: LigneBalance) => l.numero;
   protected readonly titre = computed(() => TITRES[this.genre()]);
   protected readonly onglets = [
-    { id: "generale", libelle: "Générale" },
-    { id: "clients", libelle: "Clients" },
-    { id: "fournisseurs", libelle: "Fournisseurs" },
+    { id: "generale", libelle: $localize`:accord avec « balance »|Onglet de la balance générale:Générale` },
+    { id: "clients", libelle: $localize`:Onglet de la balance des clients:Clients` },
+    { id: "fournisseurs", libelle: $localize`:Onglet de la balance des fournisseurs:Fournisseurs` },
   ];
 
   protected readonly colonnes = computed<ColonneListe<LigneBalance>[]>(() => [
-    { id: "numero", libelle: this.genre() === "generale" ? "Compte" : "Code", valeur: (l) => l.numero, largeur: "w-28", masquable: false },
-    { id: "libelle", libelle: "Intitulé", valeur: (l) => l.libelle, masquable: false },
-    { id: "ouvertureDebit", libelle: "Ouverture débit", type: "montant", valeur: (l) => euros(l.ouvertureDebit), total: true, largeur: "w-32" },
-    { id: "ouvertureCredit", libelle: "Ouverture crédit", type: "montant", valeur: (l) => euros(l.ouvertureCredit), total: true, largeur: "w-32" },
-    { id: "debit", libelle: "Mouvements débit", type: "montant", valeur: (l) => euros(l.debit), total: true, largeur: "w-32" },
-    { id: "credit", libelle: "Mouvements crédit", type: "montant", valeur: (l) => euros(l.credit), total: true, largeur: "w-32" },
-    { id: "soldeDebit", libelle: "Solde débiteur", type: "montant", valeur: (l) => euros(l.soldeDebit), total: true, largeur: "w-32" },
-    { id: "soldeCredit", libelle: "Solde créditeur", type: "montant", valeur: (l) => euros(l.soldeCredit), total: true, largeur: "w-32" },
+    { id: "numero", libelle: this.genre() === "generale" ? $localize`:Colonne, numéro de compte:Compte` : $localize`:Colonne, code du client ou du fournisseur:Code`, valeur: (l) => l.numero, largeur: "w-28", masquable: false },
+    { id: "libelle", libelle: $localize`:Colonne, intitulé du compte:Intitulé`, valeur: (l) => l.libelle, masquable: false },
+    { id: "ouvertureDebit", libelle: $localize`:Colonne, solde d'ouverture au débit:Ouverture débit`, type: "montant", valeur: (l) => euros(l.ouvertureDebit), total: true, largeur: "w-32" },
+    { id: "ouvertureCredit", libelle: $localize`:Colonne, solde d'ouverture au crédit:Ouverture crédit`, type: "montant", valeur: (l) => euros(l.ouvertureCredit), total: true, largeur: "w-32" },
+    { id: "debit", libelle: $localize`:Colonne, total des mouvements au débit:Mouvements débit`, type: "montant", valeur: (l) => euros(l.debit), total: true, largeur: "w-32" },
+    { id: "credit", libelle: $localize`:Colonne, total des mouvements au crédit:Mouvements crédit`, type: "montant", valeur: (l) => euros(l.credit), total: true, largeur: "w-32" },
+    { id: "soldeDebit", libelle: $localize`:solde comptable|Colonne:Solde débiteur`, type: "montant", valeur: (l) => euros(l.soldeDebit), total: true, largeur: "w-32" },
+    { id: "soldeCredit", libelle: $localize`:solde comptable|Colonne:Solde créditeur`, type: "montant", valeur: (l) => euros(l.soldeCredit), total: true, largeur: "w-32" },
   ]);
 
   constructor() {

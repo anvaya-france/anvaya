@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
-import { FORMES_JURIDIQUES } from "../../core/clients/client.model";
+import { FORMES_JURIDIQUES, libelleFormeJuridique } from "../../core/clients/client.model";
 import {
   bicValidator,
   compacter,
@@ -16,6 +16,7 @@ import {
 } from "../../core/clients/validators";
 import { ErreurApp, MESSAGE_HORS_TAURI, versErreurApp } from "../../core/commande";
 import { FournisseurDetail, SaisieFournisseur } from "../../core/fournisseurs/fournisseur.model";
+import { LANGUES, LangueDocument } from "../../core/i18n/langue";
 import { FournisseursService } from "../../core/fournisseurs/fournisseurs.service";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { PdpService } from "../../core/pdp/pdp.service";
@@ -81,8 +82,26 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
   protected readonly factureRecue = this.id ? null : Number(this.route.snapshot.queryParamMap.get("factureRecue")) || null;
   protected readonly retour = this.id ? `/fournisseurs/${this.id}` : this.factureRecue ? `/factures-recues/${this.factureRecue}` : "/fournisseurs";
   protected readonly formesJuridiques = FORMES_JURIDIQUES;
+  protected readonly libelleFormeJuridique = libelleFormeJuridique;
   protected readonly typesAdresse = TYPES_ADRESSE_FOURNISSEUR;
+  /** Langues des documents (sans la pseudo-langue de développement). */
+  protected readonly langues = LANGUES;
   protected readonly horsTauri = this.service.disponible ? null : MESSAGE_HORS_TAURI;
+  protected readonly titre = this.id ? $localize`Modifier le fournisseur` : $localize`Nouveau fournisseur`;
+  protected readonly champsObligatoires = $localize`Les champs marqués d'un * sont obligatoires.`;
+  /** Sous-titre : le code du fournisseur, une fois créé. */
+  protected readonly sousTitre = (code: string | undefined) =>
+    code ? $localize`Code ${code}:code: · les champs marqués d'un * sont obligatoires.` : this.champsObligatoires;
+  /** Lien de retour : la fiche (son nom) ou la liste. */
+  protected readonly libelleRetour = (nom: string | undefined) =>
+    this.id ? (nom ?? $localize`:Retour à la fiche du fournisseur:Fournisseur`) : $localize`:Retour à la liste des fournisseurs:Fournisseurs`;
+  /** Condition de paiement ou catégorie comptable inactive : « (inactive) » après son nom. */
+  protected readonly libelleCondition = (libelle: string, actif: boolean) =>
+    actif ? libelle : $localize`:accord avec « condition de paiement »|Condition de paiement inactive:${libelle}:libelle: (inactive)`;
+  protected readonly libelleCategorie = (nom: string, actif: boolean) =>
+    actif ? nom : $localize`:accord avec « catégorie comptable »|Catégorie comptable inactive:${nom}:libelle: (inactive)`;
+  protected readonly exempleTva = "FR00123456789";
+  protected readonly attribueALEnregistrement = $localize`:Code du fournisseur pas encore attribué:Attribué à l'enregistrement`;
 
   protected readonly form = this.fb.group({
     raisonSociale: ["", Validators.required],
@@ -106,6 +125,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
     tvaSurDebits: [false],
     conditionsPort: [""],
     notreNumeroClient: [""],
+    langue: this.fb.control<LangueDocument>("fr"),
     notes: [""],
   });
 
@@ -188,7 +208,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
         ligne2: t(d.adresse?.ligne2 ?? null),
         codePostal: t(d.adresse?.codePostal ?? null),
         ville: t(d.adresse?.ville ?? null),
-        pays: d.adresse?.pays ?? "France",
+        pays: d.adresse?.pays ?? "France", // i18n-ignorer : valeur enregistrée (pays par défaut)
       },
       contactPrincipal: indexPrincipal(d.contacts),
       conditionPaiementId: d.conditionPaiementId,
@@ -200,6 +220,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
       tvaSurDebits: d.tvaSurDebits,
       conditionsPort: t(d.conditionsPort),
       notreNumeroClient: t(d.notreNumeroClient),
+      langue: d.langue,
       notes: t(d.notes),
     });
     this.form.markAsPristine();
@@ -264,18 +285,19 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
       conditionsPort: texte(v.conditionsPort),
       notreNumeroClient: texte(v.notreNumeroClient),
       notes: texte(v.notes),
+      langue: v.langue,
     };
     this.envoi.set(true);
     try {
       if (this.id) {
         const apres = await this.service.modifier(this.id, saisie);
         this.enregistre = true;
-        this.notifications.succes(`« ${apres.raisonSociale} » a été mis à jour.`);
+        this.notifications.succes($localize`:accord avec « fournisseur »|Fournisseur modifié:« ${apres.raisonSociale}:nom: » a été mis à jour.`);
         await this.router.navigateByUrl(`/fournisseurs/${this.id}`);
       } else {
         const cree = await this.service.creer(saisie);
         this.enregistre = true;
-        this.notifications.succes(`« ${cree.raisonSociale} » a été ajouté à vos fournisseurs (${cree.code}).`);
+        this.notifications.succes($localize`:accord avec « fournisseur »|Fournisseur créé:« ${cree.raisonSociale}:nom: » a été ajouté à vos fournisseurs (${cree.code}:code:).`);
         if (this.factureRecue) {
           // La facture reçue (et les autres de ce SIREN) se rattache au fournisseur créé.
           await this.pdp.lierFournisseurRecu(this.factureRecue, cree.id);

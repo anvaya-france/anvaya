@@ -11,6 +11,7 @@ use crate::commun::saisie::email;
 use crate::db::Db;
 use crate::error::Resultat;
 use crate::tiers::Civilite;
+use crate::tr;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -63,12 +64,12 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<Commercial>> {
 pub fn enregistrer(conn: &Connection, saisie: Commercial) -> Resultat<i64> {
     let nom = saisie.nom.trim().to_string();
     if nom.is_empty() {
-        return erreur("nom", "Le nom est obligatoire.");
+        return erreur("nom", tr!("Le nom est obligatoire."));
     }
     let mail = email(saisie.email);
     if let Some(e) = &mail {
         if !email_valide(e) {
-            return erreur("email", "Adresse email invalide.");
+            return erreur("email", tr!("Adresse email invalide."));
         }
     }
     let civilite = saisie.civilite.filter(|c| *c != Civilite::MonsieurEtMadame);
@@ -93,7 +94,7 @@ pub fn enregistrer(conn: &Connection, saisie: Commercial) -> Resultat<i64> {
                 avec_id.as_slice(),
             )?;
             if n == 0 {
-                return erreur("id", "Commercial introuvable.");
+                return erreur("id", tr!("Commercial introuvable."));
             }
             Ok(id)
         }
@@ -117,13 +118,13 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
         )
         .optional()?;
     match clients {
-        None => erreur("id", "Commercial introuvable."),
-        Some(n) if n > 0 => erreur("id", format!("Ce commercial suit {n} client(s) : désactivez-le plutôt.")),
+        None => erreur("id", tr!("Commercial introuvable.")),
+        Some(n) if n > 0 => erreur("id", tr!("Ce commercial suit {n} client(s) : désactivez-le plutôt.", n = n)),
         Some(_) => {
             let documents: i64 =
                 conn.query_row("SELECT count(*) FROM documents_vente WHERE commercial_id = ?1", [id], |r| r.get(0))?;
             if documents > 0 {
-                return erreur("id", format!("Ce commercial figure sur {documents} document(s) de vente : désactivez-le plutôt."));
+                return erreur("id", tr!("Ce commercial figure sur {documents} document(s) de vente : désactivez-le plutôt.", documents = documents));
             }
             conn.execute("DELETE FROM commerciaux WHERE id = ?1", [id])?;
             Ok(())

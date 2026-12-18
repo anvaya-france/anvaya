@@ -45,6 +45,9 @@ export class AProposComponent {
   protected readonly lienLicenceRepo = LIEN_LICENCE_REPO;
   protected readonly lienOpenConcerto = LIEN_OPENCONCERTO;
 
+  protected readonly sousTitre = $localize`Identité, installation locale, licence libre et crédits de ${NOM_APPLICATION}:application:.`;
+  protected readonly messageCheminCopie = $localize`Chemin de la base copié dans le presse-papiers.`;
+
   constructor() {
     if (isTauri()) {
       getVersion()
@@ -57,23 +60,31 @@ export class AProposComponent {
     }
   }
 
-  protected async copierTexte(texte: string, libelle: string): Promise<void> {
+  /** Copie `texte` et affiche `messageSucces` (une phrase entière, « … copié dans le presse-papiers. »). */
+  protected async copierTexte(texte: string, messageSucces: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(texte);
-      this.notifications.succes(`${libelle} copié dans le presse-papiers.`);
+      this.notifications.succes(messageSucces);
     } catch {
-      this.notifications.erreur("Impossible de copier automatiquement dans le presse-papiers.");
+      this.notifications.erreur($localize`Impossible de copier automatiquement dans le presse-papiers.`);
     }
   }
 
   protected async copierResumeTechnique(): Promise<void> {
     const infos = this.infosBase();
+    const version = this.version();
+    const nom = this.nomApplication;
+    const taille = infos ? tailleLisible(infos.taille) : "";
     const lignes = [
-      `Application : ${this.nomApplication} ${this.version() ? `v${this.version()}` : "(développement)"}`,
-      infos ? `Base locale : schéma v${infos.versionSchema} (${tailleLisible(infos.taille)})` : "Base locale : non détectée",
-      `Licence : GNU GPL v3 (GPL-3.0-only)`,
-      `Plateforme : ${navigator.platform || "Windows"}`,
+      version
+        ? $localize`:Résumé technique:Application : ${nom}:application: v${version}:version:`
+        : $localize`:Résumé technique:Application : ${nom}:application: (développement)`,
+      infos
+        ? $localize`:Résumé technique:Base locale : schéma v${infos.versionSchema}:schema: (${taille}:taille:)`
+        : $localize`:Résumé technique:Base locale : non détectée`,
+      $localize`:Résumé technique:Licence : GNU GPL v3 (GPL-3.0-only)`,
+      $localize`:Résumé technique:Plateforme : ${navigator.platform || "Windows"}:plateforme:`,
     ];
-    await this.copierTexte(lignes.join("\n"), "Résumé technique");
+    await this.copierTexte(lignes.join("\n"), $localize`Résumé technique copié dans le presse-papiers.`);
   }
 }

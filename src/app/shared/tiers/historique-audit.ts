@@ -19,21 +19,26 @@ export function decrireEvenement(
 ): string {
   switch (e.action) {
     case "creation":
-      if (e.details?.code) return `Création (code ${e.details.code})`;
-      if (e.details?.numero && e.details.depuis?.numero) return `Création (n° ${e.details.numero}, depuis ${e.details.depuis.numero})`;
-      return e.details?.numero ? `Création (n° ${e.details.numero})` : "Création";
-    case "modification":
-      return e.details?.champs?.length
-        ? `Modification : ${e.details.champs.map((c) => libelles[c] ?? c).join(", ")}`
-        : "Modification";
+      if (e.details?.code) return $localize`:Historique d'une fiche:Création (code ${e.details.code}:code:)`;
+      if (e.details?.numero && e.details.depuis?.numero) {
+        return $localize`:Historique d'une fiche:Création (n° ${e.details.numero}:numero:, depuis ${e.details.depuis.numero}:origine:)`;
+      }
+      return e.details?.numero
+        ? $localize`:Historique d'une fiche:Création (n° ${e.details.numero}:numero:)`
+        : $localize`:Historique d'une fiche:Création`;
+    case "modification": {
+      if (!e.details?.champs?.length) return $localize`:Historique d'une fiche:Modification`;
+      const champs = e.details.champs.map((c) => libelles[c] ?? c).join(", ");
+      return $localize`:Historique d'une fiche:Modification : ${champs}:champs:`;
+    }
     case "archivage":
-      return "Archivage";
+      return $localize`:Historique d'une fiche:Archivage`;
     case "restauration":
-      return "Restauration";
+      return $localize`:Historique d'une fiche:Restauration`;
     case "validation":
-      return (e.details?.action && LIBELLES_TRANSITION[e.details.action]) || "Changement d'état";
+      return (e.details?.action && LIBELLES_TRANSITION[e.details.action]) || $localize`:Historique d'une fiche:Changement d'état`;
     case "suppression":
-      return "Suppression";
+      return $localize`:Historique d'une fiche:Suppression`;
     default:
       return e.action;
   }
@@ -56,7 +61,7 @@ export function decrireEvenement(
         }
       </ol>
     } @else {
-      <p class="text-sm text-zinc-500">Aucun événement enregistré.</p>
+      <p class="text-sm text-zinc-500" i18n>Aucun événement enregistré.</p>
     }
   `,
 })

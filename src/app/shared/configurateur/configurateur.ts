@@ -53,7 +53,7 @@ import { IconComponent } from "../icon.component";
 import { DessinMenuiserieComponent } from "./dessin-menuiserie";
 import { PhotoProduitComponent } from "./photo-produit";
 import { VisuelReponseComponent } from "./visuel-reponse";
-import { localeCourante } from "../../core/i18n/langue";
+import { formaterNombre } from "../../core/i18n/nombres";
 
 /** Pause de frappe avant de réévaluer la configuration (ms). */
 const DELAI_EVALUATION = 150;
@@ -119,7 +119,7 @@ function complementDe(e: EtatConfiguration): number {
                 (click)="aller(e.etapes.length)"
               >
                 <app-icon name="check" class="size-4" />
-                Récapitulatif
+                <ng-container i18n="Dernière étape du configurateur">Récapitulatif</ng-container>
               </button>
             </li>
           </ol>
@@ -129,7 +129,7 @@ function complementDe(e: EtatConfiguration): number {
               <div class="flex items-baseline justify-between gap-4">
                 <h2 class="text-lg font-semibold text-zinc-900">{{ x.libelle }}</h2>
                 @if (x.facultative) {
-                  <span class="text-xs text-zinc-500">Étape facultative</span>
+                  <span class="text-xs text-zinc-500" i18n>Étape facultative</span>
                 }
               </div>
               @if (x.description) {
@@ -161,12 +161,12 @@ function complementDe(e: EtatConfiguration): number {
             <div class="card p-6" data-configurateur="recapitulatif" data-imprimer>
               <div class="flex items-start justify-between gap-4">
                 <div>
-                  <h2 class="text-lg font-semibold text-zinc-900">Récapitulatif</h2>
+                  <h2 class="text-lg font-semibold text-zinc-900" i18n="Dernière étape du configurateur">Récapitulatif</h2>
                   <p class="mt-1 text-base font-medium text-zinc-900" data-configurateur="texte">{{ e.texte }}</p>
                 </div>
                 <button type="button" class="btn btn-secondary" data-non-imprime data-configurateur="imprimer" (click)="imprimer()">
                   <app-icon name="printer" class="size-4" />
-                  Imprimer
+                  <ng-container i18n="Bouton qui imprime le récapitulatif d'une configuration">Imprimer</ng-container>
                 </button>
               </div>
               @if (e.description.length) {
@@ -197,23 +197,23 @@ function complementDe(e: EtatConfiguration): number {
                   </div>
                 }
               </div>
-              <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Prix</h3>
+              <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Titre du détail du prix d'une configuration">Prix</h3>
               <ng-container *ngTemplateOutlet="detailPrix" />
               @if (e.variantes.length) {
-                <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Variantes proposées (hors du total, écart par unité)</h3>
+                <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Variantes proposées (hors du total, écart par unité)</h3>
                 <table class="data-table" data-configurateur="comparaison">
                   <thead>
                     <tr>
-                      <th>Configuration</th>
-                      <th>Ce qui change</th>
-                      <th class="text-right">Prix HT</th>
-                      <th class="text-right">Écart</th>
-                      <th>Délai</th>
+                      <th i18n="Colonne du tableau comparant les variantes">Configuration</th>
+                      <th i18n="Colonne du tableau comparant les variantes">Ce qui change</th>
+                      <th class="text-right" i18n="Colonne du tableau comparant les variantes">Prix HT</th>
+                      <th class="text-right" i18n="Colonne du tableau comparant les variantes, différence de prix">Écart</th>
+                      <th i18n="Colonne du tableau comparant les variantes, délai de fabrication">Délai</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr data-comparaison="retenue">
-                      <td class="font-medium">Retenue</td>
+                      <td class="font-medium" i18n="accord avec « configuration »|Configuration retenue, première ligne du tableau comparant les variantes">Retenue</td>
                       <td class="text-zinc-500">-</td>
                       <td class="text-right tabular-nums">{{ prixRetenu(e) }}</td>
                       <td></td>
@@ -237,7 +237,7 @@ function complementDe(e: EtatConfiguration): number {
                 </table>
               }
               @if (!modeClient() && e.nomenclature.length) {
-                <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Articles (pour une unité)</h3>
+                <h3 class="mt-6 mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Nomenclature d'un produit configuré">Articles (pour une unité)</h3>
                 <table class="data-table" data-configurateur="nomenclature">
                   <tbody>
                     @for (l of e.nomenclature; track $index) {
@@ -257,11 +257,11 @@ function complementDe(e: EtatConfiguration): number {
           <div class="mt-5 flex justify-between gap-3" data-non-imprime>
             <button type="button" class="btn btn-secondary" data-configurateur="precedent" [disabled]="etapeActive() === 0" (click)="precedent()">
               <app-icon name="arrow-left" class="size-4" />
-              Précédent
+              <ng-container i18n="Bouton qui revient à l'étape précédente du configurateur">Précédent</ng-container>
             </button>
             @if (!estRecapitulatif()) {
               <button type="button" class="btn btn-primary" data-configurateur="suivant" (click)="suivant()">
-                Suivant
+                <ng-container i18n="Bouton qui passe à l'étape suivante du configurateur">Suivant</ng-container>
                 <app-icon name="arrow-right" class="size-4" />
               </button>
             }
@@ -273,11 +273,11 @@ function complementDe(e: EtatConfiguration): number {
             <div class="card p-4" data-configurateur="dessin">
               <div class="mb-2 flex items-center justify-between gap-3">
                 <p class="text-sm font-medium text-zinc-900">{{ e.modele.nom }}</p>
-                <div class="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium" role="group" aria-label="Vue">
-                  <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'interieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" data-vue="interieur" (click)="vue.set('interieur')">
+                <div class="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium" role="group" aria-label="Vue" i18n-aria-label="Choix de la vue du dessin d'une fenêtre">
+                  <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'interieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" data-vue="interieur" (click)="vue.set('interieur')" i18n="Vue du dessin d'une fenêtre, depuis l'intérieur">
                     Intérieur
                   </button>
-                  <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'exterieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" data-vue="exterieur" (click)="vue.set('exterieur')">
+                  <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'exterieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" data-vue="exterieur" (click)="vue.set('exterieur')" i18n="Vue du dessin d'une fenêtre, depuis l'extérieur">
                     Extérieur
                   </button>
                 </div>
@@ -296,44 +296,48 @@ function complementDe(e: EtatConfiguration): number {
           <div class="card p-5" data-configurateur="prix">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Prix unitaire HT</p>
+                <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Prix unitaire HT</p>
                 <p class="mt-1 text-3xl font-semibold text-zinc-900 tabular-nums" data-configurateur="prix-unitaire">
-                  {{ e.prix.surDemande ? "Sur demande" : montant(e.prix.prixUnitaire) }}
+                  @if (e.prix.surDemande) {
+                    <ng-container i18n="Prix d'un produit configuré sans prix catalogue">Sur demande</ng-container>
+                  } @else {
+                    {{ montant(e.prix.prixUnitaire) }}
+                  }
                 </p>
               </div>
               @if (calcul()) {
-                <span class="mt-1 text-xs text-zinc-400" data-configurateur="calcul">Calcul…</span>
+                <span class="mt-1 text-xs text-zinc-400" data-configurateur="calcul" i18n="Prix en cours de calcul">Calcul…</span>
               }
             </div>
             @if (clientId() && e.propose; as p) {
-              <p class="mt-2 text-sm text-zinc-700" data-configurateur="prix-client">
-                Pour ce client : <span class="font-semibold tabular-nums">{{ montant(p.propose.prixNet) }}</span>
-                <span class="text-xs text-zinc-500">({{ p.propose.libelle }})</span>
+              <p class="mt-2 text-sm text-zinc-700" data-configurateur="prix-client" i18n="Prix net du client du document ; entre parenthèses, la condition de prix appliquée">
+                Pour ce client : <span class="font-semibold tabular-nums">{{ montant(p.propose.prixNet) // i18n(ph="prix") }}</span>
+                <span class="text-xs text-zinc-500">({{ p.propose.libelle // i18n(ph="condition") }})</span>
               </p>
             }
             @if (e.prix.ajouts.length) {
               <ul class="mt-2 space-y-0.5 text-sm text-zinc-700" data-configurateur="ajouts">
                 @for (a of e.prix.ajouts; track a.articleId) {
-                  <li [attr.data-ajout]="a.code">
-                    + {{ a.designation }} ({{ nombreLisible(a.quantite / 1000) }} {{ a.unite }}) :
-                    <span class="tabular-nums">{{ montant(montantAjout(a)) }}</span>
+                  <li [attr.data-ajout]="a.code" i18n="Article ajouté par une configuration, en ligne séparée du document">
+                    + {{ a.designation // i18n(ph="designation") }} ({{ nombreLisible(a.quantite / 1000) // i18n(ph="quantite") }} {{ a.unite // i18n(ph="unite") }}) :
+                    <span class="tabular-nums">{{ montant(montantAjout(a)) // i18n(ph="montant") }}</span>
                     <span class="text-xs text-zinc-500">(ligne séparée)</span>
                   </li>
                 }
               </ul>
             }
             <details class="mt-3 text-sm" data-configurateur="detail-prix">
-              <summary class="cursor-pointer text-zinc-600">Détail du prix</summary>
+              <summary class="cursor-pointer text-zinc-600" i18n>Détail du prix</summary>
               <div class="mt-2"><ng-container *ngTemplateOutlet="detailPrix" /></div>
             </details>
             @if (!modeClient()) {
               <dl class="mt-3 grid grid-cols-2 gap-2 border-t border-zinc-100 pt-3 text-sm" data-configurateur="cout">
                 <div>
-                  <dt class="text-xs text-zinc-500">Coût</dt>
+                  <dt class="text-xs text-zinc-500" i18n="Coût de revient d'un produit configuré">Coût</dt>
                   <dd class="tabular-nums">{{ montant(e.prix.coutUnitaire) }}</dd>
                 </div>
                 <div>
-                  <dt class="text-xs text-zinc-500">Marge</dt>
+                  <dt class="text-xs text-zinc-500" i18n="Marge d'un produit configuré">Marge</dt>
                   <dd class="tabular-nums" data-configurateur="marge">
                     {{ montant(e.prix.marge.montant) }}
                     @if (e.prix.marge.tauxMarque !== null) {
@@ -345,16 +349,16 @@ function complementDe(e: EtatConfiguration): number {
             }
             <p class="mt-3 flex items-center gap-2 border-t border-zinc-100 pt-3 text-sm text-zinc-700" data-configurateur="delai">
               <app-icon name="clock" class="size-4 text-zinc-400" />
-              Délai : {{ delaiLisible(e.delaiJours) }}
+              <ng-container i18n="Délai de fabrication d'un produit configuré">Délai : {{ delaiLisible(e.delaiJours) // i18n(ph="delai") }}</ng-container>
             </p>
             @if (e.code !== null || e.codeAbsent !== null) {
               <div class="mt-3 border-t border-zinc-100 pt-3 text-sm" data-configurateur="code">
                 <div class="flex items-center justify-between gap-3">
-                  <p class="text-zinc-700">
-                    Code : <span class="font-mono font-medium text-zinc-900" data-code-configuration>{{ e.code ?? "-" }}</span>
+                  <p class="text-zinc-700" i18n="Code de configuration d'une ligne">
+                    Code : <span class="font-mono font-medium text-zinc-900" data-code-configuration>{{ e.code ?? "-" // i18n(ph="code") }}</span>
                   </p>
                   <button type="button" class="text-sm font-medium text-brand-700 hover:underline" data-action="saisir-code" (click)="basculerSaisieCode()">
-                    Saisir un code…
+                    <ng-container i18n="Bouton qui ouvre la saisie d'un code de configuration">Saisir un code…</ng-container>
                   </button>
                 </div>
                 @if (e.codeAbsent && !modeClient()) {
@@ -365,13 +369,13 @@ function complementDe(e: EtatConfiguration): number {
                     <input
                       class="input font-mono"
                       autocomplete="off"
-                      aria-label="Code de configuration à lire"
+                      aria-label="Code de configuration à lire" i18n-aria-label
                       data-code-saisi
                       [value]="codeTape()"
                       (input)="codeTape.set($any($event.target).value)"
                       (keydown.enter)="lireCode()"
                     />
-                    <button type="button" class="btn btn-secondary" data-action="lire-code" [disabled]="!codeTape()?.trim()" (click)="lireCode()">Lire</button>
+                    <button type="button" class="btn btn-secondary" data-action="lire-code" [disabled]="!codeTape()?.trim()" (click)="lireCode()" i18n="Bouton qui lit un code de configuration saisi">Lire</button>
                   </div>
                   @if (erreurCode(); as m) {
                     <p class="mt-1 text-sm text-red-700" data-code-erreur>{{ m }}</p>
@@ -382,37 +386,37 @@ function complementDe(e: EtatConfiguration): number {
           </div>
 
           @if (preparation(); as p) {
-            <div class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="region" aria-label="Variante en préparation" data-configurateur="variante-en-cours">
-              <p class="font-medium">Variante en préparation</p>
-              <p class="mt-1">Changez les réponses de la variante : la configuration retenue est gardée de côté.</p>
-              <p class="mt-2 tabular-nums" data-variante-ecart>Écart : {{ ecartPreparation(e, p) }}</p>
-              <label class="mt-3 mb-1 block text-xs font-medium" for="variante-nom">Nom de la variante</label>
+            <div class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="region" aria-label="Variante en préparation" i18n-aria-label data-configurateur="variante-en-cours">
+              <p class="font-medium" i18n>Variante en préparation</p>
+              <p class="mt-1" i18n>Changez les réponses de la variante : la configuration retenue est gardée de côté.</p>
+              <p class="mt-2 tabular-nums" data-variante-ecart i18n="Différence de prix et de délai de la variante en préparation">Écart : {{ ecartPreparation(e, p) // i18n(ph="ecart") }}</p>
+              <label class="mt-3 mb-1 block text-xs font-medium" for="variante-nom" i18n>Nom de la variante</label>
               <input id="variante-nom" class="input" autocomplete="off" data-nom-variante [placeholder]="nomSuggere()" [value]="nomVariante()" (input)="nomVariante.set($any($event.target).value)" />
               @if (messageVariante(); as m) {
                 <p class="mt-2 text-red-700" data-variante-message>{{ m }}</p>
               }
               <div class="mt-3 flex flex-wrap gap-2">
-                <button type="button" class="btn btn-primary" data-action="garder-variante" [disabled]="attente()" (click)="garderVariante()">Garder comme variante</button>
-                <button type="button" class="btn btn-secondary" data-action="annuler-variante" (click)="annulerVariante()">Annuler</button>
+                <button type="button" class="btn btn-primary" data-action="garder-variante" [disabled]="attente()" (click)="garderVariante()" i18n>Garder comme variante</button>
+                <button type="button" class="btn btn-secondary" data-action="annuler-variante" (click)="annulerVariante()" i18n="bouton annuler|">Annuler</button>
               </div>
             </div>
           } @else {
             <div class="card p-5" data-configurateur="variantes">
               <div class="flex items-center justify-between gap-3">
-                <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Variantes</p>
+                <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Variantes d'une configuration">Variantes</p>
                 <button
                   type="button"
                   class="text-sm font-medium text-brand-700 hover:underline"
                   data-action="preparer-variante"
                   [disabled]="!peutPreparer() || attente()"
-                  [attr.title]="peutPreparer() ? null : 'Cinq variantes au plus.'"
+                  [attr.title]="peutPreparer() ? null : textes.cinqVariantes"
                   (click)="commencerVariante()"
                 >
-                  Préparer une variante
+                  <ng-container i18n>Préparer une variante</ng-container>
                 </button>
               </div>
               @if (!e.variantes.length) {
-                <p class="mt-2 text-xs text-zinc-500">Proposez d'autres choix au client (triple vitrage, autre essence…) : chiffrés à part, hors du total, imprimés sous la ligne du devis.</p>
+                <p class="mt-2 text-xs text-zinc-500" i18n>Proposez d'autres choix au client (triple vitrage, autre essence…) : chiffrés à part, hors du total, imprimés sous la ligne du devis.</p>
               }
               @for (v of e.variantes; track $index; let i = $index) {
                 <div class="mt-3 border-t border-zinc-100 pt-3 text-sm" [attr.data-variante]="i">
@@ -420,7 +424,7 @@ function complementDe(e: EtatConfiguration): number {
                     <input
                       class="input"
                       autocomplete="off"
-                      [attr.aria-label]="'Nom de la variante ' + (i + 1)"
+                      [attr.aria-label]="textes.nomVariante(i + 1)"
                       [attr.data-variante-renommer]="i"
                       [value]="v.nom"
                       (keydown.enter)="renommer(i, $any($event.target).value)"
@@ -434,20 +438,20 @@ function complementDe(e: EtatConfiguration): number {
                     </div>
                   }
                   <p class="mt-0.5 text-xs text-zinc-500" data-variante-changements>
-                    {{ v.changements.join(", ") }}{{ v.possible && v.ecartDelai ? " · délai " + ecartDelaiLisible(v.ecartDelai) : "" }}
+                    {{ v.changements.join(", ") }} @if (v.possible && v.ecartDelai) {<ng-container i18n="Écart de délai d'une variante, après la liste de ce qui change">· délai {{ ecartDelaiLisible(v.ecartDelai) // i18n(ph="ecart") }}</ng-container>}
                   </p>
                   @if (!v.possible) {
                     <p class="mt-1 text-xs text-red-700" data-variante-motif>{{ v.motif }}</p>
                   }
                   <div class="mt-1.5 flex flex-wrap gap-3 text-xs">
-                    <button type="button" class="font-medium text-brand-700 hover:underline" [attr.data-retenir-variante]="i" [disabled]="!v.possible || attente()" (click)="retenir(i)">Retenir</button>
-                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-renommer-variante]="i" [disabled]="attente()" (click)="renommage.set(i)">Renommer</button>
-                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-retirer-variante]="i" [disabled]="attente()" (click)="retirer(i)">Retirer</button>
+                    <button type="button" class="font-medium text-brand-700 hover:underline" [attr.data-retenir-variante]="i" [disabled]="!v.possible || attente()" (click)="retenir(i)" i18n="Bouton qui fait d'une variante la configuration retenue">Retenir</button>
+                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-renommer-variante]="i" [disabled]="attente()" (click)="renommage.set(i)" i18n="Bouton qui renomme une variante">Renommer</button>
+                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-retirer-variante]="i" [disabled]="attente()" (click)="retirer(i)" i18n="Bouton qui retire une variante">Retirer</button>
                   </div>
                 </div>
               }
               @if (e.variantes.length) {
-                <button type="button" class="mt-3 text-sm font-medium text-brand-700 hover:underline" data-action="comparer-variantes" (click)="aller(e.etapes.length)">Comparer</button>
+                <button type="button" class="mt-3 text-sm font-medium text-brand-700 hover:underline" data-action="comparer-variantes" (click)="aller(e.etapes.length)" i18n="Bouton qui compare les variantes dans le récapitulatif">Comparer</button>
               }
             </div>
           }
@@ -475,7 +479,7 @@ function complementDe(e: EtatConfiguration): number {
           }
           @if (!modeClient() && e.anomalies.length) {
             <div class="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-600" data-configurateur="anomalies">
-              <p class="mb-1 font-medium">Formules à revoir dans le modèle</p>
+              <p class="mb-1 font-medium" i18n>Formules à revoir dans le modèle</p>
               @for (a of e.anomalies; track $index) {
                 <p>{{ a }}</p>
               }
@@ -488,7 +492,13 @@ function complementDe(e: EtatConfiguration): number {
         <dl class="space-y-1 text-sm" data-configurateur="lignes-prix">
           <div class="flex justify-between gap-3">
             <dt class="text-zinc-600">{{ e.article.designation }}</dt>
-            <dd class="tabular-nums">{{ e.prix.base === null ? "Sur demande" : montant(e.prix.base) }}</dd>
+            <dd class="tabular-nums">
+              @if (e.prix.base === null) {
+                <ng-container i18n="Prix d'un produit configuré sans prix catalogue">Sur demande</ng-container>
+              } @else {
+                {{ montant(e.prix.base) }}
+              }
+            </dd>
           </div>
           @for (o of e.prix.options; track $index) {
             <div class="flex justify-between gap-3" data-option-prix>
@@ -497,11 +507,23 @@ function complementDe(e: EtatConfiguration): number {
             </div>
           }
           <div class="flex justify-between gap-3 border-t border-zinc-100 pt-1 font-medium">
-            <dt>{{ e.prix.ajouts.length ? "Prix du produit HT" : "Total HT" }}</dt>
-            <dd class="tabular-nums">{{ e.prix.surDemande ? "Sur demande" : montant(e.prix.prixUnitaire) }}</dd>
+            <dt>
+              @if (e.prix.ajouts.length) {
+                <ng-container i18n="Prix d'un produit configuré, hors articles ajoutés en lignes séparées">Prix du produit HT</ng-container>
+              } @else {
+                <ng-container i18n="Prix total d'un produit configuré">Total HT</ng-container>
+              }
+            </dt>
+            <dd class="tabular-nums">
+              @if (e.prix.surDemande) {
+                <ng-container i18n="Prix d'un produit configuré sans prix catalogue">Sur demande</ng-container>
+              } @else {
+                {{ montant(e.prix.prixUnitaire) }}
+              }
+            </dd>
           </div>
           @if (e.prix.ajouts.length) {
-            <p class="pt-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">Ajouté en lignes séparées</p>
+            <p class="pt-2 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Articles qu'une configuration ajoute au document">Ajouté en lignes séparées</p>
             @for (a of e.prix.ajouts; track a.articleId) {
               <div class="flex justify-between gap-3" [attr.data-ajout-prix]="a.code">
                 <dt class="text-zinc-600">{{ a.designation }} ({{ nombreLisible(a.quantite / 1000) }} {{ a.unite }})</dt>
@@ -509,14 +531,20 @@ function complementDe(e: EtatConfiguration): number {
               </div>
             }
             <div class="flex justify-between gap-3 border-t border-zinc-100 pt-1 font-medium" data-configurateur="total-ajouts">
-              <dt>Total HT, ajouts compris</dt>
-              <dd class="tabular-nums">{{ e.prix.surDemande ? "Sur demande" : montant(totalAvecAjouts(e)) }}</dd>
+              <dt i18n>Total HT, ajouts compris</dt>
+              <dd class="tabular-nums">
+                @if (e.prix.surDemande) {
+                  <ng-container i18n="Prix d'un produit configuré sans prix catalogue">Sur demande</ng-container>
+                } @else {
+                  {{ montant(totalAvecAjouts(e)) }}
+                }
+              </dd>
             </div>
           }
         </dl>
       </ng-template>
     } @else if (!erreur()) {
-      <p class="text-sm text-zinc-500">Chargement du configurateur…</p>
+      <p class="text-sm text-zinc-500" i18n>Chargement du configurateur…</p>
     }
 
     <ng-template #listeQuestions let-questions let-etape="etape">
@@ -532,7 +560,7 @@ function complementDe(e: EtatConfiguration): number {
               </label>
               @if (q.fixeePar) {
                 <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800 ring-1 ring-amber-200" [attr.data-fixee]="q.chemin">
-                  Fixé par « {{ q.fixeePar }} »
+                  <ng-container i18n="Réponse fixée par une règle du modèle ; le nom de la règle suit">Fixé par « {{ q.fixeePar // i18n(ph="regle") }} »</ng-container>
                 </span>
               }
             </div>
@@ -569,7 +597,13 @@ function complementDe(e: EtatConfiguration): number {
                 </div>
                 @if (q.standards.length && !q.fixeePar) {
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs" [attr.data-standards]="q.chemin">
-                    <span class="text-zinc-500">{{ q.exactes ? "Valeurs possibles :" : "Standard :" }}</span>
+                    <span class="text-zinc-500">
+                      @if (q.exactes) {
+                        <ng-container i18n="Valeurs proposées pour une question numérique, seules permises">Valeurs possibles :</ng-container>
+                      } @else {
+                        <ng-container i18n="Valeurs standard proposées pour une question numérique">Standard :</ng-container>
+                      }
+                    </span>
                     @for (v of q.standards; track v) {
                       <button
                         type="button"
@@ -582,7 +616,7 @@ function complementDe(e: EtatConfiguration): number {
                       </button>
                     }
                     @if (q.horsStandard && !q.exactes) {
-                      <span class="text-amber-800" [attr.data-hors-standard]="q.chemin">hors standard</span>
+                      <span class="text-amber-800" [attr.data-hors-standard]="q.chemin" i18n="Valeur saisie qui n'est pas une valeur standard">hors standard</span>
                     }
                   </div>
                 }
@@ -600,7 +634,11 @@ function complementDe(e: EtatConfiguration): number {
                   <span class="relative inline-flex h-6 w-11 rounded-full transition" [class]="q.valeur === true ? 'bg-brand-500' : 'bg-zinc-300'">
                     <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition" [class]="q.valeur === true ? 'left-5.5' : 'left-0.5'"></span>
                   </span>
-                  {{ q.valeur === true ? "Oui" : "Non" }}
+                  @if (q.valeur === true) {
+                    <ng-container i18n="Réponse à une question oui / non">Oui</ng-container>
+                  } @else {
+                    <ng-container i18n="Réponse à une question oui / non">Non</ng-container>
+                  }
                 </button>
               }
               @case ("date") {
@@ -617,17 +655,21 @@ function complementDe(e: EtatConfiguration): number {
                   <div class="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm" [attr.data-fichier-joint]="q.chemin">
                     <app-icon name="file-text" class="size-4 text-zinc-400" />
                     <span class="font-medium text-zinc-900">{{ f.nom }}</span>
-                    <button type="button" class="text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="q.chemin" (click)="ouvrirFichier(f.fichier)">Ouvrir</button>
-                    <button type="button" class="text-brand-700 hover:underline" [attr.data-enregistrer-fichier]="q.chemin" (click)="enregistrerFichier(f.fichier, f.nom)">Enregistrer sous…</button>
-                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-retirer-fichier]="q.chemin" [disabled]="!!q.fixeePar" (click)="repondre(q.chemin, null)">Retirer</button>
+                    <button type="button" class="text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="q.chemin" (click)="ouvrirFichier(f.fichier)" i18n="Bouton qui ouvre un fichier joint">Ouvrir</button>
+                    <button type="button" class="text-brand-700 hover:underline" [attr.data-enregistrer-fichier]="q.chemin" (click)="enregistrerFichier(f.fichier, f.nom)" i18n="Bouton qui enregistre une copie d'un fichier joint">Enregistrer sous…</button>
+                    <button type="button" class="text-zinc-600 hover:underline" [attr.data-retirer-fichier]="q.chemin" [disabled]="!!q.fixeePar" (click)="repondre(q.chemin, null)" i18n="Bouton qui retire un fichier joint">Retirer</button>
                   </div>
                 } @else {
-                  <button type="button" class="btn btn-secondary" [id]="'q-' + q.chemin" [attr.data-joindre]="q.chemin" [disabled]="!!q.fixeePar || envoiFichier() || !!preparation()" [attr.title]="preparation() ? 'Un fichier se joint à la configuration, pas à une variante.' : null" (click)="joindre(q)">
+                  <button type="button" class="btn btn-secondary" [id]="'q-' + q.chemin" [attr.data-joindre]="q.chemin" [disabled]="!!q.fixeePar || envoiFichier() || !!preparation()" [attr.title]="preparation() ? textes.fichierVariante : null" (click)="joindre(q)">
                     <app-icon name="upload" class="size-4" />
-                    {{ envoiFichier() ? "Ajout…" : "Joindre un fichier…" }}
+                    @if (envoiFichier()) {
+                      <ng-container i18n="Fichier en cours d'ajout">Ajout…</ng-container>
+                    } @else {
+                      <ng-container i18n>Joindre un fichier…</ng-container>
+                    }
                   </button>
                 }
-                <p class="mt-1 text-xs text-zinc-500">Plan, photo… (10 Mo au plus) : gardé avec la ligne, son nom s'imprime ; il n'est pas envoyé au client.</p>
+                <p class="mt-1 text-xs text-zinc-500" i18n>Plan, photo… (10 Mo au plus) : gardé avec la ligne, son nom s'imprime ; il n'est pas envoyé au client.</p>
               }
               @default {
                 <input [id]="'q-' + q.chemin" class="input" autocomplete="off" [attr.data-question]="q.chemin" [placeholder]="q.exemple ?? ''" [value]="q.valeur ?? ''" (change)="repondre(q.chemin, $any($event.target).value || null)" />
@@ -638,7 +680,7 @@ function complementDe(e: EtatConfiguration): number {
               @if (q.type === "nombre" && !q.fixeePar) {
                 @if (q.propositions.length) {
                   <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm" [attr.data-propositions]="q.chemin">
-                    <span class="text-zinc-600">Valeurs acceptées :</span>
+                    <span class="text-zinc-600" i18n="Valeurs qu'une question numérique accepte">Valeurs acceptées :</span>
                     @for (p of q.propositions; track p.valeur) {
                       <button type="button" [class]="classePastilleAction" [attr.data-proposition]="q.chemin" (click)="appliquerValeur(q, p.valeur)">{{ p.texte }}</button>
                     }
@@ -648,7 +690,7 @@ function complementDe(e: EtatConfiguration): number {
                     <ng-container *ngTemplateOutlet="deblocages; context: { $implicit: q, reponse: null }" />
                   } @else {
                     <button type="button" class="mt-1.5 text-sm font-medium text-brand-700 hover:underline" [attr.data-chercher-valeur]="q.chemin" (click)="chercherDeblocage(q.chemin, null)">
-                      Chercher une valeur acceptée
+                      <ng-container i18n>Chercher une valeur acceptée</ng-container>
                     </button>
                   }
                 }
@@ -665,8 +707,9 @@ function complementDe(e: EtatConfiguration): number {
           type="search"
           class="input mb-3 max-w-sm"
           [attr.data-recherche-reponses]="q.chemin"
-          [attr.aria-label]="'Chercher parmi les réponses : ' + q.libelle"
+          [attr.aria-label]="textes.chercherReponses(q.libelle)"
           placeholder="Chercher (ex. 16 Go, Intel)…"
+          i18n-placeholder="Recherche parmi les réponses d'une question ; l'exemple cite des réponses possibles"
           [value]="recherches()[q.chemin] ?? ''"
           (input)="chercher(q.chemin, $any($event.target).value)"
         />
@@ -705,7 +748,7 @@ function complementDe(e: EtatConfiguration): number {
               <span class="mt-auto pt-1 text-xs font-medium tabular-nums" [class]="classeSurcout(r)" [attr.data-surcout]="r.code">{{ s }}</span>
             }
             @if (!r.disponible && !q.fixeePar) {
-              <span class="text-xs text-zinc-600 underline underline-offset-2" [attr.data-pourquoi]="r.code">Pourquoi ?</span>
+              <span class="text-xs text-zinc-600 underline underline-offset-2" [attr.data-pourquoi]="r.code" i18n="Lien sous une réponse grisée, qui explique pourquoi">Pourquoi ?</span>
             }
             @if (estChoisie(q, r)) {
               <span class="absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-brand-500 text-white">
@@ -725,7 +768,7 @@ function complementDe(e: EtatConfiguration): number {
         >
           <div class="flex items-start justify-between gap-3">
             <p class="font-medium text-zinc-900">{{ titreExplication(r) }}</p>
-            <button type="button" class="text-zinc-400 hover:text-zinc-700" aria-label="Fermer l'explication" data-explication-fermer (click)="fermerExplication()">
+            <button type="button" class="text-zinc-400 hover:text-zinc-700" aria-label="Fermer l'explication" i18n-aria-label data-explication-fermer (click)="fermerExplication()">
               <app-icon name="x" class="size-4" />
             </button>
           </div>
@@ -744,20 +787,36 @@ function complementDe(e: EtatConfiguration): number {
         @if (x.erreur) {
           <p class="mt-3 text-sm text-red-700" data-deblocage-erreur>{{ x.erreur }}</p>
         } @else if (!x.resultat) {
-          <p class="mt-3 text-sm text-zinc-500" data-deblocage-recherche>{{ r ? "Recherche de ce qui le rend possible…" : "Recherche d'une valeur acceptée…" }}</p>
+          <p class="mt-3 text-sm text-zinc-500" data-deblocage-recherche>
+            @if (r) {
+              <ng-container i18n="Recherche en cours de ce qui rend possible une réponse grisée">Recherche de ce qui le rend possible…</ng-container>
+            } @else {
+              <ng-container i18n="Recherche en cours d'une valeur acceptée pour une question numérique">Recherche d'une valeur acceptée…</ng-container>
+            }
+          </p>
         } @else if (x.resultat.propositions.length) {
-          <p class="mt-3 text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ r ? "Ce qui le rend possible" : "Valeurs acceptées" }}</p>
+          <p class="mt-3 text-xs font-medium tracking-wide text-zinc-500 uppercase">
+            @if (r) {
+              <ng-container i18n="Changements qui rendent possible une réponse grisée">Ce qui le rend possible</ng-container>
+            } @else {
+              <ng-container i18n="Valeurs qu'une question numérique accepte">Valeurs acceptées</ng-container>
+            }
+          </p>
           <div class="mt-1.5 flex flex-wrap gap-2">
             @for (d of x.resultat.propositions; track $index) {
               <button type="button" [class]="classePastilleAction" [attr.data-deblocage]="d.chemin" (click)="appliquer(d, q, r)">{{ d.texte }}</button>
             }
           </div>
           @if (!x.resultat.complet) {
-            <p class="mt-2 text-xs text-zinc-500">Recherche arrêtée avant la fin : d'autres changements sont possibles.</p>
+            <p class="mt-2 text-xs text-zinc-500" i18n>Recherche arrêtée avant la fin : d'autres changements sont possibles.</p>
           }
         } @else {
           <p class="mt-3 text-sm text-zinc-500" data-deblocage-aucun>
-            {{ x.resultat.complet ? "Aucun changement simple ne suffit : plusieurs choix sont à revoir ensemble." : "Rien trouvé dans le temps imparti." }}
+            @if (x.resultat.complet) {
+              <ng-container i18n>Aucun changement simple ne suffit : plusieurs choix sont à revoir ensemble.</ng-container>
+            } @else {
+              <ng-container i18n>Rien trouvé dans le temps imparti.</ng-container>
+            }
           </p>
         }
       }
@@ -836,6 +895,12 @@ export class ConfigurateurComponent {
     return nomPropose(e.etapes, chemins, (p.reference.variantes?.length ?? 0) + 1);
   });
   protected readonly ecartDelaiLisible = ecartDelaiLisible;
+  protected readonly textes = {
+    cinqVariantes: $localize`:Infobulle du bouton « Préparer une variante », grisé:Cinq variantes au plus.`,
+    fichierVariante: $localize`:Infobulle du bouton « Joindre un fichier », grisé pendant la préparation d'une variante:Un fichier se joint à la configuration, pas à une variante.`,
+    nomVariante: (numero: number) => $localize`:Nom accessible du champ qui renomme une variante:Nom de la variante ${numero}:numero:`,
+    chercherReponses: (question: string) => $localize`:Nom accessible de la recherche parmi les réponses d'une question:Chercher parmi les réponses : ${question}:question:`,
+  };
   /** Code tapé pour remplir la configuration (étape U5) ; `null` : champ fermé. */
   protected readonly codeTape = signal<string | null>(null);
   protected readonly erreurCode = signal<string | null>(null);
@@ -972,7 +1037,7 @@ export class ConfigurateurComponent {
     if (!p || !e || this.attente()) return;
     const reponses = changementsDeSaisie(p.reference, this.saisie(), (c) => questionAuChemin(e.etapes, c)?.valeur);
     if (!Object.keys(reponses).length) {
-      this.messageVariante.set("Aucune réponse n'a changé : choisissez d'abord celles de la variante.");
+      this.messageVariante.set($localize`Aucune réponse n'a changé : choisissez d'abord celles de la variante.`);
       return;
     }
     const nom = this.nomVariante().trim() || this.nomSuggere();
@@ -1025,7 +1090,7 @@ export class ConfigurateurComponent {
     const v = this.saisie().variantes?.[rang];
     if (!e || !v || this.attente()) return;
     const chemins = Object.keys(v.reponses);
-    const nom = chemins.length === 1 ? nomPropose(e.etapes, chemins, rang + 1) : "Configuration précédente";
+    const nom = chemins.length === 1 ? nomPropose(e.etapes, chemins, rang + 1) : $localize`:Nom donné à l'ancienne configuration retenue, devenue une variante:Configuration précédente`;
     this.nombresTapes.set({});
     this.fermerExplication();
     this.mettreAJourSaisie((s) => retenirVariante(s, rang, (c) => questionAuChemin(e.etapes, c)?.valeur, nom));
@@ -1045,25 +1110,25 @@ export class ConfigurateurComponent {
 
   /** Écart d'une variante : prix du client quand il y en a un, sinon prix catalogue. */
   protected ecartVariante(v: VarianteEtat): string {
-    if (!v.possible) return "impossible";
+    if (!v.possible) return $localize`:accord avec « variante »|Variante impossible avec ces choix:impossible`;
     const ecart = this.clientId() && v.ecartClient !== null ? v.ecartClient : v.ecartCatalogue;
-    return ecart === null ? "sur demande" : ecartLisible(ecart);
+    return ecart === null ? $localize`:Écart de prix d'une variante sans prix catalogue:sur demande` : ecartLisible(ecart);
   }
 
   protected prixVariante(v: VarianteEtat): string {
     if (!v.possible) return "-";
     const prix = this.clientId() && v.prixClient !== null ? v.prixClient : v.prixUnitaire;
-    return prix === null ? "Sur demande" : montant(prix);
+    return prix === null ? $localize`:Prix d'un produit configuré sans prix catalogue:Sur demande` : montant(prix);
   }
 
   protected prixRetenu(e: EtatConfiguration): string {
-    if (e.prix.surDemande) return "Sur demande";
+    if (e.prix.surDemande) return $localize`:Prix d'un produit configuré sans prix catalogue:Sur demande`;
     return montant(this.clientId() && e.propose ? e.propose.propose.prixNet : e.prix.prixUnitaire);
   }
 
   /** Écart de la variante en préparation face à la configuration retenue. */
   protected ecartPreparation(e: EtatConfiguration, p: { prix: number | null; prixClient: number | null; delai: number; complement: number }): string {
-    if (e.prix.surDemande || p.prix === null) return "prix sur demande";
+    if (e.prix.surDemande || p.prix === null) return $localize`:Écart de prix d'une variante sans prix catalogue:prix sur demande`;
     // Les articles ajoutés par les règles et l'éco-contribution comptent aussi, comme dans
     // l'écart de la variante gardée (sixième audit : « même prix » puis « − 90 € »).
     const complement = complementDe(e) - p.complement;
@@ -1072,8 +1137,12 @@ export class ConfigurateurComponent {
     const delai = ecartDelaiLisible(e.delaiJours - p.delai);
     // Pour un client, les articles ajoutés comptent ici au prix catalogue ; le serveur applique
     // ses conditions en gardant la variante (relecture du sixième audit).
-    const approche = client && complement !== 0 ? " environ (articles ajoutés au prix catalogue)" : "";
-    return `${ecart === 0 ? "même prix" : `${ecartLisible(ecart)} HT`}${approche}${delai ? `, délai ${delai}` : ""}`;
+    const ecartHt = ecartLisible(ecart);
+    let texte = ecart === 0 ? ecartLisible(0) : $localize`:Écart de prix d'une variante, hors taxes:${ecartHt}:ecart: HT`;
+    if (client && complement !== 0) {
+      texte = $localize`:Écart de prix approché de la variante en préparation:${texte}:ecart: environ (articles ajoutés au prix catalogue)`;
+    }
+    return delai ? $localize`:Écart de prix, puis écart de délai, de la variante en préparation:${texte}:ecart:, délai ${delai}:delai:` : texte;
   }
 
   /** Réponse grisée dont l'explication est ouverte sous cette question (toujours grisée). */
@@ -1085,12 +1154,13 @@ export class ConfigurateurComponent {
   }
 
   protected titreExplication(r: ReponseEtat): string {
-    return `« ${r.libelle} » n'est pas possible avec ces choix`;
+    return $localize`:Titre de l'explication d'une réponse grisée:« ${r.libelle}:reponse: » n'est pas possible avec ces choix`;
   }
 
   protected titreVignette(q: QuestionEtat, r: ReponseEtat): string | null {
     if (r.disponible || q.fixeePar) return r.description;
-    return `${motifsAffiches(r, this.modeClient()).join(" ")} Cliquez pour savoir quoi changer.`;
+    const motifs = motifsAffiches(r, this.modeClient()).join(" ");
+    return $localize`:Infobulle d'une réponse grisée ; les raisons viennent d'abord:${motifs}:raisons: Cliquez pour savoir quoi changer.`;
   }
 
   /** Ouvre (ou ferme) l'explication d'une réponse grisée et cherche ce qui la rend possible. */
@@ -1161,7 +1231,7 @@ export class ConfigurateurComponent {
 
   /** Joint un fichier (rangé par le serveur, 10 Mo au plus) à une question « Fichier ». */
   protected async joindre(q: QuestionEtat): Promise<void> {
-    const chemin = await choisirFichierAOuvrir({ titre: `Joindre un fichier : ${q.libelle}`, filtres: [] });
+    const chemin = await choisirFichierAOuvrir({ titre: $localize`:Titre de la fenêtre de choix d'un fichier:Joindre un fichier : ${q.libelle}:question:`, filtres: [] });
     if (!chemin) return;
     // En attente pendant l'envoi : « Appliquer » ou « Garder » ne partent pas sans le fichier,
     // et le fichier ne tombe pas dans une autre configuration (audit).
@@ -1172,7 +1242,7 @@ export class ConfigurateurComponent {
     try {
       const f = await this.service.ajouterFichier(chemin);
       if (this.preparation() !== contexte) {
-        this.erreur.set("Le fichier n'a pas été joint : la variante en préparation a changé pendant l'envoi. Joignez-le de nouveau.");
+        this.erreur.set($localize`Le fichier n'a pas été joint : la variante en préparation a changé pendant l'envoi. Joignez-le de nouveau.`);
       } else {
         this.repondre(q.chemin, { fichier: f.fichier, nom: f.nom });
         repondu = true;
@@ -1282,7 +1352,7 @@ export class ConfigurateurComponent {
   }
 
   protected pourcent(centiemes: number): string {
-    return `${(centiemes / 100).toLocaleString(localeCourante(), { maximumFractionDigits: 1 })} %`;
+    return formaterNombre(centiemes / 10_000, { style: "percent", maximumFractionDigits: 1 });
   }
 
   protected instanceActive(code: string): number {

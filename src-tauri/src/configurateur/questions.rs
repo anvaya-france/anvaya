@@ -21,6 +21,7 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
 use crate::expression::dictionnaire::{type_question, Question as QuestionDico};
 use crate::expression::Usage;
+use crate::tr;
 
 const ENTITE: &str = "question";
 
@@ -388,7 +389,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<QuestionDetail> {
             },
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Question introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Question introuvable.")))?;
     let lues: Vec<(i64, SaisieReponse, (Option<i64>, bool))> = conn
         .prepare(
             "SELECT id, code, libelle, description, par_defaut, disponible_si, article_id, delai_supplementaire_jours, media_id, bareme_id,
@@ -462,35 +463,38 @@ fn hex(c: &str) -> bool {
 
 /// Contrôle les champs du dessin d'une réponse.
 fn verifier_dessin(d: &DessinReponse, champ: &str) -> Resultat<()> {
-    let dans = |v: &Option<String>, liste: &[&str], sous: &str, quoi: &str| -> Resultat<()> {
+    // Une phrase entière par champ (le message reçoit la valeur refusée).
+    let dans = |v: &Option<String>, liste: &[&str], sous: &str, message: fn(&str) -> String| -> Resultat<()> {
         match v {
-            Some(x) if !liste.contains(&x.as_str()) => erreur(format!("{champ}.{sous}"), format!("{quoi} inconnue : « {x} ».")),
+            Some(x) if !liste.contains(&x.as_str()) => erreur(format!("{champ}.{sous}"), message(x)),
             _ => Ok(()),
         }
     };
-    dans(&d.ouverture, OUVERTURES, "ouverture", "Ouverture")?;
-    dans(&d.imposte_ouverture, OUVERTURES, "imposteOuverture", "Ouverture")?;
-    dans(&d.remplissage, REMPLISSAGES, "remplissage", "Valeur")?;
-    dans(&d.poignee, &["standard", "cle", "aucune"], "poignee", "Poignée")?;
+    let ouverture: fn(&str) -> String = |x| tr!("Ouverture inconnue : « {valeur} ».", valeur = x);
+    let valeur: fn(&str) -> String = |x| tr!("Valeur inconnue : « {valeur} ».", valeur = x);
+    dans(&d.ouverture, OUVERTURES, "ouverture", ouverture)?;
+    dans(&d.imposte_ouverture, OUVERTURES, "imposteOuverture", ouverture)?;
+    dans(&d.remplissage, REMPLISSAGES, "remplissage", valeur)?;
+    dans(&d.poignee, &["standard", "cle", "aucune"], "poignee", |x| tr!("Poignée inconnue : « {valeur} ».", valeur = x))?;
     // « differentes » : l'intérieur, et l'extérieur d'une autre couleur (audit : la valeur
     // proposée par l'écran était refusée ici).
-    dans(&d.cible_couleur, &["teinte", "interieure", "exterieure", "les_deux", "differentes"], "cibleCouleur", "Valeur")?;
+    dans(&d.cible_couleur, &["teinte", "interieure", "exterieure", "les_deux", "differentes"], "cibleCouleur", valeur)?;
     if let Some(c) = &d.couleur {
         if !hex(c) {
-            return erreur(format!("{champ}.couleur"), "Couleur attendue au format #RRVVBB.");
+            return erreur(format!("{champ}.couleur"), tr!("Couleur attendue au format #RRVVBB."));
         }
     }
     if let Some(c) = d.couleur_exterieure.as_ref().filter(|c| !c.trim().is_empty()) {
         if !hex(c) {
-            return erreur(format!("{champ}.couleurExterieure"), "Couleur attendue au format #RRVVBB.");
+            return erreur(format!("{champ}.couleurExterieure"), tr!("Couleur attendue au format #RRVVBB."));
         }
     }
     if d.vantaux.is_some_and(|n| !(1..=8).contains(&n)) {
-        return erreur(format!("{champ}.vantaux"), "De 1 à 8 vantaux.");
+        return erreur(format!("{champ}.vantaux"), tr!("De 1 à 8 vantaux."));
     }
     for (n, sous) in [(d.croisillons_h, "croisillonsH"), (d.croisillons_v, "croisillonsV")] {
         if n.is_some_and(|n| !(0..=10).contains(&n)) {
-            return erreur(format!("{champ}.{sous}"), "De 0 à 10 petits bois.");
+            return erreur(format!("{champ}.{sous}"), tr!("De 0 à 10 petits bois."));
         }
     }
     Ok(())
@@ -549,10 +553,10 @@ pub(crate) fn enregistrer_dans_dico(
 ) -> Resultat<(i64, Vec<String>)> {
     let catalogue = catalogue_propre(tx)?;
     let Some(libelle) = texte(&Some(s.libelle.clone())) else {
-        return erreur("libelle", "Le libellé de la question est obligatoire.");
+        return erreur("libelle", tr!("Le libellé de la question est obligatoire."));
     };
     let Some(genre) = TypeQuestion::parse(&s.type_question) else {
-        return erreur("type", "Type de question inconnu.");
+        return erreur("type", tr!("Type de question inconnu."));
     };
     let ancienne = match s.id {
         Some(id) => Some(lire(tx, id)?),
@@ -562,13 +566,13 @@ pub(crate) fn enregistrer_dans_dico(
 
     // Réponses tirées d'une famille du catalogue : ses articles qui n'ont pas encore de réponse.
     let famille: Option<(String, Vec<(i64, String, String)>)> = match s.famille_id {
-        Some(_) if !genre.est_choix() => return erreur("familleId", "Seules les questions à choix tirent leurs réponses d'une famille."),
+        Some(_) if !genre.est_choix() => return erreur("familleId", tr!("Seules les questions à choix tirent leurs réponses d'une famille.")),
         Some(f) => {
             let nom: Option<String> = tx
                 .query_row("SELECT nom FROM familles_articles WHERE id = ?1 AND catalogue_id = ?2", [f, catalogue], |r| r.get(0))
                 .optional()?;
             let Some(nom) = nom else {
-                return erreur("familleId", "Cette famille n'existe pas dans « Mes articles ».");
+                return erreur("familleId", tr!("Cette famille n'existe pas dans « Mes articles »."));
             };
             Some((nom, articles_de_famille(tx, f)?))
         }
@@ -596,17 +600,25 @@ pub(crate) fn enregistrer_dans_dico(
         if *ancien != code {
             let u = usages::references_a(tx, ancien)?;
             if !u.is_empty() {
-                return erreur("code", usages::message(&format!("La question « {ancien} »"), &u, "changer son code"));
+                return erreur(
+                    "code",
+                    tr!(
+                        "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.",
+                        question = ancien,
+                        nombre = u.len(),
+                        exemple = u[0],
+                    ),
+                );
             }
             let regles = usages::regles_visant(tx, ancien, true)?;
             if let Some(r) = regles.first() {
-                return erreur("code", format!("La question « {ancien} » est visée par la {r} : changez d'abord sa cible."));
+                return erreur("code", tr!("La question « {question} » est visée par la {regle} : changez d'abord sa cible.", question = ancien, regle = r));
             }
             // Un gabarit de code la cite aussi par son code (audit de l'assistant).
             let gabarits = super::code::modeles_qui_citent(tx, ancien)?;
             if !gabarits.is_empty() {
                 let noms = gabarits.iter().map(|(_, n)| format!("« {n} »")).collect::<Vec<_>>().join(", ");
-                return erreur("code", format!("La question « {ancien} » est lue par le code de configuration de {noms} : changez d'abord le gabarit."));
+                return erreur("code", tr!("La question « {question} » est lue par le code de configuration de {modeles} : changez d'abord le gabarit.", question = ancien, modeles = noms));
             }
             // Les configurations enregistrées rangent leurs réponses par code : renommée, la
             // question reprendrait sa valeur par défaut sans prévenir (audit ; décision du
@@ -619,9 +631,10 @@ pub(crate) fn enregistrer_dans_dico(
             if !u.is_empty() {
                 return erreur(
                     "code",
-                    format!(
-                        "La question « {ancien} » a des réponses enregistrées ({}) : son code ne change pas tant que ces documents sont modifiables et que ces cas de test existent.",
-                        u.join(", ")
+                    tr!(
+                        "La question « {question} » a des réponses enregistrées ({documents}) : son code ne change pas tant que ces documents sont modifiables et que ces cas de test existent.",
+                        question = ancien,
+                        documents = u.join(", "),
                     ),
                 );
             }
@@ -629,7 +642,7 @@ pub(crate) fn enregistrer_dans_dico(
         if a.question.type_question != s.type_question {
             let u = usages::references_a(tx, ancien)?;
             if !a.modeles.is_empty() || !u.is_empty() {
-                return erreur("type", "Cette question est utilisée (modèles ou formules) : son type ne change plus. Créez une autre question.");
+                return erreur("type", tr!("Cette question est utilisée (modèles ou formules) : son type ne change plus. Créez une autre question."));
             }
         }
     }
@@ -639,61 +652,61 @@ pub(crate) fn enregistrer_dans_dico(
     let limite = 1e15;
     for (champ, v) in [("valeurMin", s.valeur_min), ("valeurMax", s.valeur_max), ("pas", s.pas)] {
         if v.is_some_and(|x| !x.is_finite() || x.abs() >= limite) {
-            return erreur(champ, "Un nombre de moins d'un million de milliards.");
+            return erreur(champ, tr!("Un nombre de moins d'un million de milliards."));
         }
     }
     if s.pas.is_some_and(|p| p > 0.0 && p < 0.000_001) {
-        return erreur("pas", "Le pas est d'au moins 0,000001.");
+        return erreur("pas", tr!("Le pas est d'au moins 0,000001."));
     }
     if s.valeurs_standard.iter().any(|v| v.abs() >= limite) {
-        return erreur("valeursStandard", "Un nombre de moins d'un million de milliards.");
+        return erreur("valeursStandard", tr!("Un nombre de moins d'un million de milliards."));
     }
     if let (Some(min), Some(max)) = (s.valeur_min, s.valeur_max) {
         if max < min {
-            return erreur("valeurMax", "Le maximum est plus petit que le minimum.");
+            return erreur("valeurMax", tr!("Le maximum est plus petit que le minimum."));
         }
     }
     if s.pas.is_some_and(|p| p <= 0.0) {
-        return erreur("pas", "Le pas est un nombre positif.");
+        return erreur("pas", tr!("Le pas est un nombre positif."));
     }
     // Valeurs standard (étape U3) : des nombres dans les bornes.
     if genre == TypeQuestion::Nombre {
         for (i, v) in s.valeurs_standard.iter().enumerate() {
             if !v.is_finite() || s.valeur_min.is_some_and(|m| *v < m) || s.valeur_max.is_some_and(|m| *v > m) {
-                return erreur(format!("valeursStandard.{i}"), "Une valeur standard est un nombre compris entre le minimum et le maximum.");
+                return erreur(format!("valeursStandard.{i}"), tr!("Une valeur standard est un nombre compris entre le minimum et le maximum."));
             }
         }
     }
     if genre.est_choix() {
         if s.reponses.len() + nouveaux_articles.len() < 2 {
             let message = if s.famille_id.is_some() {
-                "Une question à choix a au moins deux réponses : la famille n'a pas assez d'articles actifs."
+                tr!("Une question à choix a au moins deux réponses : la famille n'a pas assez d'articles actifs.")
             } else {
-                "Une question à choix a au moins deux réponses."
+                tr!("Une question à choix a au moins deux réponses.")
             };
             return erreur("reponses", message);
         }
     } else if !s.reponses.is_empty() {
-        return erreur("reponses", "Seules les questions à choix ont des réponses.");
+        return erreur("reponses", tr!("Seules les questions à choix ont des réponses."));
     }
     if genre == TypeQuestion::ChoixMultiple {
         if s.choix_min.is_some_and(|m| m < 0) {
-            return erreur("choixMin", "Au moins 0.");
+            return erreur("choixMin", tr!("Au moins 0."));
         }
         if let (Some(min), Some(max)) = (s.choix_min, s.choix_max) {
             if max < min {
-                return erreur("choixMax", "Le maximum est plus petit que le minimum.");
+                return erreur("choixMax", tr!("Le maximum est plus petit que le minimum."));
             }
         }
         // Les réponses tirées de la famille comptent aussi (audit : au premier enregistrement,
         // elles n'existaient pas encore et le maximum était refusé).
         let nombre = s.reponses.len() + nouveaux_articles.len();
         if s.choix_max.is_some_and(|m| m < 1 || m as usize > nombre) {
-            return erreur("choixMax", format!("Entre 1 et {nombre} (le nombre de réponses)."));
+            return erreur("choixMax", tr!("Entre 1 et {nombre} (le nombre de réponses).", nombre = nombre));
         }
     }
     if genre == TypeQuestion::ChoixUnique && s.reponses.iter().filter(|r| r.par_defaut).count() > 1 {
-        return erreur("reponses", "Une seule réponse par défaut pour une question à choix unique.");
+        return erreur("reponses", tr!("Une seule réponse par défaut pour une question à choix unique."));
     }
 
     // Codes des réponses : uniques, construits à partir du libellé quand ils sont vides.
@@ -702,11 +715,11 @@ pub(crate) fn enregistrer_dans_dico(
     let mut pris: HashSet<String> = s.reponses.iter().filter_map(|r| texte(&r.code)).map(|c| c.to_lowercase()).collect();
     for (i, r) in s.reponses.iter().enumerate() {
         if texte(&Some(r.libelle.clone())).is_none() {
-            return erreur(format!("reponses.{i}.libelle"), "Le libellé de la réponse est obligatoire.");
+            return erreur(format!("reponses.{i}.libelle"), tr!("Le libellé de la réponse est obligatoire."));
         }
         let c = code_reponse(&r.code, &r.libelle, &pris)?;
         if !vus.insert(c.to_lowercase()) {
-            return Err(AppError::Doublon { champ: format!("reponses.{i}.code"), message: "Deux réponses portent ce code.".into() });
+            return Err(AppError::Doublon { champ: format!("reponses.{i}.code"), message: tr!("Deux réponses portent ce code.") });
         }
         pris.insert(c.to_lowercase());
         codes.push(c);
@@ -716,16 +729,16 @@ pub(crate) fn enregistrer_dans_dico(
     for (i, r) in s.reponses.iter().enumerate() {
         let Some(c) = texte(&r.code_externe) else { continue };
         if c.chars().count() > 30 || c.contains(['{', '}']) {
-            return erreur(format!("reponses.{i}.codeExterne"), "30 caractères au plus, sans accolades.");
+            return erreur(format!("reponses.{i}.codeExterne"), tr!("30 caractères au plus, sans accolades."));
         }
         if !externes.insert(c.to_lowercase()) {
-            return Err(AppError::Doublon { champ: format!("reponses.{i}.codeExterne"), message: "Deux réponses portent ce code externe.".into() });
+            return Err(AppError::Doublon { champ: format!("reponses.{i}.codeExterne"), message: tr!("Deux réponses portent ce code externe.") });
         }
     }
     // Valeur par défaut : du bon type (un code de réponse pour un choix) ; jamais pour un
     // fichier joint (étape C7b : on joint un fichier sur chaque devis).
     if genre == TypeQuestion::Fichier && texte(&s.valeur_defaut).is_some() {
-        return erreur("valeurDefaut", "Une question « Fichier » n'a pas de valeur par défaut : le fichier se joint sur chaque devis.");
+        return erreur("valeurDefaut", tr!("Une question « Fichier » n'a pas de valeur par défaut : le fichier se joint sur chaque devis."));
     }
     if let Some(d) = texte(&s.valeur_defaut) {
         let ok = match genre {
@@ -737,14 +750,14 @@ pub(crate) fn enregistrer_dans_dico(
             _ => true,
         };
         if !ok {
-            let attendu = match genre {
-                TypeQuestion::ChoixUnique | TypeQuestion::ChoixMultiple => "le code d'une réponse",
-                TypeQuestion::Nombre => "un nombre",
-                TypeQuestion::Booleen => "oui ou non",
-                TypeQuestion::Couleur => "une couleur #RRVVBB",
-                _ => "une valeur",
+            let message = match genre {
+                TypeQuestion::ChoixUnique | TypeQuestion::ChoixMultiple => tr!("Valeur par défaut : le code d'une réponse est attendu."),
+                TypeQuestion::Nombre => tr!("Valeur par défaut : un nombre est attendu."),
+                TypeQuestion::Booleen => tr!("Valeur par défaut : oui ou non est attendu."),
+                TypeQuestion::Couleur => tr!("Valeur par défaut : une couleur #RRVVBB est attendu."),
+                _ => tr!("Valeur par défaut : une valeur est attendu."),
             };
-            return erreur("valeurDefaut", format!("Valeur par défaut : {attendu} est attendu."));
+            return erreur("valeurDefaut", message);
         }
         // Dans les limites de la question (audit : une valeur par défaut hors bornes rendait
         // chaque configuration neuve invalide).
@@ -756,7 +769,7 @@ pub(crate) fn enregistrer_dans_dico(
         if genre == TypeQuestion::ChoixMultiple {
             let n = d.split(';').map(str::trim).filter(|x| !x.is_empty()).count() as i64;
             if s.choix_max.is_some_and(|m| n > m) || s.choix_min.is_some_and(|m| n < m) {
-                return erreur("valeurDefaut", "Valeur par défaut : le nombre de réponses sort des limites de choix de la question.");
+                return erreur("valeurDefaut", tr!("Valeur par défaut : le nombre de réponses sort des limites de choix de la question."));
             }
         }
     }
@@ -773,9 +786,13 @@ pub(crate) fn enregistrer_dans_dico(
         let defaut_change = ancienne.as_ref().is_some_and(|a| texte(&a.question.valeur_defaut) != texte(&s.valeur_defaut));
         for (article, min, max, defaut) in reglages {
             let Some(d) = texte(&defaut).or_else(|| texte(&s.valeur_defaut)) else { continue };
-            if let Some(m) = defaut_hors_bornes(&d, min.or(s.valeur_min), max.or(s.valeur_max)) {
+            if let Some(borne) = borne_depassee(&d, min.or(s.valeur_min), max.or(s.valeur_max)) {
                 let champ = if defaut_change { "valeurDefaut" } else { "valeurMin" };
-                return erreur(champ, format!("Pour l'article « {article} » : {}", m.replacen("Valeur par défaut", "la valeur par défaut", 1)));
+                let message = match borne {
+                    BorneDepassee::Min(min) => tr!("Pour l'article « {article} » : la valeur par défaut : au moins {minimum}.", article = article, minimum = min),
+                    BorneDepassee::Max(max) => tr!("Pour l'article « {article} » : la valeur par défaut : au plus {maximum}.", article = article, maximum = max),
+                };
+                return erreur(champ, message);
             }
         }
     }
@@ -814,24 +831,24 @@ pub(crate) fn enregistrer_dans_dico(
             ModePrixReponse::Aucun => {}
             ModePrixReponse::Article => {
                 if r.article_id.is_none() {
-                    return erreur(format!("reponses.{i}.prix"), "Choisissez l'article de la réponse : elle sera chiffrée à son prix.");
+                    return erreur(format!("reponses.{i}.prix"), tr!("Choisissez l'article de la réponse : elle sera chiffrée à son prix."));
                 }
             }
             ModePrixReponse::Fixe => {
                 if !r.prix.prix.is_some_and(|p| p >= 0) {
-                    return erreur(format!("reponses.{i}.prix"), "Indiquez le prix (0 ou plus).");
+                    return erreur(format!("reponses.{i}.prix"), tr!("Indiquez le prix (0 ou plus)."));
                 }
             }
             ModePrixReponse::Formule => {
                 if texte(&r.prix.formule).is_none() {
-                    return erreur(format!("reponses.{i}.prix"), "Indiquez la formule du prix (en euros).");
+                    return erreur(format!("reponses.{i}.prix"), tr!("Indiquez la formule du prix (en euros)."));
                 }
                 controles::formule(&dico, &r.prix.formule, Usage::FormuleGrille, &format!("reponses.{i}.prix"))?;
                 controles::formule_prix_reponse(&dico, &r.prix.formule, &format!("reponses.{i}.prix"))?;
             }
         }
         if r.delai < 0 {
-            return erreur(format!("reponses.{i}.delai"), "Le délai supplémentaire est positif ou nul.");
+            return erreur(format!("reponses.{i}.delai"), tr!("Le délai supplémentaire est positif ou nul."));
         }
         if let Some(a) = r.article_id {
             let existe: bool = tx.query_row(
@@ -840,13 +857,13 @@ pub(crate) fn enregistrer_dans_dico(
                 |r| r.get(0),
             )?;
             if !existe {
-                return erreur(format!("reponses.{i}.articleId"), "Cet article n'existe pas dans « Mes articles ».");
+                return erreur(format!("reponses.{i}.articleId"), tr!("Cet article n'existe pas dans « Mes articles »."));
             }
         }
         if let Some(m) = r.media_id {
             let image: Option<String> = tx.query_row("SELECT type FROM medias WHERE id = ?1", [m], |r| r.get(0)).optional()?;
             if image.as_deref() != Some("image") {
-                return erreur(format!("reponses.{i}.mediaId"), "Choisissez une image.");
+                return erreur(format!("reponses.{i}.mediaId"), tr!("Choisissez une image."));
             }
         }
         verifier_dessin(&r.dessin, &format!("reponses.{i}.dessin"))?;
@@ -854,13 +871,17 @@ pub(crate) fn enregistrer_dans_dico(
             let def: Option<(String, String)> =
                 tx.query_row("SELECT code, type FROM variables WHERE id = ?1", [v.variable_id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
             let Some((vcode, vtype)) = def else {
-                return erreur(format!("reponses.{i}.variables.{k}.variableId"), "Variable introuvable.");
+                return erreur(format!("reponses.{i}.variables.{k}.variableId"), tr!("Variable introuvable."));
             };
             if DESSIN_PAR_CHAMPS.contains(&vcode.as_str()) {
-                return erreur(format!("reponses.{i}.variables.{k}.variableId"), "Cette variable se règle dans les champs du dessin.");
+                return erreur(format!("reponses.{i}.variables.{k}.variableId"), tr!("Cette variable se règle dans les champs du dessin."));
             }
             if super::etat::valeur_typee(&vtype, &v.valeur) == crate::expression::Valeur::Null && !v.valeur.trim().is_empty() {
-                return erreur(format!("reponses.{i}.variables.{k}.valeur"), format!("Valeur attendue : {vtype}."));
+                return erreur(format!("reponses.{i}.variables.{k}.valeur"), match vtype.as_str() {
+                    "nombre" => tr!("Valeur attendue : nombre."),
+                    "booleen" => tr!("Valeur attendue : oui ou non."),
+                    autre => tr!("Valeur attendue : {type_variable}.", type_variable = autre),
+                });
             }
         }
     }
@@ -878,12 +899,30 @@ pub(crate) fn enregistrer_dans_dico(
                 u.extend(usages::reponse_nommee(tx, &question, &ancien)?);
                 if !u.is_empty() {
                     let champ = suite.map_or("reponses".to_string(), |k| format!("reponses.{k}.code"));
-                    let action = if suite.is_none() { "la retirer" } else { "changer son code" };
-                    return erreur(champ, usages::message(&format!("La réponse « {} »", r.libelle), &u, action));
+                    let message = if suite.is_none() {
+                        tr!(
+                            "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la retirer impossible tant qu'elles l'utilisent.",
+                            reponse = r.libelle,
+                            nombre = u.len(),
+                            exemple = u[0],
+                        )
+                    } else {
+                        tr!(
+                            "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.",
+                            reponse = r.libelle,
+                            nombre = u.len(),
+                            exemple = u[0],
+                        )
+                    };
+                    return erreur(champ, message);
                 }
             }
             if suite.is_none() && r.articles_regles > 0 {
-                remarques.push(format!("Réponse « {} » retirée avec ses réglages pour {} article(s).", r.libelle, r.articles_regles));
+                remarques.push(tr!(
+                    "Réponse « {reponse} » retirée avec ses réglages pour {nombre} article(s).",
+                    reponse = r.libelle,
+                    nombre = r.articles_regles,
+                ));
             }
         }
     }
@@ -981,7 +1020,10 @@ pub(crate) fn enregistrer_dans_dico(
                    AND NOT EXISTS (SELECT 1 FROM articles_questions_reponses r WHERE r.article_id = articles_questions.article_id AND r.question_id = ?1)",
                 [id],
             )?;
-            remarques.push(format!("Liste limitée vidée pour {} : toutes les réponses lui sont de nouveau proposées.", videes.join(", ")));
+            remarques.push(tr!(
+                "Liste limitée vidée pour {articles} : toutes les réponses lui sont de nouveau proposées.",
+                articles = videes.join(", "),
+            ));
         }
     }
     // Codes échangés entre réponses gardées (A ↔ B) : codes provisoires d'abord, l'index
@@ -1081,7 +1123,7 @@ pub(crate) fn enregistrer_dans_dico(
             ordre += 1;
         }
         if !nouveaux_articles.is_empty() {
-            remarques.push(format!("{} réponse(s) ajoutée(s) depuis la famille « {nom} ».", nouveaux_articles.len()));
+            remarques.push(tr!("{nombre} réponse(s) ajoutée(s) depuis la famille « {famille} ».", nombre = nouveaux_articles.len(), famille = nom));
         }
         let hors: Vec<String> = s
             .reponses
@@ -1090,9 +1132,9 @@ pub(crate) fn enregistrer_dans_dico(
             .map(|r| format!("« {} »", r.libelle.trim()))
             .collect();
         if !hors.is_empty() {
-            remarques.push(format!(
-                "Articles hors de la famille ou archivés : {} (réponses gardées ; celle d'un article archivé n'est plus proposée).",
-                hors.join(", ")
+            remarques.push(tr!(
+                "Articles hors de la famille ou archivés : {reponses} (réponses gardées ; celle d'un article archivé n'est plus proposée).",
+                reponses = hors.join(", "),
             ));
         }
     }
@@ -1104,7 +1146,7 @@ pub(crate) fn enregistrer_dans_dico(
     for (modele, nom) in super::code::modeles_qui_citent(tx, &code)? {
         match super::code::verifier_en_base(tx, modele) {
             Ok(()) => {}
-            Err(AppError::Validation { message, .. }) => return erreur("reponses", format!("Code de configuration du modèle « {nom} » : {message}")),
+            Err(AppError::Validation { message, .. }) => return erreur("reponses", tr!("Code de configuration du modèle « {modele} » : {message}", modele = nom, message = message)),
             Err(e) => return Err(e),
         }
     }
@@ -1113,18 +1155,32 @@ pub(crate) fn enregistrer_dans_dico(
     Ok((id, remarques))
 }
 
-/// Valeur par défaut d'un nombre hors des bornes : le message.
-pub(crate) fn defaut_hors_bornes(d: &str, min: Option<f64>, max: Option<f64>) -> Option<String> {
+/// Borne qu'une valeur par défaut dépasse, écrite lisiblement (« 1 200 »).
+pub(crate) enum BorneDepassee {
+    Min(String),
+    Max(String),
+}
+
+/// La borne dépassée par la valeur par défaut d'un nombre, s'il y en a une.
+pub(crate) fn borne_depassee(d: &str, min: Option<f64>, max: Option<f64>) -> Option<BorneDepassee> {
     use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
     let n = super::etat::decimal(d)?.to_f64()?;
     let lisible = |x: f64| rust_decimal::Decimal::from_f64(x).map_or_else(|| x.to_string(), super::etat::nombre_lisible);
     if let Some(m) = min.filter(|m| n < *m) {
-        return Some(format!("Valeur par défaut : au moins {}.", lisible(m)));
+        return Some(BorneDepassee::Min(lisible(m)));
     }
     if let Some(m) = max.filter(|m| n > *m) {
-        return Some(format!("Valeur par défaut : au plus {}.", lisible(m)));
+        return Some(BorneDepassee::Max(lisible(m)));
     }
     None
+}
+
+/// Valeur par défaut d'un nombre hors des bornes : le message.
+pub(crate) fn defaut_hors_bornes(d: &str, min: Option<f64>, max: Option<f64>) -> Option<String> {
+    borne_depassee(d, min, max).map(|borne| match borne {
+        BorneDepassee::Min(min) => tr!("Valeur par défaut : au moins {minimum}.", minimum = min),
+        BorneDepassee::Max(max) => tr!("Valeur par défaut : au plus {maximum}.", maximum = max),
+    })
 }
 
 /// Supprime une question qui n'est ni dans un modèle ni lue par une formule.
@@ -1133,11 +1189,19 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let code = fiche.question.code.clone().unwrap_or_default();
     if !fiche.modeles.is_empty() {
         let noms: Vec<String> = fiche.modeles.iter().map(|m| format!("« {} »", m.nom)).collect();
-        return erreur("id", format!("Cette question est dans le(s) modèle(s) {} : retirez-la d'abord de leurs étapes.", noms.join(", ")));
+        return erreur("id", tr!("Cette question est dans le(s) modèle(s) {modeles} : retirez-la d'abord de leurs étapes.", modeles = noms.join(", ")));
     }
     let u = usages::references_a(conn, &code)?;
     if !u.is_empty() {
-        return erreur("id", usages::message(&format!("La question « {code} »"), &u, "la supprimer"));
+        return erreur(
+            "id",
+            tr!(
+                "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent.",
+                question = code,
+                nombre = u.len(),
+                exemple = u[0],
+            ),
+        );
     }
     let tx = conn.transaction()?;
     let lus: Vec<(Option<i64>, Option<i64>)> = tx
@@ -1160,7 +1224,7 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
 pub fn ajouter_image(conn: &mut Connection, chemin: &Path) -> Resultat<i64> {
     let fichier = medias::lire_fichier(chemin)?;
     if fichier.type_media != "image" {
-        return erreur("fichier", "Choisissez une image (PNG, JPEG, WebP, SVG…).");
+        return erreur("fichier", tr!("Choisissez une image (PNG, JPEG, WebP, SVG…)."));
     }
     let tx = conn.transaction()?;
     let id = medias::stocker(&tx, &fichier)?;

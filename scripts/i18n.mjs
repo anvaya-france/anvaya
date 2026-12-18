@@ -173,6 +173,16 @@ function extraireRust() {
       (contexte[cle] ??= []).push(`${chemin(f)}:${a.ligne}`);
     }
   }
+  // Messages des déclencheurs SQL (`RAISE(ABORT, '…')`) : traduits à la sortie, dans l'enveloppe
+  // des erreurs de base (src-tauri/src/error.rs), d'après leur texte français.
+  for (const f of fichiers(join(racine, "src-tauri/migrations"), (f) => f.endsWith(".sql"))) {
+    const sql = readFileSync(f, "utf8");
+    for (const m of sql.matchAll(/RAISE\(ABORT,\s*'((?:[^']|'')*)'\)/g)) {
+      const texte = m[1].replace(/''/g, "'");
+      source[texte] = { texte };
+      (contexte[texte] ??= []).push(`${chemin(f)}:${sql.slice(0, m.index).split("\n").length}`);
+    }
+  }
   const trie = Object.fromEntries(Object.keys(source).sort().map((k) => [k, source[k]]));
   ecrireJson(CHEMINS.sourceRust, trie);
   ecrireJson(CHEMINS.contexteRust, contexte);
@@ -367,6 +377,24 @@ function verifier() {
   let erreurs = 0;
   let manquants = 0;
   const details = option("details");
+  // Une source qui commence par une espace : le bloc `:sens|description:` d'un $localize a été
+  // coupé par un « : » de la description, dont la fin s'affiche (docs/i18n.md).
+  // (Un texte de gabarit garde ses blancs des deux côtés : « ␣Ouvrir␣ » n'est pas concerné.)
+  // Seuls les $localize du code TS sont concernés : un texte de gabarit peut commencer par une espace.
+  const ligneSource = (emplacement) => {
+    const m = /^(.*):(\d+)$/.exec(emplacement ?? "");
+    return m && existsSync(join(racine, m[1])) ? (readFileSync(join(racine, m[1]), "utf8").split(/\r?\n/)[Number(m[2]) - 1] ?? "") : "";
+  };
+  for (const m of tous.filter((m) => !m.rust && /^\s/.test(m.texte) && !/\s$/.test(m.texte) && m.emplacements.some((e) => ligneSource(e).includes("$localize`")))) {
+    console.log(`  ✘ ${m.emplacements[0] ?? m.id} « ${m.texte.slice(0, 60)} » : commence par une espace (un « : » dans la description d'un $localize ?)`);
+    erreurs++;
+  }
+  // Placeholder anonyme d'un gabarit (`{$INTERPOLATION}`) : le traducteur ne sait pas ce qu'il contient.
+  const anonymes = tous.filter((m) => /\{\$INTERPOLATION(_\d+)?\}/.test(m.texte));
+  if (anonymes.length) {
+    console.log(`⚠ ${anonymes.length} message(s) avec un placeholder anonyme : nommer avec {{ expr // i18n(ph="nom") }}.`);
+    if (option("details")) for (const m of anonymes) console.log(`  ⚠ ${m.emplacements[0] ?? m.id} « ${m.texte.slice(0, 60)} »`);
+  }
   for (const langue of LANGUES) {
     const rapport = { manque: 0, erreurs: [], avertissements: [] };
     for (const m of tous) {
@@ -417,7 +445,7 @@ const TECHNIQUES = new Set(
     "x1 x2 y1 y2 width height step min max minlength maxlength rows cols wrap lang dir colspan rowspan scope headers " +
     "tabindex loading decoding crossorigin referrerpolicy sandbox allow download routerLink routerLinkActive " +
     "ariaCurrentWhenActive formControlName formGroupName formArrayName ngModel ngSrc spellcheck draggable hidden " +
-    "selector select icone name icon variante taille size format mode"
+    "stop-color stop-opacity offset gradientUnits gradientTransform selector select icone name icon variante taille size format mode"
   ).split(" "),
 );
 const technique = (nom) =>
@@ -441,15 +469,28 @@ async function reperer() {
   const g = glossaire();
   const gardes = new Set(
     [
-      ...g.conserves.flatMap((c) => c.split(/[\s,/()-]+/)),
+      // Seuls les sigles d'un mot sont gardés : « Code de commerce » ne doit pas faire ignorer « Code ».
+      ...g.conserves.filter((c) => !/\s/.test(c)),
       ..."anvaya Clippy PDF CSV XLSX XML JSON ZIP Gemini Google Drive Windows URL API ID SMTP IMAP OAuth HTTP HTTPS Typst Excel OK UBL CII EAN UN ECE MIME Ko Mo Go kB MB GB TTC HT".split(" "),
     ].map((m) => m.toLowerCase()),
   );
   const filtre = positionnels[0] ? join(racine, positionnels[0]) : join(racine, "src/app");
   /** Une chaîne qui ressemble à du français affiché : accent, deux mots, ou un mot à majuscule. */
-  const francais = (t) => /[À-ÿŒœ]/.test(t) || /\p{L}{2,}\s+\p{L}{2,}/u.test(t) || /^[A-ZÀ-Ý][a-zà-ÿ]{2,}$/.test(t);
+  // Une liste de classes CSS (« flex items-center text-[13px] ») n'est pas du texte.
+  const classesCss = (t) => t.trim().split(/\s+/).every((m) => /^[a-z0-9:[\]./%#_!-]+$/.test(m)) && /-/.test(t);
+  const francais = (t) => !classesCss(t) && (/[À-ÿŒœ]/.test(t) || /\p{L}{2,}\s+\p{L}{2,}/u.test(t) || /^[A-ZÀ-Ý][a-zà-ÿ]{2,}$/.test(t));
   const trouves = [];
-  const noter = (fichier, ligne, genre, texte) => trouves.push({ fichier: chemin(fichier), ligne, genre, texte: texte.replace(/\s+/g, " ").trim().slice(0, 90) });
+  // « i18n-ignorer » (commentaire // ou <!-- -->) sur la ligne signalée ou celle d'avant écarte un faux positif.
+  const lignesFichier = new Map();
+  const ignore = (fichier, ligne) => {
+    if (!lignesFichier.has(fichier)) lignesFichier.set(fichier, readFileSync(fichier, "utf8").split(/\r?\n/));
+    const l = lignesFichier.get(fichier);
+    return [l[ligne - 1], l[ligne - 2]].some((x) => x?.includes("i18n-ignorer"));
+  };
+  const noter = (fichier, ligne, genre, texte) => {
+    if (ignore(fichier, ligne)) return;
+    trouves.push({ fichier: chemin(fichier), ligne, genre, texte: texte.replace(/\s+/g, " ").trim().slice(0, 90) });
+  };
 
   // Gabarits : textes, attributs et expressions sans i18n.
   const litteraux = (ast, sortie = []) => {
@@ -487,6 +528,8 @@ async function reperer() {
         return;
       }
       if (n instanceof TmplAstBoundAttribute) {
+        // Un aria-* interpolé ET balisé n'est pas rendu par Angular (posé comme propriété, pas attribut).
+        if (n.i18n && /^aria-/.test(n.name)) noter(fichier, ligne(n.sourceSpan), `${n.name} interpolé et balisé : non rendu, utiliser [attr.${n.name}] et $localize`, n.sourceSpan.toString());
         if (!n.i18n && !technique(n.name) && !/^(class|style|attr\.data-|attr\.aria-(controls|expanded|current|hidden))/.test(n.name)) {
           const textes = litteraux(n.value?.ast).filter((t) => francais(t) && aTraduire(t, gardes));
           if (textes.length) noter(fichier, ligne(n.sourceSpan), `[${n.name}]`, textes.join(" | "));
@@ -502,7 +545,7 @@ async function reperer() {
         else if (v && typeof v === "object" && cle !== "value" && cle !== "expression") visiter(v, herite);
       }
     };
-    r.nodes.forEach(visiter);
+    r.nodes.forEach((n) => visiter(n));
   }
 
   // Code TS : chaînes françaises hors $localize.
@@ -596,7 +639,9 @@ async function reperer() {
         i = src.indexOf("*/", i) + 1;
         continue;
       }
-      if (src.startsWith("#[cfg(test)]", i)) break; // les modules de test sont en fin de fichier
+      // Un module de test en ligne (`#[cfg(test)] mod x {`) clôt le fichier ; une déclaration
+      // `#[cfg(test)] mod tests;` ou une fonction d'aide de test ne l'arrête pas.
+      if (src.startsWith("#[cfg(test)]", i) && /^#\[cfg\(test\)\]\s*(pub(\([^)]*\))?\s+)?mod\s+\w+\s*\{/.test(src.slice(i, i + 80))) break;
       if (src[i] === "'") {
         const c = /^'(\\(u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^\\'])'/u.exec(src.slice(i, i + 12));
         if (c) i += c[0].length - 1;
@@ -616,7 +661,8 @@ async function reperer() {
   const cibles = statSync(filtre).isDirectory()
     ? fichiers(filtre, (f) => (f.endsWith(".ts") && !f.endsWith(".spec.ts") && !/[\\/]core[\\/]i18n[\\/]/.test(f)) || (f.endsWith(".rs") && !/[\\/](tests?(_\w+)?|i18n[\\/]mod)\.rs$/.test(f) && !/[\\/]target[\\/]/.test(f)))
     : [filtre];
-  for (const f of cibles) (f.endsWith(".rs") ? rust(f) : code(f));
+  // Un .html donné seul est un gabarit (templateUrl) ; dans un dossier, il est lu par son .ts.
+  for (const f of cibles) (f.endsWith(".rs") ? rust(f) : f.endsWith(".html") ? gabarit(readFileSync(f, "utf8"), f, 1) : code(f));
 
   const parDomaine = new Map();
   for (const t of trouves) parDomaine.set(domaine(t.fichier), (parDomaine.get(domaine(t.fichier)) ?? 0) + 1);

@@ -17,6 +17,7 @@ use super::catalogue_propre;
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::saisie::{texte, texte_sql};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::evaluation::Valeur;
 use crate::expression::types::ATTRIBUTS_ARTICLE;
 use crate::expression::{refus_code, unites};
@@ -225,7 +226,7 @@ fn code_depuis_nom(conn: &Connection, catalogue: i64, nom: &str, id: Option<i64>
             return Ok(code);
         }
     }
-    Err(AppError::base("Aucun code libre pour cette propriété : saisissez-en un."))
+    Err(AppError::base(tr!("Aucun code libre pour cette propriété : saisissez-en un.")))
 }
 
 /// Raison de refuser un code de propriété (format, mot réservé, attribut de l'article).
@@ -234,7 +235,7 @@ pub fn refus(code: &str) -> Option<String> {
         return Some(r);
     }
     if ATTRIBUTS_ARTICLE.contains(&code) {
-        return Some(format!("« {code} » se lit déjà dans les formules (article.{code}) : choisissez un autre code."));
+        return Some(tr!("« {code} » se lit déjà dans les formules (article.{code}) : choisissez un autre code.", code = code));
     }
     None
 }
@@ -281,12 +282,39 @@ pub fn usages_expression(conn: &Connection, code: &str) -> Resultat<Vec<String>>
     Ok(usages)
 }
 
-fn message_usages(code: &str, usages: &[String], action: &str) -> String {
-    let exemple = usages.first().map(|u| format!(" (par exemple : {u})")).unwrap_or_default();
-    format!(
-        "« article.{code} » est utilisée par {} formule(s){exemple} : {action} impossible tant qu'elles l'utilisent.",
-        usages.len()
-    )
+/// Ce qu'on voulait faire d'une propriété que des formules lisent encore.
+#[derive(Clone, Copy)]
+enum ActionBloquee {
+    ChangerCode,
+    ChangerType,
+    Supprimer,
+}
+
+/// Refus d'une action sur une propriété lue par des formules ; `usages` n'est jamais vide
+/// (la première formule sert d'exemple).
+fn message_usages(code: &str, usages: &[String], action: ActionBloquee) -> String {
+    let nombre = usages.len();
+    let exemple = usages.first().map(String::as_str).unwrap_or_default();
+    match action {
+        ActionBloquee::ChangerCode => tr!(
+            "« article.{code} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent.",
+            code = code,
+            nombre = nombre,
+            exemple = exemple
+        ),
+        ActionBloquee::ChangerType => tr!(
+            "« article.{code} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son type est impossible tant qu'elles l'utilisent.",
+            code = code,
+            nombre = nombre,
+            exemple = exemple
+        ),
+        ActionBloquee::Supprimer => tr!(
+            "« article.{code} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer est impossible tant qu'elles l'utilisent.",
+            code = code,
+            nombre = nombre,
+            exemple = exemple
+        ),
+    }
 }
 
 /// Valeur d'une propriété, telle qu'elle est écrite dans `articles_proprietes`.
@@ -297,9 +325,9 @@ pub enum ValeurEcrite {
     Valeur(i64),
 }
 
-/// Nombre saisi à la française : espaces ignorés, virgule ou point décimal.
+/// Nombre saisi : espaces ignorés, marque décimale selon la langue de l'interface (`point_decimal`).
 fn nombre(texte: &str) -> Option<f64> {
-    let t: String = texte.chars().filter(|c| !c.is_whitespace() && *c != '\u{202f}').collect::<String>().replace(',', ".");
+    let t = crate::commun::saisie::point_decimal(&texte.chars().filter(|c| !c.is_whitespace() && *c != '\u{202f}').collect::<String>());
     t.parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
@@ -322,43 +350,43 @@ pub fn valeur_saisie(def: &Propriete, saisie: Option<&str>, valeur_id: Option<i6
             };
             match valeur.and_then(|v| v.id) {
                 Some(id) => Ok(Some(ValeurEcrite::Valeur(id))),
-                None => Err(format!("Choisissez une des valeurs de « {} ».", def.nom)),
+                None => Err(tr!("Choisissez une des valeurs de « {propriete} ».", propriete = def.nom)),
             }
         }
         _ if saisie.is_none() => Ok(None),
         TypeDonnee::Texte => {
             let t = saisie.unwrap_or_default().to_string();
             if let Some(format) = def.regex_validation.as_deref().filter(|f| !f.trim().is_empty()) {
-                let motif = Regex::new(&format!("^(?:{format})$")).map_err(|_| "Le format attendu de la propriété est mal écrit.".to_string())?;
+                let motif = Regex::new(&format!("^(?:{format})$")).map_err(|_| tr!("Le format attendu de la propriété est mal écrit."))?;
                 if !motif.is_match(&t) {
-                    return Err(format!("« {t} » ne respecte pas le format attendu de « {} ».", def.nom));
+                    return Err(tr!("« {saisie} » ne respecte pas le format attendu de « {propriete} ».", saisie = t, propriete = def.nom));
                 }
             }
             Ok(Some(ValeurEcrite::Texte(t)))
         }
         TypeDonnee::Nombre => {
             let t = saisie.unwrap_or_default();
-            let Some(v) = nombre(t) else { return Err(format!("« {t} » n'est pas un nombre (ex. 18,5).")) };
+            let Some(v) = nombre(t) else { return Err(tr!("« {saisie} » n'est pas un nombre (ex. 18,5).", saisie = t)) };
             let unite = def.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
             match (def.valeur_min, def.valeur_max) {
                 (Some(min), Some(max)) if v < min || v > max => {
-                    Err(format!("La valeur doit être comprise entre {} et {}{unite}.", lisible(min), lisible(max)))
+                    Err(tr!("La valeur doit être comprise entre {minimum} et {maximum}.", minimum = lisible(min), maximum = format!("{}{unite}", lisible(max))))
                 }
-                (Some(min), None) if v < min => Err(format!("La valeur doit être d'au moins {}{unite}.", lisible(min))),
-                (None, Some(max)) if v > max => Err(format!("La valeur doit être d'au plus {}{unite}.", lisible(max))),
+                (Some(min), None) if v < min => Err(tr!("La valeur doit être d'au moins {minimum}.", minimum = format!("{}{unite}", lisible(min)))),
+                (None, Some(max)) if v > max => Err(tr!("La valeur doit être d'au plus {maximum}.", maximum = format!("{}{unite}", lisible(max)))),
                 _ => Ok(Some(ValeurEcrite::Nombre(v))),
             }
         }
         TypeDonnee::Booleen => match saisie.unwrap_or_default().to_lowercase().as_str() {
             "true" | "oui" | "vrai" | "1" => Ok(Some(ValeurEcrite::Nombre(1.0))),
             "false" | "non" | "faux" | "0" => Ok(Some(ValeurEcrite::Nombre(0.0))),
-            t => Err(format!("« {t} » : répondez oui ou non.")),
+            t => Err(tr!("« {saisie} » : répondez oui ou non.", saisie = t)),
         },
         TypeDonnee::Date => {
             let t = saisie.unwrap_or_default();
             chrono::NaiveDate::parse_from_str(t, "%Y-%m-%d")
                 .map(|d| Some(ValeurEcrite::Texte(d.format("%Y-%m-%d").to_string())))
-                .map_err(|_| format!("« {t} » n'est pas une date (aaaa-mm-jj)."))
+                .map_err(|_| tr!("« {saisie} » n'est pas une date (aaaa-mm-jj).", saisie = t))
         }
     }
 }
@@ -422,11 +450,11 @@ pub fn enregistrer(conn: &mut Connection, saisie: Propriete) -> Resultat<i64> {
 
 pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> Resultat<i64> {
     let Some(nom) = texte(Some(saisie.nom.clone())) else {
-        return erreur("nom", "Le nom de la propriété est obligatoire.");
+        return erreur("nom", tr!("Le nom de la propriété est obligatoire."));
     };
     let catalogue = catalogue_propre(tx)?;
     let ancienne = match saisie.id {
-        Some(id) => Some(lire(tx, id)?.ok_or_else(|| AppError::validation("id", "Propriété introuvable."))?),
+        Some(id) => Some(lire(tx, id)?.ok_or_else(|| AppError::validation("id", tr!("Propriété introuvable.")))?),
         None => None,
     };
     // Code : saisi, sinon construit à partir du nom (le code d'une propriété existante est gardé).
@@ -436,7 +464,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
                 return erreur("code", r);
             }
             if code_pris(tx, catalogue, &c, saisie.id)? {
-                return Err(AppError::Doublon { champ: "code".into(), message: "Une propriété porte déjà ce code.".into() });
+                return Err(AppError::Doublon { champ: "code".into(), message: tr!("Une propriété porte déjà ce code.") });
             }
             c
         }
@@ -450,19 +478,19 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
         if ancien_code != code {
             let usages = usages_expression(tx, &ancien_code)?;
             if !usages.is_empty() {
-                return erreur("code", message_usages(&ancien_code, &usages, "changer son code est"));
+                return erreur("code", message_usages(&ancien_code, &usages, ActionBloquee::ChangerCode));
             }
         }
         if a.type_donnee != saisie.type_donnee {
             if a.articles > 0 {
                 return erreur(
                     "typeDonnee",
-                    format!("{} article(s) ont une valeur pour cette propriété : son type ne peut plus changer.", a.articles),
+                    tr!("{nombre} article(s) ont une valeur pour cette propriété : son type ne peut plus changer.", nombre = a.articles),
                 );
             }
             let usages = usages_expression(tx, &ancien_code)?;
             if !usages.is_empty() {
-                return erreur("typeDonnee", message_usages(&ancien_code, &usages, "changer son type est"));
+                return erreur("typeDonnee", message_usages(&ancien_code, &usages, ActionBloquee::ChangerType));
             }
         }
     }
@@ -477,18 +505,18 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
     let format = if saisie.type_donnee == TypeDonnee::Texte { texte(saisie.regex_validation.clone()) } else { None };
     if let Some(f) = &format {
         if Regex::new(&format!("^(?:{f})$")).is_err() {
-            return erreur("regexValidation", "Le format attendu est mal écrit (expression régulière).");
+            return erreur("regexValidation", tr!("Le format attendu est mal écrit (expression régulière)."));
         }
     }
     if let (Some(min), Some(max)) = (saisie.valeur_min, saisie.valeur_max) {
         if max < min {
-            return erreur("valeurMax", "Le maximum doit être supérieur ou égal au minimum.");
+            return erreur("valeurMax", tr!("Le maximum doit être supérieur ou égal au minimum."));
         }
     }
     if let Some(u) = saisie.unite_id {
         let existe: bool = tx.query_row("SELECT EXISTS (SELECT 1 FROM unites WHERE id = ?1)", [u], |r| r.get(0))?;
         if !existe {
-            return erreur("uniteId", "Unité introuvable.");
+            return erreur("uniteId", tr!("Unité introuvable."));
         }
     }
 
@@ -500,19 +528,19 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
                 if v.id.is_none() && texte(v.code.clone()).is_none() {
                     continue; // ligne laissée vide
                 }
-                return erreur(format!("valeurs.{j}.libelle"), "Le libellé de la valeur est obligatoire.");
+                return erreur(format!("valeurs.{j}.libelle"), tr!("Le libellé de la valeur est obligatoire."));
             };
             let code = texte(v.code.clone()).unwrap_or_else(|| code_depuis(&libelle, LONGUEUR_CODE));
             if code.is_empty() {
-                return erreur(format!("valeurs.{j}.code"), "Indiquez un code pour cette valeur.");
+                return erreur(format!("valeurs.{j}.code"), tr!("Indiquez un code pour cette valeur."));
             }
             if valeurs.iter().any(|w| w.code.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(&code))) {
-                return erreur(format!("valeurs.{j}.code"), format!("La valeur « {code} » figure déjà dans la liste."));
+                return erreur(format!("valeurs.{j}.code"), tr!("La valeur « {code} » figure déjà dans la liste.", code = code));
             }
             valeurs.push(ValeurPropriete { id: v.id, code: Some(code), libelle, articles: 0 });
         }
         if valeurs.is_empty() {
-            return erreur("valeurs", "Une propriété « liste » a au moins une valeur.");
+            return erreur("valeurs", tr!("Une propriété « liste » a au moins une valeur."));
         }
     }
     // Valeurs retirées : seulement si aucun article ne les a.
@@ -522,7 +550,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
             if !gardee && v.articles > 0 {
                 return erreur(
                     "valeurs",
-                    format!("La valeur « {} » sert à {} article(s) : elle ne peut pas être retirée.", v.libelle, v.articles),
+                    tr!("La valeur « {valeur} » sert à {nombre} article(s) : elle ne peut pas être retirée.", valeur = v.libelle, nombre = v.articles),
                 );
             }
         }
@@ -541,7 +569,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
             // Défaut d'une liste : le code (ou le libellé) d'une valeur de la liste.
             match valeurs.iter().find(|v| v.code.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(d)) || v.libelle.eq_ignore_ascii_case(d)) {
                 Some(v) => v.code.clone(),
-                None => return erreur("valeurDefaut", "La valeur par défaut doit être une des valeurs de la liste."),
+                None => return erreur("valeurDefaut", tr!("La valeur par défaut doit être une des valeurs de la liste.")),
             }
         }
         Some(d) => match valeur_saisie(&def, Some(d), None) {
@@ -627,7 +655,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
                     rusqlite::params![v.code, v.libelle, ordre as i64, vid, id],
                 )?;
                 if n == 0 {
-                    return erreur(format!("valeurs.{ordre}.libelle"), "Valeur introuvable.");
+                    return erreur(format!("valeurs.{ordre}.libelle"), tr!("Valeur introuvable."));
                 }
             }
             None => {
@@ -643,17 +671,17 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, mut saisie: Propriete) -> R
 
 pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let tx = conn.transaction()?;
-    let Some(p) = lire(&tx, id)? else { return erreur("id", "Propriété introuvable.") };
+    let Some(p) = lire(&tx, id)? else { return erreur("id", tr!("Propriété introuvable.")) };
     if p.articles > 0 {
         return erreur(
             "id",
-            format!("La propriété « {} » a une valeur sur {} article(s) : retirez-les d'abord.", p.nom, p.articles),
+            tr!("La propriété « {propriete} » a une valeur sur {nombre} article(s) : retirez-les d'abord.", propriete = p.nom, nombre = p.articles),
         );
     }
     let code = p.code.clone().unwrap_or_default();
     let usages = usages_expression(&tx, &code)?;
     if !usages.is_empty() {
-        return erreur("id", message_usages(&code, &usages, "la supprimer est"));
+        return erreur("id", message_usages(&code, &usages, ActionBloquee::Supprimer));
     }
     tx.execute("DELETE FROM proprietes WHERE id = ?1", [id])?;
     audit::tracer(&tx, ENTITE, id, ActionAudit::Suppression, Some(&json!({ "nom": p.nom, "code": code })))?;

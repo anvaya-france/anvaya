@@ -29,6 +29,7 @@ use self::analyse::{Compteurs, ErreurLigne, Exemple, FichierLu, Inconnue, Ouvrag
 use self::application::BilanImport;
 use self::correspondance::ReglagesImport;
 use self::fichier::{Encodage, Format, Lecture};
+use crate::tr;
 use crate::commun::hors_verrou;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
@@ -92,7 +93,7 @@ fn nom_de(chemin: &Path) -> String {
 
 /// Signature d'un fichier (chemin, taille, date) et de réglages.
 pub fn signature(chemin: &Path, reglages: &ReglagesImport) -> Resultat<String> {
-    let meta = std::fs::metadata(chemin).map_err(|_| AppError::validation("fichier", "Fichier introuvable."))?;
+    let meta = std::fs::metadata(chemin).map_err(|_| AppError::validation("fichier", tr!("Fichier introuvable.")))?;
     let date = meta.modified().ok().and_then(|d| d.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis()).unwrap_or(0);
     let texte = format!("{}|{}|{}|{}", chemin.display(), meta.len(), date, serde_json::to_string(reglages).unwrap_or_default());
     Ok(crate::impression::fichiers::empreinte(texte.as_bytes()))
@@ -149,14 +150,14 @@ impl EtatImport {
     /// Le fichier lu (depuis la mémoire si rien n'a changé), lu hors du verrou de la base.
     async fn fichier(&self, chemin: &Path, reglages: &ReglagesImport) -> Resultat<Arc<FichierLu>> {
         let cle = cle_lecture(chemin, reglages)?;
-        if let Some((c, lu)) = self.0.lock().map_err(|_| AppError::base("État de l'import indisponible."))?.as_ref() {
+        if let Some((c, lu)) = self.0.lock().map_err(|_| AppError::base(tr!("État de l'import indisponible.")))?.as_ref() {
             if *c == cle {
                 return Ok(lu.clone());
             }
         }
         let (chemin_lu, reglages_lus) = (chemin.to_path_buf(), reglages.clone());
         let lu = Arc::new(hors_verrou(move || lire_tout(&chemin_lu, &reglages_lus)).await??);
-        *self.0.lock().map_err(|_| AppError::base("État de l'import indisponible."))? = Some((cle, lu.clone()));
+        *self.0.lock().map_err(|_| AppError::base(tr!("État de l'import indisponible.")))? = Some((cle, lu.clone()));
         Ok(lu)
     }
 }
@@ -237,7 +238,7 @@ pub async fn importer_catalogue(
     let _operation = db.operation();
     let chemin = PathBuf::from(chemin);
     if signature(&chemin, &reglages)? != signature_apercu {
-        return Err(AppError::validation("fichier", "Le fichier a changé depuis l'aperçu : relancez l'aperçu."));
+        return Err(AppError::validation("fichier", tr!("Le fichier a changé depuis l'aperçu : relancez l'aperçu.")));
     }
     let lu = etat.fichier(&chemin, &reglages).await?;
     let mut conn = db.connexion()?;

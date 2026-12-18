@@ -15,8 +15,9 @@ use super::tarification::{SorteBareme, TypeBareme};
 use super::{ModePrix, Nature};
 use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
-fn erreur<T>(champ: impl Into<String>, message: &str) -> Resultat<T> {
+fn erreur<T>(champ: impl Into<String>, message: String) -> Resultat<T> {
     Err(AppError::validation(champ, message))
 }
 
@@ -125,109 +126,109 @@ pub fn eco_vide(e: &SaisieEcoArticle) -> bool {
 
 fn valider(a: &SaisieArticle) -> Resultat<()> {
     if a.designation.is_none() {
-        return erreur("designation", "La désignation est obligatoire.");
+        return erreur("designation", tr!("La désignation est obligatoire."));
     }
     if a.unite_id.is_none() {
-        return erreur("uniteId", "Choisissez une unité.");
+        return erreur("uniteId", tr!("Choisissez une unité."));
     }
     // TVA et coefficient vides : ceux de la famille (contrôlé avec la base). Prix fixe
     // vide : « Prix sur demande ».
     if a.coefficient.is_some_and(|c| c <= 0) {
-        return erreur("coefficient", "Indiquez un coefficient positif (ex. 1,35).");
+        return erreur("coefficient", tr!("Indiquez un coefficient positif (ex. 1,35)."));
     }
     if a.prix_vente.is_some_and(|p| p < 0) {
-        return erreur("prixVente", "Le prix de vente ne peut pas être négatif.");
+        return erreur("prixVente", tr!("Le prix de vente ne peut pas être négatif."));
     }
     if a.nature != Nature::Ouvrage {
         if a.prix_achat.is_some_and(|p| p < 0) {
-            return erreur("prixAchat", "Le prix d'achat ne peut pas être négatif.");
+            return erreur("prixAchat", tr!("Le prix d'achat ne peut pas être négatif."));
         }
         if !a.composants.is_empty() {
-            return erreur("composants", "Seul un ouvrage a une composition.");
+            return erreur("composants", tr!("Seul un ouvrage a une composition."));
         }
     }
     if a.perte_defaut.is_some_and(|p| !pourcentage_valide(p)) {
-        return erreur("perteDefaut", "La perte va de 0 à 100 %.");
+        return erreur("perteDefaut", tr!("La perte va de 0 à 100 %."));
     }
     for (champ, v) in [("longueur", a.longueur), ("largeur", a.largeur), ("epaisseur", a.epaisseur)] {
         if v.is_some_and(|v| v <= 0) {
-            return erreur(champ, "Dimension en millimètres, supérieure à zéro.");
+            return erreur(champ, tr!("Dimension en millimètres, supérieure à zéro."));
         }
     }
 
     let mut vus = HashSet::new();
     for (i, c) in a.composants.iter().enumerate() {
         let Some(id) = c.article_id else {
-            return erreur(format!("composants.{i}.articleId"), "Choisissez un article.");
+            return erreur(format!("composants.{i}.articleId"), tr!("Choisissez un article."));
         };
         if !vus.insert(id) {
-            return erreur(format!("composants.{i}.articleId"), "Cet article figure déjà dans la composition.");
+            return erreur(format!("composants.{i}.articleId"), tr!("Cet article figure déjà dans la composition."));
         }
         if c.quantite.is_none_or(|q| q <= 0) {
-            return erreur(format!("composants.{i}.quantite"), "Quantité supérieure à zéro.");
+            return erreur(format!("composants.{i}.quantite"), tr!("Quantité supérieure à zéro."));
         }
         if !pourcentage_valide(c.perte) {
-            return erreur(format!("composants.{i}.perte"), "La perte va de 0 à 100 %.");
+            return erreur(format!("composants.{i}.perte"), tr!("La perte va de 0 à 100 %."));
         }
     }
 
     let mut vus = HashSet::new();
     for (i, f) in a.fournisseurs.iter().enumerate() {
         let Some(id) = f.fournisseur_id else {
-            return erreur(format!("fournisseurs.{i}.fournisseurId"), "Choisissez un fournisseur.");
+            return erreur(format!("fournisseurs.{i}.fournisseurId"), tr!("Choisissez un fournisseur."));
         };
         if !vus.insert(id) {
-            return erreur(format!("fournisseurs.{i}.fournisseurId"), "Ce fournisseur figure déjà dans la liste.");
+            return erreur(format!("fournisseurs.{i}.fournisseurId"), tr!("Ce fournisseur figure déjà dans la liste."));
         }
         if f.prix_achat.is_none_or(|p| p < 0) {
-            return erreur(format!("fournisseurs.{i}.prixAchat"), "Indiquez le prix d'achat.");
+            return erreur(format!("fournisseurs.{i}.prixAchat"), tr!("Indiquez le prix d'achat."));
         }
         if !pourcentage_valide(f.remise) {
-            return erreur(format!("fournisseurs.{i}.remise"), "La remise va de 0 à 100 %.");
+            return erreur(format!("fournisseurs.{i}.remise"), tr!("La remise va de 0 à 100 %."));
         }
         if f.conditionnement.is_some_and(|c| c <= 0) {
-            return erreur(format!("fournisseurs.{i}.conditionnement"), "Conditionnement supérieur à zéro.");
+            return erreur(format!("fournisseurs.{i}.conditionnement"), tr!("Conditionnement supérieur à zéro."));
         }
         if f.delai_jours.is_some_and(|d| d < 0) {
-            return erreur(format!("fournisseurs.{i}.delaiJours"), "Délai en jours, positif.");
+            return erreur(format!("fournisseurs.{i}.delaiJours"), tr!("Délai en jours, positif."));
         }
         if f.date_prix.as_deref().is_some_and(|d| !date_valide(d)) {
-            return erreur(format!("fournisseurs.{i}.datePrix"), "Date invalide.");
+            return erreur(format!("fournisseurs.{i}.datePrix"), tr!("Date invalide."));
         }
     }
 
     let mut vus = HashSet::new();
     for (i, p) in a.prix_particuliers.iter().enumerate() {
         match (p.prix, p.remise) {
-            (None, None) => return erreur(format!("prixParticuliers.{i}.valeur"), "Indiquez un prix ou une remise."),
-            (Some(_), Some(_)) => return erreur(format!("prixParticuliers.{i}.valeur"), "Un prix ou une remise, pas les deux."),
-            (Some(prix), None) if prix < 0 => return erreur(format!("prixParticuliers.{i}.valeur"), "Prix négatif."),
+            (None, None) => return erreur(format!("prixParticuliers.{i}.valeur"), tr!("Indiquez un prix ou une remise.")),
+            (Some(_), Some(_)) => return erreur(format!("prixParticuliers.{i}.valeur"), tr!("Un prix ou une remise, pas les deux.")),
+            (Some(prix), None) if prix < 0 => return erreur(format!("prixParticuliers.{i}.valeur"), tr!("Prix négatif.")),
             (None, Some(r)) if !(1..=10_000).contains(&r) => {
-                return erreur(format!("prixParticuliers.{i}.valeur"), "La remise va de 0,01 à 100 %.")
+                return erreur(format!("prixParticuliers.{i}.valeur"), tr!("La remise va de 0,01 à 100 %."))
             }
             _ => {}
         }
         if p.quantite_min < 0 {
-            return erreur(format!("prixParticuliers.{i}.quantiteMin"), "Quantité minimale positive.");
+            return erreur(format!("prixParticuliers.{i}.quantiteMin"), tr!("Quantité minimale positive."));
         }
         for (champ, d) in [("debut", &p.debut), ("fin", &p.fin)] {
             if d.as_deref().is_some_and(|d| !date_valide(d)) {
-                return erreur(format!("prixParticuliers.{i}.{champ}"), "Date invalide.");
+                return erreur(format!("prixParticuliers.{i}.{champ}"), tr!("Date invalide."));
             }
         }
         if let (Some(debut), Some(fin)) = (&p.debut, &p.fin) {
             if fin < debut {
-                return erreur(format!("prixParticuliers.{i}.fin"), "La fin précède le début.");
+                return erreur(format!("prixParticuliers.{i}.fin"), tr!("La fin précède le début."));
             }
         }
         if p.tarif_id.is_none() {
             return erreur(
                 format!("prixParticuliers.{i}.tarifId"),
-                "Choisissez la liste de prix (un prix pour tous les clients se saisit dans les barèmes).",
+                tr!("Choisissez la liste de prix (un prix pour tous les clients se saisit dans les barèmes)."),
             );
         }
         if !vus.insert((p.tarif_id, p.quantite_min, p.debut.clone(), p.fin.clone())) {
-            return erreur(format!("prixParticuliers.{i}"), "Ce prix fait double emploi avec une autre ligne.");
+            return erreur(format!("prixParticuliers.{i}"), tr!("Ce prix fait double emploi avec une autre ligne."));
         }
     }
 
@@ -235,9 +236,9 @@ fn valider(a: &SaisieArticle) -> Resultat<()> {
     for (i, p) in a.proprietes.iter().enumerate() {
         match p.propriete_id {
             None if p.valeur.is_some() || p.valeur_id.is_some() => {
-                return erreur(format!("proprietes.{i}.proprieteId"), "Choisissez la propriété.")
+                return erreur(format!("proprietes.{i}.proprieteId"), tr!("Choisissez la propriété."))
             }
-            Some(id) if !vues.insert(id) => return erreur(format!("proprietes.{i}.proprieteId"), "Cette propriété figure déjà."),
+            Some(id) if !vues.insert(id) => return erreur(format!("proprietes.{i}.proprieteId"), tr!("Cette propriété figure déjà.")),
             _ => {}
         }
     }
@@ -245,12 +246,12 @@ fn valider(a: &SaisieArticle) -> Resultat<()> {
     for (i, r) in a.references.iter().enumerate() {
         let Some(reference) = &r.reference else { continue };
         if !vues.insert((r.type_reference, reference.to_lowercase())) {
-            return erreur(format!("references.{i}.reference"), "Cette référence figure déjà.");
+            return erreur(format!("references.{i}.reference"), tr!("Cette référence figure déjà."));
         }
     }
     for (i, s) in a.associations.iter().enumerate() {
         if s.article_id.is_some() && s.quantite.is_some_and(|q| q <= 0) {
-            return erreur(format!("associations.{i}.quantite"), "Quantité supérieure à zéro.");
+            return erreur(format!("associations.{i}.quantite"), tr!("Quantité supérieure à zéro."));
         }
     }
     let mut vues = HashSet::new();
@@ -260,26 +261,26 @@ fn valider(a: &SaisieArticle) -> Resultat<()> {
         }
         let c = |x: &str| format!("ecoContributions.{i}.{x}");
         let Some(filiere) = e.filiere.as_deref().filter(|f| FILIERES.contains(f)) else {
-            return erreur(c("filiere"), "Choisissez la filière.");
+            return erreur(c("filiere"), tr!("Choisissez la filière."));
         };
         if !vues.insert(filiere.to_string()) {
-            return erreur(c("filiere"), "Cette filière figure déjà : une ligne par filière.");
+            return erreur(c("filiere"), tr!("Cette filière figure déjà : une ligne par filière."));
         }
         let sources = [e.eco_contribution_id.is_some(), e.montant.is_some(), e.expression_montant.is_some()];
         match sources.iter().filter(|s| **s).count() {
-            0 => return erreur(c("source"), "Choisissez une ligne du barème, ou indiquez un montant ou une formule."),
+            0 => return erreur(c("source"), tr!("Choisissez une ligne du barème, ou indiquez un montant ou une formule.")),
             1 => {}
-            _ => return erreur(c("source"), "Une ligne du barème, un montant ou une formule : une seule source."),
+            _ => return erreur(c("source"), tr!("Une ligne du barème, un montant ou une formule : une seule source.")),
         }
         if e.montant.is_some_and(|m| m < 0) {
-            return erreur(c("montant"), "Le montant ne peut pas être négatif.");
+            return erreur(c("montant"), tr!("Le montant ne peut pas être négatif."));
         }
     }
 
     let mut ids = HashSet::new();
     for (i, b) in a.baremes.iter().enumerate() {
         if b.id.is_some_and(|id| !ids.insert(id)) {
-            return erreur(format!("baremes.{i}"), "Ce barème figure deux fois.");
+            return erreur(format!("baremes.{i}"), tr!("Ce barème figure deux fois."));
         }
         verifier_bareme(i, b, a.nature)?;
     }
@@ -292,36 +293,36 @@ pub fn verifier_bareme(i: usize, b: &crate::catalogue::model::SaisieBareme, natu
     let champ = |c: &str| format!("baremes.{i}.{c}");
     let a_nature = nature;
     if b.sorte == SorteBareme::Achat && a_nature == Nature::Ouvrage {
-        return erreur(champ("sorte"), "Un ouvrage n'a pas de barème d'achat : son coût est la somme de ses composants.");
+        return erreur(champ("sorte"), tr!("Un ouvrage n'a pas de barème d'achat : son coût est la somme de ses composants."));
     }
     if !b.lignes.is_empty() {
         for (j, l) in b.lignes.iter().enumerate() {
             let c = |x: &str| format!("baremes.{i}.lignes.{j}.{x}");
             match (l.prix, l.remise, &l.formule) {
-                (None, None, None) => return erreur(c("prix"), "Indiquez un prix, une remise ou une formule."),
+                (None, None, None) => return erreur(c("prix"), tr!("Indiquez un prix, une remise ou une formule.")),
                 (_, Some(_), _) if l.prix.is_some() || l.formule.is_some() => {
-                    return erreur(c("remise"), "Une remise seule, sans prix ni formule.")
+                    return erreur(c("remise"), tr!("Une remise seule, sans prix ni formule."))
                 }
-                (Some(p), _, _) if p < 0 => return erreur(c("prix"), "Prix négatif."),
-                (None, Some(r), None) if !(1..=10_000).contains(&r) => return erreur(c("remise"), "La remise va de 0,01 à 100 %."),
+                (Some(p), _, _) if p < 0 => return erreur(c("prix"), tr!("Prix négatif.")),
+                (None, Some(r), None) if !(1..=10_000).contains(&r) => return erreur(c("remise"), tr!("La remise va de 0,01 à 100 %.")),
                 _ => {}
             }
             for (k, cond) in l.conditions.iter().enumerate() {
                 let cc = |x: &str| format!("baremes.{i}.lignes.{j}.conditions.{k}.{x}");
                 if cond.operande.is_empty() {
-                    return erreur(cc("operande"), "Indiquez ce qui est comparé (ex. quantite, client.tarif).");
+                    return erreur(cc("operande"), tr!("Indiquez ce qui est comparé (ex. quantite, client.tarif)."));
                 }
                 if !OPERATEURS.contains(&cond.operateur.as_str()) {
-                    return erreur(cc("operateur"), "Opérateur inconnu.");
+                    return erreur(cc("operateur"), tr!("Opérateur inconnu."));
                 }
                 if cond.valeur.is_empty() {
-                    return erreur(cc("valeur"), "Indiquez la valeur.");
+                    return erreur(cc("valeur"), tr!("Indiquez la valeur."));
                 }
                 if cond.operateur == "entre" && cond.valeur_max.is_none() {
-                    return erreur(cc("valeurMax"), "Indiquez la valeur maximale.");
+                    return erreur(cc("valeurMax"), tr!("Indiquez la valeur maximale."));
                 }
                 if cond.operateur == "dans" && serde_json::from_str::<Vec<serde_json::Value>>(&cond.valeur).is_err() {
-                    return erreur(cc("valeur"), "Indiquez une liste de valeurs (ex. ob; fixe).");
+                    return erreur(cc("valeur"), tr!("Indiquez une liste de valeurs (ex. ob; fixe)."));
                 }
             }
         }
@@ -333,36 +334,36 @@ pub fn verifier_bareme(i: usize, b: &crate::catalogue::model::SaisieBareme, natu
             let c = |x: &str| format!("baremes.{i}.paliers.{j}.{x}");
             prix_ou_remise(palier.prix, palier.remise, &c("prix"), &c("remise"))?;
             if palier.quantite_min < 0 {
-                return erreur(c("quantiteMin"), "Quantité positive.");
+                return erreur(c("quantiteMin"), tr!("Quantité positive."));
             }
             if !seuils.insert(palier.quantite_min) {
-                return erreur(c("quantiteMin"), "Ce palier figure déjà.");
+                return erreur(c("quantiteMin"), tr!("Ce palier figure déjà."));
             }
         }
     }
     if b.prix_pour.is_some_and(|p| p <= 0) {
-        return erreur(champ("prixPour"), "Quantité supérieure à zéro (ex. 100 pour un prix au cent).");
+        return erreur(champ("prixPour"), tr!("Quantité supérieure à zéro (ex. 100 pour un prix au cent)."));
     }
     if b.prix_min.is_some_and(|p| p < 0) {
-        return erreur(champ("prixMin"), "Prix minimal positif.");
+        return erreur(champ("prixMin"), tr!("Prix minimal positif."));
     }
     for (c, d) in [("debut", &b.debut), ("fin", &b.fin)] {
         if d.as_deref().is_some_and(|d| !date_valide(d)) {
-            return erreur(champ(c), "Date invalide.");
+            return erreur(champ(c), tr!("Date invalide."));
         }
     }
     if let (Some(debut), Some(fin)) = (&b.debut, &b.fin) {
         if fin < debut {
-            return erreur(champ("fin"), "La fin précède le début.");
+            return erreur(champ("fin"), tr!("La fin précède le début."));
         }
     }
     // Bornes : au-delà, les calculs de prix déborderaient (sixième audit).
     let trop = |p: Option<i64>| p.is_some_and(|p| p > PRIX_MAX);
     if trop(b.prix) || trop(b.prix_min) || b.paliers.iter().any(|p| trop(p.prix)) || b.lignes.iter().any(|l| trop(l.prix)) {
-        return erreur(champ("prix"), "Un prix de moins de dix milliards d'euros.");
+        return erreur(champ("prix"), tr!("Un prix de moins de dix milliards d'euros."));
     }
     if b.prix_pour.is_some_and(|p| p > 1_000_000_000) {
-        return erreur(champ("prixPour"), "Un million d'unités au plus.");
+        return erreur(champ("prixPour"), tr!("Un million d'unités au plus."));
     }
     Ok(())
 }
@@ -376,10 +377,10 @@ pub const OPERATEURS: [&str; 8] = ["egal", "different", "sup", "sup_egal", "inf"
 /// Un barème ou un palier : un prix (positif) ou une remise (0,01 à 100 %), pas les deux.
 fn prix_ou_remise(prix: Option<i64>, remise: Option<i64>, champ_prix: &str, champ_remise: &str) -> Resultat<()> {
     match (prix, remise) {
-        (None, None) => erreur(champ_prix, "Indiquez un prix ou une remise."),
-        (Some(_), Some(_)) => erreur(champ_prix, "Un prix ou une remise, pas les deux."),
-        (Some(p), None) if p < 0 => erreur(champ_prix, "Prix négatif."),
-        (None, Some(r)) if !(1..=10_000).contains(&r) => erreur(champ_remise, "La remise va de 0,01 à 100 %."),
+        (None, None) => erreur(champ_prix, tr!("Indiquez un prix ou une remise.")),
+        (Some(_), Some(_)) => erreur(champ_prix, tr!("Un prix ou une remise, pas les deux.")),
+        (Some(p), None) if p < 0 => erreur(champ_prix, tr!("Prix négatif.")),
+        (None, Some(r)) if !(1..=10_000).contains(&r) => erreur(champ_remise, tr!("La remise va de 0,01 à 100 %.")),
         _ => Ok(()),
     }
 }

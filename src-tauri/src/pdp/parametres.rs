@@ -52,7 +52,7 @@ pub fn lire_pref(conn: &Connection) -> Resultat<PrefPdp> {
 
 pub fn ecrire_pref(conn: &Connection, pref: &PrefPdp) -> Resultat<()> {
     let v = serde_json::to_value(pref)
-        .map_err(|e| AppError::base(format!("Sérialisation des réglages PDP : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Sérialisation des réglages PDP : {e}", e = e)))?;
     preferences::ecrire(conn, CLE_PREFERENCE_PDP, &v)
 }
 
@@ -114,7 +114,7 @@ pub fn enregistrer(
     if nouveau_secret.is_some() && nouveau_client_id.is_none() {
         return Err(AppError::validation(
             "clientId",
-            "Indiquez le Client ID de votre application Super PDP.",
+            crate::tr!("Indiquez le Client ID de votre application Super PDP."),
         ));
     }
 
@@ -146,13 +146,13 @@ pub fn identifiants(conn: &Connection, chemin_base: &Path) -> Resultat<(String, 
     let client_id = texte(pref.client_id).ok_or_else(|| {
         AppError::validation(
             "pdp",
-            "Super PDP n'est pas configuré : renseignez votre Client ID dans Préférences › Facture électronique.",
+            crate::tr!("Super PDP n'est pas configuré : renseignez votre Client ID dans Préférences › Facture électronique."),
         )
     })?;
     let client_secret = lire_secret(chemin_base)?.ok_or_else(|| {
         AppError::validation(
             "pdp",
-            "Le Client Secret Super PDP est manquant : saisissez-le dans Préférences › Facture électronique.",
+            crate::tr!("Le Client Secret Super PDP est manquant : saisissez-le dans Préférences › Facture électronique."),
         )
     })?;
     Ok((client_id, client_secret))

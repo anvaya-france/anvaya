@@ -48,23 +48,24 @@ export class ClientsComponent {
   );
 
   protected readonly cle = (c: LigneClient) => c.id;
+  protected readonly libelleActions = (c: LigneClient) => $localize`Actions pour ${c.nomAffiche}:nom:`;
 
   protected readonly colonnes: ColonneListe<LigneClient>[] = [
-    { id: "nom", libelle: "Nom", valeur: (c) => c.nomAffiche, recherche: (c) => c.contactPrincipal, masquable: false },
-    { id: "code", libelle: "Code", valeur: (c) => c.code, largeur: "w-28" },
-    { id: "type", libelle: "Type", type: "statut", valeur: (c) => c.type, texte: (c) => INFO_TYPE[c.type].label, visible: false },
-    { id: "contact", libelle: "Contact principal", valeur: (c) => c.contactPrincipal, visible: false },
-    { id: "email", libelle: "Email", valeur: (c) => c.email },
-    { id: "telephone", libelle: "Téléphone", valeur: (c) => c.telephone },
-    { id: "ville", libelle: "Ville", valeur: (c) => c.ville },
-    { id: "categorie", libelle: "Catégorie comptable", valeur: (c) => c.categorie, visible: false },
-    { id: "commercial", libelle: "Commercial", valeur: (c) => c.commercial, visible: false },
-    { id: "encoursMax", libelle: "Plafond d'encours", valeur: (c) => (c.encoursMax === null ? null : euros(c.encoursMax)), visible: false },
-    { id: "creeLe", libelle: "Ajouté le", type: "date", valeur: (c) => c.creeLe },
+    { id: "nom", libelle: $localize`:Colonne:Nom`, valeur: (c) => c.nomAffiche, recherche: (c) => c.contactPrincipal, masquable: false },
+    { id: "code", libelle: $localize`:Colonne:Code`, valeur: (c) => c.code, largeur: "w-28" },
+    { id: "type", libelle: $localize`:Colonne:Type`, type: "statut", valeur: (c) => c.type, texte: (c) => INFO_TYPE[c.type].label, visible: false },
+    { id: "contact", libelle: $localize`:Colonne:Contact principal`, valeur: (c) => c.contactPrincipal, visible: false },
+    { id: "email", libelle: $localize`:Colonne:Email`, valeur: (c) => c.email },
+    { id: "telephone", libelle: $localize`:Colonne:Téléphone`, valeur: (c) => c.telephone },
+    { id: "ville", libelle: $localize`:Colonne:Ville`, valeur: (c) => c.ville },
+    { id: "categorie", libelle: $localize`:Colonne:Catégorie comptable`, valeur: (c) => c.categorie, visible: false },
+    { id: "commercial", libelle: $localize`:commercial (personne)|Colonne:Commercial`, valeur: (c) => c.commercial, visible: false },
+    { id: "encoursMax", libelle: $localize`:Colonne:Plafond d'encours`, valeur: (c) => (c.encoursMax === null ? null : euros(c.encoursMax)), visible: false },
+    { id: "creeLe", libelle: $localize`:Colonne:Ajouté le`, type: "date", valeur: (c) => c.creeLe },
   ];
 
   protected readonly filtres: FiltreRapide<LigneClient>[] = [
-    { id: "tous", libelle: "Tous", filtre: () => true },
+    { id: "tous", libelle: $localize`:accord avec « client »|Filtre de liste:Tous`, filtre: () => true },
     ...TYPES_CLIENT.map((t) => ({ id: t.valeur, libelle: t.labelPluriel, filtre: (c: LigneClient) => c.type === t.valeur })),
   ];
 
@@ -74,14 +75,14 @@ export class ClientsComponent {
 
   protected async archiver(c: LigneClient): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Archiver ce client ?",
-      message: `« ${c.nomAffiche} » n'apparaîtra plus dans la liste. Ses informations sont conservées et vous pourrez le restaurer à tout moment.`,
-      libelleConfirmer: "Archiver",
+      titre: $localize`Archiver ce client ?`,
+      message: $localize`« ${c.nomAffiche}:nom: » n'apparaîtra plus dans la liste. Ses informations sont conservées et vous pourrez le restaurer à tout moment.`,
+      libelleConfirmer: $localize`:Bouton de confirmation:Archiver`,
     });
     if (!ok) return;
     try {
       await this.service.archiver(c.id);
-      this.notifications.succes(`« ${c.nomAffiche} » a été archivé.`);
+      this.notifications.succes($localize`:accord avec « client »|:« ${c.nomAffiche}:nom: » a été archivé.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -90,7 +91,7 @@ export class ClientsComponent {
   protected async restaurer(c: LigneClient): Promise<void> {
     try {
       await this.service.restaurer(c.id);
-      this.notifications.succes(`« ${c.nomAffiche} » est de nouveau actif.`);
+      this.notifications.succes($localize`:accord avec « client »|:« ${c.nomAffiche}:nom: » est de nouveau actif.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }

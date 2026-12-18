@@ -1,50 +1,54 @@
 <app-page-header
   title="Sauvegarde"
+  i18n-title
   subtitle="Protégez vos données : sauvegardes manuelles, automatiques, Google Drive et restauration."
+  i18n-subtitle
 />
 
 @if (horsTauri) {
   <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
     <app-icon name="info" class="size-5 text-amber-600" />
-    <p>Mode navigateur : {{ horsTauri }}</p>
+    <p i18n>Mode navigateur : {{ horsTauri // i18n(ph="message") }}</p>
   </div>
 }
 
 <div class="space-y-8">
   <app-section-formulaire
     titre="Base de données"
+    i18n-titre
     description="Toutes vos données (clients, devis, paramètres…) sont dans ce fichier, sur cet ordinateur."
+    i18n-description
   >
     <div class="card divide-y divide-zinc-100">
       <dl class="grid gap-x-6 gap-y-4 p-6 sm:grid-cols-2" data-sauvegarde="infos">
         <div class="sm:col-span-2">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Emplacement</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Emplacement</dt>
           <dd class="mt-1 flex items-center gap-2">
             <span class="min-w-0 truncate font-mono text-sm text-zinc-800" [title]="infos()?.cheminBase ?? ''">
               {{ infos()?.cheminBase ?? "-" }}
             </span>
             @if (infos(); as i) {
-              <button type="button" class="btn-icon p-1.5" aria-label="Afficher dans le dossier" (click)="afficherDansLeDossier(i.cheminBase)">
+              <button type="button" class="btn-icon p-1.5" aria-label="Afficher dans le dossier" i18n-aria-label (click)="afficherDansLeDossier(i.cheminBase)">
                 <app-icon name="folder" class="size-4" />
               </button>
             }
           </dd>
         </div>
         <div>
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Taille</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Taille</dt>
           <dd class="mt-1 text-sm text-zinc-800">{{ infos() ? tailleLisible(infos()!.taille) : "-" }}</dd>
         </div>
         <div>
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Version du schéma</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Version du schéma</dt>
           <dd class="mt-1 text-sm text-zinc-800" data-sauvegarde="version">{{ infos()?.versionSchema ?? "-" }}</dd>
         </div>
         <div class="sm:col-span-2">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Dernière sauvegarde automatique</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Dernière sauvegarde automatique</dt>
           <dd class="mt-1 text-sm text-zinc-800">
             @if (infos()?.derniereSauvegarde; as d) {
               {{ d | dateApp: "longueJourHeure" }}
             } @else {
-              Aucune pour le moment
+              <ng-container i18n="accord avec « sauvegarde »|">Aucune pour le moment</ng-container>
             }
           </dd>
         </div>
@@ -52,7 +56,7 @@
       <div class="flex flex-wrap gap-3 p-6">
         <button type="button" class="btn btn-primary" data-sauvegarde="enregistrer" [disabled]="occupe()" (click)="sauvegarderSous()">
           <app-icon name="download" class="size-4" />
-          Sauvegarder maintenant…
+          <ng-container i18n>Sauvegarder maintenant…</ng-container>
         </button>
         @if (gdrive()?.connecte) {
           <button
@@ -63,12 +67,12 @@
             (click)="sauvegarderSurDrive()"
           >
             <app-icon name="cloud-upload" class="size-4" />
-            Sauvegarder sur Google Drive
+            <ng-container i18n>Sauvegarder sur Google Drive</ng-container>
           </button>
         }
         <button type="button" class="btn btn-secondary" data-sauvegarde="restaurer" [disabled]="occupe()" (click)="restaurerFichier()">
           <app-icon name="rotate-ccw" class="size-4" />
-          Restaurer une sauvegarde…
+          <ng-container i18n>Restaurer une sauvegarde…</ng-container>
         </button>
       </div>
     </div>
@@ -78,30 +82,32 @@
 
   <app-section-formulaire
     titre="Sauvegardes automatiques"
+    i18n-titre
+    i18n-description
     description="Une sauvegarde est faite à la fermeture de l'application si vos données ont changé, et au démarrage si la dernière date de plus d'une semaine."
   >
     <div class="card grid gap-5 p-6 sm:grid-cols-3">
       <div class="sm:col-span-2">
-        <p class="label">Dossier</p>
+        <p class="label" i18n>Dossier</p>
         <p class="truncate font-mono text-sm text-zinc-800" data-sauvegarde="dossier" [title]="infos()?.dossierSauvegardes ?? ''">
           {{ infos()?.dossierSauvegardes ?? "-" }}
         </p>
-        <p class="champ-aide">
+        <p class="champ-aide" i18n>
           Choisissez de préférence un dossier synchronisé (OneDrive…) ou un disque externe, pour garder une copie si cet
           ordinateur tombe en panne.
         </p>
         <div class="mt-3 flex flex-wrap gap-2">
           <button type="button" class="btn btn-secondary" [disabled]="occupe()" (click)="changerDossier()">
             <app-icon name="folder" class="size-4" />
-            Changer de dossier…
+            <ng-container i18n>Changer de dossier…</ng-container>
           </button>
-          <button type="button" class="btn btn-secondary" [disabled]="occupe()" (click)="dossierParDefaut()">
+          <button type="button" class="btn btn-secondary" [disabled]="occupe()" (click)="dossierParDefaut()" i18n>
             Dossier par défaut
           </button>
         </div>
       </div>
       <div>
-        <label class="label" for="conserver">Nombre conservé</label>
+        <label class="label" for="conserver" i18n>Nombre conservé</label>
         <input
           id="conserver"
           type="number"
@@ -111,22 +117,23 @@
           [value]="infos()?.conserver ?? 10"
           (change)="changerConserver($any($event.target).value)"
         />
-        <p class="champ-aide">Les plus anciennes sont supprimées.</p>
+        <p class="champ-aide" i18n>Les plus anciennes sont supprimées.</p>
       </div>
     </div>
   </app-section-formulaire>
 
   <section>
     <div class="mb-3 flex items-center justify-between gap-3">
-      <h2 class="text-base font-semibold text-zinc-900">Sauvegardes disponibles</h2>
+      <h2 class="text-base font-semibold text-zinc-900" i18n>Sauvegardes disponibles</h2>
       <button type="button" class="btn btn-secondary" data-sauvegarde="maintenant" [disabled]="occupe()" (click)="sauvegarderMaintenant()">
         <app-icon name="database" class="size-4" />
-        Créer une sauvegarde automatique
+        <ng-container i18n>Créer une sauvegarde automatique</ng-container>
       </button>
     </div>
     <app-liste
       cle="sauvegardes"
       titreExport="Sauvegardes"
+      i18n-titreExport
       colonneDate="date"
       [colonnes]="colonnes"
       [lignes]="automatiques()"
@@ -145,7 +152,7 @@
       </ng-template>
       <ng-template appActionsLigne let-s>
         <div class="flex justify-end gap-1">
-          <button type="button" class="btn-icon" aria-label="Afficher dans le dossier" (click)="afficherDansLeDossier(s.chemin)">
+          <button type="button" class="btn-icon" aria-label="Afficher dans le dossier" i18n-aria-label (click)="afficherDansLeDossier(s.chemin)">
             <app-icon name="folder" class="size-4" />
           </button>
           <button
@@ -154,13 +161,14 @@
             data-action="restaurer"
             [disabled]="occupe()"
             (click)="restaurer(s.chemin)"
+            i18n
           >
             Restaurer
           </button>
         </div>
       </ng-template>
       <ng-template appListeVide>
-        <p class="px-6 py-10 text-center text-sm text-zinc-500">Aucune sauvegarde automatique pour le moment.</p>
+        <p class="px-6 py-10 text-center text-sm text-zinc-500" i18n>Aucune sauvegarde automatique pour le moment.</p>
       </ng-template>
     </app-liste>
   </section>
@@ -170,6 +178,8 @@
   <!-- Sauvegarde hors site sur Google Drive -->
   <app-section-formulaire
     titre="Sauvegarde sur Google Drive"
+    i18n-titre
+    i18n-description
     description="Envoyez une copie hors site directement dans votre propre Google Drive, sans serveur intermédiaire. L'accès est limité au seul dossier « anvaya - Sauvegardes » et les jetons restent dans le coffre Windows."
   >
     <div class="card divide-y divide-zinc-100" data-sauvegarde="gdrive">
@@ -181,22 +191,25 @@
               <div class="flex items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                   <span class="size-1.5 rounded-full bg-emerald-500"></span>
-                  Google Drive connecté
+                  <ng-container i18n>Google Drive connecté</ng-container>
                 </span>
-                <span class="text-xs text-zinc-500">Dossier : <strong class="font-medium text-zinc-700">{{ gd.dossierNom }}</strong></span>
+                <span class="text-xs text-zinc-500" i18n>Dossier : <strong class="font-medium text-zinc-700">{{ gd.dossierNom // i18n(ph="dossier") }}</strong></span>
               </div>
               <p class="text-sm font-medium text-zinc-900">
-                {{ gd.compteNom || gd.compteEmail || "Compte Google" }}
+                @if (gd.compteNom || gd.compteEmail) {
+                  {{ gd.compteNom || gd.compteEmail }}
+                } @else {
+                  <ng-container i18n>Compte Google</ng-container>
+                }
                 @if (gd.compteNom && gd.compteEmail) {
                   <span class="font-normal text-zinc-500">({{ gd.compteEmail }})</span>
                 }
               </p>
               <p class="text-xs text-zinc-500">
-                Dernière synchronisation :
                 @if (gd.derniereSynchro) {
-                  {{ gd.derniereSynchro | dateApp: "longueJourHeure" }}
+                  <ng-container i18n>Dernière synchronisation : {{ gd.derniereSynchro | dateApp: "longueJourHeure" // i18n(ph="date") }}</ng-container>
                 } @else {
-                  Aucune pour le moment
+                  <ng-container i18n>Dernière synchronisation : Aucune pour le moment</ng-container>
                 }
               </p>
             </div>
@@ -209,7 +222,11 @@
                 (click)="sauvegarderSurDrive()"
               >
                 <app-icon name="cloud-upload" class="size-4" />
-                {{ gdriveOccupe() ? "Envoi en cours…" : "Sauvegarder sur Drive" }}
+                @if (gdriveOccupe()) {
+                  <ng-container i18n>Envoi en cours…</ng-container>
+                } @else {
+                  <ng-container i18n>Sauvegarder sur Drive</ng-container>
+                }
               </button>
               <button
                 type="button"
@@ -218,13 +235,14 @@
                 (click)="actualiserDrive()"
               >
                 <app-icon name="rotate-ccw" class="size-4" />
-                Actualiser
+                <ng-container i18n>Actualiser</ng-container>
               </button>
               <button
                 type="button"
                 class="btn btn-secondary text-rose-700 hover:bg-rose-50"
                 [disabled]="gdriveOccupe()"
                 (click)="deconnecterDrive()"
+                i18n
               >
                 Déconnecter
               </button>
@@ -243,15 +261,15 @@
                   (change)="basculerAutoSyncDrive($any($event.target).checked)"
                 />
                 <span>
-                  <span class="block text-sm font-medium text-zinc-900">Synchronisation automatique après les sauvegardes automatiques</span>
-                  <span class="mt-0.5 block text-xs text-zinc-500">
+                  <span class="block text-sm font-medium text-zinc-900" i18n>Synchronisation automatique après les sauvegardes automatiques</span>
+                  <span class="mt-0.5 block text-xs text-zinc-500" i18n>
                     Envoie aussi la copie sur Google Drive (délai court à la fermeture pour ne jamais bloquer l'arrêt hors ligne).
                   </span>
                 </span>
               </label>
             </div>
             <div>
-              <label class="label" for="gdrive-conserver">Conservées sur Drive</label>
+              <label class="label" for="gdrive-conserver" i18n>Conservées sur Drive</label>
               <input
                 id="gdrive-conserver"
                 type="number"
@@ -262,26 +280,26 @@
                 [disabled]="gdriveOccupe()"
                 (change)="changerConserverDrive($any($event.target).value)"
               />
-              <p class="champ-aide">De 1 à 50 copies (rotation auto).</p>
+              <p class="champ-aide" i18n>De 1 à 50 copies (rotation auto).</p>
             </div>
           </div>
 
           <!-- Liste des sauvegardes sur Google Drive -->
           <div class="p-6">
-            <h3 class="mb-3 text-sm font-semibold text-zinc-900">Sauvegardes présentes sur Google Drive</h3>
+            <h3 class="mb-3 text-sm font-semibold text-zinc-900" i18n>Sauvegardes présentes sur Google Drive</h3>
 
             @if (restaurationChiffree(); as cible) {
               <div class="mb-4 space-y-3 rounded-lg border border-blue-200 bg-blue-50/70 p-4">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <p class="text-sm font-semibold text-zinc-900">
-                      Déchiffrer « {{ cible.nom }} »
+                    <p class="text-sm font-semibold text-zinc-900" i18n>
+                      Déchiffrer « {{ cible.nom // i18n(ph="fichier") }} »
                     </p>
-                    <p class="mt-0.5 text-xs text-zinc-600">
+                    <p class="mt-0.5 text-xs text-zinc-600" i18n>
                       Saisissez la phrase secrète ou la clé de récupération utilisée lors de la création de cette sauvegarde.
                     </p>
                   </div>
-                  <button type="button" class="btn-icon p-1 text-zinc-500" aria-label="Fermer" (click)="annulerRestaurationChiffree()">
+                  <button type="button" class="btn-icon p-1 text-zinc-500" aria-label="Fermer" i18n-aria-label (click)="annulerRestaurationChiffree()">
                     <app-icon name="x" class="size-4" />
                   </button>
                 </div>
@@ -296,6 +314,7 @@
                     class="input min-w-[240px] flex-1 font-mono text-xs"
                     autocomplete="off"
                     placeholder="ANVAYA-XXXX-XXXX-… ou votre phrase secrète"
+                    i18n-placeholder
                     [ngModel]="phraseRestaurationSaisie()"
                     (ngModelChange)="phraseRestaurationSaisie.set($event)"
                     (keydown.enter)="confirmerRestaurationChiffree()"
@@ -307,9 +326,9 @@
                     (click)="confirmerRestaurationChiffree()"
                   >
                     <app-icon name="lock" class="size-3.5" />
-                    Déchiffrer et restaurer
+                    <ng-container i18n>Déchiffrer et restaurer</ng-container>
                   </button>
-                  <button type="button" class="btn btn-secondary text-xs" (click)="annulerRestaurationChiffree()">
+                  <button type="button" class="btn btn-secondary text-xs" (click)="annulerRestaurationChiffree()" i18n="bouton annuler|">
                     Annuler
                   </button>
                 </div>
@@ -321,19 +340,19 @@
                 {{ err }}
               </div>
             } @else if (sauvegardesDrive().length === 0) {
-              <p class="rounded-lg border border-dashed border-zinc-200 bg-zinc-50/70 px-4 py-6 text-center text-sm text-zinc-500">
-                Aucune sauvegarde dans « {{ gd.dossierNom }} » pour le moment.
+              <p class="rounded-lg border border-dashed border-zinc-200 bg-zinc-50/70 px-4 py-6 text-center text-sm text-zinc-500" i18n>
+                Aucune sauvegarde dans « {{ gd.dossierNom // i18n(ph="dossier") }} » pour le moment.
               </p>
             } @else {
               <div class="overflow-x-auto rounded-lg border border-zinc-200">
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th>Fichier</th>
-                      <th>Protection</th>
-                      <th>Taille</th>
-                      <th class="text-right">Actions</th>
+                      <th i18n="Colonne">Date</th>
+                      <th i18n="Colonne">Fichier</th>
+                      <th i18n="Colonne">Protection</th>
+                      <th i18n="Colonne">Taille</th>
+                      <th class="text-right" i18n="Colonne">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -345,10 +364,10 @@
                           @if (s.chiffree) {
                             <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                               <app-icon name="lock" class="size-3" />
-                              Chiffrée
+                              <ng-container i18n="accord avec « sauvegarde »|">Chiffrée</ng-container>
                             </span>
                           } @else {
-                            <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">
+                            <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" i18n="Sauvegarde non chiffrée">
                               En clair
                             </span>
                           }
@@ -361,6 +380,7 @@
                               class="btn btn-secondary px-2.5 py-1 text-xs"
                               [disabled]="gdriveOccupe() || occupe()"
                               (click)="restaurerDrive(s)"
+                              i18n
                             >
                               Restaurer
                             </button>
@@ -368,6 +388,7 @@
                               type="button"
                               class="btn-icon p-1.5 text-zinc-400 hover:text-rose-600"
                               aria-label="Supprimer cette sauvegarde de Google Drive"
+                              i18n-aria-label
                               [disabled]="gdriveOccupe()"
                               (click)="supprimerDrive(s)"
                             >
@@ -390,16 +411,16 @@
                 <app-icon name="cloud" class="size-5" />
               </span>
               <div class="space-y-1">
-                <p class="text-sm font-semibold text-zinc-900">Aucun compte Google Drive connecté</p>
-                <p class="max-w-xl text-xs leading-relaxed text-zinc-500">
-                  Autorisez uniquement le dossier <strong>{{ gd.dossierNom }}</strong> (périmètre minimal
+                <p class="text-sm font-semibold text-zinc-900" i18n>Aucun compte Google Drive connecté</p>
+                <p class="max-w-xl text-xs leading-relaxed text-zinc-500" i18n>
+                  Autorisez uniquement le dossier <strong>{{ gd.dossierNom // i18n(ph="dossier") }}</strong> (périmètre minimal
                   <code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px] text-zinc-700">drive.file</code>) :
                   anvaya ne peut jamais lire vos autres fichiers Google Drive.
                 </p>
                 @if (gd.clientIdMasque) {
-                  <p class="text-xs text-zinc-500">
+                  <p class="text-xs text-zinc-500" i18n>
                     Identifiant OAuth prêt :
-                    <span class="font-mono text-zinc-700">{{ gd.clientIdMasque }}</span>
+                    <span class="font-mono text-zinc-700">{{ gd.clientIdMasque // i18n(ph="identifiant") }}</span>
                   </p>
                 }
               </div>
@@ -413,7 +434,11 @@
               (click)="connecterDrive()"
             >
               <app-icon name="cloud-upload" class="size-4" />
-              {{ gdriveOccupe() ? "Autorisation dans le navigateur…" : "Connecter Google Drive" }}
+              @if (gdriveOccupe()) {
+                <ng-container i18n>Autorisation dans le navigateur…</ng-container>
+              } @else {
+                <ng-container i18n>Connecter Google Drive</ng-container>
+              }
             </button>
           </div>
         }
@@ -423,19 +448,19 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-sm font-semibold text-zinc-900">Chiffrement avant envoi (Zéro-Connaissance)</h3>
+                <h3 class="text-sm font-semibold text-zinc-900" i18n>Chiffrement avant envoi (Zéro-Connaissance)</h3>
                 @if (gd.chiffrementActif) {
                   <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     <app-icon name="lock" class="size-3.5" />
-                    Actif (.sqlite.age)
+                    <ng-container i18n="Chiffrement actif">Actif (.sqlite.age)</ng-container>
                   </span>
                 } @else {
-                  <span class="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600">
+                  <span class="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600" i18n="Chiffrement désactivé">
                     Désactivé (envoi .sqlite en clair)
                   </span>
                 }
               </div>
-              <p class="max-w-2xl text-xs leading-relaxed text-zinc-500">
+              <p class="max-w-2xl text-xs leading-relaxed text-zinc-500" i18n>
                 La copie est chiffrée sur votre PC au format libre <code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px] text-zinc-700">age</code>
                 avant l'envoi sur Google Drive : ni Google ni aucun tiers ne peut lire vos clients, devis ou factures.
                 La phrase secrète est stockée uniquement dans le coffre Windows de ce poste.
@@ -448,6 +473,7 @@
                   class="btn btn-secondary text-xs"
                   [disabled]="gdriveOccupe()"
                   (click)="desactiverChiffrementDrive()"
+                  i18n="Désactiver le chiffrement"
                 >
                   Désactiver
                 </button>
@@ -459,7 +485,7 @@
                   (click)="activerOuMajChiffrementDrive()"
                 >
                   <app-icon name="lock" class="size-3.5" />
-                  Réactiver avec la clé enregistrée
+                  <ng-container i18n>Réactiver avec la clé enregistrée</ng-container>
                 </button>
               }
               @if (gd.cleChiffrementEnregistree) {
@@ -468,6 +494,7 @@
                   class="btn btn-secondary text-xs text-rose-700 hover:bg-rose-50"
                   [disabled]="gdriveOccupe()"
                   (click)="effacerCleChiffrementDrive()"
+                  i18n
                 >
                   Effacer la clé du coffre
                 </button>
@@ -477,17 +504,21 @@
 
           <details class="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4" [open]="!gd.chiffrementActif && !gd.cleChiffrementEnregistree">
             <summary class="cursor-pointer text-xs font-semibold text-zinc-700 select-none hover:text-zinc-900">
-              {{ gd.cleChiffrementEnregistree ? "Changer la phrase secrète / générer une nouvelle clé" : "Configurer une phrase secrète pour activer le chiffrement" }}
+              @if (gd.cleChiffrementEnregistree) {
+                <ng-container i18n>Changer la phrase secrète / générer une nouvelle clé</ng-container>
+              } @else {
+                <ng-container i18n>Configurer une phrase secrète pour activer le chiffrement</ng-container>
+              }
             </summary>
             <div class="mt-3 space-y-3">
-              <div class="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+              <div class="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900" i18n>
                 <strong>Important :</strong> sans cette phrase secrète, personne (ni Google, ni l'équipe anvaya) ne
                 pourra restaurer vos sauvegardes chiffrées sur un autre ordinateur. Enregistrez la fiche de secours
                 hors de ce PC avant d'activer.
               </div>
 
               <div>
-                <label class="label" for="gdrive-phrase-chiffrement">Phrase secrète ou clé de récupération (12 caractères min.)</label>
+                <label class="label" for="gdrive-phrase-chiffrement" i18n>Phrase secrète ou clé de récupération (12 caractères min.)</label>
                 <div class="mt-1 flex flex-wrap gap-2">
                   <input
                     id="gdrive-phrase-chiffrement"
@@ -495,6 +526,7 @@
                     class="input min-w-[240px] flex-1 font-mono text-xs"
                     autocomplete="new-password"
                     placeholder="Saisissez une phrase secrète forte ou cliquez sur Générer…"
+                    i18n-placeholder
                     [ngModel]="phraseChiffrementSaisie()"
                     (ngModelChange)="phraseChiffrementSaisie.set($event); confirmationCleSauvee.set(false)"
                   />
@@ -503,13 +535,18 @@
                     class="btn btn-secondary text-xs"
                     (click)="afficherPhraseChiffrement.set(!afficherPhraseChiffrement())"
                   >
-                    {{ afficherPhraseChiffrement() ? "Masquer" : "Afficher" }}
+                    @if (afficherPhraseChiffrement()) {
+                      <ng-container i18n="Masquer la phrase secrète">Masquer</ng-container>
+                    } @else {
+                      <ng-container i18n="Afficher la phrase secrète">Afficher</ng-container>
+                    }
                   </button>
                   <button
                     type="button"
                     class="btn btn-secondary text-xs"
                     [disabled]="gdriveOccupe()"
                     (click)="genererCleChiffrementDrive()"
+                    i18n
                   >
                     Générer une clé
                   </button>
@@ -520,11 +557,11 @@
                 <div class="flex flex-wrap gap-2">
                   <button type="button" class="btn btn-secondary text-xs" (click)="copierPhraseChiffrement()">
                     <app-icon name="copy" class="size-3.5" />
-                    Copier la clé
+                    <ng-container i18n>Copier la clé</ng-container>
                   </button>
                   <button type="button" class="btn btn-secondary text-xs" (click)="telechargerFicheSecours()">
                     <app-icon name="download" class="size-3.5" />
-                    Télécharger la fiche de secours (.txt)
+                    <ng-container i18n>Télécharger la fiche de secours (.txt)</ng-container>
                   </button>
                 </div>
 
@@ -535,7 +572,7 @@
                     [checked]="confirmationCleSauvee()"
                     (change)="confirmationCleSauvee.set($any($event.target).checked)"
                   />
-                  <span>J'ai bien conservé cette phrase secrète en lieu sûr hors de cet ordinateur.</span>
+                  <span i18n>J'ai bien conservé cette phrase secrète en lieu sûr hors de cet ordinateur.</span>
                 </label>
               }
 
@@ -547,7 +584,11 @@
                   (click)="activerOuMajChiffrementDrive()"
                 >
                   <app-icon name="lock" class="size-3.5" />
-                  {{ gd.chiffrementActif ? "Enregistrer la nouvelle clé" : "Activer le chiffrement Google Drive" }}
+                  @if (gd.chiffrementActif) {
+                    <ng-container i18n>Enregistrer la nouvelle clé</ng-container>
+                  } @else {
+                    <ng-container i18n>Activer le chiffrement Google Drive</ng-container>
+                  }
                 </button>
               </div>
             </div>
@@ -556,11 +597,11 @@
 
         <!-- Configuration OAuth Google Cloud (ouverte automatiquement si aucun Client ID n'est encore défini) -->
         <details class="p-6" [open]="!gd.configure">
-          <summary class="cursor-pointer text-xs font-semibold tracking-wide text-zinc-600 uppercase select-none hover:text-zinc-900">
+          <summary class="cursor-pointer text-xs font-semibold tracking-wide text-zinc-600 uppercase select-none hover:text-zinc-900" i18n>
             Configuration Google Cloud OAuth (Application de bureau)
           </summary>
           <div class="mt-4 space-y-4">
-            <p class="text-xs leading-relaxed text-zinc-500">
+            <p class="text-xs leading-relaxed text-zinc-500" i18n>
               Pour connecter anvaya sans serveur intermédiaire : dans <strong>Google Cloud Console</strong>, activez
               l'<strong>API Google Drive</strong>, créez un identifiant <strong>ID client OAuth 2.0</strong> de type
               <em>Application de bureau</em>, puis collez les identifiants ci-dessous (le secret est stocké uniquement
@@ -568,25 +609,25 @@
             </p>
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
-                <label class="label" for="gdrive-client-id">Client ID</label>
+                <label class="label" for="gdrive-client-id" i18n="Identifiant OAuth de Google Cloud">Client ID</label>
                 <input
                   id="gdrive-client-id"
                   type="text"
                   class="input font-mono text-xs"
                   autocomplete="off"
-                  placeholder="1234567890-xxxx.apps.googleusercontent.com"
+                  [placeholder]="'1234567890-xxxx.apps.googleusercontent.com'"
                   [ngModel]="clientIdSaisie()"
                   (ngModelChange)="clientIdSaisie.set($event)"
                 />
               </div>
               <div>
-                <label class="label" for="gdrive-client-secret">Client Secret (recommandé par Google)</label>
+                <label class="label" for="gdrive-client-secret" i18n>Client Secret (recommandé par Google)</label>
                 <input
                   id="gdrive-client-secret"
                   type="password"
                   class="input font-mono text-xs"
                   autocomplete="off"
-                  placeholder="GOCSPX-…"
+                  [placeholder]="'GOCSPX-…'"
                   [ngModel]="clientSecretSaisie()"
                   (ngModelChange)="clientSecretSaisie.set($event)"
                 />
@@ -598,6 +639,7 @@
                 class="btn btn-secondary"
                 [disabled]="gdriveOccupe() || !clientIdSaisie().trim()"
                 (click)="enregistrerConfigDrive()"
+                i18n
               >
                 Enregistrer les identifiants
               </button>
@@ -607,6 +649,7 @@
                   class="btn btn-secondary text-rose-700 hover:bg-rose-50"
                   [disabled]="gdriveOccupe()"
                   (click)="effacerConfigDrive()"
+                  i18n
                 >
                   Effacer la configuration
                 </button>
@@ -615,7 +658,7 @@
           </div>
         </details>
       } @else {
-        <p class="p-6 text-sm text-zinc-500">Chargement de l'état Google Drive…</p>
+        <p class="p-6 text-sm text-zinc-500" i18n>Chargement de l'état Google Drive…</p>
       }
     </div>
   </app-section-formulaire>

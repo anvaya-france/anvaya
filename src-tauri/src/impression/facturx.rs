@@ -22,8 +22,11 @@ use serde::Deserialize;
 use super::emetteur::EmetteurFige;
 use crate::commun::calcul::{RemiseGlobale, TypeLigne};
 use crate::commun::pays;
+use crate::commun::{format, textes};
 use crate::error::{AppError, Resultat};
-use crate::ventes::mentions::{euros_fr, pourcent_fr, INDEMNITE_RECOUVREMENT};
+use crate::i18n::Langue;
+use crate::tr;
+use crate::ventes::mentions::indemnite_recouvrement;
 use crate::ventes::model::{DocumentDetail, Ligne};
 use crate::ventes::rattachement::Rattachement;
 use crate::ventes::{facturation, NatureFacture, TypeDocument};
@@ -47,24 +50,29 @@ pub fn verifier_categorie(categorie: Option<&str>, motif: Option<&str>) -> Resul
     let motif = motif.map(|m| m.trim().to_uppercase()).filter(|m| !m.is_empty());
     if let Some(c) = &categorie {
         if !CATEGORIES_TVA.contains(&c.as_str()) {
-            return Err(AppError::validation("categorieTva", "Catégorie de TVA inconnue."));
+            return Err(AppError::validation("categorieTva", tr!("Catégorie de TVA inconnue.")));
         }
     }
     if let Some(m) = &motif {
         if !motif_valide(m) {
-            return Err(AppError::validation("codeExoneration", "Motif d'exonération inconnu (codes VATEX, ex. VATEX-FR-AE)."));
+            return Err(AppError::validation("codeExoneration", tr!("Motif d'exonération inconnu (codes VATEX, ex. VATEX-FR-AE).")));
         }
         if categorie.as_deref() == Some("S") {
-            return Err(AppError::validation("codeExoneration", "Un taux normal ou réduit n'a pas de motif d'exonération."));
+            return Err(AppError::validation("codeExoneration", tr!("Un taux normal ou réduit n'a pas de motif d'exonération.")));
         }
     }
     Ok((categorie, motif))
 }
 
-/// Notes obligatoires d'une facture à un professionnel quand les préférences sont vides.
-const PENALITES_PAR_DEFAUT: &str =
-    "En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal (art. L441-10 du Code de commerce).";
-const ESCOMPTE_PAR_DEFAUT: &str = "Pas d'escompte pour paiement anticipé.";
+/// Notes obligatoires d'une facture à un professionnel quand les préférences sont vides, dans
+/// la langue du document.
+fn penalites_par_defaut(langue: Langue) -> String {
+    tr!(langue; "En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal (art. L441-10 du Code de commerce).")
+}
+
+fn escompte_par_defaut(langue: Langue) -> String {
+    tr!(langue; "Pas d'escompte pour paiement anticipé.")
+}
 
 /// Catégorie de TVA (UNTDID 5305) et motif d'exonération d'une ligne ou d'un groupe.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -144,17 +152,24 @@ fn contexte(conn: &Connection, d: &DocumentDetail) -> Resultat<Contexte> {
         .query_map([], |r| Ok((r.get::<_, String>(0)?.to_lowercase(), r.get::<_, String>(1)?)))?
         .collect::<rusqlite::Result<HashMap<_, _>>>()?;
     let mut stmt = conn.prepare("SELECT id, categorie_tva, code_exoneration, mention FROM taux_tva")?;
-    let taux = stmt
+    // Mentions des taux et de la catégorie (motifs d'exonération) : dans la langue du document.
+    let mut taux: HashMap<i64, (String, Option<String>, Option<String>)> = stmt
         .query_map([], |r| Ok((r.get::<_, i64>(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))?
         .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+    for (id, (_, _, mention)) in taux.iter_mut() {
+        *mention = textes::traduit_option(conn, "taux_tva", *id, "mention", d.langue, mention.as_deref());
+    }
     let categorie = match d.categorie_comptable_id {
         Some(id) => conn
             .query_row(
                 "SELECT taux_tva_vente_id, categorie_tva, code_exoneration, mention FROM categories_comptables WHERE id = ?1",
                 [id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get::<_, Option<String>>(3)?)),
             )
-            .optional()?,
+            .optional()?
+            .map(|(impose, code, motif, mention)| {
+                (impose, code, motif, textes::traduit_option(conn, "categories_comptables", id, "mention", d.langue, mention.as_deref()))
+            }),
         None => None,
     };
     let moyen: Option<String> = match d.condition_paiement_id {
@@ -188,7 +203,7 @@ fn contexte(conn: &Connection, d: &DocumentDetail) -> Resultat<Contexte> {
 }
 
 fn date(iso: &str) -> Resultat<Date> {
-    Date::parse(iso.get(0..10).unwrap_or(iso)).map_err(|e| AppError::base(format!("Date « {iso} » : {e}")))
+    Date::parse(iso.get(0..10).unwrap_or(iso)).map_err(|e| AppError::base(tr!("Date « {date} » : {erreur}", date = iso, erreur = e)))
 }
 
 fn montant(centimes: i64) -> InvoiceAmount {
@@ -208,18 +223,45 @@ fn texte(t: Option<&String>) -> Option<String> {
     t.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
+/// À qui est l'adresse dont le pays n'est pas reconnu : une phrase entière par cas.
+#[derive(Clone, Copy)]
+enum Qui {
+    Entreprise,
+    Client,
+    Chantier,
+    LieuLivraison,
+}
+
 /// Code ISO du pays, ou une erreur explicite.
-fn pays_iso(texte_pays: Option<&str>, qui: &str) -> Resultat<Code> {
+fn pays_iso(texte_pays: Option<&str>, qui: Qui) -> Resultat<Code> {
     match pays::code_iso(texte_pays) {
         Some(code) => Ok(Code::from(code)),
-        None => Err(AppError::validation(
-            "pays",
-            format!("Pays non reconnu pour {qui} : « {} ». Indiquez-le en toutes lettres (France, Belgique…) ou par son code (FR, BE…).", texte_pays.unwrap_or_default()),
-        )),
+        None => {
+            let pays = texte_pays.unwrap_or_default();
+            let message = match qui {
+                Qui::Entreprise => tr!(
+                    "Pays non reconnu pour l'entreprise : « {pays} ». Indiquez-le en toutes lettres (France, Belgique…) ou par son code (FR, BE…).",
+                    pays = pays
+                ),
+                Qui::Client => tr!(
+                    "Pays non reconnu pour le client : « {pays} ». Indiquez-le en toutes lettres (France, Belgique…) ou par son code (FR, BE…).",
+                    pays = pays
+                ),
+                Qui::Chantier => tr!(
+                    "Pays non reconnu pour l'adresse du chantier : « {pays} ». Indiquez-le en toutes lettres (France, Belgique…) ou par son code (FR, BE…).",
+                    pays = pays
+                ),
+                Qui::LieuLivraison => tr!(
+                    "Pays non reconnu pour le lieu de livraison : « {pays} ». Indiquez-le en toutes lettres (France, Belgique…) ou par son code (FR, BE…).",
+                    pays = pays
+                ),
+            };
+            Err(AppError::validation("pays", message))
+        }
     }
 }
 
-fn adresse(a: Option<&AdresseDetail>, qui: &str) -> Resultat<PostalAddress> {
+fn adresse(a: Option<&AdresseDetail>, qui: Qui) -> Resultat<PostalAddress> {
     let a = a.unwrap_or(&AdresseDetail { ligne1: None, ligne2: None, code_postal: None, ville: None, pays: None });
     Ok(PostalAddress {
         line1: texte(a.ligne1.as_ref()),
@@ -232,37 +274,41 @@ fn adresse(a: Option<&AdresseDetail>, qui: &str) -> Resultat<PostalAddress> {
 }
 
 /// Catégorie de TVA d'un taux, précisée par la catégorie comptable quand elle impose ce taux.
-fn categorie_de(cx: &Contexte, franchise: bool, taux_tva_id: Option<i64>, taux: i64) -> CategorieTva {
+/// Les motifs écrits par anvaya sont dans la langue du document, comme les mentions des taux et
+/// des catégories (`contexte`).
+fn categorie_de(cx: &Contexte, langue: Langue, franchise: bool, taux_tva_id: Option<i64>, taux: i64) -> CategorieTva {
     if franchise {
         return CategorieTva {
             code: "E".into(),
             taux: Some(0),
             motif_code: Some("VATEX-FR-FRANCHISE".into()),
-            motif_texte: Some("TVA non applicable, art. 293 B du CGI".into()),
+            motif_texte: Some(tr!(langue, sens = "motif d'exonération de la facture électronique"; "TVA non applicable, art. 293 B du CGI")),
         };
     }
     if let Some((impose, Some(code), motif, mention)) = &cx.categorie {
         if impose.is_some() && *impose == taux_tva_id {
-            return CategorieTva { code: code.clone(), taux: Some(taux), motif_code: motif.clone(), motif_texte: mention.clone().or_else(|| motif_par_defaut(code)) };
+            return CategorieTva {
+                code: code.clone(),
+                taux: Some(taux),
+                motif_code: motif.clone(),
+                motif_texte: mention.clone().or_else(|| motif_par_defaut(langue, code)),
+            };
         }
     }
     let (code, motif, mention) = taux_tva_id.and_then(|id| cx.taux.get(&id).cloned()).unwrap_or_else(|| ("S".into(), None, None));
-    let motif_texte = if code == "S" { None } else { mention.or_else(|| motif_par_defaut(&code)) };
+    let motif_texte = if code == "S" { None } else { mention.or_else(|| motif_par_defaut(langue, &code)) };
     CategorieTva { taux: Some(taux), motif_code: if code == "S" { None } else { motif }, motif_texte, code }
 }
 
-fn motif_par_defaut(code: &str) -> Option<String> {
-    Some(
-        match code {
-            "AE" => "Autoliquidation",
-            "K" => "Livraison intracommunautaire exonérée",
-            "G" => "Exportation hors de l'Union européenne",
-            "E" => "Exonération de TVA",
-            "O" => "Hors du champ de la TVA",
-            _ => return None,
-        }
-        .into(),
-    )
+fn motif_par_defaut(langue: Langue, code: &str) -> Option<String> {
+    Some(match code {
+        "AE" => tr!(langue, sens = "motif d'exonération de la facture électronique"; "Autoliquidation"),
+        "K" => tr!(langue, sens = "motif d'exonération de la facture électronique"; "Livraison intracommunautaire exonérée"),
+        "G" => tr!(langue, sens = "motif d'exonération de la facture électronique"; "Exportation hors de l'Union européenne"),
+        "E" => tr!(langue, sens = "motif d'exonération de la facture électronique"; "Exonération de TVA"),
+        "O" => tr!(langue, sens = "motif d'exonération de la facture électronique"; "Hors du champ de la TVA"),
+        _ => return None,
+    })
 }
 
 /// Processus métier (BT-23) : B(iens), S(ervices), M(ixte) ; 4 pour la facture définitive
@@ -278,20 +324,21 @@ fn processus(d: &DocumentDetail) -> String {
 }
 
 /// BT-127 d'une sous-ligne : la ligne (BT-126) à laquelle elle se rattache.
-fn note_rattachement(r: Rattachement, parent: usize) -> String {
+fn note_rattachement(langue: Langue, r: Rattachement, parent: usize) -> String {
     match r {
-        Rattachement::EcoContribution => format!("Éco-contribution de la ligne {parent}"),
-        Rattachement::QuantiteOfferte => format!("Unités offertes de la ligne {parent}"),
-        Rattachement::Obligatoire => format!("Article obligatoire de la ligne {parent}"),
-        Rattachement::AjoutConfiguration => format!("Article ajouté par la configuration de la ligne {parent}"),
+        Rattachement::EcoContribution => tr!(langue; "Éco-contribution de la ligne {ligne}", ligne = parent),
+        Rattachement::QuantiteOfferte => tr!(langue; "Unités offertes de la ligne {ligne}", ligne = parent),
+        Rattachement::Obligatoire => tr!(langue; "Article obligatoire de la ligne {ligne}", ligne = parent),
+        Rattachement::AjoutConfiguration => tr!(langue; "Article ajouté par la configuration de la ligne {ligne}", ligne = parent),
     }
 }
 
 fn ligne_facture(cx: &Contexte, franchise: bool, d: &DocumentDetail, l: &Ligne, numero: usize, parent: Option<usize>) -> InvoiceLine {
-    let categorie = categorie_de(cx, franchise, l.taux_tva_id, l.taux_tva);
+    let langue = d.langue;
+    let categorie = categorie_de(cx, langue, franchise, l.taux_tva_id, l.taux_tva);
     let total = l.total_ht.unwrap_or(0);
     let designation = l.designation.lines().next().unwrap_or("").trim().to_string();
-    let designation = if designation.is_empty() { "Ligne".to_string() } else { designation };
+    let designation = if designation.is_empty() { tr!(langue, sens = "désignation d'une ligne sans texte, facture électronique"; "Ligne") } else { designation };
     let taux = categorie.taux.map(pourcentage);
     let mut ligne;
     if l.type_ligne == TypeLigne::Deduction {
@@ -299,14 +346,19 @@ fn ligne_facture(cx: &Contexte, franchise: bool, d: &DocumentDetail, l: &Ligne, 
         ligne = InvoiceLine::new(numero.to_string(), designation, Quantity::new(Decimal::NEGATIVE_ONE), "C62", montant(total), categorie.code.as_str(), taux);
         ligne = ligne.with_price(PriceDetails { net_price: UnitPriceAmount::new(Decimal::new(-total, 2)), ..PriceDetails::default() });
         if let Some((numero_acompte, _)) = l.document_deduit_id.and_then(|id| cx.references.get(&id)) {
-            ligne = ligne.with_note(format!("Déduction de l'acompte {numero_acompte}"));
+            ligne = ligne.with_note(tr!(langue; "Déduction de l'acompte {numero}", numero = numero_acompte));
         }
     } else if l.montant.is_some() {
         // Montant imposé (acompte, situation) : 1 × le montant.
         ligne = InvoiceLine::new(numero.to_string(), designation, Quantity::new(Decimal::ONE), "C62", montant(total), categorie.code.as_str(), taux);
         ligne = ligne.with_price(PriceDetails { net_price: UnitPriceAmount::new(Decimal::new(total, 2)), ..PriceDetails::default() });
         if let Some(s) = facturation::situation_de_ligne(l).filter(|_| matches!(d.nature, NatureFacture::Situation | NatureFacture::Solde)) {
-            ligne = ligne.with_note(format!("Avancement cumulé {} du marché de {}", pourcent_fr(s.avancement), euros_fr(s.marche)));
+            ligne = ligne.with_note(tr!(
+                langue;
+                "Avancement cumulé {avancement} du marché de {marche}",
+                avancement = format::pourcent(langue, s.avancement),
+                marche = format::euros(langue, s.marche)
+            ));
         }
     } else {
         let unite = l.unite.as_deref().map(str::to_lowercase).and_then(|u| cx.unites.get(&u).cloned()).unwrap_or_else(|| "C62".into());
@@ -319,13 +371,13 @@ fn ligne_facture(cx: &Contexte, franchise: bool, d: &DocumentDetail, l: &Ligne, 
                 amount: montant(brut - total),
                 base_amount: Some(montant(brut)),
                 percentage: Some(pourcentage(l.remise)),
-                reason: Some("Remise".into()),
+                reason: Some(tr!(langue, sens = "remise de prix"; "Remise")),
                 reason_code: Some(Code::from("95")),
             });
         }
     }
     if let (Some(r), Some(p)) = (l.rattachement, parent) {
-        let note = note_rattachement(r, p);
+        let note = note_rattachement(langue, r, p);
         ligne.note = Some(match ligne.note.take() {
             Some(autre) => format!("{note} - {autre}"),
             None => note,
@@ -347,10 +399,11 @@ fn ligne_facture(cx: &Contexte, franchise: bool, d: &DocumentDetail, l: &Ligne, 
 /// Modèle EN 16931 du document (facture ou avoir). `numero` : celui du document, ou
 /// « BROUILLON » pour contrôler un brouillon.
 pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Resultat<Invoice> {
+    let langue = d.langue;
     let cx = contexte(conn, d)?;
     let s = &e.societe;
     let franchise = s.regime_tva == "franchise";
-    let numero = d.numero.clone().unwrap_or_else(|| "BROUILLON".into());
+    let numero = d.numero.clone().unwrap_or_else(|| "BROUILLON".into()); // i18n-ignorer : numéro technique d'un brouillon contrôlé, jamais émis
     let type_code = match (d.type_document, d.nature) {
         (TypeDocument::Avoir, _) => "381",
         (_, NatureFacture::Acompte) => "386",
@@ -370,7 +423,7 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
             line2: texte(s.adresse_ligne2.as_ref()),
             city: texte(s.ville.as_ref()),
             post_code: texte(s.code_postal.as_ref()),
-            country: Some(pays_iso(s.pays.as_deref(), "l'entreprise")?),
+            country: Some(pays_iso(s.pays.as_deref(), Qui::Entreprise)?),
             ..PostalAddress::default()
         },
     );
@@ -381,7 +434,10 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
         // Franchise en base : pas de numéro de TVA, le SIREN sert de référence fiscale (BT-32).
         vendeur.tax_registration = siren_vendeur.clone();
     }
-    let legal: Vec<String> = [texte(s.immatriculation.as_ref()), s.capital.filter(|c| *c > 0).map(|c| format!("{} au capital de {}", s.forme_juridique, euros_fr(c)))]
+    let legal: Vec<String> = [
+        texte(s.immatriculation.as_ref()),
+        s.capital.filter(|c| *c > 0).map(|c| tr!(langue; "{forme} au capital de {capital}", forme = s.forme_juridique, capital = format::euros(langue, c))),
+    ]
         .into_iter()
         .flatten()
         .collect();
@@ -394,7 +450,7 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
     }
 
     // Acheteur.
-    let mut acheteur = Party::new(d.client_nom.clone(), adresse(cx.adresse_facturation.as_ref(), "le client")?);
+    let mut acheteur = Party::new(d.client_nom.clone(), adresse(cx.adresse_facturation.as_ref(), Qui::Client)?);
     let siren_client = siren(d.client_siret.as_deref());
     acheteur.legal_registration = siren_client.clone().map(|v| Identifier::schemed(v, "0002"));
     acheteur.vat_identifier = texte(d.client_tva.as_ref());
@@ -431,7 +487,7 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
     let mut groupes: Vec<(CategorieTva, i64, i64)> = Vec::new();
     let mut remises: Vec<(CategorieTva, i64, i64)> = Vec::new();
     for t in &d.tva {
-        let c = categorie_de(&cx, franchise, t.taux_tva_id, t.taux_tva);
+        let c = categorie_de(&cx, langue, franchise, t.taux_tva_id, t.taux_tva);
         if let Some(g) = groupes.iter_mut().find(|(x, _, _)| *x == c) {
             g.1 += t.net_ht;
             g.2 += t.tva;
@@ -459,7 +515,7 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
             base_amount: pourcentage_remise.map(|_| montant(*base)),
             percentage: pourcentage_remise.map(pourcentage),
             vat: LineVat { category: Code::from(c.code.as_str()), rate: c.taux.map(pourcentage) },
-            reason: Some("Remise".into()),
+            reason: Some(tr!(langue, sens = "remise de prix"; "Remise")),
             reason_code: Some(Code::from("95")),
         });
     }
@@ -518,15 +574,16 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
     let mut conditions: Vec<String> = Vec::new();
     conditions.extend(texte(d.condition_paiement.as_ref()));
     if t.retenue_garantie != 0 {
-        conditions.push(format!(
-            "Retenue de garantie de {} ({} TTC) : net à payer {}",
-            pourcent_fr(d.retenue_pourcent),
-            euros_fr(t.retenue_garantie),
-            euros_fr(t.net_a_payer)
+        conditions.push(tr!(
+            langue;
+            "Retenue de garantie de {pourcent} ({montant} TTC) : net à payer {net}",
+            pourcent = format::pourcent(langue, d.retenue_pourcent),
+            montant = format::euros(langue, t.retenue_garantie),
+            net = format::euros(langue, t.net_a_payer)
         ));
     }
     if conditions.is_empty() && d.type_document == TypeDocument::Facture {
-        conditions.push("Paiement à réception de la facture".into());
+        conditions.push(tr!(langue, sens = "conditions de paiement de la facture électronique"; "Paiement à réception de la facture"));
     }
     if !conditions.is_empty() {
         b = b.payment_terms(conditions.join(". "));
@@ -537,10 +594,10 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
     let date_livraison = d.date_livraison.as_deref().unwrap_or(&d.date);
     let mut livraison = Delivery { date: Some(date(date_livraison)?), ..Delivery::default() };
     if let Some(lieu) = lieu_distinct(&cx) {
-        livraison.address = Some(adresse(Some(lieu), "l'adresse du chantier")?);
+        livraison.address = Some(adresse(Some(lieu), Qui::Chantier)?);
     } else if groupes.iter().any(|(c, _, _)| c.code == "K") {
         let lieu = cx.adresse_chantier.as_ref().filter(|a| !a.vide()).or(cx.adresse_facturation.as_ref());
-        livraison.address = Some(adresse(lieu, "le lieu de livraison")?);
+        livraison.address = Some(adresse(lieu, Qui::LieuLivraison)?);
     }
     b = b.delivery(livraison);
 
@@ -568,12 +625,14 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
     // Facture à une entreprise ou à un organisme public (plateforme) : les trois notes sont
     // obligatoires (BR-FR-05), avoirs compris.
     if crate::pdp::circuit::circuit_document(conn, d.id)?.par_plateforme() {
-        let p = crate::parametres::documents::lire(conn)?;
-        let ou = |t: &str, defaut: &str| Some(t.trim()).filter(|t| !t.is_empty()).unwrap_or(defaut).to_string();
+        let p = crate::parametres::documents::lire_dans(conn, langue)?;
+        // Pénalités, escompte : textes des Préférences dans la langue du document (leur
+        // traduction, sinon le français), sinon les textes par défaut dans cette langue.
+        let ou = |t: &str, defaut: String| Some(t.trim()).filter(|t| !t.is_empty()).map(str::to_string).unwrap_or(defaut);
         for (code, texte) in [
-            ("PMD", ou(&p.penalites_retard, PENALITES_PAR_DEFAUT)),
-            ("PMT", INDEMNITE_RECOUVREMENT.to_string()),
-            ("AAB", ou(&p.escompte, ESCOMPTE_PAR_DEFAUT)),
+            ("PMD", ou(&p.penalites_retard, penalites_par_defaut(langue))),
+            ("PMT", indemnite_recouvrement(langue)),
+            ("AAB", ou(&p.escompte, escompte_par_defaut(langue))),
         ] {
             if !sujets.contains(&code) {
                 b = b.note(InvoiceNote::new(texte).with_subject(code));
@@ -605,18 +664,21 @@ fn messages(rapport: &en16931::ValidationReport) -> Vec<String> {
         .fatal()
         .map(|f| {
             let traduit = match f.rule.as_str() {
-                "BR-S-02" | "BR-S-2" | "BR-CO-26" => Some("le numéro de TVA de l'entreprise est obligatoire (Préférences › Société)"),
-                "BR-AE-02" | "BR-AE-2" => Some("l'autoliquidation demande le numéro de TVA de l'entreprise et celui du client"),
-                "BR-IC-02" | "BR-IC-2" => Some("une livraison intracommunautaire demande le numéro de TVA de l'entreprise et celui du client"),
-                "BR-IC-12" => Some("une livraison intracommunautaire demande le pays de livraison"),
-                "BR-08" | "BR-09" => Some("l'adresse de l'entreprise est incomplète (Préférences › Société)"),
-                "BR-10" | "BR-11" => Some("l'adresse du client est incomplète"),
-                "BR-CO-25" => Some("la facture doit indiquer une échéance ou des conditions de paiement"),
+                // Raisons listées après « Facture électronique incomplète : » (séparées par « ; »).
+                "BR-S-02" | "BR-S-2" | "BR-CO-26" => Some(tr!("le numéro de TVA de l'entreprise est obligatoire (Préférences › Société)")),
+                "BR-AE-02" | "BR-AE-2" => Some(tr!("l'autoliquidation demande le numéro de TVA de l'entreprise et celui du client")),
+                "BR-IC-02" | "BR-IC-2" => {
+                    Some(tr!("une livraison intracommunautaire demande le numéro de TVA de l'entreprise et celui du client"))
+                }
+                "BR-IC-12" => Some(tr!("une livraison intracommunautaire demande le pays de livraison")),
+                "BR-08" | "BR-09" => Some(tr!("l'adresse de l'entreprise est incomplète (Préférences › Société)")),
+                "BR-10" | "BR-11" => Some(tr!("l'adresse du client est incomplète")),
+                "BR-CO-25" => Some(tr!("la facture doit indiquer une échéance ou des conditions de paiement")),
                 _ => None,
             };
             match traduit {
                 Some(t) => format!("{t} ({})", f.rule),
-                None => format!("règle {} : {}", f.rule, f.message),
+                None => tr!("règle {regle} : {message}", regle = f.rule, message = f.message),
             }
         })
         .collect()
@@ -631,7 +693,7 @@ pub fn valider(facture: Invoice) -> Result<Validated<En16931>, Vec<String>> {
 /// EN 16931 n'est pas respectée.
 pub fn incorporer(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, pdf: &[u8], titre: &str) -> Resultat<Vec<u8>> {
     let facture = modele(conn, d, e)?;
-    let preuve = valider(facture).map_err(|m| AppError::validation("facturx", format!("Facture électronique incomplète : {}.", m.join(" ; "))))?;
+    let preuve = valider(facture).map_err(|m| AppError::validation("facturx", tr!("Facture électronique incomplète : {raisons}.", raisons = m.join(" ; "))))?;
     let options = EmbedOptions {
         metadata: Some(Metadata { title: titre.to_string(), subject: format!("{titre} - {}", d.client_nom), author: e.nom_legal.clone() }),
         ..EmbedOptions::default()
@@ -642,10 +704,10 @@ pub fn incorporer(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, pdf: 
 /// Points qui empêcheraient la facture électronique, à corriger avant l'émission (brouillons).
 pub fn avertissements(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Vec<String> {
     match modele(conn, d, e) {
-        Err(err) => vec![format!("Facture électronique : {err}")],
+        Err(err) => vec![tr!("Facture électronique : {erreur}", erreur = err)],
         Ok(facture) => match valider(facture) {
             Ok(_) => Vec::new(),
-            Err(m) => m.into_iter().map(|x| format!("Facture électronique : {x}.")).collect(),
+            Err(m) => m.into_iter().map(|x| tr!("Facture électronique : {raison}.", raison = x)).collect(),
         },
     }
 }

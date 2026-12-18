@@ -169,13 +169,17 @@ pub async fn societe_ouverte(db: State<'_, Db>, etat: State<'_, EtatSocietes>) -
 pub fn ouvrir(db: &Db, etat: &EtatSocietes, id: &str) -> Resultat<SocieteActive> {
     let _verrou = etat.verrouiller();
     let mut registre = etat.registre();
-    let entree = registre.entree(id).cloned().ok_or_else(|| AppError::validation("societe", "Société inconnue."))?;
+    let entree = registre.entree(id).cloned().ok_or_else(|| AppError::validation("societe", crate::tr!(sens = "société de l'utilisateur"; "Société inconnue.")))?;
     if db.societe().id != id {
         let cible = etat.emplacements.societe(&entree);
         if !cible.chemin_base.is_file() {
             return Err(AppError::validation(
                 "societe",
-                format!("La base de « {} » est introuvable ({}).", cible.nom, cible.chemin_base.display()),
+                crate::tr!(
+                    "La base de « {nom} » est introuvable ({chemin}).",
+                    nom = cible.nom,
+                    chemin = cible.chemin_base.display()
+                ),
             ));
         }
         // Une société jamais ouverte (créée, ajoutée) n'a pas besoin d'une sauvegarde de démarrage.

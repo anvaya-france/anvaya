@@ -12,6 +12,7 @@ use rusqlite::Connection;
 use super::model::{DocumentDetail, ElementALivrer, EtatLivraison, SaisieLigne, SuiviLigne};
 use crate::commun::calcul::{self, LigneCalcul, TypeLigne};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 /// Condition SQL « la ligne `a` est suivie par les livraisons » : quantité positive, et
 /// article de nature fourniture, produit ou ouvrage, ou ligne libre dont l'unité n'est ni une
@@ -29,6 +30,7 @@ pub(crate) fn livrable_sql(a: &str) -> String {
 }
 
 /// Sommes livrées (bons validés) et en préparation (brouillons) sur les lignes pilotées par `c`.
+// i18n-ignorer : SQL
 const SOMMES: &str = "coalesce(sum(CASE WHEN b.etat = 'valide' THEN x.quantite END), 0),
                       coalesce(sum(CASE WHEN b.etat = 'brouillon' THEN x.quantite END), 0)";
 
@@ -184,13 +186,7 @@ pub fn elements_a_livrer(conn: &Connection) -> Resultat<Vec<ElementALivrer>> {
 
 /// Quantité en millièmes → « 2,5 ».
 pub fn quantite_lisible(q: i64) -> String {
-    let signe = if q < 0 { "-" } else { "" };
-    let (entier, reste) = (q.abs() / 1000, q.abs() % 1000);
-    if reste == 0 {
-        format!("{signe}{entier}")
-    } else {
-        format!("{signe}{entier},{}", format!("{reste:03}").trim_end_matches('0'))
-    }
+    crate::commun::format::quantite(crate::i18n::Langue::Fr, q)
 }
 
 fn erreur<T>(champ: String, message: String) -> Resultat<T> {
@@ -211,16 +207,16 @@ pub fn verifier_commande(avant: &DocumentDetail, lignes: &[SaisieLigne]) -> Resu
         if l.type_ligne != ancienne.type_ligne || l.article_id != ancienne.article_id || l.unite != ancienne.unite {
             return erreur(
                 format!("lignes.{i}.code"),
-                format!("Ligne {} : déjà livrée ou en préparation, son article et son unité ne peuvent plus changer.", i + 1),
+                tr!("Ligne {numero} : déjà livrée ou en préparation, son article et son unité ne peuvent plus changer.", numero = i + 1),
             );
         }
         if l.quantite < engage {
             return erreur(
                 format!("lignes.{i}.quantite"),
-                format!(
-                    "Ligne {} : {} au moins (déjà livré ou en préparation sur un bon de livraison).",
-                    i + 1,
-                    quantite_lisible(engage)
+                tr!(
+                    "Ligne {numero} : {quantite} au moins (déjà livré ou en préparation sur un bon de livraison).",
+                    numero = i + 1,
+                    quantite = quantite_lisible(engage)
                 ),
             );
         }
@@ -242,20 +238,24 @@ pub fn verifier_bon(avant: &DocumentDetail, lignes: &[SaisieLigne]) -> Resultat<
         if l.type_ligne != ancienne.type_ligne || l.article_id != ancienne.article_id {
             return erreur(
                 format!("lignes.{i}.code"),
-                format!("Ligne {} : issue de la commande, son article ne peut pas changer.", i + 1),
+                tr!("Ligne {numero} : issue de la commande, son article ne peut pas changer.", numero = i + 1),
             );
         }
         if l.quantite <= 0 {
             return erreur(
                 format!("lignes.{i}.quantite"),
-                format!("Ligne {} : quantité livrée positive (retirez la ligne pour ne pas la livrer).", i + 1),
+                tr!("Ligne {numero} : quantité livrée positive (retirez la ligne pour ne pas la livrer).", numero = i + 1),
             );
         }
         let maximum = ancienne.quantite + s.disponible;
         if l.quantite > maximum {
             return erreur(
                 format!("lignes.{i}.quantite"),
-                format!("Ligne {} : {} au plus restent à livrer sur la commande.", i + 1, quantite_lisible(maximum.max(0))),
+                tr!(
+                    "Ligne {numero} : {quantite} au plus restent à livrer sur la commande.",
+                    numero = i + 1,
+                    quantite = quantite_lisible(maximum.max(0))
+                ),
             );
         }
     }

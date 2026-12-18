@@ -3,7 +3,7 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { map } from "rxjs";
 
-import { ClientDetail, INFO_TYPE } from "../../../core/clients/client.model";
+import { ClientDetail, INFO_TYPE, libelleFormeJuridique } from "../../../core/clients/client.model";
 import { ClientsService } from "../../../core/clients/clients.service";
 import { versErreurApp } from "../../../core/commande";
 import { euros } from "../../../core/tiers/tiers.model";
@@ -20,8 +20,9 @@ import { SituationClient } from "../../../core/reglements/reglements.model";
 import { ReglementsService } from "../../../core/reglements/reglements.service";
 import { CompteClientComponent } from "../../../shared/reglements/compte-client";
 import { ChoixModeleImpressionComponent } from "../../../shared/impression/choix-modele";
-import { localeCourante } from "../../../core/i18n/langue";
+import { formaterNombre } from "../../../core/i18n/nombres";
 import { DateAppPipe } from "../../../core/i18n/dates";
+import { infoLangue, Langue } from "../../../core/i18n/langue";
 
 /** Fiche d'un client (`/clients/:id`) : en-tête, onglets Informations, Adresses, Contacts, Historique. */
 @Component({
@@ -68,12 +69,12 @@ export class FicheClientComponent {
     const f = this.fiche();
     if (!f) return [];
     return [
-      { id: "informations", libelle: "Informations" },
-      { id: "compte", libelle: "Compte", nombre: this.situation()?.echeances.length ?? null },
-      { id: "adresses", libelle: "Adresses", nombre: (f.adresse ? 1 : 0) + f.autresAdresses.length },
-      ...(f.type === "particulier" ? [] : [{ id: "contacts", libelle: "Contacts", nombre: f.contacts.length }]),
-      { id: "tarifs", libelle: "Tarifs et remises", nombre: f.remises.length },
-      { id: "historique", libelle: "Historique" },
+      { id: "informations", libelle: $localize`:Onglet:Informations` },
+      { id: "compte", libelle: $localize`:Onglet, compte du client:Compte`, nombre: this.situation()?.echeances.length ?? null },
+      { id: "adresses", libelle: $localize`:Onglet:Adresses`, nombre: (f.adresse ? 1 : 0) + f.autresAdresses.length },
+      ...(f.type === "particulier" ? [] : [{ id: "contacts", libelle: $localize`:Onglet:Contacts`, nombre: f.contacts.length }]),
+      { id: "tarifs", libelle: $localize`:Onglet:Tarifs et remises`, nombre: f.remises.length },
+      { id: "historique", libelle: $localize`:Onglet:Historique` },
     ];
   });
   protected readonly facturation = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "facturation") ?? []);
@@ -81,7 +82,10 @@ export class FicheClientComponent {
   protected readonly autres = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "autre") ?? []);
 
   protected readonly euros = euros;
-  protected readonly pct = (r: number) => (r / 100).toLocaleString(localeCourante(), { maximumFractionDigits: 2 });
+  protected readonly nomLangue = (code: Langue) => infoLangue(code).nom;
+  /** Remise en centièmes de % → « 12,5 % ». */
+  protected readonly pct = (r: number) => formaterNombre(r / 10000, { style: "percent", maximumFractionDigits: 2 });
+  protected readonly libelleForme = libelleFormeJuridique;
   protected readonly ibanLisible = ibanLisible;
 
   constructor() {
@@ -106,17 +110,17 @@ export class FicheClientComponent {
     const f = this.fiche();
     if (!f) return;
     const ok = await this.confirmation.confirmer({
-      titre: "Archiver ce client ?",
-      message: `« ${f.nomAffiche} » n'apparaîtra plus dans la liste. Ses informations sont conservées et vous pourrez le restaurer à tout moment.`,
-      libelleConfirmer: "Archiver",
+      titre: $localize`Archiver ce client ?`,
+      message: $localize`« ${f.nomAffiche}:nom: » n'apparaîtra plus dans la liste. Ses informations sont conservées et vous pourrez le restaurer à tout moment.`,
+      libelleConfirmer: $localize`:Bouton de confirmation:Archiver`,
     });
     if (!ok) return;
-    await this.changerArchive(() => this.service.archiver(f.id), `« ${f.nomAffiche} » a été archivé.`);
+    await this.changerArchive(() => this.service.archiver(f.id), $localize`:accord avec « client »|:« ${f.nomAffiche}:nom: » a été archivé.`);
   }
 
   protected async restaurer(): Promise<void> {
     const f = this.fiche();
-    if (f) await this.changerArchive(() => this.service.restaurer(f.id), `« ${f.nomAffiche} » est de nouveau actif.`);
+    if (f) await this.changerArchive(() => this.service.restaurer(f.id), $localize`:accord avec « client »|:« ${f.nomAffiche}:nom: » est de nouveau actif.`);
   }
 
   private async changerArchive(action: () => Promise<void>, message: string): Promise<void> {

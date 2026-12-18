@@ -19,10 +19,10 @@ import { AdressesFranceService, PropositionAdresse } from "../../core/adresses-f
 const DELAI_DEBOUNCE_MS = 280;
 
 const LIBELLES_TYPE: Record<string, string> = {
-  housenumber: "N°",
-  street: "Rue",
-  locality: "Lieu-dit",
-  municipality: "Commune",
+  housenumber: $localize`:Type d'adresse proposée:N°`,
+  street: $localize`:Type d'adresse proposée:Rue`,
+  locality: $localize`:Type d'adresse proposée:Lieu-dit`,
+  municipality: $localize`:Type d'adresse proposée:Commune`,
 };
 
 /** Panneau flottant affichant les propositions d'adresses françaises (Base Adresse Nationale). */
@@ -34,6 +34,7 @@ const LIBELLES_TYPE: Record<string, string> = {
       class="max-h-72 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-1 text-sm shadow-xl"
       role="listbox"
       aria-label="Propositions d'adresses"
+      i18n-aria-label
       data-autocompletion="liste"
     >
       @for (p of propositions(); track p.libelle + p.codePostal; let i = $index) {
@@ -62,7 +63,7 @@ const LIBELLES_TYPE: Record<string, string> = {
           }
         </button>
       }
-      <div class="mt-0.5 border-t border-zinc-100 px-2.5 pt-1.5 pb-1 text-[10.5px] text-zinc-400">
+      <div class="mt-0.5 border-t border-zinc-100 px-2.5 pt-1.5 pb-1 text-[10.5px] text-zinc-400" i18n="Source des adresses, nom officiel à garder tel quel">
         Base Adresse Nationale · IGN
       </div>
     </div>
@@ -295,7 +296,8 @@ export class AutocompletionAdresseDirective {
       cVille.markAsDirty();
     }
     if (cPays && !String(cPays.value ?? "").trim()) {
-      cPays.setValue("France");
+      // Valeur enregistrée (lue par src-tauri/src/commun/pays.rs), pas un texte affiché.
+      cPays.setValue("France"); // i18n-ignorer
       cPays.markAsDirty();
     }
 

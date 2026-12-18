@@ -35,6 +35,7 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
 import { DateAppPipe } from "../../core/i18n/dates";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 /** Fiche d'un article ou d'un ouvrage (`/bibliotheque/:id`). */
 /** Une ligne du tableau des barèmes : quand elle joue, et ce qu'elle donne. */
@@ -47,10 +48,21 @@ interface LigneBaremeAffichee {
 
 /** « client.tarif égal à Collectivités », « quantite entre 2 et 10 », « ouverture dans la liste (ob; fixe) ». */
 function conditionLisible(c: ConditionGrille): string {
-  const op = LIBELLES_OPERATEUR[c.operateur];
-  if (c.operateur === "entre") return `${c.operande} entre ${c.valeur} et ${c.valeurMax ?? "…"}`;
-  if (c.operateur === "dans") return `${c.operande} ${op} (${listeVersTexte(c.valeur)})`;
-  return `${c.operande} ${op} ${c.valeur}`;
+  const operande = c.operande;
+  const valeur = c.valeur;
+  switch (c.operateur) {
+    case "egal":
+      return $localize`:Condition d'une ligne de barème:${operande}:operande: égal à ${valeur}:valeur:`;
+    case "different":
+      return $localize`:Condition d'une ligne de barème:${operande}:operande: différent de ${valeur}:valeur:`;
+    case "entre":
+      return $localize`:Condition d'une ligne de barème:${operande}:operande: entre ${valeur}:minimum: et ${c.valeurMax ?? "…"}:maximum:`;
+    case "dans":
+      return $localize`:Condition d'une ligne de barème:${operande}:operande: dans la liste (${listeVersTexte(valeur)}:liste:)`;
+    default:
+      // Symboles mathématiques (>, ≥, <, ≤) : rien à traduire.
+      return `${operande} ${LIBELLES_OPERATEUR[c.operateur]} ${valeur}`;
+  }
 }
 
 @Component({
@@ -97,8 +109,8 @@ export class FicheArticleComponent {
   protected readonly groupesBaremes = computed(() => {
     const baremes = this.fiche()?.baremes ?? [];
     return [
-      { sorte: "vente", titre: "Prix pour tous les clients", baremes: baremes.filter((b) => b.sorte === "vente") },
-      { sorte: "achat", titre: "Barèmes d'achat", baremes: baremes.filter((b) => b.sorte === "achat") },
+      { sorte: "vente", titre: $localize`:Barèmes de vente d'un article:Prix pour tous les clients`, baremes: baremes.filter((b) => b.sorte === "vente") },
+      { sorte: "achat", titre: $localize`Barèmes d'achat`, baremes: baremes.filter((b) => b.sorte === "achat") },
     ];
   });
 
@@ -106,14 +118,28 @@ export class FicheArticleComponent {
   protected lignesBareme(b: BaremeDetail, unite: string | null): LigneBaremeAffichee[] {
     if (b.lignes.length) {
       return b.lignes.map((l) => ({
-        quand: l.conditions.length ? l.conditions.map(conditionLisible).join(" et ") : "toujours",
+        quand: l.conditions.length
+          ? l.conditions
+              .map(conditionLisible)
+              .reduce((conditions, condition) => $localize`:Conditions d'une ligne de barème, toutes requises:${conditions}:conditions: et ${condition}:condition:`)
+          : $localize`:Ligne de barème sans condition:toujours`,
         prix: l.formule ? null : l.prix,
         remise: l.remise,
-        formule: l.formule ? (l.prix !== null ? `${l.formule} (prix_base ${depuisUnites(l.prix, 4)} €)` : l.formule) : null,
+        formule: l.formule
+          ? l.prix !== null
+            ? $localize`:Formule d'une ligne de barème, avec la valeur de la variable prix_base:${l.formule}:formule: (prix_base ${depuisUnites(l.prix, 4)}:prix: €)`
+            : l.formule
+          : null,
       }));
     }
     if (b.paliers.length) {
-      return b.paliers.map((p) => ({ quand: `dès ${this.qte(p.quantiteMin)} ${unite ?? ""}`.trim(), prix: p.prix, remise: p.remise, formule: null }));
+      return b.paliers.map((p) => {
+        const quantite = this.qte(p.quantiteMin);
+        const quand = unite
+          ? $localize`:Palier d'un barème, quantité minimale et unité:dès ${quantite}:quantite: ${unite}:unite:`
+          : $localize`:Palier d'un barème, quantité minimale:dès ${quantite}:quantite:`;
+        return { quand, prix: p.prix, remise: p.remise, formule: null };
+      });
     }
     return [{ quand: "-", prix: b.prix, remise: b.remise, formule: null }];
   }
@@ -138,14 +164,14 @@ export class FicheArticleComponent {
     const f = this.fiche();
     if (!f) return [];
     return [
-      { id: "informations", libelle: "Informations" },
-      ...(f.nature === "ouvrage" ? [{ id: "composition", libelle: "Composition", nombre: f.composants.length }] : []),
-      { id: "prix", libelle: "Prix", nombre: f.prixParticuliers.length + f.baremes.length },
-      ...(f.nature === "ouvrage" ? [] : [{ id: "fournisseurs", libelle: "Fournisseurs", nombre: f.fournisseurs.length }]),
-      { id: "utilise", libelle: "Utilisé dans", nombre: f.utiliseDans.length },
-      { id: "medias", libelle: "Médias", nombre: f.medias.length },
-      { id: "lies", libelle: "Articles liés", nombre: f.associations.length + f.lieesDepuis.length },
-      { id: "historique", libelle: "Historique" },
+      { id: "informations", libelle: $localize`:Onglet de la fiche article:Informations` },
+      ...(f.nature === "ouvrage" ? [{ id: "composition", libelle: $localize`:Onglet de la fiche article:Composition`, nombre: f.composants.length }] : []),
+      { id: "prix", libelle: $localize`:Onglet de la fiche article:Prix`, nombre: f.prixParticuliers.length + f.baremes.length },
+      ...(f.nature === "ouvrage" ? [] : [{ id: "fournisseurs", libelle: $localize`:Onglet de la fiche article:Fournisseurs`, nombre: f.fournisseurs.length }]),
+      { id: "utilise", libelle: $localize`:Onglet de la fiche article, ouvrages qui contiennent l'article:Utilisé dans`, nombre: f.utiliseDans.length },
+      { id: "medias", libelle: $localize`:Onglet de la fiche article:Médias`, nombre: f.medias.length },
+      { id: "lies", libelle: $localize`:Onglet de la fiche article:Articles liés`, nombre: f.associations.length + f.lieesDepuis.length },
+      { id: "historique", libelle: $localize`:Onglet de la fiche article:Historique` },
     ];
   });
 
@@ -182,28 +208,36 @@ export class FicheArticleComponent {
   }
 
   protected origineCompte(origine: string, source: string | null): string {
-    if (origine === "article") return "propre à l'article";
-    if (origine === "famille") return `hérité de la famille « ${source} »`;
-    return "compte par défaut de la nature";
+    if (origine === "article") return $localize`:Origine du compte comptable d'un article:propre à l'article`;
+    if (origine === "famille") return $localize`:Origine du compte comptable d'un article:hérité de la famille « ${source}:famille: »`;
+    return $localize`:Origine du compte comptable d'un article:compte par défaut de la nature`;
   }
 
   protected async archiver(): Promise<void> {
     const f = this.fiche();
     if (!f) return;
-    const ouvrages = f.utiliseDans.filter((o) => o.statut !== "archive").map((o) => `« ${o.designation} »`);
+    const designation = f.designation;
+    const actifs = f.utiliseDans.filter((o) => o.statut !== "archive");
+    const n = actifs.length;
+    const ouvrages = actifs.map((o) => $localize`:Nom d'un ouvrage cité dans une liste:« ${o.designation}:designation: »`).join(", ");
     const ok = await this.confirmation.confirmer({
-      titre: "Archiver cet article ?",
-      message: ouvrages.length
-        ? `« ${f.designation} » entre dans ${ouvrages.length} ouvrage(s) : ${ouvrages.join(", ")}. Il y restera, mais ne sera plus proposé.`
-        : `« ${f.designation} » ne sera plus proposé. Vous pourrez le restaurer à tout moment.`,
-      libelleConfirmer: "Archiver",
+      titre: $localize`Archiver cet article ?`,
+      message: n
+        ? selonNombre(n, {
+            one: $localize`« ${designation}:designation: » entre dans ${n}:nombre: ouvrage : ${ouvrages}:ouvrages:. Il y restera, mais ne sera plus proposé.`,
+            other: $localize`« ${designation}:designation: » entre dans ${n}:nombre: ouvrages : ${ouvrages}:ouvrages:. Il y restera, mais ne sera plus proposé.`,
+          })
+        : $localize`« ${designation}:designation: » ne sera plus proposé. Vous pourrez le restaurer à tout moment.`,
+      libelleConfirmer: $localize`:Bouton qui confirme l'archivage:Archiver`,
     });
-    if (ok) await this.changerArchive(() => this.service.archiver(f.id), `« ${f.designation} » a été archivé.`);
+    if (ok) await this.changerArchive(() => this.service.archiver(f.id), $localize`« ${designation}:designation: » a été archivé.`);
   }
 
   protected async restaurer(): Promise<void> {
     const f = this.fiche();
-    if (f) await this.changerArchive(() => this.service.restaurer(f.id), `« ${f.designation} » est de nouveau proposé.`);
+    if (!f) return;
+    const designation = f.designation;
+    await this.changerArchive(() => this.service.restaurer(f.id), $localize`« ${designation}:designation: » est de nouveau proposé.`);
   }
 
   private async changerArchive(action: () => Promise<void>, message: string): Promise<void> {

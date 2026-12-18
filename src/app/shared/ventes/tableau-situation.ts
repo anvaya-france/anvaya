@@ -34,10 +34,10 @@ export function montantsSituation(s: SuiviFacture, avancementTexte: string) {
       @if (!lectureSeule()) {
         <div class="flex flex-wrap items-end gap-3 border-b border-zinc-200 bg-zinc-50 p-3">
           <label class="text-sm text-zinc-700">
-            Appliquer un avancement cumulé à toutes les lignes
+            <ng-container i18n>Appliquer un avancement cumulé à toutes les lignes</ng-container>
             <span class="mt-1 flex gap-2">
               <input class="input w-28 text-right" inputmode="decimal" placeholder="%" data-situation="global" #global />
-              <button type="button" class="btn btn-secondary" (click)="appliquer(global.value)">Appliquer</button>
+              <button type="button" class="btn btn-secondary" (click)="appliquer(global.value)" i18n="Bouton qui applique l'avancement à toutes les lignes">Appliquer</button>
             </span>
           </label>
         </div>
@@ -46,14 +46,14 @@ export function montantsSituation(s: SuiviFacture, avancementTexte: string) {
         <table class="w-full min-w-[56rem] text-sm">
           <thead>
             <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
-              <th class="px-3 py-2.5">Désignation</th>
-              <th class="w-28 px-3 py-2.5 text-right">Marché HT</th>
-              <th class="w-24 px-3 py-2.5 text-right">Précédent</th>
-              <th class="w-28 px-3 py-2.5 text-right">Cumul %</th>
-              <th class="w-28 px-3 py-2.5 text-right">Cumul HT</th>
-              <th class="w-28 px-3 py-2.5 text-right">Déjà facturé</th>
-              <th class="w-32 px-3 py-2.5 text-right">Cette situation</th>
-              <th class="w-20 px-3 py-2.5 text-right">TVA</th>
+              <th class="px-3 py-2.5" i18n="Colonne">Désignation</th>
+              <th class="w-28 px-3 py-2.5 text-right" i18n="Colonne, montant du marché hors taxes">Marché HT</th>
+              <th class="w-24 px-3 py-2.5 text-right" i18n="Colonne, avancement de la situation précédente">Précédent</th>
+              <th class="w-28 px-3 py-2.5 text-right" i18n="Colonne, avancement cumulé en pourcentage">Cumul %</th>
+              <th class="w-28 px-3 py-2.5 text-right" i18n="Colonne, montant cumulé hors taxes">Cumul HT</th>
+              <th class="w-28 px-3 py-2.5 text-right" i18n="Colonne">Déjà facturé</th>
+              <th class="w-32 px-3 py-2.5 text-right" i18n="Colonne, montant de la facture de situation en cours">Cette situation</th>
+              <th class="w-20 px-3 py-2.5 text-right" i18n="Colonne, taux de TVA">TVA</th>
             </tr>
           </thead>
           <tbody>
@@ -85,6 +85,7 @@ export function montantsSituation(s: SuiviFacture, avancementTexte: string) {
                         inputmode="decimal"
                         formControlName="avancement"
                         aria-label="Avancement cumulé en pourcentage"
+                        i18n-aria-label
                         [attr.aria-invalid]="ligne.controls.avancement.invalid || m.baisse || null"
                         [attr.data-ligne]="i"
                         data-col="avancement"
@@ -128,7 +129,7 @@ export class TableauSituationComponent {
   private readonly version = signal(0);
   protected readonly euros = euros;
   protected readonly montants = montantsSituation;
-  protected readonly pct = (centiemes: number) => `${depuisUnites(centiemes, DECIMALES.pourcentage)} %`;
+  protected readonly pct = (centiemes: number) => $localize`:Pourcentage:${depuisUnites(centiemes, DECIMALES.pourcentage)}:valeur: %`;
 
   constructor() {
     effect((nettoyage) => {

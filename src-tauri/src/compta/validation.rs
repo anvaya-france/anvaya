@@ -23,6 +23,7 @@ use super::model::{
 use super::repo;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::mentions::date_fr;
 use crate::ventes::repo::aujourd_hui;
 
@@ -32,10 +33,10 @@ fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
 
 fn verifier_jour(jusqu_au: &str) -> Resultat<()> {
     if jusqu_au.len() != 10 || chrono::NaiveDate::parse_from_str(jusqu_au, "%Y-%m-%d").is_err() {
-        return erreur("jusquAu", "Date invalide.");
+        return erreur("jusquAu", tr!("Date invalide."));
     }
     if jusqu_au > aujourd_hui().as_str() {
-        return erreur("jusquAu", "On ne valide pas l'avenir : choisissez aujourd'hui au plus tard.");
+        return erreur("jusquAu", tr!("On ne valide pas l'avenir : choisissez aujourd'hui au plus tard."));
     }
     Ok(())
 }
@@ -101,7 +102,7 @@ pub fn concordance(conn: &Connection) -> Resultat<Concordance> {
         let (id, solde) = ligne?;
         fournisseurs.entry(id).or_default().1 += solde;
     }
-    let nom_client = "CASE type WHEN 'particulier' THEN trim(coalesce(prenom || ' ', '') || coalesce(nom, '')) ELSE raison_sociale END";
+    let nom_client = "CASE type WHEN 'particulier' THEN trim(coalesce(prenom || ' ', '') || coalesce(nom, '')) ELSE raison_sociale END"; // i18n-ignorer : SQL
     let ecarts = |m: &BTreeMap<i64, (i64, i64)>, sql: &str| -> Resultat<Vec<EcartTiers>> {
         let mut stmt = conn.prepare(sql)?;
         let mut liste = Vec::new();
@@ -186,19 +187,22 @@ pub fn valider(conn: &mut Connection, dossier_sauvegardes: Option<&Path>, jusqu_
     repo::actualiser(conn)?;
     let actuel = verrou(conn)?;
     if verrouiller && actuel.as_deref().is_some_and(|v| jusqu_au < v) {
-        return erreur("jusquAu", format!("La comptabilité est déjà verrouillée jusqu'au {} : la date ne recule pas.", date_fr(actuel.as_deref().unwrap_or_default())));
+        return erreur("jusquAu", tr!("La comptabilité est déjà verrouillée jusqu'au {date} : la date ne recule pas.", date = date_fr(actuel.as_deref().unwrap_or_default())));
     }
     let bloquantes: Vec<String> = repo::anomalies(conn)?.into_iter().filter(|a| a.gravite == "erreur").map(|a| a.message).collect();
     if !bloquantes.is_empty() {
-        return erreur(
-            "jusquAu",
-            format!("{} écriture(s) ne peuvent pas être faites : corrigez d'abord ({}).", bloquantes.len(), bloquantes.first().cloned().unwrap_or_default()),
-        );
+        let premiere = bloquantes.first().cloned().unwrap_or_default();
+        let message = if bloquantes.len() == 1 {
+            tr!("{nombre} écriture ne peut pas être faite : corrigez d'abord ({anomalie}).", nombre = bloquantes.len(), anomalie = premiere)
+        } else {
+            tr!("{nombre} écritures ne peuvent pas être faites : corrigez d'abord ({anomalie}).", nombre = bloquantes.len(), anomalie = premiere)
+        };
+        return erreur("jusquAu", message);
     }
     let a_valider: i64 = conn.query_row("SELECT count(*) FROM ecritures WHERE validee_le IS NULL AND date <= ?1", [jusqu_au], |r| r.get(0))?;
     let avance = verrouiller && actuel.as_deref().is_none_or(|v| jusqu_au > v);
     if a_valider == 0 && !avance {
-        return erreur("jusquAu", format!("Aucune écriture à valider jusqu'au {}.", date_fr(jusqu_au)));
+        return erreur("jusquAu", tr!("Aucune écriture à valider jusqu'au {date}.", date = date_fr(jusqu_au)));
     }
     let desequilibrees: i64 = conn.query_row(
         "SELECT count(*) FROM ecritures e WHERE e.validee_le IS NULL AND e.date <= ?1
@@ -208,13 +212,18 @@ pub fn valider(conn: &mut Connection, dossier_sauvegardes: Option<&Path>, jusqu_
         |r| r.get(0),
     )?;
     if desequilibrees > 0 {
-        return erreur("jusquAu", format!("{desequilibrees} écriture(s) déséquilibrée(s) : elles ne se valident pas."));
+        let message = if desequilibrees == 1 {
+            tr!("{nombre} écriture déséquilibrée : elle ne se valide pas.", nombre = desequilibrees)
+        } else {
+            tr!("{nombre} écritures déséquilibrées : elles ne se valident pas.", nombre = desequilibrees)
+        };
+        return erreur("jusquAu", message);
     }
     // La validation est définitive : une copie de la base avant (hors transaction).
     let sauvegarde = match dossier_sauvegardes {
         Some(dossier) => Some(
             crate::sauvegarde::sauvegarde_avant_validation(conn, dossier)
-                .map_err(|e| AppError::base(format!("Sauvegarde impossible avant la validation : {e}")))?
+                .map_err(|e| AppError::base(tr!("Sauvegarde impossible avant la validation : {erreur}", erreur = e)))?
                 .to_string_lossy()
                 .into_owned(),
         ),
@@ -304,7 +313,7 @@ pub fn exercices(conn: &Connection) -> Resultat<Vec<ExerciceCompta>> {
 pub fn creer_exercice_suivant(conn: &Connection) -> Resultat<Vec<ExerciceCompta>> {
     let fin: Option<String> = conn.query_row("SELECT max(date_fin) FROM exercices", [], |r| r.get(0))?;
     let Some(fin) = fin else {
-        return erreur("exercice", "Aucun exercice : réglez d'abord l'exercice en cours.");
+        return erreur("exercice", tr!("Aucun exercice : réglez d'abord l'exercice en cours."));
     };
     let lendemain: String = conn.query_row("SELECT date(?1, '+1 day')", [&fin], |r| r.get(0))?;
     let mut bilan = super::model::Actualisation::default();
@@ -342,9 +351,17 @@ pub fn avertissement_restauration(conn: &Connection, chemin: &Path) -> Resultat<
         [&validee_sauvegarde],
         |r| r.get(0),
     )?;
-    Ok(Some(format!(
-        "Cette sauvegarde date d'avant la dernière validation comptable (le {}) : les {perdues} écriture(s) validées depuis seront perdues, \
-         et la comptabilité déjà remise au comptable ne correspondra plus.",
-        date_fr(derniere.get(..10).unwrap_or_default())
-    )))
+    let date = date_fr(derniere.get(..10).unwrap_or_default());
+    Ok(Some(if perdues == 1 {
+        tr!(
+            "Cette sauvegarde date d'avant la dernière validation comptable (le {date}) : l'écriture validée depuis sera perdue, et la comptabilité déjà remise au comptable ne correspondra plus.",
+            date = date
+        )
+    } else {
+        tr!(
+            "Cette sauvegarde date d'avant la dernière validation comptable (le {date}) : les {nombre} écritures validées depuis seront perdues, et la comptabilité déjà remise au comptable ne correspondra plus.",
+            date = date,
+            nombre = perdues
+        )
+    }))
 }

@@ -10,7 +10,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use super::envoi::{self, EnvoiEmail, PreparationEnvoi, SaisieEnvoi};
 use super::graph::{self, ConfigMicrosoftGraphSaisie, MODE_MICROSOFT_GRAPH, PointsAccesGraph};
-use super::modeles::{self, ModeleEmail, VARIABLES};
+use super::modeles::{self, ModeleEmail};
 use super::parametres::{self, ParametresEmail};
 use crate::commun::{hors_verrou, oauth};
 use crate::db::Db;
@@ -70,16 +70,16 @@ pub async fn msgraph_connecter(
     let (client_id, _) = graph::client_effectif(&pref).ok_or_else(|| {
         AppError::validation(
             "email",
-            "Saisissez d'abord votre Application (client) ID Microsoft Entra ID pour connecter Outlook.",
+            crate::tr!("Saisissez d'abord votre Application (client) ID Microsoft Entra ID pour connecter Outlook."),
         )
     })?;
     let tenant_id = pref.tenant_id.clone();
 
     let listener = TcpListener::bind("127.0.0.1:0")
-        .map_err(|e| AppError::base(format!("Impossible d'ouvrir le port local OAuth : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Impossible d'ouvrir le port local OAuth : {e}", e = e)))?;
     let port = listener
         .local_addr()
-        .map_err(|e| AppError::base(format!("Adresse locale OAuth illisible : {e}")))?
+        .map_err(|e| AppError::base(crate::tr!("Adresse locale OAuth illisible : {e}", e = e)))?
         .port();
     // Microsoft Entra ID accepte tout port sur http://localhost pour une appli cliente publique de bureau.
     let redirect_uri = format!("http://localhost:{port}/callback");
@@ -90,10 +90,10 @@ pub async fn msgraph_connecter(
 
     app.opener()
         .open_url(&auth_url, None::<&str>)
-        .map_err(|e| AppError::base(format!("Impossible d'ouvrir le navigateur système : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Impossible d'ouvrir le navigateur système : {e}", e = e)))?;
 
     let (jeton, profil) = hors_verrou(move || {
-        let code = oauth::attendre_callback(listener, &state, oauth::TIMEOUT_OAUTH, "email", "Outlook")?;
+        let code = oauth::attendre_callback(listener, &state, oauth::TIMEOUT_OAUTH, "email", "Outlook")?; // i18n-ignorer : nom de marque
         let agent = oauth::agent_http(30);
         let jeton = graph::echanger_code(&agent, &points, &tenant_id, &client_id, &code, &redirect_uri, &verifier)?;
         let profil = graph::lire_profil(&agent, &points, &jeton.access_token).unwrap_or((None, None));
@@ -104,7 +104,7 @@ pub async fn msgraph_connecter(
     let refresh = jeton.refresh_token.or_else(|| secrets.refresh_token.clone()).ok_or_else(|| {
         AppError::validation(
             "email",
-            "Microsoft n'a pas renvoyé de jeton permanent (refresh_token). Vérifiez que la permission offline_access est autorisée.",
+            crate::tr!("Microsoft n'a pas renvoyé de jeton permanent (refresh_token). Vérifiez que la permission offline_access est autorisée."),
         )
     })?;
     secrets.refresh_token = Some(refresh);
@@ -157,12 +157,12 @@ pub async fn tester_email(db: State<'_, Db>, etat: State<'_, EtatEmail>) -> Resu
 #[serde(rename_all = "camelCase")]
 pub struct Variable {
     pub nom: &'static str,
-    pub description: &'static str,
+    pub description: String,
 }
 
 #[tauri::command]
 pub async fn variables_modeles_email() -> Resultat<Vec<Variable>> {
-    Ok(VARIABLES.iter().map(|(nom, description)| Variable { nom, description }).collect())
+    Ok(modeles::variables().into_iter().map(|(nom, description)| Variable { nom, description }).collect())
 }
 
 #[tauri::command]

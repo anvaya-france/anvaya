@@ -40,8 +40,8 @@ export function estFrance(pays: string | null | undefined): boolean {
 export const siretValidator: ValidatorFn = (c) => {
   const v = compacter(c.value);
   if (!v) return null;
-  if (!/^\d{14}$/.test(v)) return { siret: "Le SIRET doit comporter 14 chiffres." };
-  if (!siretValide(v)) return { siret: "Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte)." };
+  if (!/^\d{14}$/.test(v)) return { siret: $localize`Le SIRET doit comporter 14 chiffres.` };
+  if (!siretValide(v)) return { siret: $localize`Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte).` };
   return null;
 };
 
@@ -50,20 +50,20 @@ export const tvaValidator: ValidatorFn = (c) => {
   const v = compacter(c.value);
   if (!v) return null;
   if (!/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(v)) {
-    return { tva: "Numéro de TVA invalide : code pays (2 lettres) suivi de 2 à 13 caractères." };
+    return { tva: $localize`Numéro de TVA invalide : code pays (2 lettres) suivi de 2 à 13 caractères.` };
   }
   if (!v.startsWith("FR")) return null;
   const m = /^FR([0-9A-Z]{2})(\d{9})$/.exec(v);
   if (!m) {
-    return { tva: "Un numéro de TVA français comporte FR, une clé de 2 caractères et les 9 chiffres du SIREN." };
+    return { tva: $localize`Un numéro de TVA français comporte FR, une clé de 2 caractères et les 9 chiffres du SIREN.` };
   }
   const [, cle, siren] = m;
   if (/^\d{2}$/.test(cle) && tvaFr(siren) !== v) {
-    return { tva: "La clé de ce numéro de TVA est incorrecte." };
+    return { tva: $localize`La clé de ce numéro de TVA est incorrecte.` };
   }
   const siret = compacter(c.parent?.get("siret")?.value);
   if (siret && c.parent?.get("siret")?.enabled && !siret.startsWith(siren)) {
-    return { tva: "Ce numéro de TVA ne correspond pas au SIREN du SIRET saisi." };
+    return { tva: $localize`Ce numéro de TVA ne correspond pas au SIREN du SIRET saisi.` };
   }
   return null;
 };
@@ -71,20 +71,20 @@ export const tvaValidator: ValidatorFn = (c) => {
 export const rnaValidator: ValidatorFn = (c) => {
   const v = compacter(c.value);
   if (!v || /^W[0-9A-Z]{9}$/.test(v)) return null;
-  return { rna: "Le numéro RNA commence par W suivi de 9 caractères (ex. W751234567)." };
+  return { rna: $localize`Le numéro RNA commence par W suivi de 9 caractères (ex. W751234567).` };
 };
 
 export const emailValidator: ValidatorFn = (c) => {
   const v = String(c.value ?? "").trim();
   if (!v) return null;
-  return /^[^\s@]+@[^\s@.][^\s@]*\.[^\s@]*[^\s@.]$/.test(v) ? null : { email: "Adresse email invalide." };
+  return /^[^\s@]+@[^\s@.][^\s@]*\.[^\s@]*[^\s@.]$/.test(v) ? null : { email: $localize`Adresse email invalide.` };
 };
 
 /** Code postal à 5 chiffres lorsque le pays (champ voisin) est la France. */
 export const codePostalValidator: ValidatorFn = (c) => {
   const v = String(c.value ?? "").replace(/\s+/g, "");
   if (!v || !estFrance(c.parent?.get("pays")?.value) || /^\d{5}$/.test(v)) return null;
-  return { codePostal: "Le code postal doit comporter 5 chiffres." };
+  return { codePostal: $localize`Le code postal doit comporter 5 chiffres.` };
 };
 
 /** Code APE (NAF) : 4 chiffres et une lettre, avec ou sans point (« 16.23Z »). */
@@ -121,7 +121,7 @@ const validateur =
     return !v || test(v) ? null : { [cle]: message };
   };
 
-export const apeValidator = validateur(apeValide, "ape", "Le code APE comporte 4 chiffres et une lettre (ex. 16.23Z).");
-export const ibanValidator = validateur(ibanValide, "iban", "Cet IBAN n'est pas valide (vérifiez les caractères et la clé).");
-export const bicValidator = validateur(bicValide, "bic", "Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882).");
-export const icsValidator = validateur(icsValide, "ics", "L'identifiant créancier SEPA a la forme FR12ZZZ123456.");
+export const apeValidator = validateur(apeValide, "ape", $localize`Le code APE comporte 4 chiffres et une lettre (ex. 16.23Z).`);
+export const ibanValidator = validateur(ibanValide, "iban", $localize`Cet IBAN n'est pas valide (vérifiez les caractères et la clé).`);
+export const bicValidator = validateur(bicValide, "bic", $localize`Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882).`);
+export const icsValidator = validateur(icsValide, "ics", $localize`L'identifiant créancier SEPA a la forme FR12ZZZ123456.`);

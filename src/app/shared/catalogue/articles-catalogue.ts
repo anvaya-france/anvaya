@@ -25,12 +25,13 @@ import { ArbreFamillesComponent, SelectionFamille } from "./arbre-familles";
       <div class="min-w-0 space-y-3">
         <div class="flex flex-wrap items-center gap-3">
           <label class="relative min-w-64 flex-1">
-            <span class="sr-only">Rechercher</span>
+            <span class="sr-only" i18n>Rechercher</span>
             <app-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
             <input
               type="search"
               class="input pl-9"
               placeholder="Code, désignation, marque, EAN…"
+              i18n-placeholder
               data-articles-catalogue="recherche"
               [value]="texte()"
               (input)="taper($any($event.target).value)"
@@ -38,7 +39,7 @@ import { ArbreFamillesComponent, SelectionFamille } from "./arbre-familles";
           </label>
           <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-600">
             <input type="checkbox" class="size-4 accent-brand-600" data-articles-catalogue="archives" [checked]="archives()" (change)="archives.set($any($event.target).checked); page.set(0)" />
-            Afficher les archivés
+            <ng-container i18n="accord avec « article »|">Afficher les archivés</ng-container>
           </label>
         </div>
         @if (erreur(); as message) {
@@ -48,14 +49,14 @@ import { ArbreFamillesComponent, SelectionFamille } from "./arbre-familles";
           <table class="data-table" data-articles-catalogue="liste">
             <thead>
               <tr>
-                <th><button type="button" class="font-medium" (click)="trier('code')">Code {{ fleche('code') }}</button></th>
-                <th><button type="button" class="font-medium" (click)="trier('designation')">Désignation {{ fleche('designation') }}</button></th>
-                <th>Famille</th>
-                <th>Unité</th>
-                <th class="text-right"><button type="button" class="font-medium" (click)="trier('prix_public')">Prix public {{ fleche('prix_public') }}</button></th>
-                <th class="text-right">Remise</th>
-                <th class="text-right">Coût</th>
-                <th class="text-right">Prix de vente</th>
+                <th><button type="button" class="font-medium" (click)="trier('code')" i18n="En-tête de colonne triable, suivi d'une flèche de tri">Code {{ fleche('code') // i18n(ph="fleche") }}</button></th>
+                <th><button type="button" class="font-medium" (click)="trier('designation')" i18n="En-tête de colonne triable, suivi d'une flèche de tri">Désignation {{ fleche('designation') // i18n(ph="fleche") }}</button></th>
+                <th i18n>Famille</th>
+                <th i18n>Unité</th>
+                <th class="text-right"><button type="button" class="font-medium" (click)="trier('prix_public')" i18n="En-tête de colonne triable, suivi d'une flèche de tri">Prix public {{ fleche('prix_public') // i18n(ph="fleche") }}</button></th>
+                <th class="text-right" i18n="remise de prix|En-tête de colonne">Remise</th>
+                <th class="text-right" i18n>Coût</th>
+                <th class="text-right" i18n>Prix de vente</th>
               </tr>
             </thead>
             <tbody>
@@ -70,26 +71,38 @@ import { ArbreFamillesComponent, SelectionFamille } from "./arbre-familles";
                       <span class="ml-1 text-xs text-zinc-500">{{ a.marque }}</span>
                     }
                     @if (a.archive) {
-                      <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">Archivé</span>
+                      <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" i18n="accord avec « article »|">Archivé</span>
                     } @else if (a.etat === "fin_de_vie") {
-                      <span class="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Fin de vie</span>
+                      <span class="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800" i18n="État d'un article fournisseur">Fin de vie</span>
                     }
                   </td>
                   <td class="text-xs text-zinc-600">{{ a.famille ?? "-" }}</td>
                   <td class="text-zinc-600">{{ a.unite }}</td>
                   <td class="text-right tabular-nums" data-colonne="prix-public">
-                    {{ a.prix.prixPublic === null ? "Sur demande" : (enEuros(a.prix.prixPublic) | currency: "EUR" : "symbol" : "1.2-4") }}
+                    @if (a.prix.prixPublic === null) {
+                      <ng-container i18n="Prix sur demande">Sur demande</ng-container>
+                    } @else {
+                      {{ enEuros(a.prix.prixPublic) | currency: "EUR" : "symbol" : "1.2-4" }}
+                    }
                   </td>
                   <td class="text-right text-zinc-600 tabular-nums">{{ a.prix.remise ? pourcent(a.prix.remise) : "-" }}</td>
                   <td class="text-right tabular-nums" data-colonne="cout">{{ enEuros(a.prix.cout) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
                   <td class="text-right font-medium tabular-nums" data-colonne="prix-vente" [title]="libelleCalcul(a.prix)">
-                    {{ a.prix.surDemande ? "Sur demande" : (enEuros(a.prix.prixVente) | currency: "EUR" : "symbol" : "1.2-4") }}
+                    @if (a.prix.surDemande) {
+                      <ng-container i18n="Prix sur demande">Sur demande</ng-container>
+                    } @else {
+                      {{ enEuros(a.prix.prixVente) | currency: "EUR" : "symbol" : "1.2-4" }}
+                    }
                   </td>
                 </tr>
               } @empty {
                 <tr>
                   <td colspan="8" class="px-4 py-10 text-center text-sm text-zinc-500">
-                    {{ chargement() ? "Chargement…" : "Aucun article. Importez le fichier de tarifs du fournisseur." }}
+                    @if (chargement()) {
+                      <span data-chargement i18n>Chargement…</span>
+                    } @else {
+                      <ng-container i18n>Aucun article. Importez le fichier de tarifs du fournisseur.</ng-container>
+                    }
                   </td>
                 </tr>
               }
@@ -100,8 +113,8 @@ import { ArbreFamillesComponent, SelectionFamille } from "./arbre-familles";
           <div class="flex items-center justify-between text-sm text-zinc-600">
             <span data-articles-catalogue="pagination">{{ texte_pagination() }}</span>
             <span class="flex gap-2">
-              <button type="button" class="btn btn-secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Précédent</button>
-              <button type="button" class="btn btn-secondary" [disabled]="(page() + 1) * r.taille >= r.total" data-articles-catalogue="suivant" (click)="page.set(page() + 1)">
+              <button type="button" class="btn btn-secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)" i18n="Bouton de pagination">Précédent</button>
+              <button type="button" class="btn btn-secondary" [disabled]="(page() + 1) * r.taille >= r.total" data-articles-catalogue="suivant" (click)="page.set(page() + 1)" i18n="Bouton de pagination">
                 Suivant
               </button>
             </span>

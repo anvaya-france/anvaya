@@ -17,6 +17,50 @@ pub fn email(v: Option<String>) -> Option<String> {
     texte(v).map(|e| e.to_lowercase())
 }
 
+/// Un nombre tapé, ramené au point décimal pour `parse()` ; les espaces restent à la charge de
+/// l'appelant. Mêmes règles que `versPointDecimal()` (src/app/core/i18n/nombres.ts) :
+/// - avec « , » et « . » à la fois, le dernier des deux est la marque décimale et l'autre sépare
+///   des milliers en groupes de trois chiffres (« 1.234,5 », « 1,234.5 ») ;
+/// - en anglais, « 1,234 » ou « 12,345,678 » sont des milliers ;
+/// - sinon la première virgule est la marque décimale (« 12,5 »).
+pub fn point_decimal(texte: &str) -> String {
+    point_decimal_dans(texte, crate::i18n::langue_interface())
+}
+
+/// `point_decimal` pour une langue donnée (les tests ne touchent pas à la langue de l'interface).
+fn point_decimal_dans(texte: &str, langue: crate::i18n::Langue) -> String {
+    let virgule = texte.rfind(',');
+    let point = texte.rfind('.');
+    match (virgule, point) {
+        (Some(v), Some(p)) => {
+            let (milliers, marque, position) = if v > p { ('.', ',', v) } else { (',', '.', p) };
+            if !groupes_de_milliers(texte[..position].trim(), milliers) || texte.find(marque) != Some(position) {
+                return texte.replacen(',', ".", 1);
+            }
+            texte.replace(milliers, "").replacen(',', ".", 1)
+        }
+        (Some(_), None) if langue == crate::i18n::Langue::EnGb && groupes_de_milliers(texte.trim(), ',') => {
+            texte.replace(',', "")
+        }
+        _ => texte.replacen(',', ".", 1),
+    }
+}
+
+/// « 1.234 », « 12,345,678 » : un premier groupe de 1 à 3 chiffres (pas de 0 en tête), puis des
+/// groupes de 3, séparés par `separateur`.
+fn groupes_de_milliers(texte: &str, separateur: char) -> bool {
+    let t = texte.strip_prefix(['-', '+', '−']).unwrap_or(texte);
+    let mut groupes = t.split(separateur);
+    let premier = groupes.next().unwrap_or_default();
+    let reste: Vec<&str> = groupes.collect();
+    let chiffres = |g: &str| g.bytes().all(|b| b.is_ascii_digit());
+    !reste.is_empty()
+        && (1..=3).contains(&premier.len())
+        && chiffres(premier)
+        && !premier.starts_with('0')
+        && reste.iter().all(|g| g.len() == 3 && chiffres(g))
+}
+
 /// Le pays désigne-t-il la France (vide = France) ?
 pub fn est_france(pays: Option<&str>) -> bool {
     pays.is_none_or(|p| p.trim().eq_ignore_ascii_case("france"))
@@ -73,5 +117,32 @@ pub fn code_depuis_nom(nom: &str, max: usize, defaut: &str, mut pris: impl FnMut
             return Ok(code);
         }
     }
-    Err(crate::error::AppError::base("Aucun code libre : saisissez-en un."))
+    Err(crate::error::AppError::base(crate::tr!("Aucun code libre : saisissez-en un.")))
+}
+
+#[cfg(test)]
+mod tests_point_decimal {
+    use super::point_decimal_dans;
+    use crate::i18n::Langue;
+
+    #[test]
+    fn francais_et_espagnol_comme_avant() {
+        for langue in [Langue::Fr, Langue::EsEs] {
+            assert_eq!(point_decimal_dans("12,5", langue), "12.5");
+            assert_eq!(point_decimal_dans("12.5", langue), "12.5");
+            assert_eq!(point_decimal_dans("1.234,56", langue), "1234.56");
+            assert_eq!(point_decimal_dans("1,234", langue), "1.234");
+            assert_eq!(point_decimal_dans("1.5,3", langue), "1.5.3"); // pas un nombre : reste invalide
+        }
+    }
+
+    #[test]
+    fn anglais_avec_milliers() {
+        let en = Langue::EnGb;
+        assert_eq!(point_decimal_dans("1,234", en), "1234");
+        assert_eq!(point_decimal_dans("-12,345,678", en), "-12345678");
+        assert_eq!(point_decimal_dans("1,234.56", en), "1234.56");
+        assert_eq!(point_decimal_dans("12,5", en), "12.5");
+        assert_eq!(point_decimal_dans("0,500", en), "0.500");
+    }
 }

@@ -1,3 +1,5 @@
+import { registerLocaleData } from "@angular/common";
+import localeFr from "@angular/common/locales/fr";
 import { describe, expect, it } from "vitest";
 
 import { FamilleArticle, Propriete } from "./catalogue.model";
@@ -13,6 +15,9 @@ import {
   versSaisieProprietes,
   versSaisieReferences,
 } from "./donnees-article";
+
+// Dates des propriétés au format de la langue de l'interface (français ici).
+registerLocaleData(localeFr);
 
 const famille = (id: number, parentId: number | null, nom: string, proprietes: FamilleArticle["proprietes"] = []): FamilleArticle => ({
   id,

@@ -9,6 +9,7 @@ pub mod audit;
 pub mod calcul;
 pub mod commands;
 pub mod fichiers;
+pub mod format;
 pub mod identifiants;
 // Les liens servent aux documents commerciaux (phase 4) ; testés dès maintenant.
 #[allow(dead_code)]
@@ -18,6 +19,7 @@ pub mod oauth;
 pub mod pays;
 pub mod preferences;
 pub mod saisie;
+pub mod textes;
 
 use crate::error::{AppError, Resultat};
 

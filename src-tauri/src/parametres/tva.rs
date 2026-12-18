@@ -8,6 +8,7 @@ use super::comptes::verifier_compte;
 use super::{erreur, texte};
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -87,10 +88,10 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<TauxTva>> {
 pub fn enregistrer(conn: &Connection, saisie: SaisieTaux) -> Resultat<i64> {
     let libelle = saisie.libelle.trim();
     if libelle.is_empty() {
-        return erreur("libelle", "Le libellé est obligatoire.");
+        return erreur("libelle", tr!("Le libellé est obligatoire."));
     }
     if !(0..=10_000).contains(&saisie.taux) {
-        return erreur("taux", "Le taux doit être compris entre 0 et 100 %.");
+        return erreur("taux", tr!("Le taux doit être compris entre 0 et 100 %."));
     }
     let collecte = texte(saisie.compte_collecte);
     let deductible = texte(saisie.compte_deductible);
@@ -101,7 +102,7 @@ pub fn enregistrer(conn: &Connection, saisie: SaisieTaux) -> Resultat<i64> {
         verifier_compte(conn, "compteDeductible", c)?;
     }
     if saisie.taux > 0 && (collecte.is_none() || deductible.is_none()) {
-        return erreur("compteCollecte", "Indiquez les comptes de TVA collectée et déductible.");
+        return erreur("compteCollecte", tr!("Indiquez les comptes de TVA collectée et déductible."));
     }
     let mention = texte(saisie.mention);
     let (categorie, motif) = crate::impression::facturx::verifier_categorie(saisie.categorie_tva.as_deref(), saisie.code_exoneration.as_deref())?;
@@ -109,16 +110,16 @@ pub fn enregistrer(conn: &Connection, saisie: SaisieTaux) -> Resultat<i64> {
     if (categorie == "S") != (saisie.taux > 0) {
         return erreur(
             "categorieTva",
-            "Un taux positif est de catégorie S ; un taux à 0 % est exonéré, autoliquidé, intracommunautaire, à l'export, à taux zéro ou hors champ.",
+            tr!("Un taux positif est de catégorie S ; un taux à 0 % est exonéré, autoliquidé, intracommunautaire, à l'export, à taux zéro ou hors champ."),
         );
     }
     match saisie.id {
         Some(id) => {
             let defaut: bool = conn
                 .query_row("SELECT par_defaut FROM taux_tva WHERE id = ?1", [id], |r| r.get(0))
-                .or_else(|_| erreur("id", "Taux introuvable."))?;
+                .or_else(|_| erreur("id", tr!("Taux introuvable.")))?;
             if defaut && !saisie.actif {
-                return erreur("actif", "Choisissez d'abord un autre taux par défaut avant de désactiver celui-ci.");
+                return erreur("actif", tr!("Choisissez d'abord un autre taux par défaut avant de désactiver celui-ci."));
             }
             let (ancien, dans_documents): (i64, bool) = conn.query_row(
                 "SELECT taux, EXISTS (SELECT 1 FROM documents_vente_lignes WHERE taux_tva_id = ?1)
@@ -130,7 +131,7 @@ pub fn enregistrer(conn: &Connection, saisie: SaisieTaux) -> Resultat<i64> {
             if dans_documents && ancien != saisie.taux {
                 return erreur(
                     "taux",
-                    "Ce taux figure sur des documents : son pourcentage ne peut plus changer. Créez un nouveau taux.",
+                    tr!("Ce taux figure sur des documents : son pourcentage ne peut plus changer. Créez un nouveau taux."),
                 );
             }
             conn.execute(
@@ -166,9 +167,9 @@ pub fn definir_par_defaut(conn: &mut Connection, id: i64) -> Resultat<()> {
     let tx = conn.transaction()?;
     let actif: bool = tx
         .query_row("SELECT actif FROM taux_tva WHERE id = ?1", [id], |r| r.get(0))
-        .or_else(|_| erreur("id", "Taux introuvable."))?;
+        .or_else(|_| erreur("id", tr!("Taux introuvable.")))?;
     if !actif {
-        return erreur("id", "Un taux désactivé ne peut pas être le taux par défaut.");
+        return erreur("id", tr!("Un taux désactivé ne peut pas être le taux par défaut."));
     }
     tx.execute("UPDATE taux_tva SET par_defaut = 0 WHERE par_defaut = 1", [])?;
     tx.execute("UPDATE taux_tva SET par_defaut = 1 WHERE id = ?1", [id])?;
@@ -179,13 +180,13 @@ pub fn definir_par_defaut(conn: &mut Connection, id: i64) -> Resultat<()> {
 /// Supprime un taux jamais utilisé ; sinon, il faut le désactiver.
 pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
     let Some(taux) = lister(conn)?.into_iter().find(|t| t.id == id) else {
-        return erreur("id", "Taux introuvable.");
+        return erreur("id", tr!("Taux introuvable."));
     };
     if taux.par_defaut {
-        return erreur("id", "Le taux par défaut ne peut pas être supprimé.");
+        return erreur("id", tr!("Le taux par défaut ne peut pas être supprimé."));
     }
     if taux.utilise {
-        return erreur("id", "Ce taux est utilisé (clients, catégories comptables, catalogue ou documents) : désactivez-le plutôt.");
+        return erreur("id", tr!("Ce taux est utilisé (clients, catégories comptables, catalogue ou documents) : désactivez-le plutôt."));
     }
     conn.execute("DELETE FROM taux_tva WHERE id = ?1", params![id])?;
     Ok(())

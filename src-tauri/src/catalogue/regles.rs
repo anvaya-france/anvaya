@@ -22,6 +22,7 @@ use super::catalogue_propre;
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::saisie::{texte, texte_sql};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::evaluation::{Contexte, ContexteSimple};
 use crate::expression::{unites, verifier, Dictionnaire, Expression, Usage};
 
@@ -124,7 +125,7 @@ pub fn enregistrer(conn: &mut Connection, saisie: RegleDePrix) -> Resultat<i64> 
 
 pub(crate) fn enregistrer_dans(conn: &Transaction<'_>, saisie: RegleDePrix) -> Resultat<i64> {
     let Some(nom) = texte(Some(saisie.nom.clone())) else {
-        return Err(AppError::validation("nom", "Le nom de la règle est obligatoire."));
+        return Err(AppError::validation("nom", tr!("Le nom de la règle est obligatoire.")));
     };
     let catalogue = catalogue_propre(conn)?;
     let pris: bool = conn.query_row(
@@ -133,7 +134,7 @@ pub(crate) fn enregistrer_dans(conn: &Transaction<'_>, saisie: RegleDePrix) -> R
         |r| r.get(0),
     )?;
     if pris {
-        return Err(AppError::Doublon { champ: "nom".into(), message: "Une règle porte déjà ce nom.".into() });
+        return Err(AppError::Doublon { champ: "nom".into(), message: tr!("Une règle porte déjà ce nom.") });
     }
     let dico = Dictionnaire::du_catalogue(conn, catalogue, None)?;
     let condition = texte(saisie.condition.clone());
@@ -144,7 +145,7 @@ pub(crate) fn enregistrer_dans(conn: &Transaction<'_>, saisie: RegleDePrix) -> R
     let expression = texte(saisie.expression.clone());
     match (&expression, saisie.action, saisie.bareme_id) {
         (None, ActionPrix::FixerPrix, Some(_)) => {}
-        (None, ..) => return Err(AppError::validation("expression", "Indiquez la valeur (prix, pourcentage, montant ou nombre d'unités).")),
+        (None, ..) => return Err(AppError::validation("expression", tr!("Indiquez la valeur (prix, pourcentage, montant ou nombre d'unités)."))),
         (Some(t), action, _) => {
             let e = Expression::analyser(t).map_err(|e| erreur_expression("expression", e))?;
             verifier(&e, Usage::Nombre, &dico).map_err(|e| erreur_expression("expression", e))?;
@@ -158,7 +159,7 @@ pub(crate) fn enregistrer_dans(conn: &Transaction<'_>, saisie: RegleDePrix) -> R
                     if hors_limites {
                         return Err(AppError::validation(
                             "expression",
-                            if action == ActionPrix::RemisePourcent { "Un pourcentage va de 0 à 100." } else { "La valeur ne peut pas être négative." },
+                            if action == ActionPrix::RemisePourcent { tr!("Un pourcentage va de 0 à 100.") } else { tr!("La valeur ne peut pas être négative.") },
                         ));
                     }
                 }
@@ -174,7 +175,7 @@ pub(crate) fn enregistrer_dans(conn: &Transaction<'_>, saisie: RegleDePrix) -> R
                 |r| r.get(0),
             )?;
             if !existe {
-                return Err(AppError::validation("id", "Règle introuvable."));
+                return Err(AppError::validation("id", tr!("Règle introuvable.")));
             }
             conn.execute(
                 "UPDATE regles SET catalogue_id = ?1, nom = ?2, priorite = ?3, actif = ?4, condition = ?5, action = ?6,
@@ -204,7 +205,7 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let nom: Option<String> = tx
         .query_row("SELECT nom FROM regles WHERE id = ?1 AND evenement = 'calcul_prix'", [id], |r| r.get(0))
         .optional()?;
-    let Some(nom) = nom else { return Err(AppError::validation("id", "Règle introuvable.")) };
+    let Some(nom) = nom else { return Err(AppError::validation("id", tr!("Règle introuvable."))) };
     tx.execute("DELETE FROM regles WHERE id = ?1", [id])?;
     audit::tracer(&tx, ENTITE, id, ActionAudit::Suppression, Some(&json!({ "nom": nom })))?;
     tx.commit()?;
@@ -300,7 +301,7 @@ pub fn enregistrer_validation(conn: &mut Connection, saisie: RegleValidation) ->
 
 pub(crate) fn enregistrer_validation_dans(conn: &Transaction<'_>, saisie: RegleValidation) -> Resultat<i64> {
     let Some(nom) = texte(Some(saisie.nom.clone())) else {
-        return Err(AppError::validation("nom", "Le nom de la règle est obligatoire."));
+        return Err(AppError::validation("nom", tr!("Le nom de la règle est obligatoire.")));
     };
     let catalogue = catalogue_propre(conn)?;
     let pris: bool = conn.query_row(
@@ -309,7 +310,7 @@ pub(crate) fn enregistrer_validation_dans(conn: &Transaction<'_>, saisie: RegleV
         |r| r.get(0),
     )?;
     if pris {
-        return Err(AppError::Doublon { champ: "nom".into(), message: "Une règle porte déjà ce nom.".into() });
+        return Err(AppError::Doublon { champ: "nom".into(), message: tr!("Une règle porte déjà ce nom.") });
     }
     let dico = dictionnaire_validation(conn, catalogue)?;
     let condition = texte(saisie.condition.clone());
@@ -318,7 +319,7 @@ pub(crate) fn enregistrer_validation_dans(conn: &Transaction<'_>, saisie: RegleV
         verifier(&e, Usage::Condition, &dico).map_err(|e| erreur_expression("condition", e))?;
     }
     let Some(message) = texte(Some(saisie.message.clone())) else {
-        return Err(AppError::validation("message", "Le message est obligatoire : il dit ce qui bloque ou ce qu'il faut vérifier."));
+        return Err(AppError::validation("message", tr!("Le message est obligatoire : il dit ce qui bloque ou ce qu'il faut vérifier.")));
     };
     let parties = crate::configurateur::texte::parties(&message).map_err(|m| AppError::validation("message", m))?;
     for p in parties {
@@ -333,7 +334,7 @@ pub(crate) fn enregistrer_validation_dans(conn: &Transaction<'_>, saisie: RegleV
                 |r| r.get(0),
             )?;
             if !existe {
-                return Err(AppError::validation("id", "Règle introuvable."));
+                return Err(AppError::validation("id", tr!("Règle introuvable.")));
             }
             conn.execute(
                 "UPDATE regles SET nom = ?1, priorite = ?2, actif = ?3, condition = ?4, action = ?5, message = ?6 WHERE id = ?7",
@@ -361,7 +362,7 @@ pub fn supprimer_validation(conn: &mut Connection, id: i64) -> Resultat<()> {
     let nom: Option<String> = tx
         .query_row("SELECT nom FROM regles WHERE id = ?1 AND evenement = 'validation_devis'", [id], |r| r.get(0))
         .optional()?;
-    let Some(nom) = nom else { return Err(AppError::validation("id", "Règle introuvable.")) };
+    let Some(nom) = nom else { return Err(AppError::validation("id", tr!("Règle introuvable."))) };
     tx.execute("DELETE FROM regles WHERE id = ?1", [id])?;
     audit::tracer(&tx, ENTITE_VALIDATION, id, ActionAudit::Suppression, Some(&json!({ "nom": nom })))?;
     tx.commit()?;
@@ -383,8 +384,11 @@ fn valeur(r: &RegleDePrix, ctx: &dyn Contexte) -> Option<Decimal> {
 
 fn libelle(noms: &[String]) -> String {
     match noms {
-        [un] => format!("Règle « {un} »"),
-        plusieurs => format!("Règles {}", plusieurs.iter().map(|n| format!("« {n} »")).collect::<Vec<_>>().join(", ")),
+        [un] => tr!("Règle « {nom} »", nom = un),
+        plusieurs => {
+            let noms = plusieurs.iter().map(|n| tr!("« {nom} »", nom = n)).collect::<Vec<_>>().join(", ");
+            tr!("Règles {noms}", noms = noms)
+        }
     }
 }
 

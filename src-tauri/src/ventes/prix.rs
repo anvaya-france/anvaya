@@ -28,6 +28,8 @@ use crate::commun::calcul::TypeLigne;
 use crate::configurateur::etat::SaisieConfiguration;
 use crate::configurateur::DemandeConfiguration;
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
+use crate::tr;
 
 /// Taux de TVA connus : id → (pourcentage, libellé, mention, actif).
 #[derive(Debug, Clone)]
@@ -108,8 +110,13 @@ pub fn preparer_lignes_chacune(conn: &Connection, contexte: &ContexteLignes, dem
     // articles des catalogues fournisseurs demandés (étape C5b).
     let mut catalogue = Catalogue::charger_au(conn, &date)?;
     catalogue.ajouter_fournisseurs(conn, &demandes.iter().map(|d| d.article_id).collect::<Vec<_>>())?;
+    // Langue des textes écrits dans les lignes : celle du document (un brouillon dont on a changé
+    // la langue), sinon celle du client, que le document reprend à sa création (sans client, le
+    // français).
+    let langue = contexte.langue.unwrap_or_else(|| client.as_ref().map(|c| c.langue).unwrap_or_default());
     let preparation = Preparation {
         conn,
+        langue,
         regle: RegleTva::charger(conn, client.as_ref())?,
         taux: taux_connus(conn)?,
         catalogue,
@@ -134,6 +141,8 @@ type InfosArticle = (String, String, Option<String>, String, String, Option<i64>
 
 struct Preparation<'a> {
     conn: &'a Connection,
+    /// Langue du document : désignations des sous-lignes créées.
+    langue: Langue,
     regle: RegleTva,
     taux: HashMap<i64, InfoTaux>,
     catalogue: Catalogue,
@@ -156,7 +165,7 @@ impl Preparation<'_> {
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
             )
             .optional()?
-            .ok_or_else(|| AppError::validation("articleId", "Cet article n'existe pas."))
+            .ok_or_else(|| AppError::validation("articleId", tr!("Cet article n'existe pas.")))
     }
 
     fn configurable(&self, article_id: i64) -> Resultat<bool> {
@@ -183,18 +192,19 @@ impl Preparation<'_> {
         detail
             .into_iter()
             .map(|e| {
-                let filiere = match e.filiere.as_str() {
-                    "ameublement" => " ameublement",
-                    "pmcb" => " PMCB",
-                    "deee" => " DEEE",
-                    "composants" => " (composants)",
-                    _ => "",
+                let langue = self.langue;
+                let designation = match e.filiere.as_str() {
+                    "ameublement" => tr!(langue; "dont éco-contribution ameublement"),
+                    "pmcb" => tr!(langue; "dont éco-contribution PMCB"),
+                    "deee" => tr!(langue; "dont éco-contribution DEEE"),
+                    "composants" => tr!(langue; "dont éco-contribution (composants)"),
+                    _ => tr!(langue; "dont éco-contribution"),
                 };
                 self.sous_ligne(
                     SaisieLigne {
                         type_ligne: TypeLigne::Libre,
                         code: e.code,
-                        designation: format!("dont éco-contribution{filiere}"),
+                        designation,
                         description: e.libelle,
                         unite: Some(unite.to_string()),
                         quantite,
@@ -204,7 +214,7 @@ impl Preparation<'_> {
                         rattachement: Some(Rattachement::EcoContribution),
                         ..Default::default()
                     },
-                    "Éco-contribution",
+                    &tr!("Éco-contribution"),
                 )
             })
             .collect()
@@ -220,8 +230,14 @@ impl Preparation<'_> {
                 }
                 continue;
             }
-            if let Some(raison) = a.statut.refus() {
-                avertissements.push(format!("L'article obligatoire « {} » {raison} : il n'est pas ajouté.", a.designation));
+            if a.statut.refus().is_some() {
+                avertissements.push(match a.statut {
+                    crate::catalogue::Statut::Brouillon => tr!(
+                        "L'article obligatoire « {designation} » est en brouillon : il n'est pas ajouté.",
+                        designation = a.designation
+                    ),
+                    _ => tr!("L'article obligatoire « {designation} » est archivé : il n'est pas ajouté.", designation = a.designation),
+                });
                 continue;
             }
             let q = diviser_arrondi(quantite as i128 * a.quantite as i128, 1000) as i64;
@@ -238,7 +254,7 @@ impl Preparation<'_> {
         let (code, designation, description, unite, nature, taux_propre, famille) = self.infos(article_id)?;
         // Un article configurable passe par l'assistant (étape C7a) : la demande porte ses réponses.
         if self.configurable(article_id)? {
-            return Err(AppError::validation("articleId", format!("« {designation} » se configure : utilisez « Configurer » sur sa ligne.")));
+            return Err(AppError::validation("articleId", tr!("« {designation} » se configure : utilisez « Configurer » sur sa ligne.", designation = designation)));
         }
         // Article importé : taux de sa famille liée, sinon du fichier (étape C5b).
         let taux_article = self.catalogue.taux_tva_article(article_id, taux_propre, famille);
@@ -259,7 +275,7 @@ impl Preparation<'_> {
                     type_ligne: TypeLigne::Article,
                     article_id: Some(article_id),
                     code: Some(code.clone()),
-                    designation: designation_offerte(offertes),
+                    designation: designation_offerte(self.langue, offertes),
                     unite: Some(unite.clone()),
                     nature: Some(nature.clone()),
                     quantite: offertes,
@@ -268,7 +284,7 @@ impl Preparation<'_> {
                     rattachement: Some(Rattachement::QuantiteOfferte),
                     ..Default::default()
                 },
-                "Unités offertes",
+                &tr!("Unités offertes"),
             ));
         }
         sous_lignes.extend(self.eco(self.catalogue.eco_detail(article_id)?, &unite, quantite + offertes, taux_tva_id));
@@ -310,7 +326,7 @@ impl Preparation<'_> {
     fn configuree(&self, article_id: i64, quantite: i64, saisie: &SaisieConfiguration) -> Resultat<LignePreparee> {
         let (code, designation, _, unite, nature, taux_propre, famille) = self.infos(article_id)?;
         if !self.configurable(article_id)? {
-            return Err(AppError::validation("articleId", format!("« {designation} » ne se configure plus : son modèle lui a été retiré.")));
+            return Err(AppError::validation("articleId", tr!("« {designation} » ne se configure plus : son modèle lui a été retiré.", designation = designation)));
         }
         let etat = crate::configurateur::evaluer(
             self.conn,
@@ -327,7 +343,7 @@ impl Preparation<'_> {
         )?;
         if !etat.complet {
             let raison = etat.blocages.first().cloned().or_else(|| etat.erreurs.first().map(|e| format!("{} : {}", e.chemin, e.message))).unwrap_or_default();
-            return Err(AppError::validation("configuration", format!("« {designation} » : configuration incomplète ({raison}).")));
+            return Err(AppError::validation("configuration", tr!("« {designation} » : configuration incomplète ({raison}).", designation = designation, raison = raison)));
         }
         let taux_tva_id = self.regle.pour_ligne(self.catalogue.taux_tva_article(article_id, taux_propre, famille));
         let cout = etat.prix.cout_unitaire;
@@ -351,7 +367,7 @@ impl Preparation<'_> {
                     type_ligne: TypeLigne::Article,
                     article_id: Some(article_id),
                     code: Some(code.clone()),
-                    designation: designation_offerte(offertes),
+                    designation: designation_offerte(self.langue, offertes),
                     unite: Some(unite.clone()),
                     nature: Some(nature.clone()),
                     quantite: offertes,
@@ -363,7 +379,7 @@ impl Preparation<'_> {
                     configuration: None,
                     ..Default::default()
                 },
-                "Unités offertes",
+                &tr!("Unités offertes"),
             ));
         }
         sous_lignes.extend(self.eco(etat.prix.eco.clone(), &unite, quantite + offertes, taux_tva_id));
@@ -411,7 +427,7 @@ impl Preparation<'_> {
                 ..Default::default()
             },
             origine_prix: propose.map_or(OriginePrix::Base, |p| p.origine),
-            libelle_prix: propose.map_or_else(|| "Prix sur demande".to_string(), |p| p.libelle.clone()),
+            libelle_prix: propose.map_or_else(|| tr!("Prix sur demande"), |p| p.libelle.clone()),
             sur_demande: propose.is_none_or(|p| p.sur_demande),
             sous_lignes,
             suggestions,

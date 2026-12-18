@@ -18,8 +18,10 @@ use super::model::{
 };
 use super::repo;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 /// Périmètre commun (paramètres ?3 à ?10, voir `Parametres`).
+// i18n-ignorer : SQL
 const PERIMETRE: &str = "(?3 = 0 OR e.validee_le IS NOT NULL)
    AND (?4 IS NULL OR l.compte >= ?4)
    AND (?5 IS NULL OR l.compte <= ?5 OR l.compte LIKE ?5 || '%')
@@ -31,24 +33,29 @@ const PERIMETRE: &str = "(?3 = 0 OR e.validee_le IS NOT NULL)
 
 /// Ce qui précède la période et entre dans le report (?1 : début de la période ; ?11 : début de
 /// l'exercice ; ?12 : début des reports des comptes de bilan).
+// i18n-ignorer : SQL
 const AVANT: &str = "e.date < ?1 AND e.date >= CASE WHEN substr(l.compte, 1, 1) IN ('6', '7') THEN ?11 ELSE ?12 END";
 
 /// Le groupe de lettrage de la ligne `l` ne se solde pas (lettrage partiel).
 pub(crate) const PARTIEL: &str = "(l.lettrage IS NOT NULL AND (SELECT sum(x.debit - x.credit) FROM ecritures_lignes x
       WHERE x.compte = l.compte AND x.lettrage = l.lettrage AND x.client_id IS l.client_id AND x.fournisseur_id IS l.fournisseur_id) <> 0)";
 
-const LIBELLES_CLASSES: [(&str, &str); 8] = [
-    ("1", "Comptes de capitaux"),
-    ("2", "Comptes d'immobilisations"),
-    ("3", "Comptes de stocks et en-cours"),
-    ("4", "Comptes de tiers"),
-    ("5", "Comptes financiers"),
-    ("6", "Comptes de charges"),
-    ("7", "Comptes de produits"),
-    ("8", "Comptes spéciaux"),
-];
+/// Libellé d'une classe de comptes du PCG (sous-totaux de la balance, à l'écran et imprimée).
+fn libelle_classe(classe: &str) -> String {
+    match classe {
+        "1" => tr!("Comptes de capitaux"),
+        "2" => tr!("Comptes d'immobilisations"),
+        "3" => tr!("Comptes de stocks et en-cours"),
+        "4" => tr!("Comptes de tiers"),
+        "5" => tr!("Comptes financiers"),
+        "6" => tr!("Comptes de charges"),
+        "7" => tr!("Comptes de produits"),
+        "8" => tr!("Comptes spéciaux"),
+        _ => String::new(),
+    }
+}
 
-fn erreur<T>(champ: &str, message: &str) -> Resultat<T> {
+fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
 }
 
@@ -77,13 +84,13 @@ impl Parametres {
         let valide = |d: &str| d.len() == 10 && NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok();
         let (du, au) = (f.du.trim().to_string(), f.au.trim().to_string());
         if !valide(&du) {
-            return erreur("du", "Date de début invalide.");
+            return erreur("du", tr!("Date de début invalide."));
         }
         if !valide(&au) {
-            return erreur("au", "Date de fin invalide.");
+            return erreur("au", tr!("Date de fin invalide."));
         }
         if du > au {
-            return erreur("au", "La fin de la période précède son début.");
+            return erreur("au", tr!("La fin de la période précède son début."));
         }
         let debut_exercice: Option<String> =
             conn.query_row("SELECT max(date_debut) FROM exercices WHERE date_debut <= ?1", [&du], |r| r.get(0)).optional()?.flatten();
@@ -138,8 +145,8 @@ impl Parametres {
 fn cle(genre: GenreEtat) -> &'static str {
     match genre {
         GenreEtat::Generale => "l.compte",
-        GenreEtat::Clients => "CAST(l.client_id AS TEXT)",
-        GenreEtat::Fournisseurs => "CAST(l.fournisseur_id AS TEXT)",
+        GenreEtat::Clients => "CAST(l.client_id AS TEXT)", // i18n-ignorer : SQL
+        GenreEtat::Fournisseurs => "CAST(l.fournisseur_id AS TEXT)", // i18n-ignorer : SQL
     }
 }
 
@@ -262,7 +269,7 @@ pub fn consultation(conn: &mut Connection, f: &FiltreEtat) -> Resultat<CompteMou
         (Some(_), _, _) => GenreEtat::Generale,
         (None, Some(_), _) => GenreEtat::Clients,
         (None, None, Some(_)) => GenreEtat::Fournisseurs,
-        (None, None, None) => return erreur("compte", "Choisissez un compte, un client ou un fournisseur."),
+        (None, None, None) => return erreur("compte", tr!("Choisissez un compte, un client ou un fournisseur.")),
     };
     let filtre = FiltreEtat { genre: GenreEtat::Generale, compte_de: None, compte_a: None, journal: None, ..f.clone() };
     let p = Parametres::new(conn, &filtre)?;
@@ -274,11 +281,11 @@ pub fn consultation(conn: &mut Connection, f: &FiltreEtat) -> Resultat<CompteMou
                 GenreEtat::Generale => {
                     let n = compte.clone().unwrap_or_default();
                     let l: Option<String> = conn.query_row("SELECT libelle FROM comptes WHERE numero = ?1", [&n], |r| r.get(0)).optional()?;
-                    (n, l.ok_or_else(|| AppError::validation("compte", "Compte inconnu."))?)
+                    (n, l.ok_or_else(|| AppError::validation("compte", tr!("Compte inconnu.")))?)
                 }
                 _ => {
                     let k = f.client_id.or(f.fournisseur_id).unwrap_or_default().to_string();
-                    intitules(conn, genre)?.remove(&k).ok_or_else(|| AppError::validation("compte", "Tiers introuvable."))?
+                    intitules(conn, genre)?.remove(&k).ok_or_else(|| AppError::validation("compte", tr!("Tiers introuvable.")))?
                 }
             };
             CompteMouvemente {
@@ -368,7 +375,7 @@ pub fn balance(conn: &mut Connection, f: &FiltreEtat) -> Resultat<Balance> {
         if f.genre == GenreEtat::Generale {
             let classe = l.numero.get(..1).unwrap_or_default().to_string();
             if classes.last().is_none_or(|c| c.classe != classe) {
-                let libelle = LIBELLES_CLASSES.iter().find(|(c, _)| *c == classe).map(|(_, l)| l.to_string()).unwrap_or_default();
+                let libelle = libelle_classe(&classe);
                 classes.push(TotalClasse { classe, libelle, montants: MontantsBalance::default() });
             }
             if let Some(c) = classes.last_mut() {
@@ -414,12 +421,12 @@ pub fn journal(conn: &mut Connection, f: &FiltreEtat) -> Resultat<DetailJournal>
     repo::actualiser(conn)?;
     let p = Parametres::new(conn, f)?;
     let Some(code) = p.journal.clone() else {
-        return erreur("journal", "Choisissez un journal.");
+        return erreur("journal", tr!("Choisissez un journal."));
     };
     let libelle: String = conn
         .query_row("SELECT libelle FROM journaux WHERE code = ?1", [&code], |r| r.get(0))
         .optional()?
-        .ok_or_else(|| AppError::validation("journal", "Journal inconnu."))?;
+        .ok_or_else(|| AppError::validation("journal", tr!("Journal inconnu.")))?;
     let lignes: Vec<LigneJournal> = conn
         .prepare(
             "SELECT e.id, e.date, e.piece_ref, e.numero, l.compte, c.libelle, coalesce(cl.code, fo.code), l.libelle, l.debit, l.credit,

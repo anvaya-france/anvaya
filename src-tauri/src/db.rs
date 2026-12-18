@@ -57,6 +57,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0040_operations_prix.sql"),
     include_str!("../migrations/0041_operations_prix_cles.sql"),
     include_str!("../migrations/0042_modeles_impression.sql"),
+    include_str!("../migrations/0043_langues.sql"),
+    include_str!("../migrations/0044_textes_traduits.sql"),
 ];
 
 /// Base de la société ouverte, partagée entre les commandes Tauri (phase 14 : une base par
@@ -122,7 +124,7 @@ impl Db {
         self.ouverte
             .lock()
             .map(Connexion)
-            .map_err(|_| AppError::base("La base de données est indisponible."))
+            .map_err(|_| AppError::base(crate::tr!("La base de données est indisponible.")))
     }
 
     /// La société ouverte (emplacements, nom).
@@ -154,7 +156,7 @@ impl Db {
         if self.operations.load(Ordering::SeqCst) > 0 {
             return Err(AppError::validation(
                 "societe",
-                "Une opération est en cours (envoi, échange avec un service en ligne) : réessayez dans un instant.",
+                crate::tr!("Une opération est en cours (envoi, échange avec un service en ligne) : réessayez dans un instant."),
             ));
         }
         let conn = ouvrir(&societe)?;
@@ -210,7 +212,7 @@ pub fn reposer_declencheurs(conn: &mut Connection) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     for (genre, nom) in presents {
         let genre = if genre == "view" { "VIEW" } else { "TRIGGER" };
-        tx.execute_batch(&format!("DROP {genre} IF EXISTS \"{}\"", nom.replace('"', "\"\"")))?;
+        tx.execute_batch(&format!("DROP {genre} IF EXISTS \"{}\"", nom.replace('"', "\"\"")))?; // i18n-ignorer : SQL
     }
     for sql in attendus {
         tx.execute_batch(&sql)?;
@@ -252,7 +254,7 @@ pub fn migrer(conn: &mut Connection) -> rusqlite::Result<()> {
         if let Some(table) = violation {
             return Err(rusqlite::Error::SqliteFailure(
                 rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CONSTRAINT_FOREIGNKEY),
-                Some(format!("Migration : clé étrangère invalide dans la table {table}")),
+                Some(crate::tr!("Migration : clé étrangère invalide dans la table {table}", table = table)),
             ));
         }
         tx.commit()
@@ -735,6 +737,37 @@ mod tests {
         // La suppression d'une ligne emporte ses sous-lignes.
         accepte("DELETE FROM documents_vente_lignes WHERE id = 1");
         assert_eq!(compter(&conn, "SELECT count(*) FROM documents_vente_lignes WHERE document_id = 1"), 0);
+    }
+
+    #[test]
+    fn langues_des_tiers_et_des_documents() {
+        // Base en version 42 avec une facture émise et une relance faite : tout passe en français.
+        let mut conn = base_en_version(42);
+        conn.execute_batch(
+            "INSERT INTO clients (id, code, type, nom, compte_collectif) VALUES (1, 'CLI00001', 'particulier', 'Dupont', '411');
+             INSERT INTO documents_vente (id, type, numero, date, etat, client_id, client_code, client_nom, client_type,
+                                          adresse_facturation, total_ht, total_tva, total_ttc, net_a_payer, emis_le)
+             VALUES (50, 'facture', 'F2026-00001', '2026-12-10', 'emis', 1, 'CLI00001', 'Dupont', 'particulier',
+                     '12 rue des Lilas', 10000, 2000, 12000, 12000, '2026-12-10T10:00:00Z');
+             INSERT INTO relances (id, numero, client_id, niveau, date, canal, objet, corps, total_du)
+             VALUES (1, 'R2026-00001', 1, 1, '2026-12-15', 'lettre', 'Relance', 'Corps', 12000);",
+        )
+        .unwrap();
+        migrer(&mut conn).unwrap();
+        for table in ["clients", "documents_vente", "relances"] {
+            assert_eq!(compter(&conn, &format!("SELECT count(*) FROM {table} WHERE langue = 'fr'")), 1, "{table}");
+        }
+        // Un document émis et une relance faite gardent leur langue.
+        assert!(conn.execute("UPDATE documents_vente SET langue = 'en-GB' WHERE id = 50", []).is_err());
+        assert!(conn.execute("UPDATE relances SET langue = 'es-ES' WHERE id = 1", []).is_err());
+        // Seules les trois langues sont admises (pas la pseudo-langue de développement).
+        conn.execute("UPDATE clients SET langue = 'en-GB' WHERE id = 1", []).unwrap();
+        assert!(conn.execute("UPDATE clients SET langue = 'qps' WHERE id = 1", []).is_err());
+        assert!(conn.execute("UPDATE clients SET langue = 'en' WHERE id = 1", []).is_err());
+        // Une traduction de texte : jamais en français, qui reste dans la colonne d'origine.
+        conn.execute("INSERT INTO textes_traduits VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Your invoice')", []).unwrap();
+        assert!(conn.execute("INSERT INTO textes_traduits VALUES ('modeles_email', 1, 'objet', 'fr', 'Votre facture')", []).is_err());
+        assert!(conn.execute("INSERT INTO textes_traduits VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Invoice')", []).is_err());
     }
 
     #[test]

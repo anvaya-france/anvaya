@@ -132,13 +132,13 @@ export interface SuspensionClient {
 }
 
 export const LIBELLES_CANAL: Record<CanalRelance, string> = {
-  lettre: "Lettre",
-  email: "Email",
-  telephone: "Téléphone",
+  lettre: $localize`:Canal d'une relance:Lettre`,
+  email: $localize`:Canal d'une relance:Email`,
+  telephone: $localize`:Canal d'une relance:Téléphone`,
 };
 
 export const LIBELLES_STATUT_ENVOI: Record<NonNullable<RelanceResume["statutEnvoi"]>, string> = {
-  a_envoyer: "À envoyer",
-  envoye: "Envoyé",
-  echec: "Échec de l'envoi",
+  a_envoyer: $localize`:État de l'envoi d'une relance:À envoyer`,
+  envoye: $localize`:accord avec « envoi »|État de l'envoi d'une relance:Envoyé`,
+  echec: $localize`:État de l'envoi d'une relance:Échec de l'envoi`,
 };

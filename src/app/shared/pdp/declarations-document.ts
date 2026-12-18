@@ -9,6 +9,7 @@ import {
   texteMontants,
 } from "../../core/pdp/pdp.model";
 import { PdpService } from "../../core/pdp/pdp.service";
+import { DateAppPipe } from "../../core/i18n/dates";
 import { IconComponent } from "../icon.component";
 
 /**
@@ -19,14 +20,14 @@ import { IconComponent } from "../icon.component";
 @Component({
   selector: "app-declarations-document",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent],
+  imports: [DateAppPipe, RouterLink, IconComponent],
   template: `
     @if (elements().length) {
       <section class="card mt-6 p-5" data-declarations>
         <div class="flex items-center gap-2">
           <app-icon name="landmark" class="size-4 text-zinc-500" />
-          <h3 class="font-medium text-zinc-900">Déclarations à la plateforme</h3>
-          <a routerLink="/e-reporting" class="ml-auto text-sm text-brand-700 hover:underline">E-reporting</a>
+          <h3 class="font-medium text-zinc-900" i18n>Déclarations à la plateforme</h3>
+          <a routerLink="/e-reporting" class="ml-auto text-sm text-brand-700 hover:underline" i18n>E-reporting</a>
         </div>
         <ul class="mt-3 divide-y divide-zinc-100 text-sm">
           @for (e of elements(); track e.cle) {
@@ -38,7 +39,7 @@ import { IconComponent } from "../icon.component";
                     <span class="font-normal text-zinc-500">· {{ e.reglement }}</span>
                   }
                 </p>
-                <p class="text-xs text-zinc-500">{{ e.date.split("-").reverse().join("/") }} · {{ montants(e) }}</p>
+                <p class="text-xs text-zinc-500">{{ e.date | dateApp: "courte" }} · {{ montants(e) }}</p>
               </div>
               <div class="text-right">
                 <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset" [class]="etat(e).badge" [attr.data-etat-declaration]="e.etat">
@@ -64,8 +65,16 @@ export class DeclarationsDocumentComponent {
   protected readonly elements = signal<ElementEreporting[]>([]);
   protected readonly etat = (e: ElementEreporting) => INFO_ETAT_DECLARATION[e.etat];
   protected readonly montants = (e: ElementEreporting) => texteMontants(e.montants, e.nature === "b2c_transaction" || e.nature === "b2bint_facture" || e.nature === "b2bint_facture_achat" ? "baseHt" : "ttc");
-  protected readonly libelle = (e: ElementEreporting) =>
-    `${LIBELLES_NATURE_DECLARATION[e.nature]}${e.categorie ? ` (${LIBELLES_CATEGORIE_TRANSACTION[e.categorie] ?? e.categorie})` : ""}${e.regularisation ? ", régularisation" : ""}`;
+  protected readonly libelle = (e: ElementEreporting) => {
+    const nature = LIBELLES_NATURE_DECLARATION[e.nature];
+    const categorie = e.categorie ? (LIBELLES_CATEGORIE_TRANSACTION[e.categorie] ?? e.categorie) : null;
+    if (categorie) {
+      return e.regularisation
+        ? $localize`:Déclaration d'e-reporting:${nature}:nature: (${categorie}:categorie:), régularisation`
+        : $localize`:Déclaration d'e-reporting:${nature}:nature: (${categorie}:categorie:)`;
+    }
+    return e.regularisation ? $localize`:Déclaration d'e-reporting:${nature}:nature:, régularisation` : nature;
+  };
 
   constructor() {
     effect(() => {

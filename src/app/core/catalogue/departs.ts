@@ -24,14 +24,14 @@ export interface InfoDepart {
 }
 
 export const DEPARTS: InfoDepart[] = [
-  { code: "menuiserie", titre: "Menuiserie", batiment: true, description: "Bois, panneaux, quincaillerie, main-d'œuvre et une fenêtre bois configurable." },
-  { code: "electricite", titre: "Électricité", batiment: true, description: "Appareillage, câbles, tableau, éclairage, main-d'œuvre ; prise et point lumineux posés." },
-  { code: "plomberie", titre: "Plomberie, sanitaire", batiment: true, description: "Tubes, évacuation, robinetterie, sanitaires ; chauffe-eau et WC suspendu posés." },
-  { code: "chauffage", titre: "Chauffage, climatisation", batiment: true, description: "Radiateurs, pompes à chaleur, climatisation, VMC, main-d'œuvre et installations posées." },
-  { code: "maconnerie", titre: "Maçonnerie, gros œuvre", batiment: true, description: "Liants, blocs, béton et aciers, gravats ; murs, dalles et enduits au m²." },
-  { code: "platrerie_peinture", titre: "Plâtrerie, peinture", batiment: true, description: "Plaques, ossatures, isolants, peintures ; cloisons, doublages et peinture au m²." },
-  { code: "informatique", titre: "Informatique", batiment: false, description: "Processeurs, cartes mères, mémoire, stockage… et un PC assemblé configurable." },
-  { code: "cycles", titre: "Cycles", batiment: false, description: "Transmissions, roues, accessoires et un vélo sur mesure configurable." },
+  { code: "menuiserie", titre: $localize`:Catalogue de départ, métier:Menuiserie`, batiment: true, description: $localize`:Contenu d'un catalogue de départ:Bois, panneaux, quincaillerie, main-d'œuvre et une fenêtre bois configurable.` },
+  { code: "electricite", titre: $localize`:Catalogue de départ, métier:Électricité`, batiment: true, description: $localize`:Contenu d'un catalogue de départ:Appareillage, câbles, tableau, éclairage, main-d'œuvre ; prise et point lumineux posés.` },
+  { code: "plomberie", titre: $localize`:Catalogue de départ, métier:Plomberie, sanitaire`, batiment: true, description: $localize`:Contenu d'un catalogue de départ:Tubes, évacuation, robinetterie, sanitaires ; chauffe-eau et WC suspendu posés.` },
+  { code: "chauffage", titre: $localize`:Catalogue de départ, métier:Chauffage, climatisation`, batiment: true, description: $localize`:Contenu d'un catalogue de départ:Radiateurs, pompes à chaleur, climatisation, VMC, main-d'œuvre et installations posées.` },
+  { code: "maconnerie", titre: $localize`:Catalogue de départ, métier:Maçonnerie, gros œuvre`, batiment: true, description: $localize`:Contenu d'un catalogue de départ:Liants, blocs, béton et aciers, gravats ; murs, dalles et enduits au m².` },
+  { code: "platrerie_peinture", titre: $localize`:Catalogue de départ, métier:Plâtrerie, peinture`, batiment: true, description: $localize`:Contenu d'un catalogue de départ:Plaques, ossatures, isolants, peintures ; cloisons, doublages et peinture au m².` },
+  { code: "informatique", titre: $localize`:Catalogue de départ, métier:Informatique`, batiment: false, description: $localize`:Contenu d'un catalogue de départ:Processeurs, cartes mères, mémoire, stockage… et un PC assemblé configurable.` },
+  { code: "cycles", titre: $localize`:Catalogue de départ, métier:Cycles`, batiment: false, description: $localize`:Contenu d'un catalogue de départ:Transmissions, roues, accessoires et un vélo sur mesure configurable.` },
 ];
 
 /**

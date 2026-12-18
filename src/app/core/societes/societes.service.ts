@@ -88,7 +88,8 @@ export class SocietesService {
   async changer(id: string, complement = ""): Promise<boolean> {
     if (!(await this.quitterEcran())) return false;
     const active = await appeler<SocieteActive>("ouvrir_societe", { id });
-    this.recharger(`« ${active.nom} » est ouverte.${complement ? ` ${complement}` : ""}`);
+    const message = $localize`:accord avec « société »|:« ${active.nom}:nom: » est ouverte.`;
+    this.recharger(complement ? `${message} ${complement}` : message);
     return true;
   }
 

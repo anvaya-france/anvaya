@@ -10,7 +10,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
-import { localeCourante } from "../../core/i18n/langue";
+import { formaterDate } from "../../core/i18n/dates";
 
 /** Trésorerie › Fournisseurs › Paiements fournisseurs (étape 7D), dont les chèques émis à débiter. */
 @Component({
@@ -18,10 +18,15 @@ import { localeCourante } from "../../core/i18n/langue";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, PageHeaderComponent, ListeComponent, CelluleDirective, ListeVideDirective],
   template: `
-    <app-page-header title="Paiements fournisseurs" subtitle="Ce que vous avez payé à vos fournisseurs, et les remboursements reçus.">
+    <app-page-header
+      title="Paiements fournisseurs"
+      i18n-title="règlement fournisseur|Titre de page"
+      subtitle="Ce que vous avez payé à vos fournisseurs, et les remboursements reçus."
+      i18n-subtitle
+    >
       <a routerLink="/paiements-fournisseurs/nouveau" class="btn btn-primary" data-liste="nouveau">
         <app-icon name="plus" class="size-4" />
-        Nouveau paiement
+        <ng-container i18n="règlement fournisseur|Bouton">Nouveau paiement</ng-container>
       </a>
     </app-page-header>
     @if (erreur(); as message) {
@@ -30,8 +35,10 @@ import { localeCourante } from "../../core/i18n/langue";
     <app-liste
       cle="paiements-fournisseurs"
       titreExport="Paiements fournisseurs"
+      i18n-titreExport="règlement fournisseur|Titre de l'export"
       colonneDate="date"
       placeholderRecherche="Numéro, fournisseur, référence…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="paiements()"
       [cleLigne]="cle"
@@ -43,12 +50,12 @@ import { localeCourante } from "../../core/i18n/langue";
       <ng-template appCellule="numero" let-p>
         <a [routerLink]="['/paiements-fournisseurs', p.id]" class="font-mono text-sm font-medium text-zinc-900 hover:underline" (click)="$event.stopPropagation()">{{ p.numero }}</a>
         @if (p.sens === "remboursement") {
-          <span class="ml-1 text-xs text-emerald-700">reçu</span>
+          <span class="ml-1 text-xs text-emerald-700" i18n="accord avec « remboursement »|Remboursement reçu d'un fournisseur">reçu</span>
         }
       </ng-template>
       <ng-template appCellule="dateDebit" let-p>
         @if (p.aDebiter) {
-          <span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-600/20 ring-inset" data-a-debiter>À débiter</span>
+          <span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-600/20 ring-inset" data-a-debiter i18n="Chèque à débiter">À débiter</span>
         } @else if (p.dateDebit) {
           {{ dateCourte(p.dateDebit) }}
         }
@@ -58,8 +65,8 @@ import { localeCourante } from "../../core/i18n/langue";
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="euro" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Aucun paiement fournisseur</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">Payez depuis « Factures fournisseurs à payer », ou saisissez un paiement.</p>
+          <p class="mt-4 font-medium text-zinc-900" i18n="règlement fournisseur|Liste vide">Aucun paiement fournisseur</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>Payez depuis « Factures fournisseurs à payer », ou saisissez un paiement.</p>
         </div>
       </ng-template>
     </app-liste>
@@ -73,25 +80,25 @@ export class PaiementsFournisseursComponent {
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (p: PaiementResume) => p.id;
-  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(localeCourante());
+  protected readonly dateCourte = (iso: string) => formaterDate(iso, "courte");
 
   protected readonly colonnes: ColonneListe<PaiementResume>[] = [
-    { id: "numero", libelle: "Numéro", valeur: (p) => p.numero, masquable: false, largeur: "w-40" },
-    { id: "date", libelle: "Date", type: "date", valeur: (p) => p.date, largeur: "w-28" },
-    { id: "fournisseur", libelle: "Fournisseur", valeur: (p) => p.fournisseurNom, masquable: false },
-    { id: "moyen", libelle: "Moyen", valeur: (p) => p.moyenLibelle, largeur: "w-32" },
-    { id: "reference", libelle: "Référence", valeur: (p) => p.reference, largeur: "w-32" },
-    { id: "montant", libelle: "Montant", type: "montant", valeur: (p) => euros(p.sens === "remboursement" ? -p.montant : p.montant), total: true, largeur: "w-32" },
-    { id: "dateDebit", libelle: "Débité le", valeur: (p) => p.dateDebit, largeur: "w-32" },
-    { id: "virement", libelle: "Virement SEPA", valeur: (p) => p.virementNumero, largeur: "w-32", visible: false },
-    { id: "banque", libelle: "Banque", valeur: (p) => p.banque, visible: false },
+    { id: "numero", libelle: $localize`:Colonne:Numéro`, valeur: (p) => p.numero, masquable: false, largeur: "w-40" },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (p) => p.date, largeur: "w-28" },
+    { id: "fournisseur", libelle: $localize`:Colonne:Fournisseur`, valeur: (p) => p.fournisseurNom, masquable: false },
+    { id: "moyen", libelle: $localize`:Colonne, moyen de paiement:Moyen`, valeur: (p) => p.moyenLibelle, largeur: "w-32" },
+    { id: "reference", libelle: $localize`:Colonne:Référence`, valeur: (p) => p.reference, largeur: "w-32" },
+    { id: "montant", libelle: $localize`:Colonne:Montant`, type: "montant", valeur: (p) => euros(p.sens === "remboursement" ? -p.montant : p.montant), total: true, largeur: "w-32" },
+    { id: "dateDebit", libelle: $localize`:Colonne, date de débit d'un chèque:Débité le`, valeur: (p) => p.dateDebit, largeur: "w-32" },
+    { id: "virement", libelle: $localize`:Colonne:Virement SEPA`, valeur: (p) => p.virementNumero, largeur: "w-32", visible: false },
+    { id: "banque", libelle: $localize`:Colonne:Banque`, valeur: (p) => p.banque, visible: false },
   ];
 
   protected readonly filtres: FiltreRapide<PaiementResume>[] = [
-    { id: "tous", libelle: "Tous", filtre: () => true },
-    { id: "a_debiter", libelle: "Chèques à débiter", filtre: (p) => p.aDebiter },
-    { id: "virements", libelle: "Virements", filtre: (p) => p.moyen === "virement" && p.sens === "paiement" },
-    { id: "remboursements", libelle: "Remboursements reçus", filtre: (p) => p.sens === "remboursement" },
+    { id: "tous", libelle: $localize`:accord avec « paiement »|Onglet de liste qui montre tous les paiements:Tous`, filtre: () => true },
+    { id: "a_debiter", libelle: $localize`:Onglet de liste:Chèques à débiter`, filtre: (p) => p.aDebiter },
+    { id: "virements", libelle: $localize`:Onglet de liste:Virements`, filtre: (p) => p.moyen === "virement" && p.sens === "paiement" },
+    { id: "remboursements", libelle: $localize`:Onglet de liste:Remboursements reçus`, filtre: (p) => p.sens === "remboursement" },
   ];
 
   constructor() {

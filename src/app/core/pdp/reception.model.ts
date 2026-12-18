@@ -2,18 +2,19 @@
  * Factures reçues des fournisseurs par la plateforme (étape 7E, docs/facture-electronique.md
  * « Réception ») : la boîte « Factures reçues », la fiche, les réponses à la plateforme.
  */
+import { selonNombre } from "../i18n/pluriel";
 import { EvenementPdp } from "./pdp.model";
 
 /** Où en est une facture reçue. */
 export type EtatRecue = "a_traiter" | "enregistree" | "approuvee" | "en_litige" | "refusee" | "paiement_transmis";
 
 export const INFO_ETAT_RECUE: Record<EtatRecue, { libelle: string; badge: string }> = {
-  a_traiter: { libelle: "À traiter", badge: "bg-amber-50 text-amber-900 ring-amber-200" },
-  enregistree: { libelle: "Enregistrée", badge: "bg-sky-50 text-sky-800 ring-sky-200" },
-  approuvee: { libelle: "Approuvée", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  en_litige: { libelle: "En litige", badge: "bg-orange-50 text-orange-800 ring-orange-200" },
-  refusee: { libelle: "Refusée", badge: "bg-rose-50 text-rose-800 ring-rose-200" },
-  paiement_transmis: { libelle: "Paiement transmis", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  a_traiter: { libelle: $localize`:État d'une facture reçue:À traiter`, badge: "bg-amber-50 text-amber-900 ring-amber-200" },
+  enregistree: { libelle: $localize`:accord avec « facture »|État d'une facture reçue:Enregistrée`, badge: "bg-sky-50 text-sky-800 ring-sky-200" },
+  approuvee: { libelle: $localize`:accord avec « facture »|État d'une facture reçue:Approuvée`, badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  en_litige: { libelle: $localize`:État d'une facture reçue:En litige`, badge: "bg-orange-50 text-orange-800 ring-orange-200" },
+  refusee: { libelle: $localize`:accord avec « facture »|État d'une facture reçue:Refusée`, badge: "bg-rose-50 text-rose-800 ring-rose-200" },
+  paiement_transmis: { libelle: $localize`:État d'une facture reçue:Paiement transmis`, badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
 };
 
 export type ActionRecue = "creer_fournisseur" | "enregistrer" | "approuver" | "mettre_en_litige" | "refuser" | "paiement_transmis";
@@ -32,31 +33,31 @@ export interface SaisieReponseRecue {
  * ceux qui servent entre entreprises. Même liste que `pdp/reception.rs`.
  */
 export const MOTIFS_REPONSE: { code: string; libelle: string }[] = [
-  { code: "MONTANT_ERR", libelle: "Montant erroné" },
-  { code: "MONTANTTOTAL_ERR", libelle: "Montant total erroné" },
-  { code: "CALCUL_ERR", libelle: "Erreur de calcul" },
-  { code: "TX_TVA_ERR", libelle: "Taux de TVA erroné" },
-  { code: "PU_ERR", libelle: "Prix unitaire erroné" },
-  { code: "REM_ERR", libelle: "Remise erronée" },
-  { code: "QTE_ERR", libelle: "Quantité erronée" },
-  { code: "ART_ERR", libelle: "Article erroné" },
-  { code: "LIVR_INCOMP", libelle: "Livraison incomplète" },
-  { code: "QUALITE_ERR", libelle: "Qualité non conforme" },
-  { code: "REF_ERR", libelle: "Référence erronée" },
-  { code: "REF_CT_ABSENT", libelle: "Référence de contrat absente" },
-  { code: "CONTRAT_TERM", libelle: "Contrat terminé" },
-  { code: "JUSTIF_ABS", libelle: "Justificatif absent" },
-  { code: "MODPAI_ERR", libelle: "Mode de paiement erroné" },
-  { code: "COORD_BANC_ERR", libelle: "Coordonnées bancaires erronées" },
-  { code: "ADR_ERR", libelle: "Adresse erronée" },
-  { code: "SIRET_ERR", libelle: "SIRET erroné" },
-  { code: "DEST_ERR", libelle: "Destinataire erroné" },
-  { code: "DEST_INC", libelle: "Destinataire inconnu" },
-  { code: "EMMET_INC", libelle: "Émetteur inconnu" },
-  { code: "TRANSAC_INC", libelle: "Transaction inconnue" },
-  { code: "DOUBLON", libelle: "Facture en double" },
-  { code: "NON_CONFORME", libelle: "Facture non conforme" },
-  { code: "AUTRE", libelle: "Autre motif" },
+  { code: "MONTANT_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Montant erroné` },
+  { code: "MONTANTTOTAL_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Montant total erroné` },
+  { code: "CALCUL_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Erreur de calcul` },
+  { code: "TX_TVA_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Taux de TVA erroné` },
+  { code: "PU_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Prix unitaire erroné` },
+  { code: "REM_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Remise erronée` },
+  { code: "QTE_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Quantité erronée` },
+  { code: "ART_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Article erroné` },
+  { code: "LIVR_INCOMP", libelle: $localize`:Motif de refus d'une facture reçue:Livraison incomplète` },
+  { code: "QUALITE_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Qualité non conforme` },
+  { code: "REF_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Référence erronée` },
+  { code: "REF_CT_ABSENT", libelle: $localize`:Motif de refus d'une facture reçue:Référence de contrat absente` },
+  { code: "CONTRAT_TERM", libelle: $localize`:Motif de refus d'une facture reçue:Contrat terminé` },
+  { code: "JUSTIF_ABS", libelle: $localize`:Motif de refus d'une facture reçue:Justificatif absent` },
+  { code: "MODPAI_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Mode de paiement erroné` },
+  { code: "COORD_BANC_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Coordonnées bancaires erronées` },
+  { code: "ADR_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Adresse erronée` },
+  { code: "SIRET_ERR", libelle: $localize`:Motif de refus d'une facture reçue:SIRET erroné` },
+  { code: "DEST_ERR", libelle: $localize`:Motif de refus d'une facture reçue:Destinataire erroné` },
+  { code: "DEST_INC", libelle: $localize`:Motif de refus d'une facture reçue:Destinataire inconnu` },
+  { code: "EMMET_INC", libelle: $localize`:Motif de refus d'une facture reçue:Émetteur inconnu` },
+  { code: "TRANSAC_INC", libelle: $localize`:Motif de refus d'une facture reçue:Transaction inconnue` },
+  { code: "DOUBLON", libelle: $localize`:Motif de refus d'une facture reçue:Facture en double` },
+  { code: "NON_CONFORME", libelle: $localize`:Motif de refus d'une facture reçue:Facture non conforme` },
+  { code: "AUTRE", libelle: $localize`:Motif de refus d'une facture reçue:Autre motif` },
 ];
 
 export interface FactureRecueResume {
@@ -153,15 +154,38 @@ export interface ReceptionPdp {
 }
 
 /** Les réponses, comme on les écrit sur les boutons et dans les confirmations. */
-export const TEXTES_REPONSE: Record<ReponseRecue, { bouton: string; titre: string; succes: string; motif: boolean }> = {
-  approuvee: { bouton: "Approuver", titre: "Approuver la facture", succes: "Facture approuvée : le fournisseur en est informé.", motif: false },
-  en_litige: { bouton: "Mettre en litige…", titre: "Mettre la facture en litige", succes: "Litige signalé au fournisseur.", motif: true },
-  refusee: { bouton: "Refuser…", titre: "Refuser la facture", succes: "Facture refusée : le fournisseur doit émettre un avoir.", motif: true },
-  paiement_transmis: { bouton: "Paiement transmis", titre: "Signaler le paiement", succes: "Paiement signalé au fournisseur.", motif: false },
+export const TEXTES_REPONSE: Record<ReponseRecue, { bouton: string; titre: (numero: string) => string; succes: string; motif: boolean }> = {
+  approuvee: {
+    bouton: $localize`:Bouton, facture reçue:Approuver`,
+    titre: (numero) => $localize`Approuver la facture ${numero}:numero:`,
+    succes: $localize`Facture approuvée : le fournisseur en est informé.`,
+    motif: false,
+  },
+  en_litige: {
+    bouton: $localize`:Bouton, facture reçue:Mettre en litige…`,
+    titre: (numero) => $localize`Mettre la facture en litige ${numero}:numero:`,
+    succes: $localize`Litige signalé au fournisseur.`,
+    motif: true,
+  },
+  refusee: {
+    bouton: $localize`:Bouton, facture reçue:Refuser…`,
+    titre: (numero) => $localize`Refuser la facture ${numero}:numero:`,
+    succes: $localize`Facture refusée : le fournisseur doit émettre un avoir.`,
+    motif: true,
+  },
+  paiement_transmis: {
+    bouton: $localize`:Bouton, facture reçue:Paiement transmis`,
+    titre: (numero) => $localize`Signaler le paiement ${numero}:numero:`,
+    succes: $localize`Paiement signalé au fournisseur.`,
+    motif: false,
+  },
 };
 
 /** Message après une lecture des factures reçues (rien : `null`). */
 export function messageReception(r: ReceptionPdp): string | null {
   if (r.nouvelles === 0) return null;
-  return r.nouvelles === 1 ? "Une nouvelle facture reçue par la plateforme." : `${r.nouvelles} nouvelles factures reçues par la plateforme.`;
+  return selonNombre(r.nouvelles, {
+    one: $localize`Une nouvelle facture reçue par la plateforme.`,
+    other: $localize`${r.nouvelles}:nombre: nouvelles factures reçues par la plateforme.`,
+  });
 }

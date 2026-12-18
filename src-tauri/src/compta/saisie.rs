@@ -18,10 +18,11 @@ use super::parametres::{self, exercice_pour};
 use super::repo::remplacer_lignes;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::mentions::{date_fr, euros_fr};
 
 const NOM_CLIENT: &str =
-    "CASE c.type WHEN 'particulier' THEN trim(coalesce(c.prenom || ' ', '') || coalesce(c.nom, '')) ELSE c.raison_sociale END";
+    "CASE c.type WHEN 'particulier' THEN trim(coalesce(c.prenom || ' ', '') || coalesce(c.nom, '')) ELSE c.raison_sociale END"; // i18n-ignorer : SQL
 
 /// Comptes collectifs : ceux des clients et des fournisseurs, et les comptes par défaut.
 pub(crate) fn collectifs(conn: &Connection) -> Resultat<HashSet<String>> {
@@ -92,29 +93,29 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
     let journal = s.journal.trim().to_uppercase();
     let actif: Option<bool> = conn.query_row("SELECT actif FROM journaux WHERE code = ?1", [&journal], |r| r.get(0)).optional()?;
     match actif {
-        None => return Err(erreur("journal", "Choisissez un journal.")),
-        Some(false) => return Err(erreur("journal", format!("Le journal {journal} est désactivé."))),
+        None => return Err(erreur("journal", tr!("Choisissez un journal."))),
+        Some(false) => return Err(erreur("journal", tr!("Le journal {journal} est désactivé.", journal = journal))),
         Some(true) => {}
     }
     let date = s.date.trim().to_string();
     if !date_valide(&date) {
-        return Err(erreur("date", "Date invalide."));
+        return Err(erreur("date", tr!("Date invalide.")));
     }
     let p = parametres::lire(conn)?;
     if date < p.debut {
         return Err(erreur(
             "date",
-            format!("La comptabilité commence dans anvaya le {} : ce qui précède est dans l'ancien logiciel.", date_fr(&p.debut)),
+            tr!("La comptabilité commence dans anvaya le {date} : ce qui précède est dans l'ancien logiciel.", date = date_fr(&p.debut)),
         ));
     }
     if let Some(v) = p.date_verrouillage.as_deref().filter(|v| date.as_str() <= *v) {
-        return Err(erreur("date", format!("La comptabilité est validée jusqu'au {} : choisissez une date postérieure.", date_fr(v))));
+        return Err(erreur("date", tr!("La comptabilité est validée jusqu'au {date} : choisissez une date postérieure.", date = date_fr(v))));
     }
     let exercice: Option<bool> = conn
         .query_row("SELECT cloture FROM exercices WHERE ?1 BETWEEN date_debut AND date_fin ORDER BY date_debut LIMIT 1", [&date], |r| r.get(0))
         .optional()?;
     match exercice {
-        Some(true) => return Err(erreur("date", "L'exercice de cette date est clôturé.")),
+        Some(true) => return Err(erreur("date", tr!("L'exercice de cette date est clôturé."))),
         Some(false) => {}
         None => {
             // Le seul exercice qu'une saisie crée : celui qui suit le dernier.
@@ -124,17 +125,17 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
                 |r| Ok(r.get::<_, Option<bool>>(0)?.unwrap_or(false)),
             )?;
             if !proche {
-                return Err(erreur("date", "Cette date n'appartient à aucun exercice (Préférences › Exercice)."));
+                return Err(erreur("date", tr!("Cette date n'appartient à aucun exercice (Préférences › Exercice).")));
             }
         }
     }
     let piece_ref = s.piece_ref.trim().to_string();
     if piece_ref.is_empty() {
-        return Err(erreur("pieceRef", "Indiquez la pièce (numéro de facture, de relevé…)."));
+        return Err(erreur("pieceRef", tr!("Indiquez la pièce (numéro de facture, de relevé…).")));
     }
     let libelle = s.libelle.trim().to_string();
     if libelle.is_empty() {
-        return Err(erreur("libelle", "Indiquez le libellé de l'écriture."));
+        return Err(erreur("libelle", tr!("Indiquez le libellé de l'écriture.")));
     }
 
     let mut comptes: HashMap<String, Option<bool>> = HashMap::new();
@@ -148,52 +149,60 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
         let n = i + 1;
         let champ = |c: &str| format!("lignes.{i}.{c}");
         if compte.is_empty() {
-            return Err(erreur(champ("compte"), format!("Ligne {n} : indiquez le compte.")));
+            return Err(erreur(champ("compte"), tr!("Ligne {n} : indiquez le compte.", n = n)));
         }
         if !comptes.contains_key(&compte) {
             let a: Option<bool> = conn.query_row("SELECT actif FROM comptes WHERE numero = ?1", [&compte], |r| r.get(0)).optional()?;
             comptes.insert(compte.clone(), a);
         }
         match comptes[&compte] {
-            None => return Err(erreur(champ("compte"), format!("Ligne {n} : le compte {compte} n'existe pas (Préférences › Plan comptable)."))),
-            Some(false) => return Err(erreur(champ("compte"), format!("Ligne {n} : le compte {compte} est désactivé."))),
+            None => return Err(erreur(champ("compte"), tr!("Ligne {n} : le compte {compte} n'existe pas (Préférences › Plan comptable).", n = n, compte = compte))),
+            Some(false) => return Err(erreur(champ("compte"), tr!("Ligne {n} : le compte {compte} est désactivé.", n = n, compte = compte))),
             Some(true) => {}
         }
         if l.client_id.is_some() && l.fournisseur_id.is_some() {
-            return Err(erreur(champ("tiers"), format!("Ligne {n} : un client ou un fournisseur, pas les deux.")));
+            return Err(erreur(champ("tiers"), tr!("Ligne {n} : un client ou un fournisseur, pas les deux.", n = n)));
         }
         if let Some(id) = l.client_id {
             if !compte.starts_with("41") {
-                return Err(erreur(champ("tiers"), format!("Ligne {n} : un client s'indique sur un compte 41 (clients).")));
+                return Err(erreur(champ("tiers"), tr!("Ligne {n} : un client s'indique sur un compte 41 (clients).", n = n)));
             }
             let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM clients WHERE id = ?1)", [id], |r| r.get(0))?;
             if !existe {
-                return Err(erreur(champ("tiers"), format!("Ligne {n} : client introuvable.")));
+                return Err(erreur(champ("tiers"), tr!("Ligne {n} : client introuvable.", n = n)));
             }
         }
         if let Some(id) = l.fournisseur_id {
             if !compte.starts_with("40") {
-                return Err(erreur(champ("tiers"), format!("Ligne {n} : un fournisseur s'indique sur un compte 40 (fournisseurs).")));
+                return Err(erreur(champ("tiers"), tr!("Ligne {n} : un fournisseur s'indique sur un compte 40 (fournisseurs).", n = n)));
             }
             let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM fournisseurs WHERE id = ?1)", [id], |r| r.get(0))?;
             if !existe {
-                return Err(erreur(champ("tiers"), format!("Ligne {n} : fournisseur introuvable.")));
+                return Err(erreur(champ("tiers"), tr!("Ligne {n} : fournisseur introuvable.", n = n)));
             }
         }
         if collectifs.contains(&compte) && l.client_id.is_none() && l.fournisseur_id.is_none() {
-            let qui = if compte.starts_with("40") { "le fournisseur" } else { "le client" };
-            return Err(erreur(champ("tiers"), format!("Ligne {n} : {compte} est un compte collectif, indiquez {qui}.")));
+            let message = if compte.starts_with("40") {
+                tr!("Ligne {n} : {compte} est un compte collectif, indiquez le fournisseur.", n = n, compte = compte)
+            } else {
+                tr!("Ligne {n} : {compte} est un compte collectif, indiquez le client.", n = n, compte = compte)
+            };
+            return Err(erreur(champ("tiers"), message));
         }
         if l.debit < 0 || l.credit < 0 {
-            return Err(erreur(champ("debit"), format!("Ligne {n} : un montant négatif s'inscrit dans l'autre colonne.")));
+            return Err(erreur(champ("debit"), tr!("Ligne {n} : un montant négatif s'inscrit dans l'autre colonne.", n = n)));
         }
         if (l.debit == 0) == (l.credit == 0) {
-            let message = if l.debit == 0 { "indiquez un débit ou un crédit" } else { "un débit ou un crédit, pas les deux" };
-            return Err(erreur(champ("debit"), format!("Ligne {n} : {message}.")));
+            let message = if l.debit == 0 {
+                tr!("Ligne {n} : indiquez un débit ou un crédit.", n = n)
+            } else {
+                tr!("Ligne {n} : un débit ou un crédit, pas les deux.", n = n)
+            };
+            return Err(erreur(champ("debit"), message));
         }
         let echeance = l.echeance.as_deref().map(str::trim).filter(|e| !e.is_empty()).map(String::from);
         if echeance.as_deref().is_some_and(|e| !date_valide(e)) {
-            return Err(erreur(champ("echeance"), format!("Ligne {n} : échéance invalide.")));
+            return Err(erreur(champ("echeance"), tr!("Ligne {n} : échéance invalide.", n = n)));
         }
         let texte = l.libelle.trim();
         lignes.push(LigneCalculee {
@@ -207,17 +216,17 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
         });
     }
     if lignes.len() < 2 {
-        return Err(erreur("lignes", "Une écriture a deux lignes au moins."));
+        return Err(erreur("lignes", tr!("Une écriture a deux lignes au moins.")));
     }
     let (debit, credit): (i64, i64) = lignes.iter().fold((0, 0), |(d, c), l| (d + l.debit, c + l.credit));
     if debit != credit {
         return Err(erreur(
             "lignes",
-            format!(
-                "L'écriture n'est pas équilibrée : débit {}, crédit {} (écart {}).",
-                euros_fr(debit),
-                euros_fr(credit),
-                euros_fr((debit - credit).abs())
+            tr!(
+                "L'écriture n'est pas équilibrée : débit {debit}, crédit {credit} (écart {ecart}).",
+                debit = euros_fr(debit),
+                credit = euros_fr(credit),
+                ecart = euros_fr((debit - credit).abs())
             ),
         ));
     }
@@ -227,7 +236,7 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
 /// Vérifie des pièces ; avec plusieurs, l'erreur nomme la pièce (`pieces.P.lignes.N.compte`).
 fn verifier_toutes(conn: &Connection, saisies: &[SaisieEcriture]) -> Resultat<Vec<Verifiee>> {
     if saisies.is_empty() {
-        return Err(erreur("lignes", "Aucune écriture à enregistrer."));
+        return Err(erreur("lignes", tr!("Aucune écriture à enregistrer.")));
     }
     let collectifs = collectifs(conn)?;
     let plusieurs = saisies.len() > 1;
@@ -237,8 +246,12 @@ fn verifier_toutes(conn: &Connection, saisies: &[SaisieEcriture]) -> Resultat<Ve
         .map(|(p, s)| {
             verifier(conn, &collectifs, s).map_err(|e| match e {
                 AppError::Validation { champ, message } if plusieurs => {
-                    let piece = if s.piece_ref.trim().is_empty() { format!("n° {}", p + 1) } else { s.piece_ref.trim().to_string() };
-                    AppError::validation(format!("pieces.{p}.{champ}"), format!("Pièce {piece} : {message}"))
+                    let message = if s.piece_ref.trim().is_empty() {
+                        tr!("Pièce n° {numero} : {message}", numero = p + 1, message = message)
+                    } else {
+                        tr!("Pièce {piece} : {message}", piece = s.piece_ref.trim(), message = message)
+                    };
+                    AppError::validation(format!("pieces.{p}.{champ}"), message)
                 }
                 autre => autre,
             })
@@ -296,10 +309,10 @@ fn modifiable(conn: &Connection, id: i64) -> Resultat<()> {
         .query_row("SELECT origine, validee_le IS NOT NULL FROM ecritures WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
     match e {
-        None => Err(erreur("id", "Écriture introuvable.")),
-        Some((_, true)) => Err(erreur("id", "Cette écriture est validée : elle ne change plus (corrigez par une nouvelle écriture).")),
+        None => Err(erreur("id", tr!("Écriture introuvable."))),
+        Some((_, true)) => Err(erreur("id", tr!("Cette écriture est validée : elle ne change plus (corrigez par une nouvelle écriture)."))),
         Some((origine, false)) if origine != "manuelle" && origine != "releve" => {
-            Err(erreur("id", "Cette écriture est calculée depuis sa pièce : corrigez la pièce, ou passez une écriture d'opérations diverses."))
+            Err(erreur("id", tr!("Cette écriture est calculée depuis sa pièce : corrigez la pièce, ou passez une écriture d'opérations diverses.")))
         }
         Some(_) => Ok(()),
     }

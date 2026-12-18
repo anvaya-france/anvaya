@@ -48,13 +48,13 @@ export function saisieVersReglages(s: ReglagesSaisis): { reglages: ReglagesArtic
   const nombre = (t: string, chemin: string) => {
     if (!t.trim()) return null;
     const n = nombreSaisi(t);
-    if (n === null) erreurs[chemin] = "Nombre attendu.";
+    if (n === null) erreurs[chemin] = $localize`Nombre attendu.`;
     return n;
   };
   const questions: ReglageQuestion[] = s.questions.map((q, i) => {
     const { minTexte, maxTexte, standardsTexte, ...reste } = q;
     const standards = standardsTexte.trim() ? lireValeursStandard(standardsTexte) : null;
-    if (standardsTexte.trim() && standards === null) erreurs[`questions.${i}.valeursStandard`] = "Une valeur n'est pas un nombre : séparez-les par des points-virgules.";
+    if (standardsTexte.trim() && standards === null) erreurs[`questions.${i}.valeursStandard`] = $localize`:Valeurs standard d'une question numérique:Une valeur n'est pas un nombre : séparez-les par des points-virgules.`;
     return {
       ...reste,
       min: nombre(minTexte, `questions.${i}.min`),
@@ -64,7 +64,7 @@ export function saisieVersReglages(s: ReglagesSaisis): { reglages: ReglagesArtic
       reponses: q.reponses.map(({ prixTexte, ...x }, k) => {
         if (x.prix.mode !== "fixe") return { ...x, prix: { mode: x.prix.mode, prix: null, formule: x.prix.mode === "formule" ? x.prix.formule : null } };
         const p = versUnites(prixTexte, 4);
-        if (p === null || p < 0) erreurs[`questions.${i}.reponses.${k}.prix`] = "Indiquez le prix (0 ou plus).";
+        if (p === null || p < 0) erreurs[`questions.${i}.reponses.${k}.prix`] = $localize`:Prix d'une réponse pour un article:Indiquez le prix (0 ou plus).`;
         return { ...x, prix: { mode: "fixe", prix: p, formule: null } };
       }),
     };
@@ -87,13 +87,14 @@ export function parEtape(questions: QuestionReglee[]): { etape: string; question
 export function prixDeLaReponse(r: ReglageReponse): string {
   switch (r.prixReponse.mode) {
     case "fixe":
-      return r.prixReponse.prix ? `prix de la réponse (+ ${montant(r.prixReponse.prix)})` : "prix de la réponse (compris)";
+      if (!r.prixReponse.prix) return $localize`:Prix repris par l'article, réponse sans supplément:prix de la réponse (compris)`;
+      return $localize`:Prix repris par l'article:prix de la réponse (+ ${montant(r.prixReponse.prix)}:montant:)`;
     case "formule":
-      return "prix de la réponse (formule)";
+      return $localize`:Prix repris par l'article, calculé par une formule:prix de la réponse (formule)`;
     // Au prix de son article (audit : affiché « sans prix »).
     case "article":
-      return "prix de la réponse (celui de son article)";
+      return $localize`:Prix repris par l'article, celui de l'article lié à la réponse:prix de la réponse (celui de son article)`;
     default:
-      return "sans prix";
+      return $localize`:Réponse sans prix pour cet article:sans prix`;
   }
 }

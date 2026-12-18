@@ -14,8 +14,11 @@ use tauri::State;
 
 use super::donnees::Colonnes;
 use crate::commun::fichiers::type_image;
+use crate::commun::textes;
 use crate::db::Db;
+use crate::i18n::Langue;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 /// Le modèle « Standard » : jamais supprimé ni archivé.
 pub const STANDARD: i64 = 1;
@@ -29,8 +32,10 @@ const TEXTE_PIED_MAX: usize = 200;
 const MARGE_BAS: f64 = 22.0;
 const MARGE_LABELS: f64 = 13.0;
 const MARGE_TEXTE_PIED: f64 = 4.0;
-pub const AVERTISSEMENT_LABELS: &str =
-    "Les labels de la charte n'ont pas pu être imprimés : vérifiez leurs images dans Paramètres › Modèles d'impression.";
+/// Avertissement affiché quand les labels de la charte n'ont pas pu être imprimés.
+pub fn avertissement_labels() -> String {
+    tr!("Les labels de la charte n'ont pas pu être imprimés : vérifiez leurs images dans Paramètres › Modèles d'impression.")
+}
 
 /// Types de document qui ont un modèle par défaut (ventes, puis achats).
 pub const TYPES: [&str; 8] = [
@@ -240,7 +245,7 @@ fn couleur_valide(champ: &str, couleur: &str) -> Resultat<String> {
     if c.len() == 7 && c[1..].chars().all(|x| x.is_ascii_hexdigit()) {
         Ok(c)
     } else {
-        erreur(champ, "Couleur attendue au format #RRGGBB (par exemple #1D4E89).")
+        erreur(champ, tr!("Couleur attendue au format #RRGGBB (par exemple #1D4E89)."))
     }
 }
 
@@ -263,7 +268,7 @@ pub fn valider_reglages(mut r: ReglagesModele) -> Resultat<ReglagesModele> {
     ] {
         *titre = titre.as_deref().map(str::trim).filter(|x| !x.is_empty()).map(String::from);
         if titre.as_ref().is_some_and(|x| x.chars().count() > TITRE_MAX) {
-            return erreur(&format!("titres.{cle}"), format!("Un titre de colonne fait {TITRE_MAX} caractères au plus."));
+            return erreur(&format!("titres.{cle}"), tr!("Un titre de colonne fait {maximum} caractères au plus.", maximum = TITRE_MAX));
         }
     }
     Ok(r)
@@ -327,10 +332,10 @@ pub(crate) fn valider_charte(s: SaisieCharte) -> Resultat<SaisieCharte> {
     let texte_pied = s.texte_pied.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from);
     if let Some(t) = &texte_pied {
         if t.contains(['\n', '\r']) {
-            return erreur("textePied", "Le texte du pied de page tient sur une ligne.");
+            return erreur("textePied", tr!("Le texte du pied de page tient sur une ligne."));
         }
         if t.chars().count() > TEXTE_PIED_MAX {
-            return erreur("textePied", format!("Le texte du pied de page fait {TEXTE_PIED_MAX} caractères au plus."));
+            return erreur("textePied", tr!("Le texte du pied de page fait {maximum} caractères au plus.", maximum = TEXTE_PIED_MAX));
         }
     }
     Ok(SaisieCharte { couleur, texte_pied })
@@ -345,15 +350,15 @@ pub fn enregistrer_charte(conn: &Connection, s: SaisieCharte) -> Resultat<Charte
 pub fn ajouter_label(conn: &Connection, chemin: &Path) -> Resultat<Charte> {
     let nombre: i64 = conn.query_row("SELECT count(*) FROM charte_labels", [], |r| r.get(0))?;
     if nombre >= LABELS_MAX {
-        return erreur("labels", format!("{LABELS_MAX} labels au plus : retirez-en un d'abord."));
+        return erreur("labels", tr!("{maximum} labels au plus : retirez-en un d'abord.", maximum = LABELS_MAX));
     }
-    let taille = std::fs::metadata(chemin).map_err(|e| AppError::validation("labels", format!("Fichier illisible : {e}")))?.len();
+    let taille = std::fs::metadata(chemin).map_err(|e| AppError::validation("labels", tr!("Fichier illisible : {erreur}", erreur = e)))?.len();
     if taille > LABEL_OCTETS_MAX {
-        return erreur("labels", "Un label ne doit pas dépasser 1 Mo.");
+        return erreur("labels", tr!("Un label ne doit pas dépasser 1 Mo."));
     }
-    let octets = std::fs::read(chemin).map_err(|e| AppError::validation("labels", format!("Fichier illisible : {e}")))?;
+    let octets = std::fs::read(chemin).map_err(|e| AppError::validation("labels", tr!("Fichier illisible : {erreur}", erreur = e)))?;
     let Some(mime) = type_image(&octets) else {
-        return erreur("labels", "Un label doit être une image PNG, JPEG ou WebP.");
+        return erreur("labels", tr!("Un label doit être une image PNG, JPEG ou WebP."));
     };
     let nom = chemin.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Label".into());
     conn.execute(
@@ -390,17 +395,26 @@ pub(crate) fn labels_imprimes(conn: &Connection) -> Resultat<Vec<(String, Vec<u8
 
 // --- Style imprimé ---------------------------------------------------------------------------
 
-/// Titres des colonnes, tels qu'imprimés.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// Titres des colonnes choisis dans le modèle d'impression. Un titre absent n'est pas envoyé :
+/// le gabarit imprime alors le titre par défaut dans la langue du document (`libelles`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct TitresImprimes {
-    pub code: String,
-    pub designation: String,
-    pub quantite: String,
-    pub unite: String,
-    pub prix: String,
-    pub remise: String,
-    pub tva: String,
-    pub total: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub designation: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quantite: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unite: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prix: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remise: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tva: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<String>,
 }
 
 /// Ce que reçoit le gabarit Typst (clé `style`) : charte, modèle et règles imposées réunis.
@@ -457,7 +471,6 @@ pub fn appliquer_colonnes(c: &mut Colonnes, r: &ReglagesModele, type_document: &
 
 pub fn style(r: &ReglagesModele, charte: &SaisieCharte, labels: Vec<String>) -> StyleImprime {
     let t = &r.titres;
-    let titre = |v: &Option<String>, defaut: &str| v.clone().unwrap_or_else(|| defaut.to_string());
     let texte_pied = charte.texte_pied.clone().filter(|t| !t.trim().is_empty());
     let marge_bas = MARGE_BAS
         + if labels.is_empty() { 0.0 } else { MARGE_LABELS }
@@ -479,14 +492,14 @@ pub fn style(r: &ReglagesModele, charte: &SaisieCharte, labels: Vec<String>) -> 
         signature: r.signature,
         pagination: r.pagination,
         titres: TitresImprimes {
-            code: titre(&t.code, "Code"),
-            designation: titre(&t.designation, "Désignation"),
-            quantite: titre(&t.quantite, "Qté"),
-            unite: titre(&t.unite, "Unité"),
-            prix: titre(&t.prix, "PU HT"),
-            remise: titre(&t.remise, "Rem."),
-            tva: titre(&t.tva, "TVA"),
-            total: titre(&t.total, "Total HT"),
+            code: t.code.clone(),
+            designation: t.designation.clone(),
+            quantite: t.quantite.clone(),
+            unite: t.unite.clone(),
+            prix: t.prix.clone(),
+            remise: t.remise.clone(),
+            tva: t.tva.clone(),
+            total: t.total.clone(),
         },
         texte_pied,
         labels,
@@ -523,13 +536,16 @@ pub fn retirer_labels_json(style: &mut serde_json::Value) {
     }
 }
 
-/// Habillage d'un modèle avec la charte donnée (aperçu) ou celle de la base.
-pub fn habillage(conn: &Connection, r: &ReglagesModele, charte: Option<&SaisieCharte>) -> Resultat<Habillage> {
+/// Habillage d'un modèle avec la charte donnée (aperçu, telle que saisie) ou celle de la base,
+/// son texte de pied dans `langue` (celle du document).
+pub fn habillage(conn: &Connection, r: &ReglagesModele, charte: Option<&SaisieCharte>, langue: Langue) -> Resultat<Habillage> {
     let enregistree;
     let charte = match charte {
         Some(c) => c,
         None => {
-            enregistree = saisie_charte(conn)?;
+            let mut c = saisie_charte(conn)?;
+            c.texte_pied = textes::traduit_option(conn, "charte_impression", 1, "texte_pied", langue, c.texte_pied.as_deref());
+            enregistree = c;
             &enregistree
         }
     };
@@ -538,9 +554,10 @@ pub fn habillage(conn: &Connection, r: &ReglagesModele, charte: Option<&SaisieCh
     Ok(Habillage { style: style(r, charte, chemins), reglages: r.clone(), fichiers })
 }
 
-/// Habillage des courriers (lettres, relevés, reçus, bordereaux, états) : la charte seule.
-pub fn habillage_charte(conn: &Connection) -> Resultat<Habillage> {
-    habillage(conn, &ReglagesModele::default(), None)
+/// Habillage des courriers (lettres, relevés, reçus, bordereaux, états) : la charte seule, dans
+/// la langue du courrier.
+pub fn habillage_charte(conn: &Connection, langue: Langue) -> Resultat<Habillage> {
+    habillage(conn, &ReglagesModele::default(), None, langue)
 }
 
 // --- Modèles enregistrés ------------------------------------------------------------------
@@ -617,7 +634,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ModeleImpression> {
     let (nom, archive, reglages): (String, bool, String) = conn
         .query_row("SELECT nom, archive, reglages FROM modeles_impression WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Modèle d'impression introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Modèle d'impression introuvable.")))?;
     Ok(ModeleImpression {
         id,
         nom,
@@ -632,10 +649,10 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ModeleImpression> {
 fn nom_valide(conn: &Connection, nom: &str, id: Option<i64>) -> Resultat<String> {
     let nom = nom.trim().to_string();
     if nom.is_empty() {
-        return erreur("nom", "Donnez un nom au modèle.");
+        return erreur("nom", tr!("Donnez un nom au modèle."));
     }
     if nom.chars().count() > NOM_MAX {
-        return erreur("nom", format!("Le nom fait {NOM_MAX} caractères au plus."));
+        return erreur("nom", tr!("Le nom fait {maximum} caractères au plus.", maximum = NOM_MAX));
     }
     let pris: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM modeles_impression WHERE nom = ?1 COLLATE NOCASE AND id IS NOT ?2)",
@@ -643,7 +660,7 @@ fn nom_valide(conn: &Connection, nom: &str, id: Option<i64>) -> Resultat<String>
         |r| r.get(0),
     )?;
     if pris {
-        return erreur("nom", format!("Un modèle s'appelle déjà « {nom} »."));
+        return erreur("nom", tr!("Un modèle s'appelle déjà « {nom} ».", nom = nom));
     }
     Ok(nom)
 }
@@ -663,16 +680,16 @@ pub fn enregistrer(conn: &mut Connection, id: i64, s: SaisieModele) -> Resultat<
     let modele = lire(conn, id)?;
     let nom = nom_valide(conn, &s.nom, Some(id))?;
     if id == STANDARD && nom != modele.nom {
-        return erreur("nom", "Le modèle « Standard » garde son nom.");
+        return erreur("nom", tr!("Le modèle « Standard » garde son nom."));
     }
     let reglages = valider_reglages(s.reglages)?;
     for t in &s.defauts {
         if !TYPES.contains(&t.as_str()) {
-            return erreur("defauts", format!("Type de document inconnu : {t}."));
+            return erreur("defauts", tr!("Type de document inconnu : {type_document}.", type_document = t));
         }
     }
     if modele.archive && !s.defauts.is_empty() {
-        return erreur("defauts", "Un modèle archivé n'est le modèle par défaut d'aucun document.");
+        return erreur("defauts", tr!("Un modèle archivé n'est le modèle par défaut d'aucun document."));
     }
     let json = serde_json::to_string(&reglages).map_err(|e| AppError::base(e.to_string()))?;
     let tx = conn.transaction()?;
@@ -695,10 +712,10 @@ pub fn enregistrer(conn: &mut Connection, id: i64, s: SaisieModele) -> Resultat<
 pub fn archiver(conn: &Connection, id: i64, archive: bool) -> Resultat<ModeleImpression> {
     let modele = lire(conn, id)?;
     if id == STANDARD {
-        return erreur("id", "Le modèle « Standard » ne s'archive pas.");
+        return erreur("id", tr!("Le modèle « Standard » ne s'archive pas."));
     }
     if archive && !modele.defauts.is_empty() {
-        return erreur("id", "C'est un modèle par défaut : choisissez-en un autre pour ces documents avant de l'archiver.");
+        return erreur("id", tr!("C'est un modèle par défaut : choisissez-en un autre pour ces documents avant de l'archiver."));
     }
     conn.execute("UPDATE modeles_impression SET archive = ?1 WHERE id = ?2", params![archive, id])?;
     lire(conn, id)
@@ -707,12 +724,16 @@ pub fn archiver(conn: &Connection, id: i64, archive: bool) -> Resultat<ModeleImp
 pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
     lire(conn, id)?;
     if id == STANDARD {
-        return erreur("id", "Le modèle « Standard » ne se supprime pas.");
+        return erreur("id", tr!("Le modèle « Standard » ne se supprime pas."));
     }
     let documents = documents_de(conn, id)?;
     if documents > 0 {
-        let s = if documents > 1 { "s" } else { "" };
-        return erreur("id", format!("Ce modèle est choisi sur {documents} document{s} : archivez-le plutôt, ils le garderont."));
+        let message = if documents > 1 {
+            tr!("Ce modèle est choisi sur {nombre} documents : archivez-le plutôt, ils le garderont.", nombre = documents)
+        } else {
+            tr!("Ce modèle est choisi sur {nombre} document : archivez-le plutôt, ils le garderont.", nombre = documents)
+        };
+        return erreur("id", message);
     }
     conn.execute("DELETE FROM modeles_impression WHERE id = ?1", [id])?;
     Ok(())
@@ -798,12 +819,12 @@ pub fn pour_document(conn: &Connection, cible: Cible, id: i64) -> Resultat<Model
             "SELECT d.type, d.modele_impression_id, f.modele_impression_id
                FROM documents_achat d LEFT JOIN fournisseurs f ON f.id = d.fournisseur_id WHERE d.id = ?1"
         }
-        _ => return erreur("cible", "Document de vente ou d'achat attendu."),
+        _ => return erreur("cible", tr!("Document de vente ou d'achat attendu.")),
     };
     let (type_document, document, tiers): (String, Option<i64>, Option<i64>) = conn
         .query_row(sql, [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Document introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Document introuvable.")))?;
     let source_tiers = if cible == Cible::Vente { Source::Client } else { Source::Fournisseur };
     effectif(conn, &type_document, document, tiers.map(|t| (source_tiers, t)))
 }
@@ -828,7 +849,7 @@ pub fn choix(conn: &Connection, cible: Cible, id: i64) -> Resultat<ChoixModele> 
     let choisi: Option<i64> = conn
         .query_row(&format!("SELECT modele_impression_id FROM {} WHERE id = ?1", cible.table()), [id], |r| r.get(0))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Élément introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Élément introuvable.")))?;
     let (effectif, fige) = match cible {
         Cible::Vente | Cible::Achat => (Some(pour_document(conn, cible, id)?), cible == Cible::Vente && vente_figee(conn, id)?),
         _ => (None, false),
@@ -846,18 +867,18 @@ pub fn choisir(conn: &Connection, cible: Cible, id: i64, modele: Option<i64>) ->
         let archive: bool = conn
             .query_row("SELECT archive FROM modeles_impression WHERE id = ?1", [m], |r| r.get(0))
             .optional()?
-            .ok_or_else(|| AppError::validation("modele", "Modèle d'impression introuvable."))?;
+            .ok_or_else(|| AppError::validation("modele", tr!("Modèle d'impression introuvable.")))?;
         let actuel = choix(conn, cible, id)?.choisi;
         if archive && actuel != Some(m) {
-            return erreur("modele", "Ce modèle est archivé : choisissez-en un autre.");
+            return erreur("modele", tr!("Ce modèle est archivé : choisissez-en un autre."));
         }
     }
     if cible == Cible::Vente && vente_figee(conn, id)? {
-        return erreur("modele", "Une facture ou un avoir émis garde son PDF d'origine : son modèle ne change plus.");
+        return erreur("modele", tr!("Une facture ou un avoir émis garde son PDF d'origine : son modèle ne change plus."));
     }
     let n = conn.execute(&format!("UPDATE {} SET modele_impression_id = ?1 WHERE id = ?2", cible.table()), params![modele, id])?;
     if n == 0 {
-        return erreur("id", "Élément introuvable.");
+        return erreur("id", tr!("Élément introuvable."));
     }
     choix(conn, cible, id)
 }

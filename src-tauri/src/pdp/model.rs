@@ -3,6 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::{Langue, langue_interface};
+use crate::tr;
+
 pub const FOURNISSEUR_SUPERPDP: &str = "superpdp";
 
 /// Informations société retournées par `GET /v1.beta/companies/me` et mises en cache dans les préférences.
@@ -164,50 +167,88 @@ pub fn extraire_siren(siret: Option<&str>) -> Option<String> {
     (chiffres.len() >= 9).then(|| chiffres[..9].to_string())
 }
 
-/// Libellé français et catégorie visuelle (`en_cours`, `succes`, `avertissement`, `erreur`)
-/// correspondant à un code de statut Super PDP / AFNOR XP Z12-012.
-pub fn info_statut(code: &str) -> (&'static str, &'static str) {
+/// Catégorie visuelle (`en_cours`, `succes`, `avertissement`, `erreur`) correspondant à un code de
+/// statut Super PDP / AFNOR XP Z12-012.
+pub fn categorie_statut(code: &str) -> &'static str {
     match code {
-        // Codes internes Super PDP (api:*)
-        "api:uploaded" => ("Déposée sur le PDP", "en_cours"),
-        "api:validated" => ("Validée par le PDP", "en_cours"),
-        "api:sent" => ("Transmise au réseau", "en_cours"),
-        "api:received" => ("Reçue", "en_cours"),
-        "api:acknowledged" => ("Accusé de réception", "en_cours"),
-        "api:accepted" => ("Acceptée", "succes"),
-        "api:invalid" => ("Invalide (règles métier)", "erreur"),
-        "api:rejected" => ("Rejetée par le réseau", "erreur"),
-        // Codes officiels français (fr:*)
-        "fr:200" => ("Déposée", "en_cours"),
-        "fr:201" => ("Émise", "en_cours"),
-        "fr:202" => ("Reçue", "en_cours"),
-        "fr:203" => ("Mise à disposition", "en_cours"),
-        "fr:204" => ("Prise en charge", "en_cours"),
-        "fr:205" => ("Approuvée", "succes"),
-        "fr:206" => ("Approuvée partiellement", "succes"),
-        "fr:207" => ("En litige", "avertissement"),
-        "fr:208" => ("Suspendue", "avertissement"),
-        "fr:209" => ("Complétée", "en_cours"),
-        "fr:210" => ("Refusée", "erreur"),
-        "fr:211" => ("Paiement transmis", "succes"),
-        "fr:212" => ("Encaissée", "succes"),
-        "fr:213" => ("Rejetée", "erreur"),
-        "fr:501" => ("Irrecevable", "erreur"),
-        // Échec local avant dépôt
-        "local:erreur" => ("Échec de l'envoi", "erreur"),
-        other => {
-            if other.starts_with("ppf:") {
-                if other.ends_with("-ack-error") || other.ends_with("-rejected") {
-                    ("Rejetée par le PPF", "erreur")
-                } else if other.ends_with("-response-ok") || other.ends_with("-ack") {
-                    ("Confirmée par le PPF", "succes")
-                } else {
-                    ("Flux PPF en cours", "en_cours")
-                }
+        "api:accepted" | "fr:205" | "fr:206" | "fr:211" | "fr:212" => "succes",
+        "api:invalid" | "api:rejected" | "fr:210" | "fr:213" | "fr:501" | "local:erreur" => "erreur",
+        "fr:207" | "fr:208" => "avertissement",
+        other if other.starts_with("ppf:") => {
+            if other.ends_with("-ack-error") || other.ends_with("-rejected") {
+                "erreur"
+            } else if other.ends_with("-response-ok") || other.ends_with("-ack") {
+                "succes"
             } else {
-                ("Statut PDP", "en_cours")
+                "en_cours"
             }
         }
+        _ => "en_cours",
+    }
+}
+
+/// Libellé d'un code de statut dans `langue`.
+fn libelle_statut_en(langue: Langue, code: &str) -> String {
+    match code {
+        // Codes internes Super PDP (api:*)
+        "api:uploaded" => tr!(langue, sens = "accord avec « facture »"; "Déposée sur le PDP"),
+        "api:validated" => tr!(langue, sens = "accord avec « facture »"; "Validée par le PDP"),
+        "api:sent" => tr!(langue, sens = "accord avec « facture »"; "Transmise au réseau"),
+        "api:received" => tr!(langue, sens = "accord avec « facture »"; "Reçue"),
+        "api:acknowledged" => tr!(langue; "Accusé de réception"),
+        "api:accepted" => tr!(langue, sens = "accord avec « facture »"; "Acceptée"),
+        "api:invalid" => tr!(langue, sens = "accord avec « facture »"; "Invalide (règles métier)"),
+        "api:rejected" => tr!(langue, sens = "accord avec « facture »"; "Rejetée par le réseau"),
+        // Codes officiels français (fr:*)
+        "fr:200" => tr!(langue, sens = "accord avec « facture »"; "Déposée"),
+        "fr:201" => tr!(langue, sens = "accord avec « facture »"; "Émise"),
+        "fr:202" => tr!(langue, sens = "accord avec « facture »"; "Reçue"),
+        "fr:203" => tr!(langue, sens = "accord avec « facture »"; "Mise à disposition"),
+        "fr:204" => tr!(langue, sens = "accord avec « facture »"; "Prise en charge"),
+        "fr:205" => tr!(langue, sens = "accord avec « facture »"; "Approuvée"),
+        "fr:206" => tr!(langue, sens = "accord avec « facture »"; "Approuvée partiellement"),
+        "fr:207" => tr!(langue; "En litige"),
+        "fr:208" => tr!(langue, sens = "accord avec « facture »"; "Suspendue"),
+        "fr:209" => tr!(langue, sens = "accord avec « facture »"; "Complétée"),
+        "fr:210" => tr!(langue, sens = "accord avec « facture »"; "Refusée"),
+        "fr:211" => tr!(langue; "Paiement transmis"),
+        "fr:212" => tr!(langue, sens = "accord avec « facture »"; "Encaissée"),
+        "fr:213" => tr!(langue, sens = "accord avec « facture »"; "Rejetée"),
+        "fr:501" => tr!(langue, sens = "accord avec « facture »"; "Irrecevable"),
+        // Échec local avant dépôt
+        "local:erreur" => tr!(langue; "Échec de l'envoi"),
+        other => {
+            if other.starts_with("ppf:") {
+                match categorie_statut(other) {
+                    "erreur" => tr!(langue, sens = "accord avec « facture »"; "Rejetée par le PPF"),
+                    "succes" => tr!(langue, sens = "accord avec « facture »"; "Confirmée par le PPF"),
+                    _ => tr!(langue; "Flux PPF en cours"),
+                }
+            } else {
+                tr!(langue; "Statut PDP")
+            }
+        }
+    }
+}
+
+/// Libellé (dans la langue de l'interface) et catégorie visuelle (`en_cours`, `succes`,
+/// `avertissement`, `erreur`) correspondant à un code de statut Super PDP / AFNOR XP Z12-012.
+/// Le libellé affiché se calcule toujours depuis le code, à la lecture.
+pub fn info_statut(code: &str) -> (String, &'static str) {
+    (libelle_statut_en(langue_interface(), code), categorie_statut(code))
+}
+
+/// Libellé français d'un code de statut, enregistré en base (`statut_libelle`, `evenements_json`)
+/// comme donnée : il ne sert jamais à l'affichage, recalculé depuis le code par `info_statut`.
+pub fn libelle_statut_enregistre(code: &str) -> String {
+    libelle_statut_en(Langue::Fr, code)
+}
+
+/// Remplace le libellé enregistré de chaque événement par celui de son code, dans la langue de
+/// l'interface (à la lecture, avant de rendre les événements au front).
+pub fn traduire_libelles(evenements: &mut [EvenementPdp]) {
+    for e in evenements {
+        e.libelle = info_statut(&e.code).0;
     }
 }
 
@@ -216,8 +257,7 @@ pub fn info_statut(code: &str) -> (&'static str, &'static str) {
 /// (sauf si un événement `ppf:*` signale un rejet).
 pub fn statut_principal(evenements: &[EvenementPdp]) -> (String, String) {
     if evenements.is_empty() {
-        let (lib, _) = info_statut("api:uploaded");
-        return ("api:uploaded".to_string(), lib.to_string());
+        return ("api:uploaded".to_string(), libelle_statut_enregistre("api:uploaded"));
     }
     // Dernier événement métier (fr:* ou api:*) ou erreur PPF.
     if let Some(ev) = evenements.iter().rev().find(|e| {

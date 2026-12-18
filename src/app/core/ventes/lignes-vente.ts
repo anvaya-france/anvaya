@@ -107,15 +107,19 @@ const qte = (q: number) => depuisUnites(q, DECIMALES.quantite);
  * - commande : « Cdé 3 · livré 2 · en préparation 1 · reste 1 » ;
  * - bon de livraison en préparation : « Cdé 3 · déjà livré 1 · maximum 2 » (sa quantité comprise).
  */
+/** « Cdé 3 » : la quantité commandée, en abrégé. */
+const commande = (quantite: string) => $localize`:Suivi d'une ligne, quantité commandée, en abrégé:Cdé ${quantite}:quantite:`;
+
 export function texteSuivi(type: TypeDocument, s: SuiviLigne, quantiteLigne: number, brouillon: boolean): string {
   if (type === "bon_livraison") {
     const autres = s.livre - (brouillon ? 0 : quantiteLigne);
-    const debut = `Cdé ${qte(s.commande)} · déjà livré ${qte(Math.max(autres, 0))}`;
-    return brouillon ? `${debut} · maximum ${qte(Math.max(quantiteLigne + s.disponible, 0))}` : debut;
+    const parties = [commande(qte(s.commande)), $localize`:Suivi d'une ligne de bon de livraison:déjà livré ${qte(Math.max(autres, 0))}:quantite:`];
+    if (brouillon) parties.push($localize`:Suivi d'une ligne de bon de livraison:maximum ${qte(Math.max(quantiteLigne + s.disponible, 0))}:quantite:`);
+    return parties.join(" · ");
   }
-  const parties = [`Cdé ${qte(s.commande)}`, `livré ${qte(s.livre)}`];
-  if (s.enPreparation) parties.push(`en préparation ${qte(s.enPreparation)}`);
-  parties.push(`reste ${qte(s.reste)}`);
+  const parties = [commande(qte(s.commande)), $localize`:Suivi d'une ligne de commande:livré ${qte(s.livre)}:quantite:`];
+  if (s.enPreparation) parties.push($localize`:Suivi d'une ligne de commande:en préparation ${qte(s.enPreparation)}:quantite:`);
+  parties.push($localize`:Suivi d'une ligne de commande:reste ${qte(s.reste)}:quantite:`);
   return parties.join(" · ");
 }
 

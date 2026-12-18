@@ -20,11 +20,16 @@ import { DateAppPipe } from "../../core/i18n/dates";
   template: `
     <a routerLink="/avoirs" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
-      Avoirs
+      <ng-container i18n="avoir (document)|Lien de retour vers la liste des avoirs">Avoirs</ng-container>
     </a>
-    <app-page-header title="Nouvel avoir" subtitle="Un avoir se crée depuis une facture émise : annulation complète, ou avoir partiel (quantités, prix)." />
+    <app-page-header
+      title="Nouvel avoir"
+      i18n-title
+      subtitle="Un avoir se crée depuis une facture émise : annulation complète, ou avoir partiel (quantités, prix)."
+      i18n-subtitle
+    />
     <div class="mb-4 max-w-md">
-      <input class="input" type="search" placeholder="Numéro, client…" aria-label="Rechercher une facture" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+      <input class="input" type="search" placeholder="Numéro, client…" i18n-placeholder aria-label="Rechercher une facture" i18n-aria-label [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
     </div>
     <ul class="space-y-3" data-avoir="factures">
       @for (f of filtrees(); track f.id) {
@@ -37,17 +42,17 @@ import { DateAppPipe } from "../../core/i18n/dates";
                 <span class="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">{{ n }}</span>
               }
             </p>
-            <p class="text-xs text-zinc-500">{{ f.date | dateApp: "moyenne" }} · {{ euros(f.totalTtc) | currency }} TTC</p>
+            <p class="text-xs text-zinc-500" i18n="Date et montant toutes taxes comprises d'une facture">{{ f.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ euros(f.totalTtc) | currency // i18n(ph="montant") }} TTC</p>
           </div>
           <div class="flex gap-2">
-            <button type="button" class="btn btn-secondary" data-action="annulation" [disabled]="envoi()" (click)="crediter(f, 'annulation')">Annuler la facture</button>
+            <button type="button" class="btn btn-secondary" data-action="annulation" [disabled]="envoi()" (click)="crediter(f, 'annulation')" i18n="annuler un document|">Annuler la facture</button>
             @if (f.nature !== "acompte") {
-              <button type="button" class="btn btn-secondary" data-action="partiel" [disabled]="envoi()" (click)="crediter(f, 'partiel')">Avoir partiel</button>
+              <button type="button" class="btn btn-secondary" data-action="partiel" [disabled]="envoi()" (click)="crediter(f, 'partiel')" i18n="avoir (document)|Bouton qui crée un avoir partiel">Avoir partiel</button>
             }
           </div>
         </li>
       } @empty {
-        <li class="card px-4 py-6 text-center text-sm text-zinc-500">Aucune facture émise à créditer.</li>
+        <li class="card px-4 py-6 text-center text-sm text-zinc-500" i18n>Aucune facture émise à créditer.</li>
       }
     </ul>
   `,
@@ -77,7 +82,7 @@ export class NouvelAvoirComponent {
     this.envoi.set(true);
     try {
       const avoir = await this.service.crediter(f.id, nature);
-      this.notifications.succes(`Avoir en brouillon créé sur ${f.numero}.`);
+      this.notifications.succes($localize`:avoir (document)|Avoir créé sur une facture:Avoir en brouillon créé sur ${f.numero}:numero:.`);
       await this.router.navigate(nature === "partiel" ? ["/avoirs", avoir.id, "modifier"] : ["/avoirs", avoir.id]);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

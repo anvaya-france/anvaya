@@ -127,7 +127,7 @@ pub async fn apercu_etat_comptable(db: State<'_, Db>, etat: State<'_, EtatImpres
         "grand-livre" => impression::pdf_grand_livre(&mut conn, &filtre)?,
         "balance" => impression::pdf_balance(&mut conn, &filtre)?,
         "journaux" => impression::pdf_journaux(&mut conn, &filtre)?,
-        _ => return Err(crate::error::AppError::validation("nom", "État inconnu.")),
+        _ => return Err(crate::error::AppError::validation("nom", crate::tr!("État inconnu."))),
     };
     Ok(apercu(&etat, pdf))
 }

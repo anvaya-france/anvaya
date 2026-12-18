@@ -18,15 +18,15 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
   },
   template: `
     @if (sim.active()) {
-      <div class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Simulation guidée Clippy" data-clippy="simulation">
+      <div class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Simulation guidée Clippy" i18n-aria-label data-clippy="simulation">
         <!-- Bandeau supérieur rappelant le mode bac à sable -->
         <div class="pointer-events-auto fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-slate-900/95 px-4 py-2 text-xs font-medium text-white shadow-xl ring-1 ring-white/15 backdrop-blur-sm">
           <span class="size-2 rounded-full bg-cyan-400" [class.animate-pulse]="sim.enObservation()"></span>
           <span>
             @if (sim.enObservation()) {
-              Clippy observe le nouvel écran…
+              <ng-container i18n>Clippy observe le nouvel écran…</ng-container>
             } @else {
-              Démonstration ({{ sim.titre() }}) - rien n'est enregistré sans votre clic
+              <ng-container i18n>Démonstration ({{ sim.titre() // i18n(ph="titre") }}) - rien n'est enregistré sans votre clic</ng-container>
             }
           </span>
           <button
@@ -34,6 +34,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
             class="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-white/20"
             (click)="sim.terminer()"
             data-clippy="quitter-bandeau"
+            i18n="Bouton qui arrête la démonstration de Clippy"
           >
             Terminer
           </button>
@@ -89,12 +90,12 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 p-1 ring-1 ring-blue-200/70">
                   <app-clippy-avatar variante="mascotte" humeur="thinking" class="block size-full" />
                 </span>
-                <span>Clippy analyse les champs et boutons de cet écran…</span>
+                <span i18n>Clippy analyse les champs et boutons de cet écran…</span>
               </div>
             } @else if (sim.messageErreur(); as err) {
               <p class="text-sm font-medium text-rose-700" data-clippy="erreur-simulation">{{ err }}</p>
               <div class="mt-3 flex justify-end">
-                <button type="button" class="btn btn-secondary px-3 py-1.5 text-xs" (click)="sim.terminer()">Fermer</button>
+                <button type="button" class="btn btn-secondary px-3 py-1.5 text-xs" (click)="sim.terminer()" i18n>Fermer</button>
               </div>
             } @else if (sim.actionActuelle(); as action) {
               <div class="flex items-start gap-3">
@@ -103,11 +104,11 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                 </span>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-2 text-xs text-zinc-500">
-                    <span class="font-semibold text-blue-700">
-                      Étape {{ sim.progression().courant }} / {{ sim.progression().total }}
+                    <span class="font-semibold text-blue-700" i18n>
+                      Étape {{ sim.progression().courant // i18n(ph="etape") }} / {{ sim.progression().total // i18n(ph="total") }}
                     </span>
                     @if (sim.enFrappe()) {
-                      <span class="text-zinc-400">Saisie…</span>
+                      <span class="text-zinc-400" i18n="Clippy est en train de taper dans un champ">Saisie…</span>
                     }
                   </div>
                   <h3 class="mt-0.5 text-sm font-semibold text-zinc-900">{{ action.titre }}</h3>
@@ -127,6 +128,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                     [disabled]="sim.index() === 0"
                     (click)="sim.precedent()"
                     data-clippy="precedent"
+                    i18n="Étape précédente de la démonstration"
                   >
                     Précédent
                   </button>
@@ -136,18 +138,22 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                     (click)="sim.basculerPause()"
                     data-clippy="pause"
                   >
-                    {{ sim.enPause() ? "Reprendre" : "Pause" }}
+                    @if (sim.enPause()) {
+                      <ng-container i18n="Reprendre la démonstration">Reprendre</ng-container>
+                    } @else {
+                      <ng-container i18n="Mettre la démonstration en pause">Pause</ng-container>
+                    }
                   </button>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-1.5">
                   @if (estFin() && sim.peutRevenir()) {
-                    <button type="button" class="btn btn-secondary px-2.5 py-1.5 text-xs" (click)="sim.terminer({ revenir: true })" data-clippy="revenir">
+                    <button type="button" class="btn btn-secondary px-2.5 py-1.5 text-xs" (click)="sim.terminer({ revenir: true })" data-clippy="revenir" i18n>
                       Revenir à la page de départ
                     </button>
                   }
                   @if (estFin() && sim.peutEffacer()) {
-                    <button type="button" class="btn btn-secondary px-2.5 py-1.5 text-xs" (click)="sim.terminer({ effacer: true })" data-clippy="effacer">
+                    <button type="button" class="btn btn-secondary px-2.5 py-1.5 text-xs" (click)="sim.terminer({ effacer: true })" data-clippy="effacer" i18n>
                       Effacer la saisie
                     </button>
                   }
@@ -158,12 +164,18 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                     (click)="sim.suivant()"
                     data-clippy="suivant"
                   >
-                    {{ estFin() ? (sim.aSaisiDonnees() ? "Garder la saisie" : "Terminer") : "Suivant" }}
+                    @if (!estFin()) {
+                      <ng-container i18n="Étape suivante de la démonstration">Suivant</ng-container>
+                    } @else if (sim.aSaisiDonnees()) {
+                      <ng-container i18n>Garder la saisie</ng-container>
+                    } @else {
+                      <ng-container i18n="Bouton qui arrête la démonstration de Clippy">Terminer</ng-container>
+                    }
                   </button>
                 </div>
               </div>
 
-              <p class="mt-2 text-center text-[11px] text-zinc-400">
+              <p class="mt-2 text-center text-[11px] text-zinc-400" i18n>
                 ← → étapes · Espace pause · Échap terminer
               </p>
             }

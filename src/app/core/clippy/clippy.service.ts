@@ -46,8 +46,7 @@ export function avecCibles(plan: PlanAgent | null, ecran: EtatEcran): PlanAgent 
 const MESSAGE_BIENVENUE: MessageClippy = {
   id: "bienvenue",
   role: "model",
-  texte:
-    "Bonjour, je suis **Clippy** ! Je vois l'écran devant vous et je peux vous guider sur **anvaya** : facture d'acompte, **Super PDP**, **Outlook / SMTP**, **Google Drive**, devis, articles, FAB-DIS ou configurateur.",
+  texte: $localize`Bonjour, je suis **Clippy** ! Je vois l'écran devant vous et je peux vous guider sur **anvaya** : facture d'acompte, **Super PDP**, **Outlook / SMTP**, **Google Drive**, devis, articles, FAB-DIS ou configurateur.`,
 };
 
 @Injectable({ providedIn: "root" })
@@ -132,7 +131,7 @@ export class ClippyService {
 
   async diagnostiquerErreurs(): Promise<void> {
     await this.envoyer(
-      "Explique-moi pourquoi cet écran bloque ou affiche une alerte, et surligne exactement les champs à corriger.",
+      $localize`Explique-moi pourquoi cet écran bloque ou affiche une alerte, et surligne exactement les champs à corriger.`,
     );
   }
 
@@ -250,7 +249,7 @@ export class ClippyService {
         secours.plan = avecCibles(secours.plan, ecran);
         this.ajouter({
           role: "model",
-          texte: `*(${err.message} - réponse locale de secours)*\n\n${secours.reponse}`,
+          texte: [$localize`*(${err.message}:erreur: - réponse locale de secours)*`, "", secours.reponse].join("\n"),
           plan: secours.plan,
           questionOrigine: propre,
           horsLigne: true,
@@ -323,7 +322,8 @@ export class ClippyService {
       if (!brut) return [MESSAGE_BIENVENUE];
       const parsed = JSON.parse(brut) as MessageClippy[];
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.slice(-MAX_MESSAGES_SESSION);
+        // Le message d'accueil suit la langue de l'interface, même si elle a changé depuis.
+        return parsed.slice(-MAX_MESSAGES_SESSION).map((m) => (m.id === MESSAGE_BIENVENUE.id ? MESSAGE_BIENVENUE : m));
       }
     } catch {
       // ignore storage corruption

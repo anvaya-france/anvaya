@@ -103,7 +103,7 @@ pub fn code(c: &Cellule) -> Result<Option<String>, String> {
         return Ok(None);
     }
     if matches!(c, Cellule::Texte(_)) && ecriture_scientifique(&t) {
-        return Err(format!("« {t} » : la référence a été enregistrée par Excel sans format Texte (écriture scientifique)."));
+        return Err(crate::tr!("« {valeur} » : la référence a été enregistrée par Excel sans format Texte (écriture scientifique).", valeur = t));
     }
     Ok(Some(t))
 }
@@ -116,11 +116,11 @@ pub fn ean(c: &Cellule) -> Result<Option<String>, String> {
         return Ok(None);
     }
     if matches!(c, Cellule::Texte(_)) && ecriture_scientifique(&t) {
-        return Err(format!("EAN « {t} » ignoré : enregistré par Excel sans format Texte (écriture scientifique)."));
+        return Err(crate::tr!("EAN « {valeur} » ignoré : enregistré par Excel sans format Texte (écriture scientifique).", valeur = t));
     }
     let chiffres: String = t.chars().filter(|c| !c.is_whitespace()).collect();
     if !chiffres.chars().all(|c| c.is_ascii_digit()) || !(8..=14).contains(&chiffres.len()) {
-        return Err(format!("EAN « {t} » ignoré : 8 à 14 chiffres attendus."));
+        return Err(crate::tr!("EAN « {valeur} » ignoré : 8 à 14 chiffres attendus.", valeur = t));
     }
     Ok(Some(if matches!(c, Cellule::Nombre(_)) && chiffres.len() < 13 { format!("{chiffres:0>13}") } else { chiffres }))
 }
@@ -187,8 +187,8 @@ impl EtatArticle {
 /// A (ou vide) : actif ; F : fin de vie ; S : arrêté (supprimé). Autre : actif.
 pub fn etat(c: &Cellule) -> EtatArticle {
     match c.texte().trim().to_ascii_uppercase().as_str() {
-        "F" | "FIN DE VIE" => EtatArticle::FinDeVie,
-        "S" | "ARRETE" | "ARRÊTÉ" | "SUPPRIME" | "SUPPRIMÉ" => EtatArticle::Arrete,
+        "F" | "FIN DE VIE" => EtatArticle::FinDeVie, // i18n-ignorer : donnée
+        "S" | "ARRETE" | "ARRÊTÉ" | "SUPPRIME" | "SUPPRIMÉ" => EtatArticle::Arrete, // i18n-ignorer : donnée
         _ => EtatArticle::Actif,
     }
 }

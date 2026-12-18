@@ -1,6 +1,6 @@
 <!-- Onglets de filtre rapide -->
 @if (onglets().length) {
-  <nav class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-zinc-200 px-4" aria-label="Filtres rapides">
+  <nav class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-zinc-200 px-4" aria-label="Filtres rapides" i18n-aria-label>
     @for (o of onglets(); track o.id) {
       <button
         type="button"
@@ -39,7 +39,7 @@
       class="input pl-9"
       data-liste="recherche"
       [placeholder]="placeholderRecherche()"
-      aria-label="Rechercher dans la liste"
+      aria-label="Rechercher dans la liste" i18n-aria-label
       [value]="recherche()"
       (input)="recherche.set(champRecherche.value)"
     />
@@ -48,7 +48,7 @@
   @if (colonneDate()) {
     <select
       class="input w-auto"
-      aria-label="Période"
+      aria-label="Période" i18n-aria-label
       data-liste="periode"
       [value]="periode().code"
       (change)="choisirPeriode($any($event.target).value)"
@@ -61,14 +61,14 @@
       <input
         type="date"
         class="input w-auto"
-        aria-label="Du"
+        aria-label="Du" i18n-aria-label="Début de la période"
         [value]="periode().du ?? ''"
         (change)="bornePeriode('du', $any($event.target).value)"
       />
       <input
         type="date"
         class="input w-auto"
-        aria-label="Au"
+        aria-label="Au" i18n-aria-label="Fin de la période"
         [value]="periode().au ?? ''"
         (change)="bornePeriode('au', $any($event.target).value)"
       />
@@ -83,7 +83,7 @@
     (click)="criteres().length ? panneauCriteres.set(!panneauCriteres()) : ajouterCritere()"
   >
     <app-icon name="filter" class="size-4" />
-    Filtres
+    <ng-container i18n="Bouton des filtres d'une liste">Filtres</ng-container>
     @if (nombreCriteres()) {
       <span class="rounded-full bg-brand-100 px-1.5 text-xs text-brand-700 tabular-nums">{{ nombreCriteres() }}</span>
     }
@@ -94,11 +94,11 @@
   <div class="ml-auto flex items-center gap-2">
     <button type="button" class="btn btn-secondary" data-liste="colonnes" [cdkMenuTriggerFor]="menuColonnes">
       <app-icon name="columns" class="size-4" />
-      Colonnes
+      <ng-container i18n="Bouton des colonnes d'une liste">Colonnes</ng-container>
     </button>
     <button type="button" class="btn btn-secondary" data-liste="exporter" [cdkMenuTriggerFor]="menuExport">
       <app-icon name="download" class="size-4" />
-      Exporter
+      <ng-container i18n>Exporter</ng-container>
     </button>
   </div>
 </div>
@@ -111,7 +111,7 @@
         <span class="w-6 text-right text-xs text-zinc-500">{{ i === 0 ? "Si" : "et" }}</span>
         <select
           class="input w-auto"
-          aria-label="Colonne"
+          aria-label="Colonne" i18n-aria-label="Critère de filtre, colonne"
           (change)="modifierCritere(i, { colonne: $any($event.target).value })"
         >
           @for (col of colonnes(); track col.id) {
@@ -120,7 +120,7 @@
         </select>
         <select
           class="input w-auto"
-          aria-label="Condition"
+          aria-label="Condition" i18n-aria-label="Critère de filtre, opérateur"
           (change)="modifierCritere(i, { operateur: $any($event.target).value })"
         >
           @for (op of operateursPour(typeDe(colonneDe(c)!)); track op.code) {
@@ -130,23 +130,23 @@
         @if (!sansValeur(c.operateur)) {
           <input
             class="input w-48"
-            aria-label="Valeur"
+            aria-label="Valeur" i18n-aria-label="Critère de filtre, valeur"
             [type]="typeDe(colonneDe(c)!) === 'date' ? 'date' : 'text'"
             [attr.inputmode]="estNumerique(typeDe(colonneDe(c)!)) ? 'decimal' : null"
             [value]="c.valeur"
             (input)="modifierCritere(i, { valeur: $any($event.target).value })"
           />
         }
-        <button type="button" class="btn-icon" aria-label="Retirer ce critère" (click)="retirerCritere(i)">
+        <button type="button" class="btn-icon" aria-label="Retirer ce critère" i18n-aria-label (click)="retirerCritere(i)">
           <app-icon name="x" class="size-4" />
         </button>
       </div>
     }
     <div class="flex gap-3 pl-8">
-      <button type="button" class="text-sm font-medium text-brand-700 hover:text-brand-600" (click)="ajouterCritere()">
+      <button type="button" class="text-sm font-medium text-brand-700 hover:text-brand-600" (click)="ajouterCritere()" i18n>
         + Ajouter un critère
       </button>
-      <button type="button" class="text-sm text-zinc-500 hover:text-zinc-700" (click)="criteres.set([])">
+      <button type="button" class="text-sm text-zinc-500 hover:text-zinc-700" (click)="criteres.set([])" i18n>
         Effacer les critères
       </button>
     </div>
@@ -155,7 +155,7 @@
 
 <!-- Contenu -->
 @if (chargement() && lignes().length === 0) {
-  <p class="px-6 py-16 text-center text-sm text-zinc-500">Chargement…</p>
+  <p class="px-6 py-16 text-center text-sm text-zinc-500" data-chargement i18n>Chargement…</p>
 } @else if (lignes().length === 0 && listeVide()) {
   <ng-container [ngTemplateOutlet]="listeVide()!.template" />
 } @else if (resultats().length === 0) {
@@ -163,10 +163,10 @@
     <span class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
       <app-icon name="search" class="size-6" />
     </span>
-    <p class="mt-4 font-medium text-zinc-900">Aucun résultat</p>
-    <p class="mt-1 text-sm text-zinc-500">Aucune ligne ne correspond à la recherche ou aux filtres.</p>
+    <p class="mt-4 font-medium text-zinc-900" i18n>Aucun résultat</p>
+    <p class="mt-1 text-sm text-zinc-500" i18n>Aucune ligne ne correspond à la recherche ou aux filtres.</p>
     @if (filtresActifs() || filtreRapide() !== (filtresRapides()[0]?.id ?? null)) {
-      <button type="button" class="btn btn-secondary mt-4" (click)="reinitialiserFiltres()">
+      <button type="button" class="btn btn-secondary mt-4" (click)="reinitialiserFiltres()" i18n>
         Réinitialiser les filtres
       </button>
     }
@@ -182,7 +182,7 @@
               <input
                 type="checkbox"
                 class="size-4 accent-brand-600"
-                aria-label="Tout sélectionner"
+                aria-label="Tout sélectionner" i18n-aria-label
                 [checked]="toutSelectionne()"
                 [indeterminate]="lignesSelectionnees().length > 0 && !toutSelectionne()"
                 (change)="basculerTout()"
@@ -209,7 +209,7 @@
             </th>
           }
           @if (actionsLigne()) {
-            <th scope="col" class="w-0"><span class="sr-only">Actions</span></th>
+            <th scope="col" class="w-0"><span class="sr-only" i18n="Colonne des actions d'une ligne">Actions</span></th>
           }
         </tr>
       </thead>
@@ -226,7 +226,7 @@
                 <input
                   type="checkbox"
                   class="size-4 accent-brand-600"
-                  aria-label="Sélectionner la ligne"
+                  aria-label="Sélectionner la ligne" i18n-aria-label
                   [checked]="estSelectionnee(ligne)"
                   (change)="basculerSelection(ligne)"
                 />
@@ -273,7 +273,7 @@
                 @if (c.total) {
                   {{ typeDe(c) === "montant" ? (totaux()[c.id] | currency) : (totaux()[c.id] | number) }}
                 } @else if (premiere) {
-                  Total
+                  <ng-container i18n="Ligne des totaux d'une liste">Total</ng-container>
                 }
               </td>
             }
@@ -288,8 +288,8 @@
 
   @if (resultats().length > affichees().length) {
     <div class="border-t border-zinc-100 p-3 text-center">
-      <button type="button" class="btn btn-secondary" (click)="afficherPlus()">
-        Afficher plus ({{ resultats().length - affichees().length }} restants)
+      <button type="button" class="btn btn-secondary" (click)="afficherPlus()" i18n>
+        Afficher plus ({{ resultats().length - affichees().length // i18n(ph="restants") }} restants)
       </button>
     </div>
   }
@@ -299,14 +299,14 @@
 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-200 px-4 py-3 text-sm text-zinc-500" data-liste="pied">
   <span>
     @if (resultats().length === lignes().length) {
-      {{ lignes().length }} élément{{ lignes().length > 1 ? "s" : "" }}
+      <ng-container i18n>{lignes().length, plural, one {{{ lignes().length // i18n(ph="nombre") }} élément} other {{{ lignes().length // i18n(ph="nombre") }} éléments}}</ng-container>
     } @else {
-      {{ resultats().length }} sur {{ lignes().length }}
+      <ng-container i18n="Lignes filtrées sur le total">{{ resultats().length // i18n(ph="affichees") }} sur {{ lignes().length // i18n(ph="total") }}</ng-container>
     }
   </span>
   @if (lignesSelectionnees().length) {
-    <span>· {{ lignesSelectionnees().length }} sélectionné{{ lignesSelectionnees().length > 1 ? "s" : "" }}</span>
-    <button type="button" class="text-brand-700 hover:text-brand-600" (click)="deselectionner()">
+    <span i18n>· {lignesSelectionnees().length, plural, one {{{ lignesSelectionnees().length // i18n(ph="nombre") }} sélectionné} other {{{ lignesSelectionnees().length // i18n(ph="nombre") }} sélectionnés}}</span>
+    <button type="button" class="text-brand-700 hover:text-brand-600" (click)="deselectionner()" i18n>
       Désélectionner
     </button>
   }
@@ -334,7 +334,7 @@
     <div class="my-1 border-t border-zinc-100"></div>
     <button cdkMenuItem class="menu-item" (cdkMenuItemTriggered)="reinitialiserColonnes()">
       <app-icon name="rotate-ccw" class="size-4 text-zinc-400" />
-      Colonnes par défaut
+      <ng-container i18n>Colonnes par défaut</ng-container>
     </button>
   </div>
 </ng-template>
@@ -342,19 +342,19 @@
 <ng-template #menuExport>
   <div cdkMenu class="menu" data-liste="menu-export">
     <p class="px-3 pt-1.5 pb-1 text-xs text-zinc-500">
-      {{
-        lignesSelectionnees().length
-          ? lignesSelectionnees().length + " ligne(s) sélectionnée(s)"
-          : resultats().length + " ligne(s) affichée(s)"
-      }}
+      @if (lignesSelectionnees().length) {
+        <ng-container i18n>{lignesSelectionnees().length, plural, one {{{ lignesSelectionnees().length // i18n(ph="nombre") }} ligne(s) sélectionnée(s)} other {{{ lignesSelectionnees().length // i18n(ph="nombre") }} ligne(s) sélectionnée(s)}}</ng-container>
+      } @else {
+        <ng-container i18n>{resultats().length, plural, one {{{ resultats().length // i18n(ph="nombre") }} ligne(s) affichée(s)} other {{{ resultats().length // i18n(ph="nombre") }} ligne(s) affichée(s)}}</ng-container>
+      }
     </p>
     <button cdkMenuItem class="menu-item" data-export="xlsx" (cdkMenuItemTriggered)="exporter('xlsx')">
       <app-icon name="file-spreadsheet" class="size-4 text-emerald-600" />
-      Classeur Excel (.xlsx)
+      <ng-container i18n>Classeur Excel (.xlsx)</ng-container>
     </button>
     <button cdkMenuItem class="menu-item" data-export="csv" (cdkMenuItemTriggered)="exporter('csv')">
       <app-icon name="file-text" class="size-4 text-zinc-400" />
-      Fichier CSV (.csv)
+      <ng-container i18n>Fichier CSV (.csv)</ng-container>
     </button>
   </div>
 </ng-template>

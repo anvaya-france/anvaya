@@ -1,7 +1,12 @@
+import { registerLocaleData } from "@angular/common";
+import localeFr from "@angular/common/locales/fr";
 import { describe, expect, it } from "vitest";
 
 import { ArticleResume } from "./catalogue.model";
 import { articlesDesCodes, ecartPourcent, etatLisible, resumeCalcul, resumeCibles, resumeGenres, valeurLisible } from "./operations-prix.logique";
+
+// Dates au format de la langue de l'interface (français ici).
+registerLocaleData(localeFr);
 
 describe("opérations sur les prix (étape U6)", () => {
   it("écrit les prix, les coefficients et les écarts", () => {

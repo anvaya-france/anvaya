@@ -20,6 +20,7 @@ use crate::commun::hors_verrou;
 use crate::db::Db;
 use crate::societes::Courante;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::repo;
 
 pub struct EtatPdp {
@@ -91,13 +92,13 @@ pub async fn tester_connexion_pdp(db: State<'_, Db>, etat: State<'_, EtatPdp>) -
 
     let siren_concordant = siren_local.as_deref().is_some_and(|s| s == societe.siren);
     let avertissement = match &siren_local {
-        None => Some(
+        None => Some(tr!(
             "Votre SIRET n'est pas encore renseigné dans Préférences › Société : impossible de vérifier la concordance avec Super PDP."
-                .to_string(),
-        ),
-        Some(local) if local != &societe.siren => Some(format!(
-            "Le SIREN Super PDP ({}) diffère du SIREN de votre société ({local}). C'est normal en bac à sable avec une entreprise fictive, mais vérifiez avant toute mise en production.",
-            societe.siren
+        )),
+        Some(local) if local != &societe.siren => Some(tr!(
+            "Le SIREN Super PDP ({siren_pdp}) diffère du SIREN de votre société ({local}). C'est normal en bac à sable avec une entreprise fictive, mais vérifiez avant toute mise en production.",
+            siren_pdp = societe.siren,
+            local = local
         )),
         _ => None,
     };
@@ -133,7 +134,7 @@ pub async fn verifier_annuaire_pdp(
         let siren = extraire_siren(d.client_siret.as_deref()).ok_or_else(|| {
             AppError::validation(
                 "client",
-                "Le client n'a pas de SIRET/SIREN renseigné sur ce document : impossible d'interroger l'annuaire français.",
+                tr!("Le client n'a pas de SIRET/SIREN renseigné sur ce document : impossible d'interroger l'annuaire français."),
             )
         })?;
         (id, secret, siren)
@@ -178,7 +179,7 @@ pub async fn envoyer_document_pdp(
         if envois::a_deja_transmission_active(&existantes) && !forcer_doublon.unwrap_or(false) {
             return Err(AppError::validation(
                 "doublon",
-                "Ce document a déjà été transmis au PDP. Cochez la confirmation de renvoi si vous souhaitez réellement l'émettre à nouveau.",
+                tr!("Ce document a déjà été transmis au PDP. Cochez la confirmation de renvoi si vous souhaitez réellement l'émettre à nouveau."),
             ));
         }
         let (numero, type_doc, fichier, octets) = envois::charger_facturx_fige(&conn, document_id)?;
@@ -246,11 +247,11 @@ pub async fn actualiser_statut_pdp(
         let ext = t.identifiant_pdp.ok_or_else(|| {
             AppError::validation(
                 "pdp",
-                "Cette tentative n'a pas d'identifiant Super PDP (échec avant dépôt) et ne peut pas être actualisée.",
+                tr!("Cette tentative n'a pas d'identifiant Super PDP (échec avant dépôt) et ne peut pas être actualisée."),
             )
         })?;
         let invoice_id: i64 = ext.parse().map_err(|_| {
-            AppError::base(format!("Identifiant Super PDP inattendu : « {ext} »."))
+            AppError::base(tr!("Identifiant Super PDP inattendu : « {identifiant} ».", identifiant = ext))
         })?;
         (id, secret, invoice_id)
     };
@@ -374,7 +375,7 @@ pub async fn verifier_reception_pdp(db: State<'_, Db>, etat: State<'_, EtatPdp>)
         let conn = db.connexion()?;
         let (id, secret) = parametres::identifiants(&conn, &etat.chemin_base())?;
         let siren = parametres::siren_societe_locale(&conn)?
-            .ok_or_else(|| AppError::validation("siret", "Renseignez le SIRET de votre entreprise dans Préférences › Société."))?;
+            .ok_or_else(|| AppError::validation("siret", tr!("Renseignez le SIRET de votre entreprise dans Préférences › Société.")))?;
         (id, secret, siren)
     };
     let points = etat.points_acces.clone();
@@ -389,11 +390,11 @@ pub async fn apercu_ereporting_pdp(db: State<'_, Db>, etat: State<'_, EtatPdp>, 
     let _operation = db.operation();
     let (client_id, client_secret) = parametres::identifiants(&*db.connexion()?, &etat.chemin_base())?;
     if kind != "transaction" && kind != "payment" {
-        return Err(AppError::validation("kind", "Aperçu : « transaction » ou « payment »."));
+        return Err(AppError::validation("kind", tr!("Aperçu : « transaction » ou « payment ».")));
     }
     let role = role_code.unwrap_or_else(|| "SE".into());
     if role != "SE" && role != "BY" {
-        return Err(AppError::validation("roleCode", "Aperçu : « SE » (ventes) ou « BY » (achats)."));
+        return Err(AppError::validation("roleCode", tr!("Aperçu : « SE » (ventes) ou « BY » (achats).")));
     }
     let points = etat.points_acces.clone();
     let cache = Arc::clone(&etat.cache_jeton);
@@ -502,7 +503,7 @@ pub async fn apercu_fichier_recu_pdp(
 #[tauri::command]
 pub async fn enregistrer_fichier_recu_pdp(db: State<'_, Db>, fichier_id: i64, chemin: String) -> Resultat<()> {
     let (_, _, octets) = reception::fichier(&*db.connexion()?, fichier_id)?;
-    std::fs::write(&chemin, octets).map_err(|e| AppError::base(format!("Écriture de « {chemin} » impossible : {e}")))
+    std::fs::write(&chemin, octets).map_err(|e| AppError::base(tr!("Écriture de « {chemin} » impossible : {e}", chemin = chemin, e = e)))
 }
 
 /// « Créer le fournisseur » : sa fiche préremplie d'après la facture reçue.

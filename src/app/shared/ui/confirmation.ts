@@ -75,7 +75,7 @@ export class ConfirmationService {
             data-confirmation="annuler"
             (click)="service.repondre(false)"
           >
-            {{ d.libelleAnnuler ?? "Annuler" }}
+            {{ d.libelleAnnuler ?? libelleAnnuler }}
           </button>
           <button
             type="button"
@@ -84,7 +84,7 @@ export class ConfirmationService {
             [class]="d.danger ? 'bg-rose-600 text-white hover:bg-rose-500' : 'btn-primary'"
             (click)="service.repondre(true)"
           >
-            {{ d.libelleConfirmer ?? "Confirmer" }}
+            {{ d.libelleConfirmer ?? libelleConfirmer }}
           </button>
         </div>
       }
@@ -93,6 +93,8 @@ export class ConfirmationService {
 })
 export class ConfirmationComponent {
   protected readonly service = inject(ConfirmationService);
+  protected readonly libelleAnnuler = $localize`:bouton annuler|Bouton qui ferme un dialogue sans rien faire:Annuler`;
+  protected readonly libelleConfirmer = $localize`:Bouton qui accepte une confirmation:Confirmer`;
   private readonly dialogue = viewChild.required<ElementRef<HTMLDialogElement>>("dialogue");
 
   private readonly injector = inject(Injector);

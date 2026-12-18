@@ -49,7 +49,7 @@ let compteur = 0;
         @if (compte(); as c) {
           {{ c.libelle }}
         } @else if (valeur()) {
-          Compte inconnu
+          <ng-container i18n>Compte inconnu</ng-container>
         }
       </span>
     </div>
@@ -66,10 +66,10 @@ export class ChoixCompteComponent implements ControlValueAccessor, Validator {
   private readonly parametres = inject(ParametresService);
 
   /** Libellé pour les lecteurs d'écran (le champ est souvent dans un tableau). */
-  readonly libelleAccessible = input("Compte comptable");
+  readonly libelleAccessible = input($localize`Compte comptable`);
   /** Identifiant de test / d'accessibilité facultatif. */
   readonly cle = input<string>("");
-  readonly placeholder = input("N° de compte");
+  readonly placeholder = input($localize`N° de compte`);
   /** Racine imposée (ex. « 411 » pour un compte collectif client) : suggestions filtrées et contrôle. */
   readonly racine = input<string | null>(null);
 
@@ -122,11 +122,11 @@ export class ChoixCompteComponent implements ControlValueAccessor, Validator {
     // Tant que le plan comptable n'est pas chargé, on ne conclut pas.
     if (!numero) return null;
     const racine = this.racine();
-    if (racine && !numero.startsWith(racine)) return { compte: `Le compte doit commencer par ${racine}.` };
+    if (racine && !numero.startsWith(racine)) return { compte: $localize`Le compte doit commencer par ${racine}:racine:.` };
     if (this.parametres.comptes().length === 0) return null;
     return this.comptesActifs().some((c) => c.numero === numero)
       ? null
-      : { compte: `Le compte ${numero} n'existe pas ou est désactivé.` };
+      : { compte: $localize`Le compte ${numero}:numero: n'existe pas ou est désactivé.` };
   }
   registerOnValidatorChange(fn: () => void): void {
     this.surValidation = fn;

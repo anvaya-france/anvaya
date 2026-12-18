@@ -14,6 +14,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
 import { DateAppPipe } from "../../core/i18n/dates";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -36,8 +37,13 @@ interface Ligne {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DateAppPipe, FormsModule, RouterLink, CurrencyPipe, IconComponent, PageHeaderComponent],
   template: `
-    <app-page-header title="Nouveau paiement fournisseur" subtitle="Les factures réglées, les avoirs déduits d'abord, puis le paiement.">
-      <a routerLink="/factures-fournisseurs-a-payer" class="btn btn-secondary">Annuler</a>
+    <app-page-header
+      title="Nouveau paiement fournisseur"
+      i18n-title="règlement fournisseur|Titre de page"
+      subtitle="Les factures réglées, les avoirs déduits d'abord, puis le paiement."
+      i18n-subtitle
+    >
+      <a routerLink="/factures-fournisseurs-a-payer" class="btn btn-secondary" i18n="bouton annuler|Quitte le formulaire sans enregistrer">Annuler</a>
     </app-page-header>
 
     @if (erreur(); as message) {
@@ -47,20 +53,20 @@ interface Ligne {
     <form class="space-y-6" (ngSubmit)="enregistrer()">
       <section class="card grid gap-4 p-5 sm:grid-cols-6">
         <label class="block sm:col-span-3">
-          <span class="label">Fournisseur</span>
+          <span class="label" i18n>Fournisseur</span>
           <select class="input" name="fournisseur" [(ngModel)]="fournisseurId" (ngModelChange)="fournisseurChange()" data-paiement="fournisseur">
-            <option [ngValue]="null" disabled>Choisir…</option>
+            <option [ngValue]="null" disabled i18n="Liste déroulante sans choix">Choisir…</option>
             @for (f of fournisseurs.fournisseurs(); track f.id) {
               <option [ngValue]="f.id">{{ f.raisonSociale }}</option>
             }
           </select>
         </label>
         <label class="block sm:col-span-3">
-          <span class="label">Date du paiement</span>
+          <span class="label" i18n="règlement fournisseur|Date">Date du paiement</span>
           <input type="date" class="input" name="date" [(ngModel)]="date" [max]="aujourdHui" />
         </label>
         <label class="block sm:col-span-2">
-          <span class="label">Moyen</span>
+          <span class="label" i18n="Moyen de paiement">Moyen</span>
           <select class="input" name="moyen" [(ngModel)]="moyen" data-paiement="moyen">
             @for (m of moyens(); track m.code) {
               <option [value]="m.code">{{ m.libelle }}</option>
@@ -69,7 +75,7 @@ interface Ligne {
         </label>
         @if (moyen !== "especes") {
           <label class="block sm:col-span-2">
-            <span class="label">Notre banque</span>
+            <span class="label" i18n>Notre banque</span>
             <select class="input" name="banque" [(ngModel)]="banqueId">
               @for (b of banques(); track b.id) {
                 <option [ngValue]="b.id">{{ b.nom }}</option>
@@ -78,70 +84,80 @@ interface Ligne {
           </label>
         }
         <label class="block sm:col-span-2">
-          <span class="label">{{ moyen === "cheque" ? "N° du chèque" : "Référence" }}</span>
+          @if (moyen === "cheque") {
+            <span class="label" i18n>N° du chèque</span>
+          } @else {
+            <span class="label" i18n="Référence du paiement">Référence</span>
+          }
           <input class="input" name="reference" [(ngModel)]="reference" data-paiement="reference" />
         </label>
         @if (moyen === "traite") {
           <label class="block sm:col-span-2">
-            <span class="label">Échéance de la traite</span>
+            <span class="label" i18n="échéance (date)|Traite">Échéance de la traite</span>
             <input type="date" class="input" name="dateDebit" [(ngModel)]="dateDebit" [min]="date" data-paiement="echeance-traite" />
           </label>
         }
       </section>
 
       <section class="card p-5" data-paiement="factures">
-        <h2 class="mb-3 text-sm font-medium text-zinc-900">Factures à régler</h2>
+        <h2 class="mb-3 text-sm font-medium text-zinc-900" i18n>Factures à régler</h2>
         @if (lignes().length) {
           <table class="w-full text-sm">
             <thead class="text-left text-xs text-zinc-500">
               <tr>
                 <th class="w-8 py-1"></th>
-                <th class="py-1 pr-2">Facture</th>
-                <th class="py-1 pr-2">Échéance</th>
-                <th class="py-1 pr-2 text-right">Reste dû</th>
-                <th class="py-1 text-right">À régler (€)</th>
+                <th class="py-1 pr-2" i18n="Colonne, numéro de la facture fournisseur">Facture</th>
+                <th class="py-1 pr-2" i18n="échéance (date)|Colonne">Échéance</th>
+                <th class="py-1 pr-2 text-right" i18n="Colonne">Reste dû</th>
+                <th class="py-1 text-right" i18n="Colonne">À régler (€)</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-zinc-100">
               @for (l of lignes(); track l.echeance.id) {
                 <tr [attr.data-facture-a-regler]="l.echeance.numeroFournisseur">
-                  <td class="py-2"><input type="checkbox" class="size-4 accent-brand-600" [(ngModel)]="l.coche" [name]="'coche' + l.echeance.id" (ngModelChange)="cocher(l)" [attr.aria-label]="'Régler ' + l.echeance.numeroFournisseur" /></td>
-                  <td class="py-2 pr-2">n° {{ l.echeance.numeroFournisseur }} <span class="font-mono text-xs text-zinc-500">{{ l.echeance.numero }}</span></td>
+                  <td class="py-2"><input type="checkbox" class="size-4 accent-brand-600" [(ngModel)]="l.coche" [name]="'coche' + l.echeance.id" (ngModelChange)="cocher(l)" [attr.aria-label]="aria.regler(l.echeance.numeroFournisseur)" /></td>
+                  <td class="py-2 pr-2" i18n="Numéro chez le fournisseur, puis notre numéro">n° {{ l.echeance.numeroFournisseur // i18n(ph="numeroFournisseur") }} <span class="font-mono text-xs text-zinc-500">{{ l.echeance.numero // i18n(ph="numero") }}</span></td>
                   <td class="py-2 pr-2" [class.text-rose-700]="l.echeance.enRetard">{{ l.echeance.dateEcheance | dateApp: "moyenne" }}</td>
                   <td class="py-2 pr-2 text-right tabular-nums">{{ euros(l.echeance.reste) | currency: "EUR" }}</td>
                   <td class="py-2 text-right">
-                    <input class="input w-32 text-right" inputmode="decimal" [(ngModel)]="l.montant" [name]="'montant' + l.echeance.id" [disabled]="!l.coche" (ngModelChange)="version.update((v) => v + 1)" [attr.aria-label]="'À régler ' + l.echeance.numeroFournisseur" />
+                    <input class="input w-32 text-right" inputmode="decimal" [(ngModel)]="l.montant" [name]="'montant' + l.echeance.id" [disabled]="!l.coche" (ngModelChange)="version.update((v) => v + 1)" [attr.aria-label]="aria.aRegler(l.echeance.numeroFournisseur)" />
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         } @else {
-          <p class="text-sm text-zinc-500">{{ fournisseurId ? "Rien à payer chez ce fournisseur." : "Choisissez le fournisseur." }}</p>
+          @if (fournisseurId) {
+            <p class="text-sm text-zinc-500" i18n>Rien à payer chez ce fournisseur.</p>
+          } @else {
+            <p class="text-sm text-zinc-500" i18n>Choisissez le fournisseur.</p>
+          }
         }
         @if (avoirs().length) {
           <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm" data-paiement="avoirs">
-            <p class="font-medium text-emerald-900">Avoirs du fournisseur, déduits d'abord</p>
+            <p class="font-medium text-emerald-900" i18n>Avoirs du fournisseur, déduits d'abord</p>
             @for (a of avoirs(); track a.id) {
               <label class="mt-1 flex items-center gap-2">
                 <input type="checkbox" class="size-4 accent-brand-600" [checked]="avoirsCoches().has(a.id)" (change)="cocherAvoir(a.id)" [attr.data-avoir]="a.numeroFournisseur" />
-                Avoir n° {{ a.numeroFournisseur }} du {{ a.date | dateApp: "moyenne" }} : {{ euros(a.libre) | currency: "EUR" }} disponibles
+                <ng-container i18n="avoir (document)|Avoir disponible du fournisseur"
+                  >Avoir n° {{ a.numeroFournisseur // i18n(ph="numero") }} du {{ a.date | dateApp: "moyenne" // i18n(ph="date") }} : {{ euros(a.libre) | currency: "EUR" // i18n(ph="montant") }} disponibles</ng-container
+                >
               </label>
             }
           </div>
         }
         <dl class="mt-4 ml-auto w-80 space-y-1 text-sm" data-paiement="resume">
-          <div class="flex justify-between"><dt>À régler</dt><dd class="tabular-nums">{{ euros(resume().aRegler) | currency: "EUR" }}</dd></div>
+          <div class="flex justify-between"><dt i18n="Total à régler">À régler</dt><dd class="tabular-nums">{{ euros(resume().aRegler) | currency: "EUR" }}</dd></div>
           @if (resume().avoirs) {
-            <div class="flex justify-between text-emerald-700"><dt>Avoirs déduits</dt><dd class="tabular-nums">− {{ euros(resume().avoirs) | currency: "EUR" }}</dd></div>
+            <div class="flex justify-between text-emerald-700"><dt i18n>Avoirs déduits</dt><dd class="tabular-nums">− {{ euros(resume().avoirs) | currency: "EUR" }}</dd></div>
           }
-          <div class="flex justify-between font-semibold"><dt>Montant du paiement</dt><dd class="tabular-nums" data-paiement="montant">{{ euros(resume().montant) | currency: "EUR" }}</dd></div>
+          <div class="flex justify-between font-semibold"><dt i18n="règlement fournisseur|Total">Montant du paiement</dt><dd class="tabular-nums" data-paiement="montant">{{ euros(resume().montant) | currency: "EUR" }}</dd></div>
         </dl>
       </section>
 
       <section class="card p-5">
         <label class="block">
-          <span class="label">Remarque</span>
+          <span class="label" i18n>Remarque</span>
           <input class="input" name="remarque" [(ngModel)]="remarque" />
         </label>
       </section>
@@ -149,7 +165,7 @@ interface Ligne {
       <div class="flex justify-end">
         <button type="submit" class="btn btn-primary" data-paiement="enregistrer" [disabled]="envoi() || !resume().aRegler">
           <app-icon name="check" class="size-4" />
-          Enregistrer le paiement
+          <ng-container i18n="règlement fournisseur|Bouton">Enregistrer le paiement</ng-container>
         </button>
       </div>
     </form>
@@ -181,6 +197,11 @@ export class PaiementFournisseurComponent {
   protected reference = "";
   protected dateDebit = "";
   protected remarque = "";
+  /** Libellés accessibles d'une facture à régler (`n` : son numéro chez le fournisseur). */
+  protected readonly aria = {
+    regler: (n: string | null) => $localize`:Case à cocher d'une facture fournisseur:Régler ${n ?? ""}:numero:`,
+    aRegler: (n: string | null) => $localize`:Montant à régler sur une facture fournisseur:À régler ${n ?? ""}:numero:`,
+  };
 
   /** Ce qu'on règle, les avoirs déduits d'abord, le paiement du reste. */
   protected readonly repartition = computed(() => {
@@ -279,13 +300,19 @@ export class PaiementFournisseurComponent {
       });
       const releve = Number(this.route.snapshot.queryParamMap.get("releve")) || null;
       if (resultat.paiement && releve) {
-        this.notifications.succes(`Paiement ${resultat.paiement.numero} enregistré.`);
+        this.notifications.succes($localize`:règlement fournisseur|Paiement fournisseur enregistré:Paiement ${resultat.paiement.numero}:numero: enregistré.`);
         await this.router.navigate(["/rapprochement"], { queryParams: { banque: this.banqueId, pointer: releve } });
       } else if (resultat.paiement) {
-        this.notifications.succes(`Paiement ${resultat.paiement.numero} enregistré.`);
+        this.notifications.succes($localize`:règlement fournisseur|Paiement fournisseur enregistré:Paiement ${resultat.paiement.numero}:numero: enregistré.`);
         await this.router.navigate(["/paiements-fournisseurs", resultat.paiement.id]);
       } else {
-        this.notifications.succes(`${resultat.avoirsImputes} avoir${resultat.avoirsImputes > 1 ? "s" : ""} imputé${resultat.avoirsImputes > 1 ? "s" : ""} : les factures sont réglées.`);
+        const n = resultat.avoirsImputes;
+        this.notifications.succes(
+          selonNombre(n, {
+            one: $localize`${n}:nombre: avoir imputé : les factures sont réglées.`,
+            other: $localize`${n}:nombre: avoirs imputés : les factures sont réglées.`,
+          }),
+        );
         await this.router.navigateByUrl("/factures-fournisseurs-a-payer");
       }
     } catch (e) {

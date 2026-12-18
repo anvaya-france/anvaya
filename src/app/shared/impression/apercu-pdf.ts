@@ -41,25 +41,29 @@ import { NotificationService } from "../ui/notifications";
         <header class="flex flex-wrap items-center gap-3 border-b border-zinc-200 px-4 py-3">
           <app-icon name="file-text" class="size-5 text-zinc-500" />
           <h2 id="apercu-titre" class="min-w-0 truncate font-medium text-zinc-900" data-apercu="nom">
-            {{ apercu()?.nom ?? "Préparation du PDF…" }}
+            @if (apercu(); as a) {
+              {{ a.nom }}
+            } @else {
+              <ng-container i18n>Préparation du PDF…</ng-container>
+            }
           </h2>
           @if (apercu()?.fige) {
-            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800" data-apercu="fige">Original figé</span>
+            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800" data-apercu="fige" i18n="PDF d'une facture ou d'un avoir émis">Original figé</span>
           }
           <div class="ml-auto flex flex-wrap gap-2">
             @if (!chargeur() || enregistrable()) {
             <button type="button" class="btn btn-secondary" data-apercu="enregistrer" [disabled]="!apercu() || envoi()" (click)="enregistrer()">
               <app-icon name="download" class="size-4" />
-              Enregistrer le PDF…
+              <ng-container i18n>Enregistrer le PDF…</ng-container>
             </button>
             }
             @if (!chargeur()) {
             <button type="button" class="btn btn-secondary" data-apercu="ouvrir" [disabled]="!apercu() || envoi()" (click)="ouvrir()">
               <app-icon name="external-link" class="size-4" />
-              Ouvrir dans le lecteur PDF
+              <ng-container i18n>Ouvrir dans le lecteur PDF</ng-container>
             </button>
             }
-            <button type="button" class="btn-icon p-2" aria-label="Fermer l'aperçu" data-apercu="fermer" (click)="fermer.emit()">
+            <button type="button" class="btn-icon p-2" aria-label="Fermer l'aperçu" i18n-aria-label data-apercu="fermer" (click)="fermer.emit()">
               <app-icon name="x" class="size-5" />
             </button>
           </div>
@@ -73,14 +77,14 @@ import { NotificationService } from "../ui/notifications";
         }
         <div class="min-h-0 flex-1 bg-zinc-100">
           @if (url(); as u) {
-            <iframe [src]="u" class="block h-full w-full border-0" title="Aperçu du PDF" data-apercu="cadre"></iframe>
+            <iframe [src]="u" class="block h-full w-full border-0" title="Aperçu du PDF" i18n-title data-apercu="cadre"></iframe>
           } @else if (erreur(); as e) {
             <p class="p-8 text-center text-sm text-rose-700" role="alert">{{ e }}</p>
           } @else {
-            <p class="p-8 text-center text-sm text-zinc-500">Préparation du PDF…</p>
+            <p class="p-8 text-center text-sm text-zinc-500" i18n>Préparation du PDF…</p>
           }
         </div>
-        <p class="border-t border-zinc-200 px-4 py-2 text-xs text-zinc-500">
+        <p class="border-t border-zinc-200 px-4 py-2 text-xs text-zinc-500" i18n>
           Pour imprimer, utilisez le bouton d'impression de la visionneuse (en haut à droite de l'aperçu).
         </p>
       </div>
@@ -129,7 +133,7 @@ export class ApercuPdfComponent {
   protected async enregistrer(): Promise<void> {
     const a = this.apercu();
     if (!a) return;
-    const chemin = await choisirFichierAEnregistrer({ titre: "Enregistrer le PDF", nomParDefaut: a.nom, filtres: [{ name: "PDF", extensions: ["pdf"] }] });
+    const chemin = await choisirFichierAEnregistrer({ titre: $localize`Enregistrer le PDF`, nomParDefaut: a.nom, filtres: [{ name: "PDF", extensions: ["pdf"] }] });
     if (!chemin) return;
     this.envoi.set(true);
     try {
@@ -139,7 +143,7 @@ export class ApercuPdfComponent {
         : piece
           ? this.service.enregistrerPiece(piece, chemin)
           : this.service.enregistrer(this.documentId()!, chemin));
-      this.notifications.succes(`PDF enregistré : ${nomFichier(chemin)}`, { libelle: "Afficher", executer: () => void afficherDansLeDossier(chemin) });
+      this.notifications.succes($localize`PDF enregistré : ${nomFichier(chemin)}:fichier:`, { libelle: $localize`:Bouton qui montre le fichier dans son dossier:Afficher`, executer: () => void afficherDansLeDossier(chemin) });
       this.enregistre.emit();
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -153,7 +157,7 @@ export class ApercuPdfComponent {
     try {
       const piece = this.piece();
       const chemin = await (piece ? this.service.ouvrirPiece(piece) : this.service.ouvrir(this.documentId()!));
-      this.notifications.succes(`PDF ouvert : ${nomFichier(chemin)}`, { libelle: "Afficher", executer: () => void afficherDansLeDossier(chemin) });
+      this.notifications.succes($localize`PDF ouvert : ${nomFichier(chemin)}:fichier:`, { libelle: $localize`:Bouton qui montre le fichier dans son dossier:Afficher`, executer: () => void afficherDansLeDossier(chemin) });
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {

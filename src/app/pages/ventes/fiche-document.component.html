@@ -16,11 +16,11 @@
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-3">
         <h1 class="text-2xl font-semibold tracking-tight text-zinc-900">
-          {{ info.libelle }} <span class="font-mono" data-document="numero">{{ d.numero ?? "Brouillon" }}</span>
+          {{ info.libelle }} <span class="font-mono" data-document="numero">{{ d.numero ?? libelleBrouillon }}</span>
         </h1>
         <app-badge-etat [etat]="d.etatAffiche" [type]="d.type" />
         @if (d.paiement; as p) {
-          <button type="button" class="contents" (click)="onglet.set('reglements')" aria-label="Voir les règlements">
+          <button type="button" class="contents" (click)="onglet.set('reglements')" aria-label="Voir les règlements" i18n-aria-label="règlement client|">
             <app-badge-paiement [paiement]="p" />
           </button>
         }
@@ -47,7 +47,7 @@
             (click)="onglet.set('fichiers')"
           >
             <app-icon name="cloud-upload" class="size-3" />
-            PDP : {{ tp.statutLibelle }}
+            <ng-container i18n>PDP : {{ tp.statutLibelle // i18n(ph="statut") }}</ng-container>
           </button>
         }
         @if (d.livraison; as l) {
@@ -70,147 +70,147 @@
           <span>{{ d.objet }}</span>
         }
         <span aria-hidden="true">·</span>
-        <span class="font-medium text-zinc-900 tabular-nums" data-document="ttc">{{ euros(d.totaux.totalTtc) | currency }} TTC</span>
+        <span class="font-medium text-zinc-900 tabular-nums" data-document="ttc" i18n>{{ euros(d.totaux.totalTtc) | currency // i18n(ph="montant") }} TTC</span>
       </p>
     </div>
     <div class="flex flex-wrap gap-2" data-document="actions">
       <button type="button" class="btn btn-secondary" data-action="apercu" (click)="apercu.set(true)">
         <app-icon name="printer" class="size-4" />
-        Aperçu PDF
+        <ng-container i18n>Aperçu PDF</ng-container>
       </button>
       @if (a("envoyer_email")) {
         <button type="button" class="btn btn-secondary" data-action="envoyer_email" (click)="envoiEmail.set(true)">
           <app-icon name="mail" class="size-4" />
-          Envoyer par email
+          <ng-container i18n>Envoyer par email</ng-container>
         </button>
       }
       @if (a("envoyer_pdp")) {
         <button type="button" class="btn btn-secondary" data-action="envoyer_pdp" (click)="envoiPdp.set(true)">
           <app-icon name="cloud-upload" class="size-4" />
-          Envoyer via PDP
+          <ng-container i18n>Envoyer via PDP</ng-container>
         </button>
       }
       @if (a("encaisser_acompte")) {
         <a [routerLink]="['/encaissements', 'nouveau']" [queryParams]="{ client: d.clientId, document: d.id }" class="btn btn-secondary" data-action="encaisser_acompte">
           <app-icon name="euro" class="size-4" />
-          Acompte reçu…
+          <ng-container i18n>Acompte reçu…</ng-container>
         </a>
       }
       @if (a("supprimer")) {
         <button type="button" class="btn btn-secondary text-rose-700" data-action="supprimer" (click)="supprimer()">
           <app-icon name="trash" class="size-4" />
-          Supprimer
+          <ng-container i18n="Bouton qui supprime">Supprimer</ng-container>
         </button>
       }
       @if (a("dupliquer")) {
         <button type="button" class="btn btn-secondary" data-action="dupliquer" (click)="dupliquer()">
           <app-icon name="copy" class="size-4" />
-          Dupliquer
+          <ng-container i18n>Dupliquer</ng-container>
         </button>
       }
       @if (a("reouvrir")) {
         <button type="button" class="btn btn-secondary" data-action="reouvrir" [disabled]="envoi()" (click)="reouvrir()">
           <app-icon name="rotate-ccw" class="size-4" />
-          Rouvrir
+          <ng-container i18n="Bouton qui rouvre un document">Rouvrir</ng-container>
         </button>
       }
       @if (a("annuler")) {
         <button type="button" class="btn btn-secondary text-rose-700" data-action="annuler" [disabled]="envoi()" (click)="changer('annuler')">
           <app-icon name="x" class="size-4" />
-          Annuler la commande
+          <ng-container i18n="annuler un document|">Annuler la commande</ng-container>
         </button>
       }
       @if (a("cloturer")) {
         <button type="button" class="btn btn-secondary" data-action="cloturer" [disabled]="envoi()" (click)="changer('cloturer')">
           <app-icon name="archive" class="size-4" />
-          Clôturer
+          <ng-container i18n="clôture d'une commande|Bouton">Clôturer</ng-container>
         </button>
       }
       @if (a("devalider")) {
         <button type="button" class="btn btn-secondary" data-action="devalider" [disabled]="envoi()" (click)="changer('devalider')">
           <app-icon name="rotate-ccw" class="size-4" />
-          Dévalider
+          <ng-container i18n="Bouton qui dévalide un bon de livraison">Dévalider</ng-container>
         </button>
       }
       @if (a("modifier")) {
         <a [routerLink]="[info.route, d.id, 'modifier']" class="btn btn-secondary" data-action="modifier">
           <app-icon name="pencil" class="size-4" />
-          Modifier
+          <ng-container i18n>Modifier</ng-container>
         </a>
       }
       @if (a("creer_commande")) {
         <button type="button" class="btn btn-primary" data-action="creer_commande" [disabled]="envoi()" (click)="transformer('commande_client')">
           <app-icon name="file-check" class="size-4" />
-          Créer la commande
+          <ng-container i18n>Créer la commande</ng-container>
         </button>
       }
       @if (peutCommanderFournisseurs()) {
         <button type="button" class="btn btn-secondary" data-action="commander_fournisseurs" (click)="commanderFournisseurs.set(true)">
           <app-icon name="truck" class="size-4" />
-          Commander aux fournisseurs…
+          <ng-container i18n>Commander aux fournisseurs…</ng-container>
         </button>
       }
       @if (a("creer_livraison")) {
         <button type="button" class="btn btn-primary" data-action="creer_livraison" [disabled]="envoi()" (click)="transformer('bon_livraison')">
           <app-icon name="truck" class="size-4" />
-          Créer le bon de livraison
+          <ng-container i18n>Créer le bon de livraison</ng-container>
         </button>
       }
       @if (a("facturer")) {
         <button type="button" class="btn btn-secondary" data-action="facturer" [disabled]="envoi()" (click)="facturer()">
           <app-icon name="file-text" class="size-4" />
-          Facturer
+          <ng-container i18n>Facturer</ng-container>
         </button>
       }
       @if (a("facturer_acompte")) {
-        <button type="button" class="btn btn-secondary" data-action="facturer_acompte" (click)="transition.set('acompte')">Acompte…</button>
+        <button type="button" class="btn btn-secondary" data-action="facturer_acompte" (click)="transition.set('acompte')" i18n>Acompte…</button>
       }
       @if (a("facturer_situation")) {
-        <button type="button" class="btn btn-secondary" data-action="facturer_situation" (click)="transition.set('situation')">Situation…</button>
+        <button type="button" class="btn btn-secondary" data-action="facturer_situation" (click)="transition.set('situation')" i18n>Situation…</button>
       }
       @if (a("facturer_solde")) {
-        <button type="button" class="btn btn-secondary" data-action="facturer_solde" [disabled]="envoi()" (click)="facturerSolde()">Solde</button>
+        <button type="button" class="btn btn-secondary" data-action="facturer_solde" [disabled]="envoi()" (click)="facturerSolde()" i18n="facture de solde|Bouton">Solde</button>
       }
       @if (a("creer_avoir")) {
         <button type="button" class="btn btn-secondary" data-action="creer_avoir" (click)="transition.set('avoir')">
           <app-icon name="rotate-ccw" class="size-4" />
-          Créer un avoir
+          <ng-container i18n="avoir (document)|">Créer un avoir</ng-container>
         </button>
       }
       @if (a("encaisser")) {
         <a [routerLink]="['/encaissements', 'nouveau']" [queryParams]="{ client: d.clientId, facture: d.id }" class="btn btn-primary" data-action="encaisser">
           <app-icon name="euro" class="size-4" />
-          Enregistrer un règlement
+          <ng-container i18n="règlement client|">Enregistrer un règlement</ng-container>
         </a>
       }
       @if (a("emettre")) {
         <button type="button" class="btn btn-primary" data-action="emettre" (click)="transition.set('emettre')">
           <app-icon name="send" class="size-4" />
-          Émettre
+          <ng-container i18n>Émettre</ng-container>
         </button>
       }
       @if (a("valider")) {
         <button type="button" class="btn btn-primary" data-action="valider" [disabled]="envoi()" (click)="changer('valider')">
           <app-icon name="check" class="size-4" />
-          Valider la livraison
+          <ng-container i18n>Valider la livraison</ng-container>
         </button>
       }
       @if (a("refuser")) {
         <button type="button" class="btn btn-secondary" data-action="refuser" (click)="transition.set('refuser')">
           <app-icon name="x" class="size-4" />
-          Refuser
+          <ng-container i18n="Bouton qui refuse un devis">Refuser</ng-container>
         </button>
       }
       @if (a("accepter")) {
         <button type="button" class="btn btn-primary" data-action="accepter" (click)="transition.set('accepter')">
           <app-icon name="check" class="size-4" />
-          Accepter
+          <ng-container i18n="Bouton qui accepte un devis">Accepter</ng-container>
         </button>
       }
       @if (a("finaliser")) {
         <button type="button" class="btn btn-primary" data-action="finaliser" [disabled]="envoi()" (click)="finaliser()">
           <app-icon name="send" class="size-4" />
-          Finaliser
+          <ng-container i18n="Bouton qui finalise un devis">Finaliser</ng-container>
         </button>
       }
     </div>
@@ -221,60 +221,60 @@
     @case ("accepter") {
       <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="accepter" (ngSubmit)="accepter()">
         <label class="block">
-          <span class="label">Date d'acceptation (signature du client)</span>
+          <span class="label" i18n>Date d'acceptation (signature du client)</span>
           <input type="date" class="input" name="dateAcceptation" [(ngModel)]="dateAcceptation" [min]="d.date" [max]="aujourdHui" />
         </label>
         <div class="flex gap-2">
-          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
-          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Confirmer l'acceptation</button>
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()" i18n>Confirmer l'acceptation</button>
         </div>
       </form>
     }
     @case ("acompte") {
       <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="acompte" (ngSubmit)="facturerAcompte()">
         <label class="block">
-          <span class="label">Acompte</span>
+          <span class="label" i18n>Acompte</span>
           <select class="input" name="acompteMode" [(ngModel)]="acompteMode">
-            <option value="pourcentage">En pourcentage</option>
-            <option value="montant">Montant TTC (€)</option>
+            <option value="pourcentage" i18n>En pourcentage</option>
+            <option value="montant" i18n>Montant TTC (€)</option>
           </select>
         </label>
         <label class="block">
-          <span class="label">{{ acompteMode === "montant" ? "Montant TTC (€)" : "Pourcentage (%)" }}</span>
+          <span class="label">@if (acompteMode === "montant") {<ng-container i18n>Montant TTC (€)</ng-container>} @else {<ng-container i18n>Pourcentage (%)</ng-container>}</span>
           <input class="input w-32 text-right" inputmode="decimal" name="acompteValeur" [(ngModel)]="acompteValeur" />
         </label>
         <div class="flex gap-2">
-          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
-          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer la facture d'acompte</button>
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()" i18n>Créer la facture d'acompte</button>
         </div>
       </form>
     }
     @case ("situation") {
       <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="situation" (ngSubmit)="facturerSituation()">
         <label class="block">
-          <span class="label">Avancement cumulé proposé pour toutes les lignes (%)</span>
-          <input class="input w-32 text-right" inputmode="decimal" name="avancementGlobal" [(ngModel)]="avancementGlobal" placeholder="ex. 50" />
+          <span class="label" i18n>Avancement cumulé proposé pour toutes les lignes (%)</span>
+          <input class="input w-32 text-right" inputmode="decimal" name="avancementGlobal" [(ngModel)]="avancementGlobal" placeholder="ex. 50" i18n-placeholder />
         </label>
         <div class="flex gap-2">
-          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
-          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer la situation</button>
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()" i18n>Créer la situation</button>
         </div>
       </form>
     }
     @case ("emettre") {
       <form class="card mb-6 space-y-3 p-4" data-transition="emettre" (ngSubmit)="emettre()">
-        <p class="text-sm text-zinc-700">
+        <p class="text-sm text-zinc-700" i18n="avoir (document)|">
           L'émission attribue le numéro définitif et fige le document : il ne pourra plus être modifié ni supprimé.
           Une erreur se corrigera par un avoir.
         </p>
         <div class="flex flex-wrap items-end gap-4">
           <label class="block">
-            <span class="label">Date d'émission</span>
+            <span class="label" i18n>Date d'émission</span>
             <input type="date" class="input" name="dateEmission" [(ngModel)]="dateEmission" [max]="aujourdHui" />
           </label>
           <div class="flex gap-2">
-            <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
-            <button type="submit" class="btn btn-primary" [disabled]="envoi()">Émettre définitivement</button>
+            <button type="button" class="btn btn-secondary" (click)="transition.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
+            <button type="submit" class="btn btn-primary" [disabled]="envoi()" i18n>Émettre définitivement</button>
           </div>
         </div>
       </form>
@@ -284,33 +284,37 @@
         <fieldset class="flex flex-wrap gap-4 text-sm">
           <label class="flex items-center gap-2">
             <input type="radio" name="natureAvoir" value="annulation" [(ngModel)]="natureAvoir" />
-            Annuler toute la facture
+            <ng-container i18n="annuler un document|Avoir d'annulation">Annuler toute la facture</ng-container>
           </label>
           <label class="flex items-center gap-2">
             <input type="radio" name="natureAvoir" value="partiel" [(ngModel)]="natureAvoir" />
-            Avoir partiel (quantités, prix)
+            <ng-container i18n="avoir (document)|">Avoir partiel (quantités, prix)</ng-container>
           </label>
         </fieldset>
         @if (natureAvoir === "annulation" && (d.plateforme === "refusee" || d.plateforme === "rejetee")) {
           <p class="w-full text-sm text-zinc-600" data-transition="avoir-interne">
-            Facture {{ d.plateforme === "refusee" ? "refusée" : "rejetée" }} : cet avoir sera un avoir interne. Il l'annule dans vos comptes et ne se transmet pas à la plateforme.
+            @if (d.plateforme === "refusee") {
+              <ng-container i18n="avoir (document)|">Facture refusée : cet avoir sera un avoir interne. Il l'annule dans vos comptes et ne se transmet pas à la plateforme.</ng-container>
+            } @else {
+              <ng-container i18n="avoir (document)|">Facture rejetée : cet avoir sera un avoir interne. Il l'annule dans vos comptes et ne se transmet pas à la plateforme.</ng-container>
+            }
           </p>
         }
         <div class="flex gap-2">
-          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
-          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer l'avoir</button>
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()" i18n="avoir (document)|">Créer l'avoir</button>
         </div>
       </form>
     }
     @case ("refuser") {
       <form class="card mb-6 flex flex-wrap items-end gap-4 p-4" data-transition="refuser" (ngSubmit)="refuser()">
         <label class="block min-w-72 flex-1">
-          <span class="label">Motif du refus (facultatif)</span>
-          <input class="input" name="motifRefus" [(ngModel)]="motifRefus" placeholder="Ex. trop cher, délai trop long…" />
+          <span class="label" i18n>Motif du refus (facultatif)</span>
+          <input class="input" name="motifRefus" [(ngModel)]="motifRefus" placeholder="Ex. trop cher, délai trop long…" i18n-placeholder />
         </label>
         <div class="flex gap-2">
-          <button type="button" class="btn btn-secondary" (click)="transition.set(null)">Annuler</button>
-          <button type="submit" class="btn btn-primary" [disabled]="envoi()">Confirmer le refus</button>
+          <button type="button" class="btn btn-secondary" (click)="transition.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()" i18n>Confirmer le refus</button>
         </div>
       </form>
     }
@@ -320,37 +324,41 @@
   @if (d.etatAffiche === "expire") {
     <div class="mb-4 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-document="expire">
       <app-icon name="clock" class="size-5 text-amber-600" />
-      <p>La validité de ce devis est dépassée depuis le {{ d.dateValidite | dateApp: "longue" }}. Relancez le client ou établissez un nouveau devis.</p>
+      <p i18n>La validité de ce devis est dépassée depuis le {{ d.dateValidite | dateApp: "longue" // i18n(ph="date") }}. Relancez le client ou établissez un nouveau devis.</p>
     </div>
   }
   @if (d.etat === "accepte" && d.dateAcceptation) {
     <div class="mb-4 flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="note" data-document="accepte">
       <app-icon name="check-circle" class="size-5 text-emerald-600" />
-      <p>Accepté par le client le {{ d.dateAcceptation | dateApp: "longue" }}. Le devis n'est plus modifiable.</p>
+      <p i18n="accord avec « devis »|">Accepté par le client le {{ d.dateAcceptation | dateApp: "longue" // i18n(ph="date") }}. Le devis n'est plus modifiable.</p>
     </div>
   }
   @if (d.etat === "cloturee") {
     <div class="mb-4 flex gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700" role="note" data-document="cloturee">
       <app-icon name="archive" class="size-5 text-zinc-500" />
-      <p>Commande clôturée : les quantités restant à livrer sont abandonnées.</p>
+      <p i18n="clôture d'une commande|">Commande clôturée : les quantités restant à livrer sont abandonnées.</p>
     </div>
   }
   @if (d.etat === "annulee") {
     <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-document="annulee">
       <app-icon name="x" class="size-5 text-rose-600" />
-      <p>Commande annulée.</p>
+      <p i18n="annuler un document|">Commande annulée.</p>
     </div>
   }
   @if (d.annulee) {
     <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-document="facture-annulee">
       <app-icon name="x" class="size-5 text-rose-600" />
-      <p>Facture annulée par un avoir : elle reste dans la numérotation mais n'est plus due.</p>
+      <p i18n="avoir (document)|">Facture annulée par un avoir : elle reste dans la numérotation mais n'est plus due.</p>
     </div>
   }
   @if (d.etat === "refuse") {
     <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-document="refuse">
       <app-icon name="x" class="size-5 text-rose-600" />
-      <p>Refusé par le client.@if (d.motifRefus) { Motif : {{ d.motifRefus }} }</p>
+      @if (d.motifRefus) {
+        <p i18n="accord avec « devis »|">Refusé par le client. Motif : {{ d.motifRefus // i18n(ph="motif") }}</p>
+      } @else {
+        <p i18n="accord avec « devis »|">Refusé par le client.</p>
+      }
     </div>
   }
   @if (rappel(); as r) {
@@ -359,32 +367,32 @@
       <div class="min-w-0 flex-1">
         <p>{{ r.texte }}</p>
         @if (motifPlateforme(); as m) {
-          <p class="mt-1 font-medium" data-rappel="motif">Motif : {{ m }}</p>
+          <p class="mt-1 font-medium" data-rappel="motif" i18n>Motif : {{ m // i18n(ph="motif") }}</p>
         }
         @if (r.actions.length) {
           <div class="mt-3 flex flex-wrap gap-2">
             @if (r.actions.includes("transmettre") && a("envoyer_pdp")) {
               <button type="button" class="btn btn-secondary" data-rappel="transmettre" (click)="envoiPdp.set(true)">
                 <app-icon name="cloud-upload" class="size-4" />
-                Envoyer via PDP…
+                <ng-container i18n>Envoyer via PDP…</ng-container>
               </button>
             }
             @if (r.actions.includes("avoir") && a("creer_avoir")) {
               <button type="button" class="btn btn-secondary" data-rappel="avoir" (click)="preparerAvoirInterne()">
                 <app-icon name="rotate-ccw" class="size-4" />
-                Annuler par un avoir…
+                <ng-container i18n="annuler un document|">Annuler par un avoir…</ng-container>
               </button>
             }
             @if (r.actions.includes("refacturer")) {
               @for (s of sources(); track s.type + s.id) {
                 <a [routerLink]="lienDocument(s.type, s.id)" class="btn btn-secondary" data-rappel="source">
                   <app-icon name="arrow-right" class="size-4" />
-                  Ouvrir {{ s.numero ?? libelleType(s.type) }}
+                  <ng-container i18n>Ouvrir {{ s.numero ?? libelleType(s.type) // i18n(ph="document") }}</ng-container>
                 </a>
               } @empty {
                 <a routerLink="/factures/nouveau" class="btn btn-secondary" data-rappel="nouvelle">
                   <app-icon name="plus" class="size-4" />
-                  Nouvelle facture
+                  <ng-container i18n>Nouvelle facture</ng-container>
                 </a>
               }
             }
@@ -397,7 +405,7 @@
     <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert" data-document="blocages">
       <p class="flex items-center gap-2 font-medium">
         <app-icon name="alert-circle" class="size-4 text-red-600" />
-        Bloquant : le devis ne peut pas être finalisé
+        <ng-container i18n>Bloquant : le devis ne peut pas être finalisé</ng-container>
       </p>
       <ul class="mt-2 list-disc space-y-1 pl-9">
         @for (b of d.blocages; track b) {
@@ -410,7 +418,7 @@
     <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-document="avertissements">
       <p class="flex items-center gap-2 font-medium">
         <app-icon name="alert-circle" class="size-4 text-amber-600" />
-        Points d'attention
+        <ng-container i18n>Points d'attention</ng-container>
       </p>
       <ul class="mt-2 list-disc space-y-1 pl-9">
         @for (a of d.avertissements; track a) {
@@ -427,69 +435,89 @@
       <!-- Client, chantier, conditions -->
       <div class="mb-6 grid gap-4 lg:grid-cols-3">
         <div class="card p-5 text-sm">
-          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Client</h2>
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Client</h2>
           <p class="mt-2 font-medium text-zinc-900">{{ d.clientNom }} <span class="font-mono text-xs text-zinc-500">{{ d.clientCode }}</span></p>
           @if (d.adresseFacturation) {
             <p class="mt-1 whitespace-pre-line text-zinc-600" data-document="adresse-facturation">{{ d.adresseFacturation }}</p>
           }
           @if (d.contact) {
-            <p class="mt-2 text-zinc-600">Contact : {{ d.contact }}</p>
+            <p class="mt-2 text-zinc-600" i18n>Contact : {{ d.contact // i18n(ph="contact") }}</p>
           }
           @if (d.clientSiret) {
-            <p class="mt-1 text-xs text-zinc-500">SIRET {{ d.clientSiret }}@if (d.clientTva) { · TVA {{ d.clientTva }} }</p>
+            @if (d.clientTva) {
+              <p class="mt-1 text-xs text-zinc-500" i18n>SIRET {{ d.clientSiret // i18n(ph="siret") }} · TVA {{ d.clientTva // i18n(ph="numeroTva") }}</p>
+            } @else {
+              <p class="mt-1 text-xs text-zinc-500" i18n>SIRET {{ d.clientSiret // i18n(ph="siret") }}</p>
+            }
           }
           @if (d.referenceClient) {
-            <p class="mt-1 text-xs text-zinc-500">Référence client : {{ d.referenceClient }}</p>
+            <p class="mt-1 text-xs text-zinc-500" i18n>Référence client : {{ d.referenceClient // i18n(ph="reference") }}</p>
           }
         </div>
         <div class="card p-5 text-sm">
-          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ type === "bon_livraison" ? "Livraison" : vocabulaire().travaux ? "Travaux" : vocabulaire().adresse }}</h2>
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">@if (type === "bon_livraison") {<ng-container i18n="Titre du cadre de l'adresse d'un bon de livraison">Livraison</ng-container>} @else if (vocabulaire().travaux) {<ng-container i18n="Titre du cadre de l'adresse d'un chantier">Travaux</ng-container>} @else {{{ vocabulaire().adresse }}}</h2>
           @if (d.adresseChantier) {
             <p class="mt-2 whitespace-pre-line text-zinc-700" data-document="adresse-chantier">{{ d.adresseChantier }}</p>
           } @else {
-            <p class="mt-2 text-zinc-400">{{ type === "bon_livraison" ? "Adresse de livraison" : vocabulaire().lieu }} non précisée</p>
+            @switch (lieuManquant()) {
+              @case ("livraison") {
+                <p class="mt-2 text-zinc-400" i18n>Adresse de livraison non précisée</p>
+              }
+              @case ("intervention") {
+                <p class="mt-2 text-zinc-400" i18n>Adresse d'intervention non précisée</p>
+              }
+              @case ("lieuIntervention") {
+                <p class="mt-2 text-zinc-400" i18n>Lieu d'intervention non précisé</p>
+              }
+              @default {
+                <p class="mt-2 text-zinc-400" i18n>Lieu des travaux non précisé</p>
+              }
+            }
           }
           <dl class="mt-3 space-y-1 text-zinc-600">
             @if (d.dateDebutTravaux) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Début :</dt><dd>{{ d.dateDebutTravaux | dateApp: "longue" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="Début des travaux">Début :</dt><dd>{{ d.dateDebutTravaux | dateApp: "longue" }}</dd></div>
             }
             @if (d.dateLivraison) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Livraison prévue :</dt><dd data-document="livraison-prevue">{{ d.dateLivraison | dateApp: "longue" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n>Livraison prévue :</dt><dd data-document="livraison-prevue">{{ d.dateLivraison | dateApp: "longue" }}</dd></div>
             }
             @if (d.dureeTravaux) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Durée :</dt><dd>{{ d.dureeTravaux }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="Durée des travaux">Durée :</dt><dd>{{ d.dureeTravaux }}</dd></div>
             }
             @if (d.horsEtablissement) {
-              <div class="text-zinc-700">Signé hors établissement</div>
+              <div class="text-zinc-700" i18n="accord avec « devis »|Contrat signé hors établissement (droit de rétractation)">Signé hors établissement</div>
             }
           </dl>
         </div>
         <div class="card p-5 text-sm">
-          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Conditions</h2>
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Conditions</h2>
           <dl class="mt-2 space-y-1 text-zinc-600">
             @if (d.dateValidite) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Valable jusqu'au :</dt><dd data-document="validite">{{ d.dateValidite | dateApp: "longue" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n>Valable jusqu'au :</dt><dd data-document="validite">{{ d.dateValidite | dateApp: "longue" }}</dd></div>
             }
             @if (d.conditionPaiement) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Paiement :</dt><dd>{{ d.conditionPaiement }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="Conditions de paiement">Paiement :</dt><dd>{{ d.conditionPaiement }}</dd></div>
             }
             @if (type === "facture" && d.dateEcheance) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Échéance :</dt><dd data-document="echeance">{{ d.dateEcheance | dateApp: "longue" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="échéance (date)|">Échéance :</dt><dd data-document="echeance">{{ d.dateEcheance | dateApp: "longue" }}</dd></div>
             }
             @if (type === "facture" && d.totaux.retenueGarantie && d.dateEcheanceRetenue) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Retenue libérée le :</dt><dd>{{ d.dateEcheanceRetenue | dateApp: "longue" }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="Retenue de garantie">Retenue libérée le :</dt><dd>{{ d.dateEcheanceRetenue | dateApp: "longue" }}</dd></div>
             }
             @if (d.acomptePourcent) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Acompte :</dt><dd>{{ d.acomptePourcent / 100 }} %</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n>Acompte :</dt><dd>{{ pourcent(d.acomptePourcent) }}</dd></div>
             }
             @if (d.libelles.commercial) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Commercial :</dt><dd>{{ d.libelles.commercial }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="Vendeur du document">Commercial :</dt><dd>{{ d.libelles.commercial }}</dd></div>
             }
             @if (d.libelles.tarif) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Liste de prix :</dt><dd>{{ d.libelles.tarif }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n>Liste de prix :</dt><dd>{{ d.libelles.tarif }}</dd></div>
             }
             @if (d.libelles.categorieComptable) {
-              <div class="flex gap-2"><dt class="text-zinc-500">Catégorie :</dt><dd>{{ d.libelles.categorieComptable }}</dd></div>
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="Catégorie comptable du client">Catégorie :</dt><dd>{{ d.libelles.categorieComptable }}</dd></div>
+            }
+            @if (d.langue !== "fr") {
+              <div class="flex gap-2"><dt class="text-zinc-500" i18n="Langue du PDF et des e-mails du document">Langue :</dt><dd data-document="langue">{{ nomLangue(d.langue) }}</dd></div>
             }
           </dl>
           <app-choix-modele-impression class="mt-3 block" cible="vente" [id]="d.id" [typeDocument]="type" />
@@ -506,17 +534,17 @@
           <table class="w-full min-w-[48rem] text-sm" data-document="lignes">
             <thead>
               <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
-                <th class="w-28 px-3 py-2.5">Code</th>
-                <th class="px-3 py-2.5">Désignation</th>
-                <th class="w-20 px-3 py-2.5 text-right">Qté</th>
-                <th class="w-16 px-3 py-2.5">Unité</th>
-                <th class="w-28 px-3 py-2.5 text-right">PU HT</th>
-                <th class="w-20 px-3 py-2.5 text-right">Rem.</th>
-                <th class="w-20 px-3 py-2.5 text-right">TVA</th>
-                <th class="w-32 px-3 py-2.5 text-right">Total HT</th>
+                <th class="w-28 px-3 py-2.5" i18n="Colonne, code de l'article">Code</th>
+                <th class="px-3 py-2.5" i18n="Colonne">Désignation</th>
+                <th class="w-20 px-3 py-2.5 text-right" i18n="Colonne, quantité abrégée">Qté</th>
+                <th class="w-16 px-3 py-2.5" i18n="Colonne">Unité</th>
+                <th class="w-28 px-3 py-2.5 text-right" i18n="Colonne, prix unitaire hors taxes">PU HT</th>
+                <th class="w-20 px-3 py-2.5 text-right" i18n="remise de prix|Colonne, remise abrégée">Rem.</th>
+                <th class="w-20 px-3 py-2.5 text-right" i18n="Colonne, taux de TVA">TVA</th>
+                <th class="w-32 px-3 py-2.5 text-right" i18n="Colonne">Total HT</th>
                 @if (avecSuivi()) {
-                  <th class="w-20 px-3 py-2.5 text-right">{{ type === "bon_livraison" ? "Cdé" : "Livré" }}</th>
-                  <th class="w-20 px-3 py-2.5 text-right">Reste</th>
+                  <th class="w-20 px-3 py-2.5 text-right">@if (type === "bon_livraison") {<ng-container i18n="Colonne, quantité commandée abrégée">Cdé</ng-container>} @else {<ng-container i18n="Colonne, quantité livrée">Livré</ng-container>}</th>
+                  <th class="w-20 px-3 py-2.5 text-right" i18n="Colonne, quantité restant à livrer">Reste</th>
                 }
               </tr>
             </thead>
@@ -536,7 +564,7 @@
                   }
                   @case ("sous_total") {
                     <tr class="border-b border-zinc-100 bg-zinc-50/60" data-type="sous_total">
-                      <td colspan="7" class="px-3 py-2 text-right font-medium text-zinc-600">Sous-total</td>
+                      <td colspan="7" class="px-3 py-2 text-right font-medium text-zinc-600" i18n>Sous-total</td>
                       <td class="px-3 py-2 text-right font-semibold text-zinc-900 tabular-nums">{{ euros(l.totalHt ?? 0) | currency }}</td>
                       @if (avecSuivi()) {
                         <td colspan="2"></td>
@@ -559,7 +587,7 @@
                           {{ l.designation }}
                         </p>
                         @if (l.avancement !== null && l.rattachement !== "eco_contribution") {
-                          <p class="mt-0.5 text-xs text-sky-700" data-ligne="avancement">Avancement cumulé {{ qte(l.avancement * 10) }} %</p>
+                          <p class="mt-0.5 text-xs text-sky-700" data-ligne="avancement" i18n>Avancement cumulé {{ qte(l.avancement * 10) // i18n(ph="avancement") }} %</p>
                         }
                         @if (l.description) {
                           <p class="mt-0.5 whitespace-pre-line text-xs text-zinc-500">{{ l.description }}</p>
@@ -570,7 +598,7 @@
                         @if (l.configuration && !l.rattachement) {
                           <button type="button" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline" [attr.data-voir-configuration]="l.id" (click)="configurationVue.set(l)">
                             <app-icon name="settings" class="size-3.5" />
-                            Voir la configuration
+                            <ng-container i18n>Voir la configuration</ng-container>
                           </button>
                         }
                       </td>
@@ -598,7 +626,7 @@
                 }
               } @empty {
                 <tr>
-                  <td colspan="8" class="px-4 py-10 text-center text-sm text-zinc-500">Aucune ligne.</td>
+                  <td colspan="8" class="px-4 py-10 text-center text-sm text-zinc-500" i18n="Document sans ligne">Aucune ligne.</td>
                 </tr>
               }
             </tbody>
@@ -610,9 +638,9 @@
           }
           @if (d.paiement; as p) {
             <dl class="w-full max-w-sm space-y-1 border-t border-zinc-200 pt-3 text-sm" data-document="paiement">
-              <div class="flex justify-between gap-4"><dt class="text-zinc-500">Déjà réglé</dt><dd class="tabular-nums" data-paiement="regle">{{ euros(p.regle) | currency }}</dd></div>
+              <div class="flex justify-between gap-4"><dt class="text-zinc-500" i18n>Déjà réglé</dt><dd class="tabular-nums" data-paiement="regle">{{ euros(p.regle) | currency }}</dd></div>
               <div class="flex justify-between gap-4 font-semibold">
-                <dt>Reste à payer</dt>
+                <dt i18n>Reste à payer</dt>
                 <dd class="tabular-nums" [class]="p.reste ? 'text-zinc-900' : 'text-emerald-700'" data-paiement="reste">{{ euros(p.reste) | currency }}</dd>
               </div>
             </dl>
@@ -625,7 +653,7 @@
       }
       @if (d.notesInternes) {
         <div class="mt-4 rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-600">
-          <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Notes internes</p>
+          <p class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Notes internes</p>
           <p class="mt-1 whitespace-pre-line">{{ d.notesInternes }}</p>
         </div>
       }
@@ -633,11 +661,11 @@
       @if (d.acomptesRecus.length) {
         <div class="mt-6 card p-5 text-sm" data-document="acomptes-recus">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Acomptes reçus</h2>
+            <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Acomptes reçus</h2>
             @if (a("facturer_acompte") && acompteAFacturer() > 0) {
               <button type="button" class="btn btn-secondary" data-action="facturer_acompte_recu" (click)="preparerFactureAcompte()">
                 <app-icon name="file-text" class="size-4" />
-                Créer la facture d'acompte
+                <ng-container i18n>Créer la facture d'acompte</ng-container>
               </button>
             }
           </div>
@@ -645,17 +673,17 @@
             @for (r of d.acomptesRecus; track r.id) {
               <li>
                 <a [routerLink]="['/encaissements', r.id]" class="font-mono font-medium text-zinc-900 hover:underline">{{ r.numero }}</a>
-                <span class="ml-1 text-zinc-500">du {{ r.date | dateApp: "moyenne" }} · {{ euros(r.montant) | currency }}</span>
+                <span class="ml-1 text-zinc-500" i18n="Acompte reçu, date et montant">du {{ r.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ euros(r.montant) | currency // i18n(ph="montant") }}</span>
                 @if (r.libre) {
-                  <span class="ml-1 text-amber-700">dont {{ euros(r.libre) | currency }} pas encore facturé</span>
+                  <span class="ml-1 text-amber-700" i18n>dont {{ euros(r.libre) | currency // i18n(ph="montant") }} pas encore facturé</span>
                 } @else {
-                  <span class="ml-1 text-emerald-700">affecté à sa facture</span>
+                  <span class="ml-1 text-emerald-700" i18n="accord avec « acompte »|">affecté à sa facture</span>
                 }
               </li>
             }
           </ul>
           @if (acompteAFacturer() > 0) {
-            <p class="mt-3 text-xs text-zinc-500">
+            <p class="mt-3 text-xs text-zinc-500" i18n>
               Un acompte reçu rend la TVA exigible : établissez la facture d'acompte correspondante. À son émission, l'acompte lui est affecté automatiquement.
             </p>
           }
@@ -664,15 +692,19 @@
 
       @if (sources().length || suites().length) {
         <div class="mt-6 card p-5 text-sm" data-document="liens">
-          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Documents liés</h2>
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Documents liés</h2>
           <ul class="mt-2 space-y-1">
             @for (l of [...sources(), ...suites()]; track l.type + l.id) {
               <li>
-                <span class="text-zinc-500">{{ l.sens === "source" ? "Issu de" : "Repris dans" }}</span>
-                <a [routerLink]="lienDocument(l.type, l.id)" class="ml-1 font-medium text-zinc-900 hover:text-brand-700 hover:underline">
-                  {{ libelleType(l.type) }} {{ l.numero ?? "brouillon" }}
+                <span class="text-zinc-500">@if (l.sens === "source") {<ng-container i18n="Document lié, ce document en est issu">Issu de</ng-container>} @else {<ng-container i18n="Document lié, créé à partir de ce document">Repris dans</ng-container>}</span>
+                <a [routerLink]="lienDocument(l.type, l.id)" class="ml-1 font-medium text-zinc-900 hover:text-brand-700 hover:underline">&ngsp;
+                  @if (l.numero) {
+                    <ng-container i18n="Document lié, type et numéro">{{ libelleType(l.type) // i18n(ph="type") }} {{ l.numero // i18n(ph="numero") }}</ng-container>
+                  } @else {
+                    <ng-container i18n="Document lié sans numéro">{{ libelleType(l.type) // i18n(ph="type") }} brouillon</ng-container>
+                  }
                 </a>
-                <span class="ml-1 text-zinc-500">du {{ l.date | dateApp: "moyenne" }} · {{ euros(l.totalTtc) | currency }} TTC</span>
+                <span class="ml-1 text-zinc-500" i18n="Document lié, date et montant">du {{ l.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ euros(l.totalTtc) | currency // i18n(ph="montant") }} TTC</span>
               </li>
             }
           </ul>
@@ -681,16 +713,20 @@
 
       @if (commandesFournisseurs().length) {
         <div class="mt-6 card p-5 text-sm" data-document="commandes-fournisseurs">
-          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Commandes fournisseurs</h2>
+          <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Commandes fournisseurs</h2>
           <ul class="mt-2 space-y-1">
             @for (c of commandesFournisseurs(); track c.id) {
               <li>
                 <a [routerLink]="[routeCommandeFournisseur, c.id]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">
-                  {{ c.numero ?? "Brouillon" }}
+                  {{ c.numero ?? libelleBrouillon }}
                 </a>
                 <span class="ml-1 text-zinc-700">{{ c.fournisseurNom }}</span>
                 <span class="ml-1 text-zinc-500">
-                  du {{ c.date | dateApp: "moyenne" }} · {{ etatAchat(c.etat, c.type) }}@if (receptionDe(c); as r) { · {{ r }} } · {{ euros(c.totalHt) | currency }} HT
+                  @if (receptionDe(c); as r) {
+                    <ng-container i18n="Commande fournisseur, date, état, réception et montant">du {{ c.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ etatAchat(c.etat, c.type) // i18n(ph="etat") }} · {{ r // i18n(ph="reception") }} · {{ euros(c.totalHt) | currency // i18n(ph="montant") }} HT</ng-container>
+                  } @else {
+                    <ng-container i18n="Commande fournisseur, date, état et montant">du {{ c.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ etatAchat(c.etat, c.type) // i18n(ph="etat") }} · {{ euros(c.totalHt) | currency // i18n(ph="montant") }} HT</ng-container>
+                  }
                 </span>
               </li>
             }
@@ -702,9 +738,9 @@
       <div class="space-y-4" data-document="mentions">
         <p class="text-sm text-zinc-500">
           @if (d.mentionsFigees) {
-            Mentions figées le {{ d.emisLe | dateApp: "longueHeure" }} : elles ne changent plus si vos paramètres évoluent.
+            <ng-container i18n>Mentions figées le {{ d.emisLe | dateApp: "longueHeure" // i18n(ph="date") }} : elles ne changent plus si vos paramètres évoluent.</ng-container>
           } @else {
-            Mentions calculées à partir de vos paramètres actuels ; elles seront figées à la finalisation.
+            <ng-container i18n>Mentions calculées à partir de vos paramètres actuels ; elles seront figées à la finalisation.</ng-container>
           }
         </p>
         @for (z of mentionsParZone(); track z.zone) {
@@ -717,7 +753,7 @@
             </ul>
           </section>
         } @empty {
-          <p class="text-sm text-zinc-500">Aucune mention.</p>
+          <p class="text-sm text-zinc-500" i18n>Aucune mention.</p>
         }
       </div>
     }

@@ -1,3 +1,5 @@
+import { formatNombre } from "../i18n/nombres";
+
 /**
  * Langage des formules du catalogue (docs/expressions.md) : contrôle et essai, faits par
  * Rust (commandes verifier_expression et essayer_expression).
@@ -8,13 +10,14 @@ export type UsageExpression = "formule_grille" | "nombre" | "condition" | "valeu
 
 export type TypeExpression = "nombre" | "texte" | "booleen" | "date" | "liste" | "inconnu";
 
+/** Type du résultat d'une formule, en minuscules (« résultat : nombre »). */
 export const LIBELLES_TYPE: Record<TypeExpression, string> = {
-  nombre: "nombre",
-  texte: "texte",
-  booleen: "oui/non",
-  date: "date",
-  liste: "liste",
-  inconnu: "valeur",
+  nombre: $localize`:Type du résultat d'une formule:nombre`,
+  texte: $localize`:Type du résultat d'une formule:texte`,
+  booleen: $localize`:Type du résultat d'une formule:oui/non`,
+  date: $localize`:Type du résultat d'une formule:date`,
+  liste: $localize`:Type du résultat d'une formule:liste`,
+  inconnu: $localize`:Type du résultat d'une formule, quand il n'est pas connu:valeur`,
 };
 
 /** Partie fautive en caractères (comme Rust : un caractère = un point de code). */
@@ -56,28 +59,27 @@ export function decouperErreur(texte: string, debut: number, fin: number): { ava
   return { avant: caracteres.slice(0, d).join(""), faute: faute || " ", apres: caracteres.slice(f).join("") };
 }
 
-const ESPACE_MILLIERS = "\u202f";
-
-/** Nombre exact (« 1234.5 ») écrit à la française : « 1 234,50 » (2 décimales au moins s'il n'est pas entier). */
-export function nombreFrancais(exact: string): string {
-  const negatif = exact.startsWith("-");
-  const [entier, decimales = ""] = (negatif ? exact.slice(1) : exact).split(".");
-  const groupe = entier.replace(/\B(?=(\d{3})+(?!\d))/g, ESPACE_MILLIERS);
-  const partie = decimales ? "," + decimales.padEnd(2, "0") : "";
-  return `${negatif ? "-" : ""}${groupe}${partie}`;
+/**
+ * Nombre exact (« 1234.5 ») écrit dans la langue de l'interface : « 1 234,50 » en français,
+ * « 1,234.50 » en anglais (2 décimales au moins s'il n'est pas entier, toutes les décimales gardées).
+ */
+export function nombreExact(exact: string): string {
+  const decimales = exact.includes(".");
+  // `Intl` lit le texte sans passer par un `number` : aucune décimale n'est arrondie.
+  return formatNombre({ minimumFractionDigits: decimales ? 2 : 0, maximumFractionDigits: 100 }).format(exact as unknown as number);
 }
 
 export function formaterValeur(v: ValeurAffichee): string {
   switch (v.type) {
     case "vide":
-      return "vide";
+      return $localize`:accord avec « résultat »|Résultat d'une formule sans valeur:vide`;
     case "nombre":
-      return nombreFrancais(v.valeur);
+      return nombreExact(v.valeur);
     case "texte":
-      return `« ${v.valeur} »`;
+      return $localize`:Résultat texte d'une formule, entre guillemets:« ${v.valeur}:texte: »`;
     case "booleen":
-      return v.valeur ? "vrai" : "faux";
+      return v.valeur ? $localize`:Résultat oui / non d'une formule:vrai` : $localize`:Résultat oui / non d'une formule:faux`;
     case "liste":
-      return v.valeur.length ? v.valeur.join(", ") : "liste vide";
+      return v.valeur.length ? v.valeur.join(", ") : $localize`:Résultat d'une formule:liste vide`;
   }
 }

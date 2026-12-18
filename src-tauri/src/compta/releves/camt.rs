@@ -8,6 +8,7 @@ use roxmltree::{Document, Node};
 
 use super::{date_compacte, montant_texte, OperationLue, ReleveLu};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 fn enfant<'a, 'i>(n: Node<'a, 'i>, nom: &str) -> Option<Node<'a, 'i>> {
     n.children().find(|c| c.is_element() && c.tag_name().name() == nom)
@@ -33,24 +34,24 @@ fn date(n: Option<Node<'_, '_>>) -> Option<String> {
 
 /// Montant signé : `Amt`, négatif si `CdtDbtInd` vaut DBIT.
 fn montant(n: Node<'_, '_>) -> Option<i64> {
-    let m = montant_texte(&texte(enfant(n, "Amt"))?)?;
+    let m = montant_texte(&texte(enfant(n, "Amt"))?)?; // i18n-ignorer : balise CAMT
     Some(if texte(enfant(n, "CdtDbtInd")).as_deref() == Some("DBIT") { -m.abs() } else { m.abs() })
 }
 
 pub fn lire(contenu: &str) -> Resultat<Vec<ReleveLu>> {
-    let doc = Document::parse(contenu).map_err(|e| AppError::validation("fichier", format!("Fichier CAMT.053 illisible : {e}")))?;
+    let doc = Document::parse(contenu).map_err(|e| AppError::validation("fichier", tr!("Fichier CAMT.053 illisible : {erreur}", erreur = e)))?;
     let mut releves = Vec::new();
-    for stmt in descendants(doc.root(), "Stmt") {
+    for stmt in descendants(doc.root(), "Stmt") { // i18n-ignorer : balise CAMT
         let mut r = ReleveLu {
             identifiant: texte(enfant(stmt, "Id")),
-            compte: texte(chemin(stmt, &["Acct", "Id", "IBAN"])).or_else(|| texte(chemin(stmt, &["Acct", "Id", "Othr", "Id"]))),
+            compte: texte(chemin(stmt, &["Acct", "Id", "IBAN"])).or_else(|| texte(chemin(stmt, &["Acct", "Id", "Othr", "Id"]))), // i18n-ignorer : balise CAMT
             ..Default::default()
         };
         if let Some(periode) = enfant(stmt, "FrToDt") {
             r.date_debut = texte(enfant(periode, "FrDtTm")).or_else(|| texte(enfant(periode, "FrDt"))).and_then(|d| date_compacte(&d));
             r.date_fin = texte(enfant(periode, "ToDtTm")).or_else(|| texte(enfant(periode, "ToDt"))).and_then(|d| date_compacte(&d));
         }
-        for bal in stmt.children().filter(|c| c.is_element() && c.tag_name().name() == "Bal") {
+        for bal in stmt.children().filter(|c| c.is_element() && c.tag_name().name() == "Bal") { // i18n-ignorer : balise CAMT
             let code = texte(chemin(bal, &["Tp", "CdOrPrtry", "Cd"])).unwrap_or_default();
             match code.as_str() {
                 "OPBD" | "PRCD" => {
@@ -68,26 +69,26 @@ pub fn lire(contenu: &str) -> Resultat<Vec<ReleveLu>> {
                 _ => {}
             }
         }
-        for ntry in stmt.children().filter(|c| c.is_element() && c.tag_name().name() == "Ntry") {
+        for ntry in stmt.children().filter(|c| c.is_element() && c.tag_name().name() == "Ntry") { // i18n-ignorer : balise CAMT
             // Les opérations en attente (PDNG) ne sont pas encore au compte.
-            let statut = texte(enfant(ntry, "Sts")).or_else(|| texte(chemin(ntry, &["Sts", "Cd"]))).unwrap_or_default();
+            let statut = texte(enfant(ntry, "Sts")).or_else(|| texte(chemin(ntry, &["Sts", "Cd"]))).unwrap_or_default(); // i18n-ignorer : balise CAMT
             if statut == "PDNG" || statut == "INFO" {
                 continue;
             }
             let Some(m) = montant(ntry) else {
-                return Err(AppError::validation("fichier", "Opération CAMT sans montant."));
+                return Err(AppError::validation("fichier", tr!("Opération CAMT sans montant.")));
             };
             let Some(d) = date(enfant(ntry, "BookgDt")).or_else(|| date(enfant(ntry, "ValDt"))) else {
-                return Err(AppError::validation("fichier", "Opération CAMT sans date."));
+                return Err(AppError::validation("fichier", tr!("Opération CAMT sans date.")));
             };
             let details = descendants(ntry, "TxDtls").next();
             let partie = details.and_then(|t| {
                 let parties = enfant(t, "RltdPties")?;
-                let qui = if m >= 0 { "Dbtr" } else { "Cdtr" };
+                let qui = if m >= 0 { "Dbtr" } else { "Cdtr" }; // i18n-ignorer : balise CAMT
                 let p = enfant(parties, qui)?;
-                texte(enfant(p, "Nm")).or_else(|| texte(chemin(p, &["Pty", "Nm"])))
+                texte(enfant(p, "Nm")).or_else(|| texte(chemin(p, &["Pty", "Nm"]))) // i18n-ignorer : balise CAMT
             });
-            let motif: Vec<String> = details.map(|t| descendants(t, "Ustrd").filter_map(|u| texte(Some(u))).collect()).unwrap_or_default();
+            let motif: Vec<String> = details.map(|t| descendants(t, "Ustrd").filter_map(|u| texte(Some(u))).collect()).unwrap_or_default(); // i18n-ignorer : balise CAMT
             let info = texte(enfant(ntry, "AddtlNtryInf"));
             let mut morceaux: Vec<String> = Vec::new();
             for m in info.into_iter().chain(partie).chain(motif) {
@@ -96,12 +97,12 @@ pub fn lire(contenu: &str) -> Resultat<Vec<ReleveLu>> {
                 }
             }
             let reference = details
-                .and_then(|t| texte(chemin(t, &["Refs", "EndToEndId"])).filter(|r| r != "NOTPROVIDED").or_else(|| texte(chemin(t, &["Refs", "ChqNb"]))));
+                .and_then(|t| texte(chemin(t, &["Refs", "EndToEndId"])).filter(|r| r != "NOTPROVIDED").or_else(|| texte(chemin(t, &["Refs", "ChqNb"])))); // i18n-ignorer : balise CAMT
             r.operations.push(OperationLue {
                 date: d,
                 date_valeur: date(enfant(ntry, "ValDt")),
                 montant: m,
-                libelle: if morceaux.is_empty() { "Opération".into() } else { morceaux.join(" ") },
+                libelle: if morceaux.is_empty() { "Opération".into() } else { morceaux.join(" ") }, // i18n-ignorer : donnée
                 reference,
                 identifiant: texte(enfant(ntry, "AcctSvcrRef")).or_else(|| texte(enfant(ntry, "NtryRef"))),
             });
@@ -109,7 +110,7 @@ pub fn lire(contenu: &str) -> Resultat<Vec<ReleveLu>> {
         releves.push(r);
     }
     if releves.is_empty() {
-        return Err(AppError::validation("fichier", "Fichier CAMT.053 sans relevé (Stmt)."));
+        return Err(AppError::validation("fichier", tr!("Fichier CAMT.053 sans relevé (Stmt).")));
     }
     Ok(releves)
 }

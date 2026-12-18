@@ -17,12 +17,12 @@ import { DateAppPipe } from "../../../core/i18n/dates";
 
 /** Journaux des écritures automatiques : champ du formulaire, libellé, type de journal attendu. */
 const JOURNAUX = [
-  { cle: "journalVentes", libelle: "Ventes (factures, avoirs)", type: "ventes" },
-  { cle: "journalAchats", libelle: "Achats (factures fournisseurs)", type: "achats" },
-  { cle: "journalBanque", libelle: "Banque (si la banque n'a pas son journal)", type: "banque" },
-  { cle: "journalCaisse", libelle: "Caisse (espèces)", type: "caisse" },
-  { cle: "journalOd", libelle: "Opérations diverses (écarts, TVA sur encaissements)", type: "od" },
-  { cle: "journalOuverture", libelle: "À-nouveaux et ouverture", type: "an" },
+  { cle: "journalVentes", libelle: $localize`:journal comptable|Journal des écritures automatiques:Ventes (factures, avoirs)`, type: "ventes" },
+  { cle: "journalAchats", libelle: $localize`:journal comptable|Journal des écritures automatiques:Achats (factures fournisseurs)`, type: "achats" },
+  { cle: "journalBanque", libelle: $localize`:journal comptable|Journal des écritures automatiques:Banque (si la banque n'a pas son journal)`, type: "banque" },
+  { cle: "journalCaisse", libelle: $localize`:journal comptable|Journal des écritures automatiques:Caisse (espèces)`, type: "caisse" },
+  { cle: "journalOd", libelle: $localize`:journal comptable|Journal des écritures automatiques:Opérations diverses (écarts, TVA sur encaissements)`, type: "od" },
+  { cle: "journalOuverture", libelle: $localize`:journal comptable|Journal des écritures automatiques:À-nouveaux et ouverture`, type: "an" },
 ] as const;
 
 type CleJournal = (typeof JOURNAUX)[number]["cle"];
@@ -36,30 +36,37 @@ type CleJournal = (typeof JOURNAUX)[number]["cle"];
     <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8">
       <app-section-formulaire
         titre="Début de la comptabilité dans anvaya"
+        i18n-titre
         description="Les pièces datées d'avant (factures, règlements…) restent dans votre ancien logiciel : anvaya ne les comptabilise pas."
+        i18n-description
       >
         <div class="card grid gap-5 p-6">
-          <app-champ libelle="Comptabilité tenue dans anvaya à partir du" requis>
+          <app-champ libelle="Comptabilité tenue dans anvaya à partir du" i18n-libelle requis>
             <input id="debut" type="date" class="input" formControlName="debut" />
           </app-champ>
           @if (parametres()?.debutFige) {
-            <p class="text-sm text-zinc-500">Des écritures sont validées : ce début ne change plus.</p>
+            <p class="text-sm text-zinc-500" i18n>Des écritures sont validées : ce début ne change plus.</p>
           }
           @if (parametres()?.dateVerrouillage; as v) {
-            <p class="text-sm text-zinc-600" data-compta="verrou">Comptabilité validée jusqu'au {{ v | dateApp: "longue" }} : rien ne peut plus être daté de ce jour ou avant.</p>
+            <p class="text-sm text-zinc-600" data-compta="verrou" i18n>Comptabilité validée jusqu'au {{ v | dateApp: "longue" // i18n(ph="date") }} : rien ne peut plus être daté de ce jour ou avant.</p>
           }
-          <p class="text-sm text-zinc-500">
+          <p class="text-sm text-zinc-500" i18n="Le lien reprend le chemin du menu">
             La date de verrouillage avance en validant les écritures :
             <a routerLink="/validation-ecritures" class="text-brand-700 hover:underline">Comptabilité › Contrôle › Validation</a>.
           </p>
-          <p class="text-sm text-zinc-500">
+          <p class="text-sm text-zinc-500" i18n="Le lien reprend le nom de la section des préférences">
             La TVA des services attend l'encaissement en 44574 (et 44564 pour les achats) : comptes dans
             <a routerLink="/parametres/comptes" class="text-brand-700 hover:underline">Comptes par défaut</a>.
           </p>
         </div>
       </app-section-formulaire>
 
-      <app-section-formulaire titre="Journaux des écritures automatiques" description="Une banque peut avoir son propre journal (Trésorerie › Banques).">
+      <app-section-formulaire
+        titre="Journaux des écritures automatiques"
+        i18n-titre="journal comptable|"
+        description="Une banque peut avoir son propre journal (Trésorerie › Banques)."
+        i18n-description="journal comptable|"
+      >
         <div class="card grid gap-5 p-6 sm:grid-cols-2">
           @for (j of journaux; track j.cle) {
             <app-champ [libelle]="j.libelle" requis>
@@ -76,7 +83,7 @@ type CleJournal = (typeof JOURNAUX)[number]["cle"];
       <app-barre-actions>
         <button type="submit" class="btn btn-primary" data-action="enregistrer">
           <app-icon name="check" class="size-4" />
-          Enregistrer
+          <ng-container i18n>Enregistrer</ng-container>
         </button>
       </app-barre-actions>
     </form>
@@ -145,7 +152,7 @@ export class ComptabiliteParamComponent implements AvecModificationsNonEnregistr
     const journaux = Object.fromEntries(JOURNAUX.map((j) => [j.cle, v[j.cle as CleJournal]])) as Pick<ParametresCompta, CleJournal>;
     try {
       this.remplir(await this.service.enregistrerParametres({ ...p, debut: v.debut, ...journaux }));
-      this.notifications.succes("Préférences de la comptabilité enregistrées.");
+      this.notifications.succes($localize`Préférences de la comptabilité enregistrées.`);
     } catch (e) {
       const erreur = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, erreur)) this.notifications.erreur(erreur.message);

@@ -12,6 +12,7 @@ use super::{erreur, exercices};
 use crate::commun::preferences;
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 const CLE_IGNORE: &str = "assistant.ignore";
 
@@ -72,7 +73,7 @@ pub fn terminer(conn: &mut Connection, saisie: SaisieAssistant) -> Resultat<Etat
         tx.execute("UPDATE parametres_documents SET mention_dechets = ?1 WHERE trim(mention_dechets) = ''", [m.dechets])?;
     }
     let Some(exercice) = exercices::courant(&tx)? else {
-        return erreur("dateDebutExercice", "Aucun exercice ouvert.");
+        return erreur("dateDebutExercice", tr!("Aucun exercice ouvert."));
     };
     exercices::modifier_dans(&tx, exercice.id, &saisie.date_debut_exercice, &saisie.date_fin_exercice)?;
     if let Some(banque) = saisie.banque.filter(|b| !b.nom.trim().is_empty()) {

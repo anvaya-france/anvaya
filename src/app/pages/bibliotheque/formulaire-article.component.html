@@ -1,16 +1,21 @@
 <a [routerLink]="retour" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
   <app-icon name="arrow-left" class="size-4" />
-  {{ id ? (fiche()?.designation ?? "Article") : "Bibliothèque" }}
+  @if (id) {
+    @if (fiche(); as f) {
+      {{ f.designation }}
+    } @else {
+      <ng-container i18n="Lien de retour vers la fiche de l'article">Article</ng-container>
+    }
+  } @else {
+    <ng-container i18n="Lien de retour vers la liste des articles">Bibliothèque</ng-container>
+  }
 </a>
-<app-page-header
-  [title]="id ? (estOuvrage() ? 'Modifier l\'ouvrage' : 'Modifier l\'article') : estOuvrage() ? 'Nouvel ouvrage' : 'Nouvel article'"
-  [subtitle]="fiche() ? 'Code ' + fiche()!.code + ' · les champs marqués d\'un * sont obligatoires.' : 'Les champs marqués d\'un * sont obligatoires.'"
-/>
+<app-page-header [title]="titre()" [subtitle]="sousTitre()" />
 
 @if (horsTauri) {
   <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
     <app-icon name="info" class="size-5 text-amber-600" />
-    <p>Mode navigateur : {{ horsTauri }}</p>
+    <p i18n="Bandeau affiché hors de l'application de bureau">Mode navigateur : {{ horsTauri // i18n(ph="message") }}</p>
   </div>
 }
 @if (erreurGlobale(); as message) {
@@ -21,52 +26,62 @@
 }
 
 @if (chargement()) {
-  <p class="text-sm text-zinc-500">Chargement…</p>
+  <p class="text-sm text-zinc-500" data-chargement i18n>Chargement…</p>
 } @else {
 <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-formulaire="article">
   <!-- Identité -->
   <app-section-formulaire
     titre="Identité"
+    i18n-titre="Section de la fiche d'un article"
     description="Le code est attribué automatiquement si vous le laissez vide. La description est reprise sur les devis."
+    i18n-description
   >
     <div class="card grid gap-5 p-6 sm:grid-cols-6">
-      <app-champ class="sm:col-span-2" libelle="Nature" requis>
+      <app-champ class="sm:col-span-2" libelle="Nature" i18n-libelle="Champ, nature de l'article (fourniture, main-d'œuvre…)" requis>
         <select id="nature" class="input" formControlName="nature">
           @for (n of natures; track n.valeur) {
             <option [value]="n.valeur">{{ n.libelle }}</option>
           }
         </select>
       </app-champ>
-      <app-champ class="sm:col-span-2" libelle="Code">
-        <input id="code" class="input font-mono" formControlName="code" placeholder="Automatique" autocomplete="off" />
+      <app-champ class="sm:col-span-2" libelle="Code" i18n-libelle="Champ, code de l'article">
+        <input id="code" class="input font-mono" formControlName="code" placeholder="Automatique" i18n-placeholder="Code attribué automatiquement" autocomplete="off" />
       </app-champ>
-      <app-champ class="sm:col-span-2" libelle="Unité" requis>
+      <app-champ class="sm:col-span-2" libelle="Unité" i18n-libelle="Champ" requis>
         <select id="uniteId" class="input" formControlName="uniteId">
           @for (u of unitesProposees(); track u.id) {
             <option [ngValue]="u.id">{{ u.code }} - {{ u.libelle }}</option>
           }
         </select>
       </app-champ>
-      <app-champ class="sm:col-span-6" libelle="Désignation" requis>
+      <app-champ class="sm:col-span-6" libelle="Désignation" i18n-libelle="Champ, nom de l'article" requis>
         <input id="designation" class="input" formControlName="designation" autocomplete="off" />
       </app-champ>
-      <app-champ class="sm:col-span-6" libelle="Famille">
+      <app-champ class="sm:col-span-6" libelle="Famille" i18n-libelle="Champ, famille d'articles">
         <select id="familleId" class="input" formControlName="familleId">
-          <option [ngValue]="null">- Aucune -</option>
+          <option [ngValue]="null" i18n="accord avec « famille »|Aucune famille choisie">- Aucune -</option>
           @for (f of optionsFamilles(); track f.id) {
             <option [ngValue]="f.id">{{ f.libelle }}</option>
           }
         </select>
       </app-champ>
-      <app-champ class="sm:col-span-6" libelle="Description">
-        <textarea id="description" rows="3" class="input resize-y" formControlName="description" placeholder="Texte détaillé imprimé sur les devis et factures"></textarea>
+      <app-champ class="sm:col-span-6" libelle="Description" i18n-libelle="Champ">
+        <textarea id="description" rows="3" class="input resize-y" formControlName="description" placeholder="Texte détaillé imprimé sur les devis et factures" i18n-placeholder></textarea>
       </app-champ>
-      <app-champ class="sm:col-span-6" libelle="Modèle de configuration" aide="Renseigné : l'article se chiffre par le configurateur (questions, dessin, options).">
+      <app-champ
+        class="sm:col-span-6"
+        libelle="Modèle de configuration"
+        i18n-libelle="Champ"
+        aide="Renseigné : l'article se chiffre par le configurateur (questions, dessin, options)."
+        i18n-aide
+      >
         <select id="modeleConfigurationId" class="input" formControlName="modeleConfigurationId">
-          <option [ngValue]="null">- Aucun : article ordinaire -</option>
+          <option [ngValue]="null" i18n="Aucun modèle de configuration">- Aucun : article ordinaire -</option>
           @for (m of modelesConfiguration(); track m.id) {
-            @if (m.actif || m.id === form.controls.modeleConfigurationId.value) {
-              <option [ngValue]="m.id">{{ m.nom }}{{ m.actif ? "" : " (désactivé)" }}</option>
+            @if (m.actif) {
+              <option [ngValue]="m.id">{{ m.nom }}</option>
+            } @else if (m.id === form.controls.modeleConfigurationId.value) {
+              <option [ngValue]="m.id" i18n="accord avec « modèle de configuration »|Modèle de configuration désactivé">{{ m.nom // i18n(ph="modele") }} (désactivé)</option>
             }
           }
         </select>
@@ -78,7 +93,9 @@
     <hr class="border-zinc-200" />
     <app-section-formulaire
       titre="Composition"
+      i18n-titre="Section de la fiche d'un ouvrage"
       description="Pour une unité de l'ouvrage. La perte (chutes, coupes) augmente la quantité consommée, au coût comme au prix."
+      i18n-description="Ouvrage, article composé de fournitures et de main-d'œuvre"
     >
       <app-editeur-composition [composants]="form.controls.composants" [ouvrageId]="id" />
     </app-section-formulaire>
@@ -89,15 +106,17 @@
   <!-- Prix et marge -->
   <app-section-formulaire
     titre="Prix et marge"
+    i18n-titre="Section de la fiche d'un article"
     description="Le prix de vente est calculé selon le mode choisi ; vides, le mode, le coefficient et la TVA sont ceux de la famille. La marge s'affiche pendant la saisie."
+    i18n-description
   >
     <div class="space-y-4">
       <div class="card grid gap-5 p-6 sm:grid-cols-6">
-        <app-champ class="sm:col-span-3" libelle="TVA" [requis]="!tauxHerite()">
+        <app-champ class="sm:col-span-3" libelle="TVA" i18n-libelle="Champ, taux de TVA de l'article" [requis]="!tauxHerite()">
           <select id="tauxTvaId" class="input" formControlName="tauxTvaId">
-            <option [ngValue]="null">{{ tauxHerite() ? "Héritée de la famille (" + tauxHerite() + ")" : "- Choisir -" }}</option>
+            <option [ngValue]="null">@if (tauxHerite(); as taux) {<ng-container i18n="accord avec « TVA »|Taux de TVA repris de la famille">Héritée de la famille ({{ taux // i18n(ph="taux") }})</ng-container>} @else {<ng-container i18n="Aucun choix fait dans une liste">- Choisir -</ng-container>}</option>
             @for (t of tauxProposes(); track t.id) {
-              <option [ngValue]="t.id">{{ t.libelle }}{{ t.actif ? "" : " (inactif)" }}</option>
+              <option [ngValue]="t.id">@if (t.actif) {{{ t.libelle }}} @else {<ng-container i18n="accord avec « taux de TVA »|Taux de TVA inactif">{{ t.libelle // i18n(ph="taux") }} (inactif)</ng-container>}</option>
             }
           </select>
         </app-champ>
@@ -105,13 +124,14 @@
           <app-champ
             class="sm:col-span-3"
             libelle="Prix d'achat HT (€)"
-            [aide]="form.controls.fournisseurPrincipal.value >= 0 ? 'Repris du fournisseur principal.' : null"
-            [messages]="{ nombre: 'Montant invalide (4 décimales au plus).' }"
+            i18n-libelle="Champ"
+            [aide]="form.controls.fournisseurPrincipal.value >= 0 ? textes.reprisDuFournisseur : null"
+            [messages]="{ nombre: textes.montantInvalide }"
           >
             <input id="prixAchat" class="input text-right" formControlName="prixAchat" inputmode="decimal" />
           </app-champ>
         }
-        <app-champ class="sm:col-span-3" libelle="Calcul du prix de vente">
+        <app-champ class="sm:col-span-3" libelle="Calcul du prix de vente" i18n-libelle="Champ, mode de prix de l'article">
           <select id="modePrix" class="input" formControlName="modePrix">
             @for (m of modes(); track m) {
               <option [value]="m">{{ m === "herite" ? libelleHerite() : libellesMode[m] }}</option>
@@ -122,42 +142,59 @@
           <app-champ
             class="sm:col-span-3"
             libelle="Coefficient"
+            i18n-libelle="Champ, coefficient appliqué au coût"
             [requis]="reglagesFamille().coefficient === null"
-            [aide]="reglagesFamille().coefficient !== null ? 'Vide : celui de la famille.' : 'Ex. 1,35 : prix de vente = coût × 1,35.'"
+            [aide]="reglagesFamille().coefficient !== null ? textes.coefficientDeLaFamille : textes.exempleCoefficient"
           >
             <input
               id="coefficient"
               class="input text-right"
               formControlName="coefficient"
               inputmode="decimal"
-              [placeholder]="reglagesFamille().coefficient !== null ? coefficientLisible(reglagesFamille().coefficient) + ' (famille)' : ''"
+              [placeholder]="reglagesFamille().coefficient !== null ? textes.coefficientFamille(coefficientLisible(reglagesFamille().coefficient)) : ''"
             />
           </app-champ>
         }
         @if (mode() === "fixe") {
-          <app-champ class="sm:col-span-3" libelle="Prix de vente HT (€)" aide="Vide : prix sur demande (sauf prix pour tous ci-dessous).">
-            <input id="prixVente" class="input text-right" formControlName="prixVente" inputmode="decimal" placeholder="Sur demande" />
+          <app-champ
+            class="sm:col-span-3"
+            libelle="Prix de vente HT (€)"
+            i18n-libelle="Champ"
+            aide="Vide : prix sur demande (sauf prix pour tous ci-dessous)."
+            i18n-aide
+          >
+            <input id="prixVente" class="input text-right" formControlName="prixVente" inputmode="decimal" placeholder="Sur demande" i18n-placeholder="Prix sur demande, sans prix de vente" />
           </app-champ>
         }
       </div>
       <dl class="grid gap-4 sm:grid-cols-3" data-formulaire="prix">
         <div class="card p-4">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ estOuvrage() ? "Déboursé sec" : "Coût" }}</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">
+            @if (estOuvrage()) {
+              <ng-container i18n="Coût d'un ouvrage, matériaux et main-d'œuvre sans frais généraux">Déboursé sec</ng-container>
+            } @else {
+              <ng-container i18n="Coût d'un article">Coût</ng-container>
+            }
+          </dt>
           <dd class="mt-1 text-lg font-semibold text-zinc-900 tabular-nums" data-prix="cout">{{ enEuros(evaluation().cout) | currency: "EUR" : "symbol" : "1.2-4" }}</dd>
         </div>
         <div class="card p-4">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Prix de vente HT</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Prix de vente HT</dt>
           <dd class="mt-1 text-lg font-semibold text-zinc-900 tabular-nums" data-prix="vente">
-            {{ evaluation().surDemande ? "Sur demande" : (enEuros(evaluation().prixVente) | currency: "EUR" : "symbol" : "1.2-4") }}
+            @if (evaluation().surDemande) {
+              <ng-container i18n="Prix sur demande, sans prix de vente">Sur demande</ng-container>
+            } @else {
+              {{ enEuros(evaluation().prixVente) | currency: "EUR" : "symbol" : "1.2-4" }}
+            }
           </dd>
         </div>
         <div class="card p-4">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Marge</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Marge d'un article">Marge</dt>
           <dd class="mt-1 text-lg font-semibold tabular-nums" [class]="evaluation().marge.montant < 0 ? 'text-rose-700' : 'text-zinc-900'" data-prix="marge">
             {{ enEuros(evaluation().marge.montant) | currency: "EUR" : "symbol" : "1.2-4" }}
           </dd>
-          <dd class="text-xs text-zinc-500">
-            taux de marge {{ pourcent(evaluation().marge.tauxMarge) }} · taux de marque {{ pourcent(evaluation().marge.tauxMarque) }}
+          <dd class="text-xs text-zinc-500" i18n="Taux de marge (sur le coût) et taux de marque (sur le prix de vente)">
+            taux de marge {{ pourcent(evaluation().marge.tauxMarge) // i18n(ph="tauxMarge") }} · taux de marque {{ pourcent(evaluation().marge.tauxMarque) // i18n(ph="tauxMarque") }}
           </dd>
         </div>
       </dl>
@@ -168,10 +205,12 @@
 
   <app-section-formulaire
     titre="Éco-contribution"
+    i18n-titre="Section de la fiche d'un article"
     description="Montant HT par unité, hors prix et hors marge, par filière (ameublement, PMCB, DEEE) : une ligne du barème (Bibliothèque › Référentiel › Barème éco-contribution), un montant ou une formule."
+    i18n-description
   >
     @if (mode() === "composants") {
-      <p class="card p-6 text-sm text-zinc-600" data-eco="composants">
+      <p class="card p-6 text-sm text-zinc-600" data-eco="composants" i18n>
         Reprise des composants : en « somme des composants », l'éco-contribution est celle de chaque composant, multipliée par sa quantité.
       </p>
     } @else {
@@ -184,7 +223,9 @@
   <!-- Barèmes de vente -->
   <app-section-formulaire
     titre="Prix pour tous les clients"
+    i18n-titre="Section de la fiche d'un article, barèmes de vente"
     description="Prix public daté, promotion, prix par quantité : le moins cher de ceux qui s'appliquent est proposé sur les devis (une liste de prix ou une remise client peut faire mieux)."
+    i18n-description="remise de prix|Barèmes de vente d'un article"
   >
     <app-editeur-baremes [baremes]="form.controls.baremesVente" sorte="vente" nomTableau="baremesVente" prefixe="bar" />
   </app-section-formulaire>
@@ -193,12 +234,14 @@
     <hr class="border-zinc-200" />
     <app-section-formulaire
       titre="Fournisseurs"
+      i18n-titre="Section de la fiche d'un article"
       description="Prix d'achat par unité de l'article, remise du fournisseur. Le fournisseur principal donne le prix d'achat."
+      i18n-description="remise de prix|Fournisseurs d'un article"
     >
       <div class="space-y-4" formArrayName="fournisseurs">
         @for (f of form.controls.fournisseurs.controls; track f; let i = $index) {
           <div class="card grid gap-4 p-5 sm:grid-cols-6" [formGroupName]="i" [attr.data-fournisseur]="i">
-            <app-champ class="sm:col-span-3" libelle="Fournisseur" requis>
+            <app-champ class="sm:col-span-3" libelle="Fournisseur" i18n-libelle="Champ" requis>
               <select [id]="'four-' + i" class="input" formControlName="fournisseurId">
                 <option [ngValue]="null">-</option>
                 @for (s of fournisseursProposes(); track s.id) {
@@ -206,36 +249,36 @@
                 }
               </select>
             </app-champ>
-            <app-champ class="sm:col-span-3" libelle="Référence fournisseur">
+            <app-champ class="sm:col-span-3" libelle="Référence fournisseur" i18n-libelle="Champ, référence de l'article chez le fournisseur">
               <input [id]="'four-ref-' + i" class="input" formControlName="reference" autocomplete="off" />
             </app-champ>
-            <app-champ class="sm:col-span-2" libelle="Prix catalogue HT (€)" requis>
+            <app-champ class="sm:col-span-2" libelle="Prix catalogue HT (€)" i18n-libelle="Champ, prix d'achat avant remise" requis>
               <input [id]="'four-prix-' + i" class="input text-right" formControlName="prixAchat" inputmode="decimal" />
             </app-champ>
-            <app-champ class="sm:col-span-1" libelle="Remise %">
+            <app-champ class="sm:col-span-1" libelle="Remise %" i18n-libelle="remise de prix|Champ, remise du fournisseur">
               <input [id]="'four-remise-' + i" class="input text-right" formControlName="remise" inputmode="decimal" />
             </app-champ>
             <div class="sm:col-span-1">
-              <p class="label">Prix net</p>
+              <p class="label" i18n="Prix d'achat après remise">Prix net</p>
               <p class="py-2 text-sm text-zinc-700 tabular-nums">
                 {{ netFournisseur(i) === null ? "-" : (enEuros(netFournisseur(i)!) | currency: "EUR" : "symbol" : "1.2-4") }}
               </p>
             </div>
-            <app-champ class="sm:col-span-2" libelle="Date du prix">
+            <app-champ class="sm:col-span-2" libelle="Date du prix" i18n-libelle="Champ">
               <input [id]="'four-date-' + i" type="date" class="input" formControlName="datePrix" />
             </app-champ>
-            <app-champ class="sm:col-span-2" libelle="Conditionnement" aide="Multiple de commande.">
+            <app-champ class="sm:col-span-2" libelle="Conditionnement" i18n-libelle="Champ, quantité par lot de commande" aide="Multiple de commande." i18n-aide>
               <input [id]="'four-cond-' + i" class="input text-right" formControlName="conditionnement" inputmode="decimal" />
             </app-champ>
-            <app-champ class="sm:col-span-2" libelle="Délai (jours)">
+            <app-champ class="sm:col-span-2" libelle="Délai (jours)" i18n-libelle="Champ, délai de livraison du fournisseur">
               <input [id]="'four-delai-' + i" class="input text-right" formControlName="delaiJours" inputmode="numeric" />
             </app-champ>
             <div class="flex items-center justify-between sm:col-span-2">
               <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-zinc-700">
                 <input type="radio" name="fournisseurPrincipal" class="size-4 accent-brand-600" [formControl]="form.controls.fournisseurPrincipal" [value]="i" />
-                Fournisseur principal
+                <ng-container i18n>Fournisseur principal</ng-container>
               </label>
-              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer le fournisseur ' + (i + 1)" (click)="retirerFournisseur(i)">
+              <button type="button" class="btn-icon" [attr.aria-label]="textes.retirerFournisseur(i + 1)" (click)="retirerFournisseur(i)">
                 <app-icon name="trash" class="size-4" />
               </button>
             </div>
@@ -243,7 +286,7 @@
         }
         <button type="button" class="btn btn-secondary" data-fournisseurs="ajouter" (click)="ajouterFournisseur()">
           <app-icon name="plus" class="size-4" />
-          Ajouter un fournisseur
+          <ng-container i18n>Ajouter un fournisseur</ng-container>
         </button>
       </div>
     </app-section-formulaire>
@@ -251,7 +294,9 @@
     <hr class="border-zinc-200" />
     <app-section-formulaire
       titre="Barèmes d'achat"
+      i18n-titre="Section de la fiche d'un article"
       description="Prix d'achat daté (tarif fournisseur de l'année…) : le barème en cours de plus grande priorité donne le coût, à la place du prix d'achat."
+      i18n-description
     >
       <app-editeur-baremes [baremes]="form.controls.baremesAchat" sorte="achat" nomTableau="baremesAchat" prefixe="bar-achat" />
     </app-section-formulaire>
@@ -262,42 +307,44 @@
   <!-- Listes de prix -->
   <app-section-formulaire
     titre="Listes de prix"
+    i18n-titre="Section de la fiche d'un article"
     description="Prix ou remise réservés aux clients d'une liste de prix (Professionnels…), éventuellement par quantité ou datés. Le meilleur prix pour le client est proposé sur les devis."
+    i18n-description="remise de prix|Prix d'un article réservés à une liste de prix"
   >
     <div class="space-y-4" formArrayName="prixParticuliers">
       @for (p of form.controls.prixParticuliers.controls; track p; let i = $index) {
         <div class="card grid gap-4 p-5 sm:grid-cols-6" [formGroupName]="i" [attr.data-prix-particulier]="i">
-          <app-champ class="sm:col-span-2" libelle="Liste de prix" requis>
+          <app-champ class="sm:col-span-2" libelle="Liste de prix" i18n-libelle="Champ" requis>
             <select [id]="'prix-tarif-' + i" class="input" formControlName="tarifId">
-              <option [ngValue]="null">- Choisir -</option>
+              <option [ngValue]="null" i18n="Aucun choix fait dans une liste">- Choisir -</option>
               @for (t of tarifsProposes(); track t.id) {
-                <option [ngValue]="t.id">Tarif {{ t.nom }}{{ t.actif ? "" : " (inactif)" }}</option>
+                <option [ngValue]="t.id">@if (t.actif) {<ng-container i18n="Nom d'une liste de prix">Tarif {{ t.nom // i18n(ph="nom") }}</ng-container>} @else {<ng-container i18n="accord avec « tarif »|Nom d'une liste de prix inactive">Tarif {{ t.nom // i18n(ph="nom") }} (inactif)</ng-container>}</option>
               }
             </select>
           </app-champ>
-          <app-champ class="sm:col-span-1" libelle="À partir de (qté)">
+          <app-champ class="sm:col-span-1" libelle="À partir de (qté)" i18n-libelle="Champ, quantité minimale">
             <input [id]="'prix-qte-' + i" class="input text-right" formControlName="quantiteMin" inputmode="decimal" placeholder="1" />
           </app-champ>
-          <app-champ class="sm:col-span-1" libelle="Type">
+          <app-champ class="sm:col-span-1" libelle="Type" i18n-libelle="Champ, prix net ou remise">
             <select [id]="'prix-type-' + i" class="input" formControlName="type">
-              <option value="prix">Prix net (€)</option>
-              <option value="remise">Remise (%)</option>
+              <option value="prix" i18n>Prix net (€)</option>
+              <option value="remise" i18n="remise de prix|Type de prix d'une liste de prix">Remise (%)</option>
             </select>
           </app-champ>
-          <app-champ class="sm:col-span-2" libelle="Valeur" requis>
+          <app-champ class="sm:col-span-2" libelle="Valeur" i18n-libelle="Champ, prix ou pourcentage de remise" requis>
             <input [id]="'prix-valeur-' + i" class="input text-right" formControlName="valeur" inputmode="decimal" />
           </app-champ>
-          <app-champ class="sm:col-span-2" libelle="Du">
+          <app-champ class="sm:col-span-2" libelle="Du" i18n-libelle="Champ, début d'une période">
             <input [id]="'prix-debut-' + i" type="date" class="input" formControlName="debut" />
           </app-champ>
-          <app-champ class="sm:col-span-2" libelle="Au">
+          <app-champ class="sm:col-span-2" libelle="Au" i18n-libelle="Champ, fin d'une période">
             <input [id]="'prix-fin-' + i" type="date" class="input" formControlName="fin" />
           </app-champ>
-          <app-champ class="sm:col-span-1" libelle="Libellé">
-            <input [id]="'prix-libelle-' + i" class="input" formControlName="libelle" placeholder="Promotion…" />
+          <app-champ class="sm:col-span-1" libelle="Libellé" i18n-libelle="Champ">
+            <input [id]="'prix-libelle-' + i" class="input" formControlName="libelle" placeholder="Promotion…" i18n-placeholder="Exemple de libellé d'un prix" />
           </app-champ>
           <div class="flex items-end justify-end sm:col-span-1">
-            <button type="button" class="btn-icon" [attr.aria-label]="'Retirer le prix ' + (i + 1)" (click)="retirerPrix(i)">
+            <button type="button" class="btn-icon" [attr.aria-label]="textes.retirerPrix(i + 1)" (click)="retirerPrix(i)">
               <app-icon name="trash" class="size-4" />
             </button>
           </div>
@@ -305,7 +352,7 @@
       }
       <button type="button" class="btn btn-secondary" data-prix-particuliers="ajouter" (click)="ajouterPrix()">
         <app-icon name="plus" class="size-4" />
-        Ajouter un prix
+        <ng-container i18n="Ajouter un prix de liste de prix">Ajouter un prix</ng-container>
       </button>
     </div>
   </app-section-formulaire>
@@ -314,20 +361,22 @@
 
   <app-section-formulaire
     titre="Caractéristiques"
+    i18n-titre="Section de la fiche d'un article, dimensions et propriétés"
     description="Dimensions en millimètres ; perte proposée quand l'article entre dans un ouvrage. Propriétés : celles qu'attend la famille d'abord ; elles se lisent dans les formules (article.essence…)."
+    i18n-description="Propriétés, caractéristiques d'un article ; article.essence est un nom de variable à garder"
   >
     <div class="card space-y-6 p-6">
     <div class="grid gap-5 sm:grid-cols-6">
-      <app-champ class="sm:col-span-2" libelle="Longueur (mm)">
+      <app-champ class="sm:col-span-2" libelle="Longueur (mm)" i18n-libelle="Champ">
         <input id="longueur" class="input text-right" formControlName="longueur" inputmode="numeric" />
       </app-champ>
-      <app-champ class="sm:col-span-2" libelle="Largeur (mm)">
+      <app-champ class="sm:col-span-2" libelle="Largeur (mm)" i18n-libelle="Champ">
         <input id="largeur" class="input text-right" formControlName="largeur" inputmode="numeric" />
       </app-champ>
-      <app-champ class="sm:col-span-2" libelle="Épaisseur (mm)">
+      <app-champ class="sm:col-span-2" libelle="Épaisseur (mm)" i18n-libelle="Champ">
         <input id="epaisseur" class="input text-right" formControlName="epaisseur" inputmode="numeric" />
       </app-champ>
-      <app-champ class="sm:col-span-3" libelle="Perte par défaut (%)">
+      <app-champ class="sm:col-span-3" libelle="Perte par défaut (%)" i18n-libelle="Champ, chutes et coupes">
         <input id="perteDefaut" class="input text-right" formControlName="perteDefaut" inputmode="decimal" />
       </app-champ>
     </div>
@@ -342,9 +391,14 @@
 
   <hr class="border-zinc-200" />
 
-  <app-section-formulaire titre="Références" description="Code-barres et autres références (fabricant, ancien code, EAN) : la recherche de la Bibliothèque et des devis les trouve.">
+  <app-section-formulaire
+    titre="Références"
+    i18n-titre="Section de la fiche d'un article"
+    description="Code-barres et autres références (fabricant, ancien code, EAN) : la recherche de la Bibliothèque et des devis les trouve."
+    i18n-description
+  >
     <div class="card space-y-5 p-6">
-      <app-champ libelle="Code-barres">
+      <app-champ libelle="Code-barres" i18n-libelle="Champ">
         <input id="codeBarre" class="input font-mono" formControlName="codeBarre" autocomplete="off" />
       </app-champ>
       <app-editeur-references [lignes]="form.controls.references" />
@@ -353,7 +407,12 @@
 
   <hr class="border-zinc-200" />
 
-  <app-section-formulaire titre="Articles liés" description="Accessoires, articles associés ou obligatoires, substituts… avec leur quantité pour une unité de cet article.">
+  <app-section-formulaire
+    titre="Articles liés"
+    i18n-titre="Section de la fiche d'un article"
+    description="Accessoires, articles associés ou obligatoires, substituts… avec leur quantité pour une unité de cet article."
+    i18n-description
+  >
     <div class="card p-6">
       <app-editeur-associations [lignes]="form.controls.associations" [exclure]="id ? [id] : []" />
     </div>
@@ -363,18 +422,22 @@
 
   <app-section-formulaire
     titre="Comptabilité"
+    i18n-titre="Section de la fiche d'un article"
     description="Laissez vide pour utiliser le compte de la famille, ou à défaut celui de la nature (Préférences › Comptes par défaut)."
+    i18n-description
   >
     <div class="card grid gap-5 p-6 sm:grid-cols-2">
       <app-champ
         libelle="Compte de vente"
-        [aide]="fiche()?.compteVenteEffectif && !fiche()?.compteVente ? 'Actuellement : ' + fiche()!.compteVenteEffectif!.numero + ' ' + (fiche()!.compteVenteEffectif!.libelle ?? '') : null"
+        i18n-libelle="Champ, compte comptable"
+        [aide]="fiche()?.compteVenteEffectif && !fiche()?.compteVente ? textes.compteActuel(fiche()!.compteVenteEffectif!) : null"
       >
         <app-choix-compte formControlName="compteVente" racine="7" cle="compte-vente" placeholder="7…" />
       </app-champ>
       <app-champ
         libelle="Compte d'achat"
-        [aide]="fiche()?.compteAchatEffectif && !fiche()?.compteAchat ? 'Actuellement : ' + fiche()!.compteAchatEffectif!.numero + ' ' + (fiche()!.compteAchatEffectif!.libelle ?? '') : null"
+        i18n-libelle="Champ, compte comptable"
+        [aide]="fiche()?.compteAchatEffectif && !fiche()?.compteAchat ? textes.compteActuel(fiche()!.compteAchatEffectif!) : null"
       >
         <app-choix-compte formControlName="compteAchat" cle="compte-achat" placeholder="6…" />
       </app-champ>
@@ -383,18 +446,26 @@
 
   <hr class="border-zinc-200" />
 
-  <app-section-formulaire titre="Notes internes" description="Visibles uniquement par vous.">
+  <app-section-formulaire titre="Notes internes" i18n-titre="Section de la fiche d'un article" description="Visibles uniquement par vous." i18n-description="accord avec « notes »|Notes internes">
     <div class="card p-6">
-      <label class="sr-only" for="notes">Notes internes</label>
+      <label class="sr-only" for="notes" i18n="Section de la fiche d'un article">Notes internes</label>
       <textarea id="notes" rows="3" class="input resize-y" formControlName="notes"></textarea>
     </div>
   </app-section-formulaire>
 
   <app-barre-actions>
-    <a [routerLink]="retour" class="btn btn-secondary">Annuler</a>
+    <a [routerLink]="retour" class="btn btn-secondary" i18n="bouton annuler|Bouton qui quitte le formulaire sans enregistrer">Annuler</a>
     <button type="submit" class="btn btn-primary" [disabled]="envoi()">
       <app-icon name="check" class="size-4" />
-      {{ envoi() ? "Enregistrement…" : id ? "Enregistrer les modifications" : estOuvrage() ? "Enregistrer l'ouvrage" : "Enregistrer l'article" }}
+      @if (envoi()) {
+        <ng-container i18n>Enregistrement…</ng-container>
+      } @else if (id) {
+        <ng-container i18n>Enregistrer les modifications</ng-container>
+      } @else if (estOuvrage()) {
+        <ng-container i18n="Ouvrage, article composé de fournitures et de main-d'œuvre">Enregistrer l'ouvrage</ng-container>
+      } @else {
+        <ng-container i18n>Enregistrer l'article</ng-container>
+      }
     </button>
   </app-barre-actions>
 </form>

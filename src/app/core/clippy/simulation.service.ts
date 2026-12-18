@@ -24,6 +24,12 @@ export type FournisseurSuite = (
 const cheminDe = (url: string) => url.split(/[?#]/)[0];
 
 /**
+ * Valeurs de `choisir` qui décochent une case, dans toutes les langues de l'interface (Gemini
+ * répond dans la langue de l'utilisateur), comparées après `normaliser()`.
+ */
+const VALEURS_DECOCHER = new Set(["false", "0", "off", "non", "decocher", "no", "uncheck", "unchecked", "untick", "desmarcar"]);
+
+/**
  * Moteur des démonstrations de Clippy (docs/clippy.md) :
  * exécute les actions décidées par Gemini ou l'aide locale (`naviguer`, `cliquer`, `saisir`,
  * `choisir`, `surligner`, `montrer`), ne clique ni ne saisit jamais là où cela pourrait
@@ -131,7 +137,7 @@ export class ClippySimulationService {
       this.saisieUtilisateur = typeof document !== "undefined" && !!document.querySelector("main form.ng-dirty");
     }
 
-    this.titre.set(plan.titre || "Démonstration guidée");
+    this.titre.set(plan.titre || $localize`Démonstration guidée`);
     this.actions.set(plan.actions);
     this.peutContinuer.set(plan.continuerApres && !!this.fournisseurSuite);
     this.index.set(0);
@@ -276,7 +282,7 @@ export class ClippySimulationService {
       }
       if (exec !== this.executionId) return;
       if (ok === false) {
-        this.messageErreur.set("Démonstration arrêtée : votre saisie est conservée.");
+        this.messageErreur.set($localize`Démonstration arrêtée : votre saisie est conservée.`);
         return;
       }
       this.routeCourante.set(this.router.url);
@@ -302,7 +308,7 @@ export class ClippySimulationService {
     if (!el) {
       this.cible.set(null);
       const nom = action.cible?.libelle ?? action.route ?? action.titre;
-      this.avertissement.set(`Je ne retrouve pas « ${nom} » sur cet écran.`);
+      this.avertissement.set($localize`Je ne retrouve pas « ${nom}:element: » sur cet écran.`);
       if (!this.enPause() && i + 1 < liste.length) {
         this.programmerSuite(exec);
       }
@@ -417,7 +423,7 @@ export class ClippySimulationService {
       if (exec !== this.executionId) return;
       this.peutContinuer.set(false);
       this.enObservation.set(false);
-      this.messageErreur.set(e instanceof Error ? e.message : "Clippy n'a pas pu analyser l'écran suivant.");
+      this.messageErreur.set(e instanceof Error ? e.message : $localize`Clippy n'a pas pu analyser l'écran suivant.`);
     }
   }
 
@@ -436,8 +442,8 @@ export class ClippySimulationService {
       if (!actionPermise(action.type, el)) {
         this.avertissement.set(
           action.type === "cliquer"
-            ? "Clippy ne clique pas ici : cela enregistrerait. À vous de cliquer quand vous êtes prêt."
-            : "Ce champ enregistre dès qu'il change : à vous de le remplir.",
+            ? $localize`Clippy ne clique pas ici : cela enregistrerait. À vous de cliquer quand vous êtes prêt.`
+            : $localize`Ce champ enregistre dès qu'il change : à vous de le remplir.`,
         );
         return;
       }
@@ -456,8 +462,7 @@ export class ClippySimulationService {
     }
 
     if (action.type === "choisir" && el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
-      const v = (action.valeur ?? "true").trim().toLowerCase();
-      const souhait = !["false", "0", "non", "off", "decocher"].includes(v);
+      const souhait = !VALEURS_DECOCHER.has(normaliser(action.valeur ?? "true"));
       el.checked = el.type === "radio" ? true : souhait;
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -554,15 +559,16 @@ export class ClippySimulationService {
     };
   }
 
-  /** Attend la fin d'un éventuel « Chargement… » Angular après une navigation. */
+  /**
+   * Attend la fin d'un éventuel « Chargement… » après une navigation : les écrans marquent leur
+   * message de chargement `data-chargement`, quelle que soit la langue de l'interface.
+   */
   private async attendreChargementPage(exec: number): Promise<void> {
     await this.attendre(250);
     if (typeof document === "undefined") return;
     const debut = Date.now();
     while (exec === this.executionId && Date.now() - debut < 2500) {
-      const main = document.querySelector("main");
-      const texte = main?.textContent?.trim() ?? "";
-      if (!texte.startsWith("Chargement")) break;
+      if (!document.querySelector("main [data-chargement]")) break;
       await this.attendre(100);
     }
   }

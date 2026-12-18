@@ -40,11 +40,11 @@ import { NotificationService } from "../../shared/ui/notifications";
       } @else if (saisie(); as s) {
         <div class="card space-y-5 p-5" data-grille="formulaire">
           @if (!e.questions.length) {
-            <p class="text-sm text-amber-800">Le modèle n'a pas de question de type nombre : ajoutez-en deux (largeur et hauteur, longueur et diamètre…) pour chiffrer avec un tableau.</p>
+            <p class="text-sm text-amber-800" i18n>Le modèle n'a pas de question de type nombre : ajoutez-en deux (largeur et hauteur, longueur et diamètre…) pour chiffrer avec un tableau.</p>
           }
           <div class="grid gap-4 sm:grid-cols-3">
             <label class="block text-sm">
-              <span class="font-medium text-zinc-700">Colonnes</span>
+              <span class="font-medium text-zinc-700" i18n="Question numérique qui donne les colonnes du tableau de prix">Colonnes</span>
               <select id="grille-question-largeur" class="input mt-1" [ngModel]="s.questionLargeur" (ngModelChange)="maj({ questionLargeur: $event })">
                 @for (q of e.questions; track q.code) {
                   <option [value]="q.code">{{ q.libelle }} ({{ q.code }})</option>
@@ -55,7 +55,7 @@ import { NotificationService } from "../../shared/ui/notifications";
               }
             </label>
             <label class="block text-sm">
-              <span class="font-medium text-zinc-700">Lignes</span>
+              <span class="font-medium text-zinc-700" i18n="Question numérique qui donne les lignes du tableau de prix">Lignes</span>
               <select id="grille-question-hauteur" class="input mt-1" [ngModel]="s.questionHauteur" (ngModelChange)="maj({ questionHauteur: $event })">
                 @for (q of e.questions; track q.code) {
                   <option [value]="q.code">{{ q.libelle }} ({{ q.code }})</option>
@@ -67,14 +67,14 @@ import { NotificationService } from "../../shared/ui/notifications";
             </label>
           </div>
           <label class="block max-w-md text-sm">
-            <span class="font-medium text-zinc-700">Lecture du tableau</span>
+            <span class="font-medium text-zinc-700" i18n>Lecture du tableau</span>
             <select id="grille-lecture" class="input mt-1" [ngModel]="s.lecture" (ngModelChange)="maj({ lecture: $event })">
-              <option value="superieure">Cote supérieure : une colonne vaut jusqu'à sa limite</option>
-              <option value="inferieure">Cote inférieure : une colonne vaut à partir de sa limite</option>
-              <option value="exacte">Valeurs exactes : seulement les limites</option>
+              <option value="superieure" i18n>Cote supérieure : une colonne vaut jusqu'à sa limite</option>
+              <option value="inferieure" i18n>Cote inférieure : une colonne vaut à partir de sa limite</option>
+              <option value="exacte" i18n>Valeurs exactes : seulement les limites</option>
             </select>
           </label>
-          <p class="text-xs text-zinc-500">
+          <p class="text-xs text-zinc-500" i18n>
             Prix de base HT selon deux questions de type nombre (largeur × hauteur pour une menuiserie). Les limites servent aussi de valeurs standard aux questions
             qui n'en déclarent pas. Case vide : prix sur demande. Collez dans une case un bloc copié d'un tableur : le tableau s'agrandit au besoin.
           </p>
@@ -85,7 +85,7 @@ import { NotificationService } from "../../shared/ui/notifications";
             <table class="text-sm" data-grille="tableau">
               <thead>
                 <tr>
-                  <th class="px-1 pb-2 text-left text-xs font-normal whitespace-nowrap text-zinc-500">Lignes ↓ · colonnes →</th>
+                  <th class="px-1 pb-2 text-left text-xs font-normal whitespace-nowrap text-zinc-500" i18n="Coin du tableau de prix">Lignes ↓ · colonnes →</th>
                   @for (l of s.largeurs; track $index; let i = $index) {
                     <th class="px-1 pb-2 align-top font-normal">
                       <div class="flex items-center gap-1">
@@ -96,10 +96,10 @@ import { NotificationService } from "../../shared/ui/notifications";
                           inputmode="decimal"
                           [ngModel]="l"
                           (ngModelChange)="majLargeur(i, $event)"
-                          [attr.aria-label]="'Limite de la colonne ' + (i + 1)"
+                          [attr.aria-label]="textes.limiteColonne(i + 1)"
                           [attr.aria-invalid]="!!erreur('largeurs.' + i)"
                         />
-                        <button type="button" class="btn-icon" [attr.aria-label]="'Retirer la colonne ' + (i + 1)" [attr.data-retirer-colonne]="i" (click)="retirerColonne(i)">
+                        <button type="button" class="btn-icon" [attr.aria-label]="textes.retirerColonne(i + 1)" [attr.data-retirer-colonne]="i" (click)="retirerColonne(i)">
                           <app-icon name="trash" class="size-3.5 text-zinc-400" />
                         </button>
                       </div>
@@ -110,7 +110,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                   }
                   <th class="px-1 pb-2 align-top">
                     <button type="button" class="btn btn-secondary whitespace-nowrap" data-grille="ajouter-colonne" (click)="ajouterColonne()">
-                      <app-icon name="plus" class="size-4" /> Colonne
+                      <app-icon name="plus" class="size-4" /> <ng-container i18n="Bouton qui ajoute une colonne au tableau de prix">Colonne</ng-container>
                     </button>
                   </th>
                 </tr>
@@ -127,10 +127,10 @@ import { NotificationService } from "../../shared/ui/notifications";
                           inputmode="decimal"
                           [ngModel]="h"
                           (ngModelChange)="majHauteur(j, $event)"
-                          [attr.aria-label]="'Limite de la ligne ' + (j + 1)"
+                          [attr.aria-label]="textes.limiteLigne(j + 1)"
                           [attr.aria-invalid]="!!erreur('hauteurs.' + j)"
                         />
-                        <button type="button" class="btn-icon" [attr.aria-label]="'Retirer la ligne ' + (j + 1)" [attr.data-retirer-ligne]="j" (click)="retirerLigne(j)">
+                        <button type="button" class="btn-icon" [attr.aria-label]="textes.retirerLigne(j + 1)" [attr.data-retirer-ligne]="j" (click)="retirerLigne(j)">
                           <app-icon name="trash" class="size-3.5 text-zinc-400" />
                         </button>
                       </div>
@@ -160,7 +160,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                 <tr>
                   <td class="px-1 pt-2">
                     <button type="button" class="btn btn-secondary whitespace-nowrap" data-grille="ajouter-ligne" (click)="ajouterLigne()">
-                      <app-icon name="plus" class="size-4" /> Ligne
+                      <app-icon name="plus" class="size-4" /> <ng-container i18n="Bouton qui ajoute une ligne au tableau de prix">Ligne</ng-container>
                     </button>
                   </td>
                 </tr>
@@ -171,23 +171,27 @@ import { NotificationService } from "../../shared/ui/notifications";
             <p class="champ-erreur" data-erreur="prix">{{ m }}</p>
           }
           <label class="block max-w-2xl text-sm">
-            <span class="font-medium text-zinc-700">Coût de fabrication (formule, en euros HT)</span>
-            <app-champ-expression [ngModel]="s.formuleCout" (ngModelChange)="maj({ formuleCout: $event ?? '' })" usage="formule_grille" [lignes]="1" cle="grille-cout" libelleAccessible="Coût de fabrication" />
+            <span class="font-medium text-zinc-700" i18n>Coût de fabrication (formule, en euros HT)</span>
+            <app-champ-expression [ngModel]="s.formuleCout" (ngModelChange)="maj({ formuleCout: $event ?? '' })" usage="formule_grille" [lignes]="1" cle="grille-cout" libelleAccessible="Coût de fabrication" i18n-libelleAccessible />
             @if (erreur("formuleCout"); as m) {
               <span class="champ-erreur" data-erreur="formuleCout">{{ m }}</span>
             }
-            <span class="mt-1 block text-xs text-zinc-500">Pour la marge affichée ; ex. 150 + 210 * largeur * hauteur / 1000000. Vide : le coût de l'article.</span>
+            <span class="mt-1 block text-xs text-zinc-500" i18n="Aide de la formule du coût ; l'exemple est une formule, à ne pas traduire">Pour la marge affichée ; ex. {{ "150 + 210 * largeur * hauteur / 1000000" // i18n(ph="exemple") }}. Vide : le coût de l'article.</span>
           </label>
           <div class="flex justify-end">
             <button type="button" class="btn btn-primary" data-grille="enregistrer" [disabled]="envoi() || !modifie()" (click)="enregistrer()">
               <app-icon name="check" class="size-4" />
-              {{ envoi() ? "Enregistrement…" : "Enregistrer la grille" }}
+              @if (envoi()) {
+                <ng-container i18n>Enregistrement…</ng-container>
+              } @else {
+                <ng-container i18n>Enregistrer la grille</ng-container>
+              }
             </button>
           </div>
         </div>
       }
     } @else {
-      <p class="card p-6 text-sm text-zinc-500">Chargement de la grille…</p>
+      <p class="card p-6 text-sm text-zinc-500" i18n>Chargement de la grille…</p>
     }
   `,
 })
@@ -207,6 +211,12 @@ export class GrilleArticleComponent {
   protected readonly erreurs = signal<Record<string, string>>({});
   protected readonly envoi = signal(false);
   protected readonly symboleLecture = symboleLecture;
+  protected readonly textes = {
+    limiteColonne: (n: number) => $localize`:Nom accessible du champ limite d'une colonne du tableau de prix:Limite de la colonne ${n}:numero:`,
+    retirerColonne: (n: number) => $localize`:Bouton du tableau de prix:Retirer la colonne ${n}:numero:`,
+    limiteLigne: (n: number) => $localize`:Nom accessible du champ limite d'une ligne du tableau de prix:Limite de la ligne ${n}:numero:`,
+    retirerLigne: (n: number) => $localize`:Bouton du tableau de prix:Retirer la ligne ${n}:numero:`,
+  };
   protected readonly erreurPrix = computed(() => Object.entries(this.erreurs()).find(([c]) => c === "prix" || c.startsWith("prix."))?.[1] ?? null);
   private readonly unite = (code: string | undefined) => this.etat()?.questions.find((q) => q.code === code)?.unite ?? null;
 
@@ -247,8 +257,13 @@ export class GrilleArticleComponent {
   protected libelleCase(j: number, i: number): string {
     const s = this.saisie();
     if (!s) return "";
+    // Les libellés des questions sont des données saisies (« Largeur ») : en minuscules dans la phrase.
     const nom = (code: string) => (this.etat()?.questions.find((q) => q.code === code)?.libelle ?? code).toLowerCase();
-    return `Prix, ${nom(s.questionLargeur)} ${libelleBande(s.largeurs, i, this.unite(s.questionLargeur), s.lecture)}, ${nom(s.questionHauteur)} ${libelleBande(s.hauteurs, j, this.unite(s.questionHauteur), s.lecture)}`;
+    const colonne = nom(s.questionLargeur);
+    const bandeColonne = libelleBande(s.largeurs, i, this.unite(s.questionLargeur), s.lecture);
+    const ligne = nom(s.questionHauteur);
+    const bandeLigne = libelleBande(s.hauteurs, j, this.unite(s.questionHauteur), s.lecture);
+    return $localize`:Nom accessible d'une case du tableau de prix, par exemple « Prix, largeur jusqu'à 800 mm, hauteur de 800 à 1 200 mm »:Prix, ${colonne}:colonne: ${bandeColonne}:bandeColonne:, ${ligne}:ligne: ${bandeLigne}:bandeLigne:`;
   }
 
   protected maj(partiel: Partial<GrilleSaisie>): void {
@@ -302,13 +317,13 @@ export class GrilleArticleComponent {
     const { grille, erreurs } = saisieVersGrille(s);
     this.erreurs.set(erreurs);
     if (Object.keys(erreurs).length) {
-      this.notifications.erreur("Corrigez les cases signalées.");
+      this.notifications.erreur($localize`Corrigez les cases signalées.`);
       return false;
     }
     this.envoi.set(true);
     try {
       this.poser(await this.service.enregistrerGrille(e.articleId, grille));
-      this.notifications.succes("Grille de prix enregistrée.");
+      this.notifications.succes($localize`Grille de prix enregistrée.`);
       return true;
     } catch (x) {
       const erreur = versErreurApp(x);

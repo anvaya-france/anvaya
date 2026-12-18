@@ -65,10 +65,10 @@ export class ShellComponent {
       if (!this.pages.modifiees()) return;
       e.preventDefault();
       const ok = await this.confirmation.confirmer({
-        titre: "Fermer sans enregistrer ?",
-        message: "Les informations saisies sur cette page seront perdues.",
-        libelleConfirmer: "Fermer sans enregistrer",
-        libelleAnnuler: "Continuer la saisie",
+        titre: $localize`Fermer sans enregistrer ?`,
+        message: $localize`Les informations saisies sur cette page seront perdues.`,
+        libelleConfirmer: $localize`Fermer sans enregistrer`,
+        libelleAnnuler: $localize`Continuer la saisie`,
         danger: true,
       });
       if (ok) await fenetre.destroy();

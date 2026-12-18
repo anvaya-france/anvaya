@@ -34,9 +34,9 @@ export const quitterSansEnregistrer: CanDeactivateFn<AvecModificationsNonEnregis
   inject(GardeDemoClippy).ignorer() ||
   !page.modificationsNonEnregistrees() ||
   inject(ConfirmationService).confirmer({
-    titre: "Quitter sans enregistrer ?",
-    message: "Les informations saisies sur cette page seront perdues.",
-    libelleConfirmer: "Quitter sans enregistrer",
-    libelleAnnuler: "Continuer la saisie",
+    titre: $localize`Quitter sans enregistrer ?`,
+    message: $localize`Les informations saisies sur cette page seront perdues.`,
+    libelleConfirmer: $localize`Quitter sans enregistrer`,
+    libelleAnnuler: $localize`Continuer la saisie`,
     danger: true,
   });

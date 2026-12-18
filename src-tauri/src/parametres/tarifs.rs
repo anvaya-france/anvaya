@@ -8,6 +8,7 @@ use tauri::State;
 use super::{erreur, texte};
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,7 +59,7 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<Tarif>> {
 pub fn enregistrer(conn: &Connection, saisie: Tarif) -> Resultat<i64> {
     let nom = saisie.nom.trim().to_string();
     if nom.is_empty() {
-        return erreur("nom", "Le nom du tarif est obligatoire.");
+        return erreur("nom", tr!("Le nom du tarif est obligatoire."));
     }
     let existe: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM tarifs WHERE nom = ?1 COLLATE NOCASE AND id IS NOT ?2)",
@@ -66,7 +67,7 @@ pub fn enregistrer(conn: &Connection, saisie: Tarif) -> Resultat<i64> {
         |r| r.get(0),
     )?;
     if existe {
-        return erreur("nom", "Un tarif porte déjà ce nom.");
+        return erreur("nom", tr!("Un tarif porte déjà ce nom."));
     }
     let valeurs = named_params! { ":nom": nom, ":notes": texte(saisie.notes), ":actif": saisie.actif };
     match saisie.id {
@@ -74,7 +75,7 @@ pub fn enregistrer(conn: &Connection, saisie: Tarif) -> Resultat<i64> {
             let mut avec_id: Vec<(&str, &dyn rusqlite::ToSql)> = valeurs.to_vec();
             avec_id.push((":id", &id));
             if conn.execute("UPDATE tarifs SET nom = :nom, notes = :notes, actif = :actif WHERE id = :id", avec_id.as_slice())? == 0 {
-                return erreur("id", "Tarif introuvable.");
+                return erreur("id", tr!("Tarif introuvable."));
             }
             Ok(id)
         }
@@ -98,16 +99,16 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
         )
         .optional()?;
     match clients {
-        None => erreur("id", "Tarif introuvable."),
-        Some(n) if n > 0 => erreur("id", format!("Ce tarif est attribué à {n} client(s) : désactivez-le plutôt.")),
+        None => erreur("id", tr!("Tarif introuvable.")),
+        Some(n) if n > 0 => erreur("id", tr!("Ce tarif est attribué à {n} client(s) : désactivez-le plutôt.", n = n)),
         Some(_) => {
             let prix: i64 = conn.query_row("SELECT count(*) FROM prix_particuliers WHERE tarif_id = ?1", [id], |r| r.get(0))?;
             if prix > 0 {
-                return erreur("id", format!("Ce tarif contient {prix} prix d'articles : désactivez-le plutôt."));
+                return erreur("id", tr!("Ce tarif contient {prix} prix d'articles : désactivez-le plutôt.", prix = prix));
             }
             let documents: i64 = conn.query_row("SELECT count(*) FROM documents_vente WHERE tarif_id = ?1", [id], |r| r.get(0))?;
             if documents > 0 {
-                return erreur("id", format!("Ce tarif figure sur {documents} document(s) de vente : désactivez-le plutôt."));
+                return erreur("id", tr!("Ce tarif figure sur {documents} document(s) de vente : désactivez-le plutôt.", documents = documents));
             }
             conn.execute("DELETE FROM tarifs WHERE id = ?1", [id])?;
             Ok(())

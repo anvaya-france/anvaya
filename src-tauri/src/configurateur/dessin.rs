@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use super::etat::{decimal, Noeud};
 use super::modele::Reponse;
 use crate::expression::evaluation::{Contexte, Valeur};
+use crate::tr;
 
 /// Ouvertures dessinées ; g / d : paumelles à gauche / à droite, vu de l'intérieur.
 pub const OUVERTURES: &[&str] =
@@ -104,7 +105,7 @@ pub fn menuiserie(n: &Noeud) -> Result<Dessin, String> {
     let largeur = nombre(n.valeur("largeur")).filter(|l| *l > 0.0);
     let hauteur = nombre(n.valeur("hauteur")).filter(|h| *h > 0.0);
     let (Some(largeur), Some(hauteur)) = (largeur, hauteur) else {
-        return Err("Indiquez la largeur et la hauteur pour voir le dessin.".into());
+        return Err(tr!("Indiquez la largeur et la hauteur pour voir le dessin."));
     };
     let interieure = couleur(texte(n.valeur("dessin_couleur_int"))).or_else(|| couleur(texte(n.valeur("dessin_couleur"))));
     let exterieure = couleur(texte(n.valeur("dessin_couleur_ext"))).or_else(|| interieure.clone());

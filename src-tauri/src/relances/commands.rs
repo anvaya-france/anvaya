@@ -17,12 +17,12 @@ use crate::ventes::repo::aujourd_hui;
 #[derive(Debug, Serialize)]
 pub struct Variable {
     pub nom: &'static str,
-    pub description: &'static str,
+    pub description: String,
 }
 
 #[tauri::command]
 pub async fn variables_relances() -> Resultat<Vec<Variable>> {
-    Ok(parametres::VARIABLES.iter().map(|(nom, description)| Variable { nom, description }).collect())
+    Ok(parametres::variables().into_iter().map(|(nom, description)| Variable { nom, description }).collect())
 }
 
 #[tauri::command]
@@ -58,7 +58,8 @@ pub async fn apercu_proposition_relance(db: State<'_, Db>, etat: State<'_, EtatI
     let e = crate::impression::emetteur::actuel(&conn)?;
     let t = lettres::textes(&conn, &prop, &n, &p, &e)?;
     let donnees = lettres::donnees_lettre(&conn, &prop, &n, &p, &t, None, &jour)?;
-    let (octets, avertissements) = lettres::rendre_lettre(&conn, donnees, &format!("anvaya/relance/apercu/{client_id}"), &jour)?;
+    let (octets, avertissements) = lettres::rendre_lettre(&conn, donnees, &format!("anvaya/relance/apercu/{client_id}"), &jour, t.langue)?;
+    // i18n-ignorer : nom de fichier (phase 4)
     Ok(Apercu { jeton: etat.garder(client_id, octets), nom: format!("Relance {} (aperçu).pdf", prop.client_nom), fige: false, avertissements })
 }
 
@@ -146,6 +147,7 @@ pub async fn lire_relance(db: State<'_, Db>, id: i64) -> Resultat<RelanceDetail>
 #[tauri::command]
 pub async fn imprimer_relances(db: State<'_, Db>, etat: State<'_, EtatImpression>, ids: Vec<i64>) -> Resultat<Apercu> {
     let octets = lettres::imprimer(&*db.connexion()?, &ids)?;
+    // i18n-ignorer : nom de fichier (phase 4)
     Ok(Apercu { jeton: etat.garder(0, octets), nom: format!("Lettres de relance du {}.pdf", aujourd_hui()), fige: false, avertissements: Vec::new() })
 }
 

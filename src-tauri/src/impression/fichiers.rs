@@ -12,6 +12,8 @@ use sha2::{Digest, Sha256};
 
 use super::VERSION_MODELES;
 use crate::error::{AppError, Resultat};
+use crate::i18n::{langue_interface, Langue};
+use crate::tr;
 use crate::ventes::model::DocumentDetail;
 use crate::ventes::TypeDocument;
 
@@ -117,7 +119,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<(FichierDocument, Vec<u8>)> 
         Ok((fichier(r)?, r.get(10)?))
     })
     .optional()?
-    .ok_or_else(|| AppError::validation("fichier", "Ce fichier n'existe pas."))
+    .ok_or_else(|| AppError::validation("fichier", tr!("Ce fichier n'existe pas.")))
 }
 
 /// Le PDF figé d'un document émis (émission ou reconstitution), s'il existe.
@@ -134,30 +136,65 @@ pub fn fige(conn: &Connection, document_id: i64) -> Resultat<Option<(FichierDocu
         .optional()?)
 }
 
-fn type_fichier(d: &DocumentDetail) -> &'static str {
+/// Type de document dans le nom du fichier, dans la langue du document.
+fn type_fichier(d: &DocumentDetail) -> String {
+    let langue = d.langue;
     match d.type_document {
-        TypeDocument::Devis => "Devis",
-        TypeDocument::CommandeClient => "Commande",
-        TypeDocument::BonLivraison => "Bon de livraison",
-        TypeDocument::Facture => "Facture",
-        TypeDocument::Avoir => "Avoir",
+        TypeDocument::Devis => tr!(langue, sens = "type de document dans un nom de fichier"; "Devis"),
+        TypeDocument::CommandeClient => tr!(langue, sens = "type de document dans un nom de fichier"; "Commande"),
+        TypeDocument::BonLivraison => tr!(langue, sens = "type de document dans un nom de fichier"; "Bon de livraison"),
+        TypeDocument::Facture => tr!(langue, sens = "type de document dans un nom de fichier"; "Facture"),
+        TypeDocument::Avoir => tr!(langue, sens = "avoir (document)"; "Avoir"),
     }
 }
 
-/// Dossier d'un type de document dans le dossier des documents.
+/// Dossier d'un type de document dans le dossier des documents (nom français : voir
+/// `dossier_archive`).
 fn dossier_type(t: TypeDocument) -> &'static str {
     match t {
-        TypeDocument::Devis => "Devis",
-        TypeDocument::CommandeClient => "Commandes",
-        TypeDocument::BonLivraison => "Bons de livraison",
-        TypeDocument::Facture => "Factures",
-        TypeDocument::Avoir => "Avoirs",
+        TypeDocument::Devis => "Devis", // i18n-ignorer : nom français du dossier, traduit par `dossier_archive`
+        TypeDocument::CommandeClient => "Commandes", // i18n-ignorer : nom français du dossier, traduit par `dossier_archive`
+        TypeDocument::BonLivraison => "Bons de livraison", // i18n-ignorer : nom français du dossier, traduit par `dossier_archive`
+        TypeDocument::Facture => "Factures", // i18n-ignorer : nom français du dossier, traduit par `dossier_archive`
+        TypeDocument::Avoir => "Avoirs", // i18n-ignorer : nom français du dossier, traduit par `dossier_archive`
     }
 }
 
-/// Nom de fichier sans caractère interdit par Windows : « Facture FA2026-0001 - Club de voile du Lac.pdf ».
+/// Nom d'un sous-dossier d'archive dans `langue` (`francais` : son nom français, celui des
+/// types de documents et des pièces ; un autre nom reste tel quel).
+fn dossier_traduit(langue: Langue, francais: &str) -> String {
+    match francais {
+        "Devis" => tr!(langue, sens = "dossier des PDF archivés"; "Devis"), // i18n-ignorer : nom français cherché
+        "Commandes" => tr!(langue, sens = "dossier des PDF archivés"; "Commandes"), // i18n-ignorer : nom français cherché
+        "Bons de livraison" => tr!(langue, sens = "dossier des PDF archivés"; "Bons de livraison"), // i18n-ignorer : nom français cherché
+        "Factures" => tr!(langue, sens = "dossier des PDF archivés"; "Factures"), // i18n-ignorer : nom français cherché
+        "Avoirs" => tr!(langue, sens = "dossier des PDF archivés"; "Avoirs"), // i18n-ignorer : nom français cherché
+        "Remises de chèques" => tr!(langue, sens = "dossier des PDF archivés"; "Remises de chèques"), // i18n-ignorer : nom français cherché
+        "Reçus de paiement" => tr!(langue, sens = "dossier des PDF archivés"; "Reçus de paiement"), // i18n-ignorer : nom français cherché
+        "Relances" => tr!(langue, sens = "dossier des PDF archivés"; "Relances"), // i18n-ignorer : nom français cherché
+        "Relevés de compte" => tr!(langue, sens = "dossier des PDF archivés"; "Relevés de compte"), // i18n-ignorer : nom français cherché
+        autre => autre.to_string(),
+    }
+}
+
+/// Sous-dossier d'archive à utiliser : le dossier français s'il existe déjà (pour ne pas
+/// disperser les archives d'avant le changement de langue), sinon son nom dans la langue de
+/// l'interface.
+pub fn dossier_archive(racine: &Path, francais: &str) -> String {
+    dossier_archive_en(langue_interface(), racine, francais)
+}
+
+fn dossier_archive_en(langue: Langue, racine: &Path, francais: &str) -> String {
+    if racine.join(francais).is_dir() {
+        return francais.to_string();
+    }
+    dossier_traduit(langue, francais)
+}
+
+/// Nom de fichier sans caractère interdit par Windows : « Facture FA2026-0001 - Club de voile du Lac.pdf »,
+/// dans la langue du document.
 pub fn nom_fichier(d: &DocumentDetail) -> String {
-    let numero = d.numero.clone().unwrap_or_else(|| "brouillon".into());
+    let numero = d.numero.clone().unwrap_or_else(|| tr!(d.langue, sens = "document sans numéro, dans un nom de fichier"; "brouillon"));
     nom_propre(&format!("{} {numero} - {}", type_fichier(d), d.client_nom))
 }
 
@@ -184,8 +221,10 @@ pub fn copier_vers_dossier(racine: &Path, d: &DocumentDetail, octets: &[u8]) -> 
 }
 
 /// Copie `octets` dans `<racine>/<sous_dossier>/<annee>/<nom>` (même règle d'historique).
+/// `sous_dossier` est le nom français ; il est traduit dans la langue de l'interface, sauf si le
+/// dossier français existe déjà (`dossier_archive`).
 pub fn copier_dans(racine: &Path, sous_dossier: &str, annee: &str, nom: &str, octets: &[u8]) -> Resultat<PathBuf> {
-    let dossier = racine.join(sous_dossier).join(annee);
+    let dossier = racine.join(dossier_archive(racine, sous_dossier)).join(annee);
     std::fs::create_dir_all(&dossier).map_err(|e| erreur_fichier(&dossier, e))?;
     let chemin = dossier.join(nom);
     if chemin.exists() {
@@ -209,5 +248,30 @@ pub fn copier_dans(racine: &Path, sous_dossier: &str, annee: &str, nom: &str, oc
 }
 
 pub fn erreur_fichier(chemin: &Path, e: std::io::Error) -> AppError {
-    AppError::validation("chemin", format!("Impossible d'écrire « {} » : {e}", chemin.display()))
+    AppError::validation("chemin", tr!("Impossible d'écrire « {chemin} » : {erreur}", chemin = chemin.display(), erreur = e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Les sous-dossiers prennent la langue de l'interface, mais un dossier français déjà là est
+    /// réutilisé (les archives ne se dispersent pas).
+    #[test]
+    fn sous_dossier_traduit_sauf_dossier_francais_existant() {
+        let racine = std::env::temp_dir().join(format!("anvaya-dossiers-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&racine);
+        std::fs::create_dir_all(&racine).unwrap();
+        assert_eq!(dossier_archive_en(Langue::Pseudo, &racine, "Factures"), crate::i18n::pseudo("Factures"));
+        assert_eq!(dossier_archive_en(Langue::Pseudo, &racine, "Reçus de paiement"), crate::i18n::pseudo("Reçus de paiement"));
+        assert_eq!(dossier_archive_en(Langue::Pseudo, &racine, "Autre"), "Autre");
+        assert_eq!(dossier_archive_en(Langue::Fr, &racine, "Bons de livraison"), "Bons de livraison");
+        std::fs::create_dir_all(racine.join("Factures").join("2025")).unwrap();
+        assert_eq!(dossier_archive_en(Langue::Pseudo, &racine, "Factures"), "Factures", "dossier français existant réutilisé");
+        assert_eq!(dossier_archive_en(Langue::Pseudo, &racine, "Devis"), crate::i18n::pseudo("Devis"));
+        // La copie écrit dans le dossier existant.
+        let chemin = copier_dans(&racine, "Factures", "2026", "F1.pdf", b"%PDF-1").unwrap();
+        assert!(chemin.starts_with(racine.join("Factures").join("2026")), "{}", chemin.display());
+        std::fs::remove_dir_all(&racine).unwrap();
+    }
 }

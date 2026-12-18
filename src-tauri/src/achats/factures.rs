@@ -16,6 +16,7 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::commun::calcul::TypeLigne;
 use crate::commun::liens::{self, RefDocument};
 use crate::commun::numerotation;
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::impression::donnees::prix_fr;
 use crate::ventes::mentions::date_fr;
@@ -72,6 +73,7 @@ fn saisie_depuis(d: &DocumentAchat, type_document: TypeAchat, lignes: Vec<Saisie
         adresse_livraison: d.adresse_livraison.clone(),
         document_vente_id: d.document_vente_id,
         date_reception: Some(aujourd_hui()),
+        langue: Some(d.langue),
         lignes,
         ..Default::default()
     }
@@ -158,16 +160,16 @@ fn commandes_de(receptions: &[DocumentAchat]) -> Vec<i64> {
 /// encore facturées, d'un même fournisseur (quantités reçues, prix de la commande).
 pub fn facturer_receptions(conn: &mut Connection, ids: &[i64]) -> Resultat<DocumentAchat> {
     if ids.is_empty() {
-        return erreur("receptions", "Choisissez au moins une réception à facturer.");
+        return erreur("receptions", tr!("Choisissez au moins une réception à facturer."));
     }
     let mut receptions = ids.iter().map(|id| repo::lire(conn, *id)).collect::<Resultat<Vec<_>>>()?;
     for r in &receptions {
         if r.type_document != TypeAchat::BonReception || !r.actions.contains(&ActionAchat::Facturer) {
-            return erreur("receptions", format!("{} : seule une réception validée et pas encore facturée se facture.", r.numero.clone().unwrap_or_default()));
+            return erreur("receptions", tr!("{numero} : seule une réception validée et pas encore facturée se facture.", numero = r.numero.clone().unwrap_or_default()));
         }
     }
     if receptions.iter().any(|r| r.fournisseur_id != receptions[0].fournisseur_id) {
-        return erreur("receptions", "Une facture reprend les réceptions d'un seul fournisseur.");
+        return erreur("receptions", tr!("Une facture reprend les réceptions d'un seul fournisseur."));
     }
     receptions.sort_by(|a, b| (a.date.as_str(), a.id).cmp(&(b.date.as_str(), b.id)));
     let lignes = lignes_des_receptions(&receptions, receptions.len() > 1);
@@ -188,7 +190,7 @@ pub fn facturer_receptions(conn: &mut Connection, ids: &[i64]) -> Resultat<Docum
 pub fn facturer_commande(conn: &mut Connection, id: i64) -> Resultat<DocumentAchat> {
     let c = repo::lire(conn, id)?;
     if c.type_document != TypeAchat::CommandeFournisseur || !c.actions.contains(&ActionAchat::Facturer) {
-        return erreur("action", "Rien à facturer sur cette commande : réceptions déjà facturées, ou rien de reçu.");
+        return erreur("action", tr!("Rien à facturer sur cette commande : réceptions déjà facturées, ou rien de reçu."));
     }
     let receptions = receptions_a_facturer(conn, id)?.into_iter().map(|r| repo::lire(conn, r)).collect::<Resultat<Vec<_>>>()?;
     let prestations = prestations_a_facturer(&c);
@@ -234,17 +236,21 @@ fn compte_de_ligne(conn: &Connection, l: &LigneAchat, compte_fournisseur: Option
 pub fn enregistrer(conn: &mut Connection, id: i64) -> Resultat<DocumentAchat> {
     let d = repo::lire(conn, id)?;
     if !est_facture(d.type_document) || !d.actions.contains(&ActionAchat::Enregistrer) {
-        return erreur("action", "Seul un brouillon de facture ou d'avoir fournisseur s'enregistre.");
+        return erreur("action", tr!("Seul un brouillon de facture ou d'avoir fournisseur s'enregistre."));
     }
     let Some(numero_fournisseur) = d.numero_fournisseur.clone() else {
-        let quoi = if d.type_document == TypeAchat::AvoirFournisseur { "de l'avoir" } else { "de la facture" };
-        return erreur("numeroFournisseur", format!("Indiquez le numéro {quoi} du fournisseur."));
+        let message = if d.type_document == TypeAchat::AvoirFournisseur {
+            tr!("Indiquez le numéro de l'avoir du fournisseur.")
+        } else {
+            tr!("Indiquez le numéro de la facture du fournisseur.")
+        };
+        return erreur("numeroFournisseur", message);
     };
     if !d.lignes.iter().any(|l| l.type_ligne.a_un_montant() && l.total_ht.unwrap_or(0) != 0) {
-        return erreur("lignes", "Ajoutez au moins une ligne ou un montant.");
+        return erreur("lignes", tr!("Ajoutez au moins une ligne ou un montant."));
     }
     if d.total_ttc <= 0 {
-        return erreur("lignes", "Le total doit être positif (un avoir se saisit comme un avoir).");
+        return erreur("lignes", tr!("Le total doit être positif (un avoir se saisit comme un avoir)."));
     }
     repo::verifier_doublon(conn, d.type_document, d.fournisseur_id, &numero_fournisseur, &d.date, Some(id))?;
     let compte_fournisseur: Option<String> =
@@ -283,7 +289,7 @@ pub fn enregistrer(conn: &mut Connection, id: i64) -> Resultat<DocumentAchat> {
 pub fn crediter(conn: &mut Connection, id: i64) -> Resultat<DocumentAchat> {
     let f = repo::lire(conn, id)?;
     if f.type_document != TypeAchat::FactureFournisseur || !f.actions.contains(&ActionAchat::CreerAvoir) {
-        return erreur("action", "Un avoir se crée sur une facture fournisseur enregistrée.");
+        return erreur("action", tr!("Un avoir se crée sur une facture fournisseur enregistrée."));
     }
     let lignes = f.lignes.iter().map(|l| ligne_depuis(l, l.quantite, None)).collect();
     let mut s = saisie_depuis(&f, TypeAchat::AvoirFournisseur, lignes);
@@ -313,16 +319,19 @@ pub fn controles(conn: &Connection, d: &DocumentAchat) -> Resultat<Vec<ControleL
         let lu: Option<(i64, i64, i64, bool, i64, i64)> =
             conn.query_row(&sql, [pilote], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))).optional()?;
         let Some((commande, prix, remise, recevable, recu, facture)) = lu else { continue };
-        let (reference, quoi) = if recevable { (recu, "reçu") } else { (commande, "commandé") };
+        let reference = if recevable { recu } else { commande };
         if facture > reference {
-            controles.push(ControleLigne {
-                ligne_id: l.id,
-                message: format!("Facturé {} en tout pour {} {quoi}.", quantite_lisible(facture), quantite_lisible(reference)),
-            });
+            let (facture, reference) = (quantite_lisible(facture), quantite_lisible(reference));
+            let message = if recevable {
+                tr!("Facturé {facture} en tout pour {quantite} reçu.", facture = facture, quantite = reference)
+            } else {
+                tr!("Facturé {facture} en tout pour {quantite} commandé.", facture = facture, quantite = reference)
+            };
+            controles.push(ControleLigne { ligne_id: l.id, message });
         }
         let (net_commande, net_facture) = (crate::catalogue::calcul::prix_net(prix, remise), crate::catalogue::calcul::prix_net(l.prix_unitaire, l.remise));
         if net_commande != net_facture {
-            controles.push(ControleLigne { ligne_id: l.id, message: format!("Prix de la commande : {} net.", prix_fr(net_commande)) });
+            controles.push(ControleLigne { ligne_id: l.id, message: tr!("Prix de la commande : {prix} net.", prix = prix_fr(net_commande)) });
         }
     }
     Ok(controles)
@@ -376,17 +385,17 @@ pub fn ecarts_prix(conn: &Connection, d: &DocumentAchat) -> Resultat<Vec<EcartPr
 pub fn mettre_a_jour_prix(conn: &mut Connection, id: i64, lignes: &[i64]) -> Resultat<DocumentAchat> {
     let d = repo::lire(conn, id)?;
     if d.type_document != TypeAchat::FactureFournisseur || d.etat != EtatAchat::Enregistree {
-        return erreur("action", "Les prix se mettent à jour depuis une facture fournisseur enregistrée.");
+        return erreur("action", tr!("Les prix se mettent à jour depuis une facture fournisseur enregistrée."));
     }
     if lignes.is_empty() {
-        return erreur("lignes", "Cochez au moins un prix à mettre à jour.");
+        return erreur("lignes", tr!("Cochez au moins un prix à mettre à jour."));
     }
     let origine = format!("facture fournisseur {}", d.numero.clone().unwrap_or_default());
     let tx = conn.transaction()?;
     let mut mis_a_jour = Vec::new();
     for ligne in lignes {
         let Some(e) = d.ecarts_prix.iter().find(|e| e.ligne_id == *ligne) else {
-            return erreur("lignes", "Ce prix est déjà à jour, ou la ligne n'est pas un article de la facture.");
+            return erreur("lignes", tr!("Ce prix est déjà à jour, ou la ligne n'est pas un article de la facture."));
         };
         let prix = crate::catalogue::repo::NouveauPrixFournisseur { reference: e.code.as_deref(), prix_achat: e.nouveau_prix, remise: e.nouvelle_remise, date_prix: &d.date };
         crate::catalogue::repo::mettre_a_jour_prix_fournisseur(&tx, e.article_id, d.fournisseur_id, &prix, &origine)?;
@@ -415,12 +424,12 @@ pub fn type_piece(octets: &[u8]) -> Option<&'static str> {
 pub fn joindre_piece(conn: &mut Connection, id: i64, nom: &str, octets: &[u8]) -> Resultat<DocumentAchat> {
     let d = repo::lire(conn, id)?;
     if !est_facture(d.type_document) {
-        return erreur("piece", "Une pièce se joint à une facture ou à un avoir fournisseur.");
+        return erreur("piece", tr!("Une pièce se joint à une facture ou à un avoir fournisseur."));
     }
     if octets.len() > TAILLE_MAX_PIECE {
-        return erreur("piece", "Fichier trop lourd : 20 Mo au plus.");
+        return erreur("piece", tr!("Fichier trop lourd : 20 Mo au plus."));
     }
-    let Some(mime) = type_piece(octets) else { return erreur("piece", "Joignez un PDF ou une image (PNG, JPEG).") };
+    let Some(mime) = type_piece(octets) else { return erreur("piece", tr!("Joignez un PDF ou une image (PNG, JPEG).")) };
     let tx = conn.transaction()?;
     let version = envoi::archiver(&tx, id, "piece_fournisseur", nom, mime, octets)?;
     audit::tracer(&tx, d.type_document.as_str(), id, ActionAudit::Modification, Some(&json!({ "pieceJointe": nom, "version": version })))?;

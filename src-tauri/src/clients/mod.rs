@@ -33,6 +33,7 @@ pub mod repo_pour_tests {
             taux_tva_id: d.taux_tva_id,
             condition_paiement_id: d.condition_paiement_id,
             tarif_id: d.tarif_id,
+            langue: d.langue,
             compte_collectif: Some(d.compte_collectif.clone()),
             ..Default::default()
         }

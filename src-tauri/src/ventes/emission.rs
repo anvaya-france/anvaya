@@ -16,6 +16,7 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::commun::calcul::TypeLigne;
 use crate::commun::numerotation;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::impression::{self, emetteur, facturx, fichiers, fichiers::Origine};
 use crate::parametres::{exercices, reglements, societe};
 
@@ -124,13 +125,13 @@ pub fn parts_services_de(conn: &Connection, reference: i64) -> Resultat<std::col
 /// Contrôles de l'émission (date, entreprise, client, documents liés), dans la transaction.
 fn verifier(tx: &Transaction<'_>, d: &DocumentDetail, date_emission: &str) -> Resultat<()> {
     if !d.actions.contains(&Action::Emettre) {
-        return erreur("action", "Ce document ne peut pas être émis.");
+        return erreur("action", tr!("Ce document ne peut pas être émis."));
     }
     if date(date_emission).is_none() {
-        return erreur("date", "Date d'émission invalide.");
+        return erreur("date", tr!("Date d'émission invalide."));
     }
     if date_emission > aujourd_hui().as_str() {
-        return erreur("date", "Une facture ne peut pas être datée d'un jour à venir.");
+        return erreur("date", tr!("Une facture ne peut pas être datée d'un jour à venir."));
     }
     let derniere: Option<String> = tx.query_row(
         "SELECT max(date) FROM documents_vente WHERE type = ?1 AND etat = 'emis'",
@@ -140,7 +141,10 @@ fn verifier(tx: &Transaction<'_>, d: &DocumentDetail, date_emission: &str) -> Re
     if let Some(derniere) = derniere.filter(|x| x.as_str() > date_emission) {
         return erreur(
             "date",
-            format!("La numérotation doit rester chronologique : le dernier document émis est daté du {}.", super::mentions::date_fr(&derniere)),
+            tr!(
+                "La numérotation doit rester chronologique : le dernier document émis est daté du {date}.",
+                date = crate::commun::format::date(crate::i18n::langue_interface(), &derniere)
+            ),
         );
     }
     exercices::verifier_ouvert(tx, "date", date_emission)?;
@@ -151,14 +155,14 @@ fn verifier(tx: &Transaction<'_>, d: &DocumentDetail, date_emission: &str) -> Re
             |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
         if date_emission < date_facture.as_str() {
-            return erreur("date", "Un avoir ne peut pas précéder sa facture.");
+            return erreur("date", tr!("Un avoir ne peut pas précéder sa facture."));
         }
         if annulee {
-            return erreur("action", "Cette facture est déjà annulée par un avoir.");
+            return erreur("action", tr!("Cette facture est déjà annulée par un avoir."));
         }
     }
     let s = societe::lire(tx)?;
-    let manquantes: Vec<&str> = societe::mentions_manquantes(&s)
+    let manquantes: Vec<String> = societe::mentions_manquantes(&s)
         .into_iter()
         // Le numéro de TVA est exigé par la facture électronique (hors franchise en base).
         .filter(|m| matches!(m.champ, "raisonSociale" | "adresseLigne1" | "siret" | "tvaIntracom"))
@@ -167,15 +171,21 @@ fn verifier(tx: &Transaction<'_>, d: &DocumentDetail, date_emission: &str) -> Re
     if !manquantes.is_empty() {
         return erreur(
             "societe",
-            format!("Complétez la fiche de l'entreprise avant d'émettre (Préférences › Société) : {}.", manquantes.join(", ")),
+            tr!(
+                "Complétez la fiche de l'entreprise avant d'émettre (Préférences › Société) : {champs}.",
+                champs = manquantes.join(", ")
+            ),
         );
     }
     if d.type_document == TypeDocument::Facture {
         let (bloque, motif): (bool, Option<String>) =
             tx.query_row("SELECT bloque, motif_blocage FROM clients WHERE id = ?1", [d.client_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
         if bloque {
-            let motif = motif.map(|m| format!(" ({m})")).unwrap_or_default();
-            return erreur("clientId", format!("Ce client est bloqué{motif} : la facture ne peut pas être émise."));
+            let message = match motif {
+                Some(motif) => tr!("Ce client est bloqué ({motif}) : la facture ne peut pas être émise.", motif = motif),
+                None => tr!("Ce client est bloqué : la facture ne peut pas être émise."),
+            };
+            return erreur("clientId", message);
         }
         if let (Some(contrat), Some(n)) = (d.contrat_id, d.situation_numero) {
             let anterieure: Option<i64> = tx
@@ -188,7 +198,7 @@ fn verifier(tx: &Transaction<'_>, d: &DocumentDetail, date_emission: &str) -> Re
                 )
                 .optional()?;
             if let Some(k) = anterieure {
-                return erreur("action", format!("Émettez d'abord la situation n° {k}."));
+                return erreur("action", tr!("Émettez d'abord la situation n° {numero}.", numero = k));
             }
         }
         // Un bon de livraison ne se facture qu'une fois.
@@ -208,7 +218,11 @@ fn verifier(tx: &Transaction<'_>, d: &DocumentDetail, date_emission: &str) -> Re
             if let Some(numero) = autre {
                 return erreur(
                     "action",
-                    format!("Le bon de livraison {} est déjà facturé ({numero}).", bon.numero.clone().unwrap_or_default()),
+                    tr!(
+                        "Le bon de livraison {bon} est déjà facturé ({numero}).",
+                        bon = bon.numero.clone().unwrap_or_default(),
+                        numero = numero
+                    ),
                 );
             }
         }
@@ -230,20 +244,20 @@ pub fn emettre(conn: &mut Connection, id: i64, date_choisie: Option<String>) -> 
     let d = repo::lire(&tx, id)?;
     // Vérifiée après le réenregistrement : une adresse ajoutée à la fiche depuis le brouillon compte.
     if d.adresse_facturation.is_none() {
-        return erreur("adresseFacturationId", "Le client n'a pas d'adresse de facturation : complétez sa fiche avant d'émettre.");
+        return erreur("adresseFacturationId", tr!("Le client n'a pas d'adresse de facturation : complétez sa fiche avant d'émettre."));
     }
     // Mention obligatoire depuis le 1er septembre 2026 ; sans elle, la plateforme refuse la
     // facture (adresse électronique 0225:SIREN de l'acheteur).
     if crate::pdp::circuit::circuit_document(&tx, id)?.par_plateforme() && crate::pdp::model::extraire_siren(d.client_siret.as_deref()).is_none() {
         return erreur(
             "clientId",
-            "Le SIREN du client est obligatoire sur une facture à une entreprise ou à un organisme public : renseignez son SIRET dans sa fiche.",
+            tr!("Le SIREN du client est obligatoire sur une facture à une entreprise ou à un organisme public : renseignez son SIRET dans sa fiche."),
         );
     }
     if d.totaux.total_ttc < 0 {
         return erreur(
             "lignes",
-            "Le total est négatif : les acomptes dépassent la facture. Établissez plutôt un avoir sur la facture d'acompte.",
+            tr!("Le total est négatif : les acomptes dépassent la facture. Établissez plutôt un avoir sur la facture d'acompte."),
         );
     }
 
@@ -295,7 +309,7 @@ pub fn emettre(conn: &mut Connection, id: i64, date_choisie: Option<String>) -> 
     figee.emis_le = Some(emis_le.clone());
     let rendu = impression::rendre_document(&tx, &figee, &emetteur)?;
     // Facture électronique : le XML Factur-X (EN 16931) incorporé au PDF/A-3.
-    let titre = format!("{} {numero}", impression::donnees::titre(&figee, &emetteur.societe));
+    let titre = format!("{} {numero}", impression::donnees::titre(figee.langue, &figee, &emetteur.societe));
     let pdf = facturx::incorporer(&tx, &figee, &emetteur, &rendu.pdf, &titre)?;
     fichiers::stocker(&tx, id, Origine::Emission, &fichiers::nom_fichier(&figee), &pdf, true)?;
 

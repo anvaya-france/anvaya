@@ -5,6 +5,7 @@ use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::parametres::banques::{self, Banque};
 use crate::parametres::societe::{self, Societe};
 
@@ -31,7 +32,7 @@ pub fn du_document(conn: &Connection, document_id: i64) -> Resultat<EmetteurFige
         .optional()?
         .flatten();
     match fige {
-        Some(json) => serde_json::from_str(&json).map_err(|e| AppError::base(format!("Émetteur figé illisible : {e}"))),
+        Some(json) => serde_json::from_str(&json).map_err(|e| AppError::base(tr!("Émetteur figé illisible : {erreur}", erreur = e))),
         None => actuel(conn),
     }
 }

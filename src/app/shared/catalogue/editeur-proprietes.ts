@@ -45,8 +45,8 @@ import { versDecimaleLocale } from "../../core/i18n/nombres";
                         <app-champ class="flex-1" [libelle]="def.nom" [requis]="obligatoire(def.id)" [aide]="aide(def)">
                           <select [id]="'prop-' + def.code" class="input" formControlName="valeur">
                             <option value="">-</option>
-                            <option value="true">Oui</option>
-                            <option value="false">Non</option>
+                            <option value="true" i18n>Oui</option>
+                            <option value="false" i18n>Non</option>
                           </select>
                         </app-champ>
                       }
@@ -67,7 +67,7 @@ import { versDecimaleLocale } from "../../core/i18n/nombres";
                       }
                     }
                     @if (lignes().at(i).controls.ajoutee.value) {
-                      <button type="button" class="btn-icon mt-7" [attr.aria-label]="'Retirer la propriété ' + def.nom" (click)="retirer(i)">
+                      <button type="button" class="btn-icon mt-7" [attr.aria-label]="aria.retirerLaPropriete(def.nom)" (click)="retirer(i)">
                         <app-icon name="trash" class="size-4" />
                       </button>
                     }
@@ -80,24 +80,28 @@ import { versDecimaleLocale } from "../../core/i18n/nombres";
       </div>
       @if (disponibles().length) {
         <div class="flex flex-wrap items-center gap-2">
-          <select class="input max-w-xs" aria-label="Propriété à ajouter" data-proprietes="choix" [value]="choix() ?? ''" (change)="choix.set(+$any($event.target).value || null)">
-            <option value="">Ajouter une propriété…</option>
+          <select class="input max-w-xs" aria-label="Propriété à ajouter" i18n-aria-label data-proprietes="choix" [value]="choix() ?? ''" (change)="choix.set(+$any($event.target).value || null)">
+            <option value="" i18n>Ajouter une propriété…</option>
             @for (p of disponibles(); track p.id) {
               <option [value]="p.id">{{ p.nom }}</option>
             }
           </select>
           <button type="button" class="btn btn-secondary" data-proprietes="ajouter" [disabled]="choix() === null" (click)="ajouter()">
             <app-icon name="plus" class="size-4" />
-            Ajouter
+            <ng-container i18n="Bouton qui ajoute la propriété choisie">Ajouter</ng-container>
           </button>
         </div>
       } @else if (!lignes().length) {
-        <p class="text-sm text-zinc-500">Aucune propriété définie (Bibliothèque › Référentiel › Propriétés des articles).</p>
+        <p class="text-sm text-zinc-500" i18n>Aucune propriété définie (Bibliothèque › Référentiel › Propriétés des articles).</p>
       }
     </div>
   `,
 })
 export class EditeurProprietesComponent {
+  /** Libellés accessibles avec une valeur : `aria-label` interpolé et balisé n'est pas rendu par Angular (docs/i18n.md). */
+  protected readonly aria = {
+    retirerLaPropriete: (propriete: string | number) => $localize`Retirer la propriété ${propriete}:propriete:`,
+  };
   readonly lignes = input.required<FormArray<ProprieteForm>>();
   readonly definitions = input.required<readonly Propriete[]>();
   readonly attendues = input<readonly Attendue[]>([]);
@@ -146,10 +150,16 @@ export class EditeurProprietesComponent {
   protected aide(def: Propriete): string {
     const a = this.attendues().find((x) => x.proprieteId === def.id);
     const parts: string[] = [];
-    if (a) parts.push(`Attendue par ${a.famille}`);
+    if (a) parts.push($localize`:accord avec « propriété »|Aide d'une propriété d'article, famille qui l'attend:Attendue par ${a.famille}:famille:`);
     if (def.typeDonnee === "nombre" && (def.valeurMin !== null || def.valeurMax !== null)) {
       const n = (v: number) => versDecimaleLocale(String(v));
-      parts.push(def.valeurMin !== null && def.valeurMax !== null ? `de ${n(def.valeurMin)} à ${n(def.valeurMax)}` : def.valeurMin !== null ? `au moins ${n(def.valeurMin)}` : `au plus ${n(def.valeurMax!)}`);
+      parts.push(
+        def.valeurMin !== null && def.valeurMax !== null
+          ? $localize`:Plage permise d'une propriété numérique:de ${n(def.valeurMin)}:minimum: à ${n(def.valeurMax)}:maximum:`
+          : def.valeurMin !== null
+            ? $localize`:Valeur minimale d'une propriété numérique:au moins ${n(def.valeurMin)}:minimum:`
+            : $localize`:Valeur maximale d'une propriété numérique:au plus ${n(def.valeurMax!)}:maximum:`,
+      );
     }
     return parts.join(" · ");
   }

@@ -87,7 +87,7 @@ pub fn enregistrer(
     if !modele_valide(modele) {
         return Err(AppError::validation(
             "modele",
-            format!("Modèle Gemini non pris en charge : « {modele} »."),
+            crate::tr!("Modèle Gemini non pris en charge : « {modele} ».", modele = modele),
         ));
     }
 
@@ -95,7 +95,7 @@ pub fn enregistrer(
     if !VITESSES_AUTORISEES.contains(&vitesse) {
         return Err(AppError::validation(
             "vitesse",
-            format!("Vitesse de simulation inconnue : « {vitesse} »."),
+            crate::tr!("Vitesse de simulation inconnue : « {vitesse} ».", vitesse = vitesse),
         ));
     }
 
@@ -106,7 +106,7 @@ pub fn enregistrer(
         && !nouvelle.is_empty()
     {
         if nouvelle.len() < 12 {
-            return Err(AppError::validation("cleApi", "Cette clé API Gemini semble trop courte."));
+            return Err(AppError::validation("cleApi", crate::tr!("Cette clé API Gemini semble trop courte.")));
         }
         coffre::ecrire(&cle, nouvelle)?;
     }
@@ -115,7 +115,7 @@ pub fn enregistrer(
         modele: modele.to_string(),
         vitesse: vitesse.to_string(),
     })
-    .map_err(|e| AppError::base(format!("Sérialisation des réglages Clippy : {e}")))?;
+    .map_err(|e| AppError::base(crate::tr!("Sérialisation des réglages Clippy : {erreur}", erreur = e)))?;
     preferences::ecrire(conn, CLE_PREFERENCE, &valeur)?;
 
     lire(conn, dossier_donnees)

@@ -8,6 +8,7 @@
 //! - remboursement reçu du fournisseur : banque au débit, 401 au crédit.
 
 use rusqlite::{Connection, OptionalExtension};
+use crate::tr;
 
 use super::{Contexte, Sortie};
 use crate::compta::model::{EcritureCalculee, Mouvements, Tiers};
@@ -67,31 +68,31 @@ pub fn paiement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     }
     let fournisseur = Tiers::fournisseur(p.fournisseur_id);
     let (tresorerie, journal) = if p.moyen == "especes" {
-        (ou_message!(ctx.moyen("especes", "caisse", "Caisse")), ctx.journal_caisse.clone())
+        (ou_message!(ctx.moyen("especes", "caisse", || tr!("Caisse"))), ctx.journal_caisse.clone())
     } else {
         ou_message!(ctx.banque(p.banque_id))
     };
     let mut ecritures = Vec::new();
     if p.remboursement {
-        let libelle = format!("Remboursement reçu {} - {}", p.numero, p.fournisseur_nom);
+        let libelle = format!("Remboursement reçu {} - {}", p.numero, p.fournisseur_nom); // i18n-ignorer : FEC
         let mut m = Mouvements::default();
         m.debit(&tresorerie, Tiers::AUCUN, None, &libelle, p.montant);
         m.credit(&p.compte_fournisseur, fournisseur, None, &libelle, p.montant);
         ecritures.push(EcritureCalculee { cle: format!("paiement:{id}"), journal, date: p.date.clone(), piece_ref: p.numero.clone(), libelle, lignes: m.en_lignes() });
         return Ok(Ok(ecritures));
     }
-    let libelle = format!("Paiement {} - {}", p.numero, p.fournisseur_nom);
+    let libelle = format!("Paiement {} - {}", p.numero, p.fournisseur_nom); // i18n-ignorer : FEC
     if p.moyen == "traite" {
         // Acceptation de la traite : la dette passe en effets à payer, suivis par fournisseur
         // (le lettrage les solde à l'échéance).
-        let effets = ou_message!(ctx.defaut("effets_a_payer", "Effets à payer"));
+        let effets = ou_message!(ctx.defaut("effets_a_payer", || tr!("Effets à payer")));
         let mut m = Mouvements::default();
         m.debit(&p.compte_fournisseur, fournisseur, None, &libelle, p.montant);
         m.credit(&effets, fournisseur, p.date_debit.as_deref(), &libelle, p.montant);
         ecritures.push(EcritureCalculee { cle: format!("paiement:{id}"), journal: journal.clone(), date: p.date.clone(), piece_ref: p.numero.clone(), libelle: libelle.clone(), lignes: m.en_lignes() });
         // À son échéance, la banque la paie.
         if let Some(echeance) = p.date_debit.filter(|d| *d <= aujourd_hui()) {
-            let libelle = format!("Échéance de la traite {} - {}", p.numero, p.fournisseur_nom);
+            let libelle = format!("Échéance de la traite {} - {}", p.numero, p.fournisseur_nom); // i18n-ignorer : FEC
             let mut m = Mouvements::default();
             m.debit(&effets, fournisseur, None, &libelle, p.montant);
             m.credit(&tresorerie, Tiers::AUCUN, None, &libelle, p.montant);
@@ -124,7 +125,7 @@ pub fn virement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
         )?
         .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    let libelle = format!("Virement SEPA {numero}");
+    let libelle = format!("Virement SEPA {numero}"); // i18n-ignorer : FEC
     let mut m = Mouvements::default();
     let mut total = 0;
     for (paiement, fournisseur_id, nom, compte, montant) in paiements {

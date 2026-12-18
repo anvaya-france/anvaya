@@ -108,14 +108,14 @@ export interface RectangleCible {
 }
 
 export const MODELES_GEMINI: readonly { valeur: string; libelle: string; detail: string }[] = [
-  { valeur: "gemini-2.5-flash", libelle: "Gemini 2.5 Flash (recommandé)", detail: "Rapide, précis et économique." },
-  { valeur: "gemini-2.5-flash-lite", libelle: "Gemini 2.5 Flash-Lite", detail: "Ultra-rapide et très léger en quota." },
-  { valeur: "gemini-2.5-pro", libelle: "Gemini 2.5 Pro", detail: "Raisonnement approfondi pour les questions complexes." },
+  { valeur: "gemini-2.5-flash", libelle: $localize`Gemini 2.5 Flash (recommandé)`, detail: $localize`Rapide, précis et économique.` },
+  { valeur: "gemini-2.5-flash-lite", libelle: "Gemini 2.5 Flash-Lite", detail: $localize`Ultra-rapide et très léger en quota.` },
+  { valeur: "gemini-2.5-pro", libelle: "Gemini 2.5 Pro", detail: $localize`Raisonnement approfondi pour les questions complexes.` },
 ];
 
 export const SUGGESTIONS_QUESTIONS: readonly string[] = [
-  "Montre-moi comment créer un article",
-  "Montre-moi comment faire une facture d'acompte",
-  "Montre-moi comment créer un client professionnel",
-  "Où importer un catalogue fournisseur FAB-DIS ?",
+  $localize`Montre-moi comment créer un article`,
+  $localize`Montre-moi comment faire une facture d'acompte`,
+  $localize`Montre-moi comment créer un client professionnel`,
+  $localize`Où importer un catalogue fournisseur FAB-DIS ?`,
 ];

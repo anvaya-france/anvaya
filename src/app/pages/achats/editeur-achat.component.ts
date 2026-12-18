@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
@@ -10,6 +11,7 @@ import { CatalogueService } from "../../core/catalogue/catalogue.service";
 import { versErreurApp } from "../../core/commande";
 import { FournisseurDetail } from "../../core/fournisseurs/fournisseur.model";
 import { FournisseursService } from "../../core/fournisseurs/fournisseurs.service";
+import { LANGUES, LangueDocument } from "../../core/i18n/langue";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { GrilleLignesComponent, IndicationLigne } from "../../shared/grille-lignes/grille-lignes.component";
 import { GroupeLigne, OptionTva, TvaLigne } from "../../shared/grille-lignes/lignes";
@@ -32,10 +34,10 @@ const aujourdHui = () => {
   imports: [ReactiveFormsModule, RouterLink, IconComponent, PageHeaderComponent, GrilleLignesComponent],
   template: `
     <app-page-header [title]="titre()" [subtitle]="info.libelle">
-      <a [routerLink]="retour()" class="btn btn-secondary">Annuler</a>
+      <a [routerLink]="retour()" class="btn btn-secondary" i18n="bouton annuler|Quitte l'éditeur sans enregistrer">Annuler</a>
       <button type="button" class="btn btn-primary" data-achat="enregistrer" [disabled]="envoi()" (click)="enregistrer()">
         <app-icon name="check" class="size-4" />
-        Enregistrer
+        <ng-container i18n="Bouton">Enregistrer</ng-container>
       </button>
     </app-page-header>
 
@@ -46,44 +48,62 @@ const aujourdHui = () => {
     <form [formGroup]="form" class="space-y-6" (ngSubmit)="enregistrer()">
       <section class="card grid gap-4 p-5 sm:grid-cols-6">
         <label class="block sm:col-span-3">
-          <span class="label">Fournisseur</span>
+          <span class="label" i18n>Fournisseur</span>
           <select id="fournisseur" class="input" formControlName="fournisseurId" (change)="fournisseurChange()" data-achat="fournisseur">
-            <option [ngValue]="null" disabled>Choisir…</option>
+            <option [ngValue]="null" disabled i18n="Liste déroulante sans choix">Choisir…</option>
             @for (f of fournisseursActifs(); track f.id) {
               <option [ngValue]="f.id">{{ f.raisonSociale }}</option>
             }
           </select>
         </label>
         <label class="block sm:col-span-3">
-          <span class="label">Contact</span>
+          <span class="label" i18n>Contact</span>
           <select id="contact" class="input" formControlName="contactId">
-            <option [ngValue]="null">Contact principal</option>
+            <option [ngValue]="null" i18n>Contact principal</option>
             @for (c of contacts(); track c.id) {
               <option [ngValue]="c.id">{{ c.nom }}</option>
             }
           </select>
         </label>
         <label class="block sm:col-span-2">
-          <span class="label">{{ reception ? "Date de réception" : "Date" }}</span>
+          @if (reception) {
+            <span class="label" i18n>Date de réception</span>
+          } @else {
+            <span class="label" i18n>Date</span>
+          }
           <input id="date" type="date" class="input" formControlName="date" />
         </label>
         @if (!reception) {
           <label class="block sm:col-span-2">
-            <span class="label">Livraison souhaitée le</span>
+            <span class="label" i18n>Livraison souhaitée le</span>
             <input id="dateLivraison" type="date" class="input" formControlName="dateLivraison" />
           </label>
         }
         <label class="block sm:col-span-2">
-          <span class="label">{{ reception ? "N° du bon de livraison du fournisseur" : "Votre référence (devis du fournisseur…)" }}</span>
+          @if (reception) {
+            <span class="label" i18n>N° du bon de livraison du fournisseur</span>
+          } @else {
+            <span class="label" i18n="Référence donnée par le fournisseur">Votre référence (devis du fournisseur…)</span>
+          }
           <input id="referenceFournisseur" class="input" formControlName="referenceFournisseur" />
         </label>
+        @if (!reception && langueVisible()) {
+          <label class="block sm:col-span-2">
+            <span class="label" i18n>Langue du document</span>
+            <select id="langue" class="input" formControlName="langue" data-achat="langue">
+              @for (l of langues; track l.code) {
+                <option [ngValue]="l.code">{{ l.nom }}</option>
+              }
+            </select>
+          </label>
+        }
         <label class="block sm:col-span-6">
-          <span class="label">Objet</span>
+          <span class="label" i18n="Objet d'un document">Objet</span>
           <input id="objet" class="input" formControlName="objet" />
         </label>
         @if (!reception) {
           <fieldset class="sm:col-span-6">
-            <legend class="label">Livraison</legend>
+            <legend class="label" i18n>Livraison</legend>
             <div class="flex flex-wrap gap-4 text-sm">
               @for (l of lieux; track l[0]) {
                 <label class="flex items-center gap-2">
@@ -93,13 +113,13 @@ const aujourdHui = () => {
               }
             </div>
             @if (form.controls.lieuLivraison.value !== "entreprise") {
-              <textarea id="adresseLivraison" class="input mt-2" rows="3" formControlName="adresseLivraison" placeholder="Nom, rue, code postal et ville"></textarea>
+              <textarea id="adresseLivraison" class="input mt-2" rows="3" formControlName="adresseLivraison" placeholder="Nom, rue, code postal et ville" i18n-placeholder></textarea>
             }
           </fieldset>
         }
       </section>
       @if (reception && fournisseurFige()) {
-        <p class="-mt-3 text-sm text-zinc-500" data-achat="aide-reception">
+        <p class="-mt-3 text-sm text-zinc-500" data-achat="aide-reception" i18n>
           Indiquez ce qui est vraiment arrivé : changez les quantités, retirez une ligne si rien n'est venu. Recevoir plus que commandé se confirme à la validation.
         </p>
       }
@@ -118,11 +138,11 @@ const aujourdHui = () => {
 
       <section class="card grid gap-4 p-5 sm:grid-cols-2">
         <label class="block">
-          <span class="label">Notes imprimées</span>
+          <span class="label" i18n>Notes imprimées</span>
           <textarea id="notes" class="input" rows="3" formControlName="notes"></textarea>
         </label>
         <label class="block">
-          <span class="label">Notes internes</span>
+          <span class="label" i18n>Notes internes</span>
           <textarea id="notesInternes" class="input" rows="3" formControlName="notesInternes"></textarea>
         </label>
       </section>
@@ -160,12 +180,20 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
     adresseLivraison: new FormControl("", { nonNullable: true }),
     notes: new FormControl("", { nonNullable: true }),
     notesInternes: new FormControl("", { nonNullable: true }),
+    /** Langue du document : celle du fournisseur, modifiable tant que le document l'est. */
+    langue: new FormControl<LangueDocument>("fr", { nonNullable: true }),
     lignes: new FormArray<GroupeLigne>([]),
   });
 
+  /** Langues des documents (sans la pseudo-langue de développement). */
+  protected readonly langues = LANGUES;
+  private readonly langue = toSignal(this.form.controls.langue.valueChanges, { initialValue: this.form.controls.langue.value });
+  /** Le choix de la langue ne s'affiche que s'il sert : document ou fournisseur dans une autre langue que le français. */
+  protected readonly langueVisible = computed(() => this.langue() !== "fr" || (this.fournisseur()?.langue ?? "fr") !== "fr");
+
   protected readonly titre = computed(() => {
     const d = this.document();
-    return d ? `Modifier ${d.numero ?? ""}` : this.info.nouveau;
+    return d ? $localize`:Titre de l'éditeur d'un document d'achat:Modifier ${d.numero ?? ""}:numero:` : this.info.nouveau;
   });
   protected readonly retour = computed(() => (this.id ? [this.info.route, this.id] : [this.info.route]));
   /** Réception issue d'une commande : le fournisseur est celui de la commande. */
@@ -224,6 +252,7 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
           adresseLivraison: d.lieuLivraison === "entreprise" ? "" : (d.adresseLivraison ?? ""),
           notes: d.notes ?? "",
           notesInternes: d.notesInternes ?? "",
+          langue: d.langue,
         });
         const tva = (id: number | null, taux: number): TvaLigne => ({ id, taux });
         for (const g of versGroupesAchat(d.lignes, (l) => tva(l.tauxTvaId, l.tauxTva))) this.form.controls.lignes.push(g);
@@ -234,6 +263,7 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
         if (fournisseur) {
           this.form.controls.fournisseurId.setValue(fournisseur);
           await this.chargerFournisseur(fournisseur);
+          this.form.controls.langue.setValue(this.fournisseur()?.langue ?? "fr");
         }
       }
       this.form.markAsPristine();
@@ -250,6 +280,8 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
     this.form.controls.contactId.setValue(null);
     try {
       await this.chargerFournisseur(this.form.controls.fournisseurId.value);
+      // Un autre fournisseur : sa langue est proposée.
+      this.form.controls.langue.setValue(this.fournisseur()?.langue ?? "fr");
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -270,8 +302,8 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
         tva: { id: p.tauxTvaId, taux: p.tauxTva },
         meta: { ...ligne.controls.meta.value, nature: p.nature, coutUnitaire: null },
       });
-      if (p.conditionnement) this.notifications.info(`${p.designation} : vendu par ${depuisUnites(p.conditionnement, DECIMALES.quantite)} ${p.unite ?? ""}.`);
-      else if (!p.prixDuFournisseur && this.form.controls.fournisseurId.value) this.notifications.info(`${p.designation} : pas de prix connu chez ce fournisseur, prix d'achat de l'article repris.`);
+      if (p.conditionnement) this.notifications.info($localize`:Conditionnement de l'article chez le fournisseur:${p.designation}:designation: : vendu par ${depuisUnites(p.conditionnement, DECIMALES.quantite)}:quantite: ${p.unite ?? ""}:unite:.`);
+      else if (!p.prixDuFournisseur && this.form.controls.fournisseurId.value) this.notifications.info($localize`${p.designation}:designation: : pas de prix connu chez ce fournisseur, prix d'achat de l'article repris.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -279,7 +311,7 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
 
   protected async enregistrer(): Promise<void> {
     if (this.form.controls.lignes.invalid) {
-      this.erreur.set("Des lignes sont invalides : vérifiez les quantités, prix et remises.");
+      this.erreur.set($localize`Des lignes sont invalides : vérifiez les quantités, prix et remises.`);
       return;
     }
     const v = this.form.getRawValue();
@@ -298,13 +330,14 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
       notes: texte(v.notes),
       notesInternes: texte(v.notesInternes),
       documentVenteId: this.document()?.documentVenteId ?? null,
+      langue: v.langue,
       lignes: versSaisieLignesAchat(this.form.controls.lignes.getRawValue()),
     };
     this.envoi.set(true);
     try {
       const d = this.id ? await this.service.modifier(this.id, saisie) : await this.service.creer(saisie);
       this.enregistre = true;
-      this.notifications.succes(`${this.info.libelle} ${d.numero ?? ""} enregistré${this.info.feminin ? "e" : ""}.`);
+      this.notifications.succes(this.info.textes.enregistre(d.numero ?? ""));
       await this.router.navigate([this.info.route, d.id]);
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);

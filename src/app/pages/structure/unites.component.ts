@@ -31,29 +31,38 @@ import { NotificationService } from "../../shared/ui/notifications";
     ChampComponent,
   ],
   template: `
-    <app-page-header title="Unités de vente" subtitle="Unités des articles : pièce, mètre linéaire, m², m³, heure, forfait…">
+    <app-page-header
+      title="Unités de vente"
+      i18n-title="Titre de la page"
+      subtitle="Unités des articles : pièce, mètre linéaire, m², m³, heure, forfait…"
+      i18n-subtitle="Sous-titre de la page"
+    >
       <button type="button" class="btn btn-primary" data-unite="nouvelle" (click)="nouvelle()">
         <app-icon name="plus" class="size-4" />
-        Nouvelle unité
+        <ng-container i18n>Nouvelle unité</ng-container>
       </button>
     </app-page-header>
 
     @if (edition()) {
       <form class="card mb-6 grid gap-5 p-6 sm:grid-cols-6" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate data-unite="formulaire">
-        <app-champ class="sm:col-span-1" libelle="Code" requis>
+        <app-champ class="sm:col-span-1" libelle="Code" i18n-libelle="Code d'une unité" requis>
           <input id="unite-code" class="input" formControlName="code" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Libellé" requis>
+        <app-champ class="sm:col-span-3" libelle="Libellé" i18n-libelle requis>
           <input id="unite-libelle" class="input" formControlName="libelle" />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Grandeur">
+        <app-champ class="sm:col-span-2" libelle="Grandeur" i18n-libelle="Grandeur physique mesurée par l'unité (longueur, surface…)">
           <select id="unite-grandeur" class="input" formControlName="grandeur">
             @for (g of grandeurs; track g) {
               <option [value]="g">{{ libellesGrandeur[g] }}</option>
             }
           </select>
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Code UN/ECE" aide="Pour la facture électronique : C62 unité, HUR heure, MTK m², LS forfait…">
+        <app-champ class="sm:col-span-3" libelle="Code UN/ECE"
+          i18n-libelle
+          aide="Pour la facture électronique : C62 unité, HUR heure, MTK m², LS forfait…"
+          i18n-aide="Les codes C62, HUR, MTK, LS sont des codes standard, à garder"
+        >
           <input id="unite-code-cefact" class="input uppercase" formControlName="codeCefact" list="codes-unece" autocomplete="off" />
           <datalist id="codes-unece">
             @for (c of codesUnece; track c[0]) {
@@ -63,18 +72,18 @@ import { NotificationService } from "../../shared/ui/notifications";
         </app-champ>
         <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-6">
           <input type="checkbox" class="size-4 accent-brand-600" formControlName="actif" />
-          Unité active
+          <ng-container i18n>Unité active</ng-container>
         </label>
         <div class="flex gap-2 sm:col-span-6">
-          <button type="submit" class="btn btn-primary">Enregistrer</button>
-          <button type="button" class="btn btn-secondary" (click)="edition.set(false)">Annuler</button>
+          <button type="submit" class="btn btn-primary" i18n>Enregistrer</button>
+          <button type="button" class="btn btn-secondary" (click)="edition.set(false)" i18n="bouton annuler|">Annuler</button>
         </div>
       </form>
     }
 
-    <app-liste cle="unites" titreExport="Unités de vente" [colonnes]="colonnes" [lignes]="service.unites()" [cleLigne]="cle">
+    <app-liste cle="unites" titreExport="Unités de vente" i18n-titreExport="Nom du fichier exporté" [colonnes]="colonnes" [lignes]="service.unites()" [cleLigne]="cle">
       <ng-template appActionsLigne let-u>
-        <button type="button" class="btn-icon" [attr.aria-label]="'Actions pour ' + u.code" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: u }">
+        <button type="button" class="btn-icon" [attr.aria-label]="textes.actions(u.code)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: u }">
           <app-icon name="more-horizontal" class="size-5" />
         </button>
       </ng-template>
@@ -83,10 +92,10 @@ import { NotificationService } from "../../shared/ui/notifications";
     <ng-template #menu let-u>
       <div cdkMenu class="menu">
         <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(u)">
-          <app-icon name="pencil" class="size-4 text-zinc-400" /> Modifier
+          <app-icon name="pencil" class="size-4 text-zinc-400" /> <ng-container i18n>Modifier</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="supprimer" (cdkMenuItemTriggered)="supprimer(u)">
-          <app-icon name="trash" class="size-4 text-zinc-400" /> Supprimer
+          <app-icon name="trash" class="size-4 text-zinc-400" /> <ng-container i18n>Supprimer</ng-container>
         </button>
       </div>
     </ng-template>
@@ -97,17 +106,25 @@ export class UnitesComponent {
   private readonly notifications = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
 
+  protected readonly textes = {
+    actions: (code: string) => $localize`Actions pour ${code}:code:`,
+  };
   protected readonly grandeurs = Object.keys(LIBELLES_GRANDEUR) as Grandeur[];
   protected readonly libellesGrandeur = LIBELLES_GRANDEUR;
   protected readonly codesUnece = CODES_UNECE;
   protected readonly cle = (u: Unite) => u.id ?? 0;
   protected readonly colonnes: ColonneListe<Unite>[] = [
-    { id: "code", libelle: "Code", valeur: (u) => u.code, masquable: false },
-    { id: "libelle", libelle: "Libellé", valeur: (u) => u.libelle },
-    { id: "grandeur", libelle: "Grandeur", valeur: (u) => LIBELLES_GRANDEUR[u.grandeur] },
-    { id: "codeCefact", libelle: "Code UN/ECE", valeur: (u) => u.codeCefact ?? "" },
-    { id: "articles", libelle: "Articles", type: "nombre", valeur: (u) => u.articles },
-    { id: "actif", libelle: "Statut", type: "statut", valeur: (u) => (u.actif ? "Active" : "Inactive") },
+    { id: "code", libelle: $localize`:Colonne:Code`, valeur: (u) => u.code, masquable: false },
+    { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (u) => u.libelle },
+    { id: "grandeur", libelle: $localize`:Colonne, grandeur physique de l'unité:Grandeur`, valeur: (u) => LIBELLES_GRANDEUR[u.grandeur] },
+    { id: "codeCefact", libelle: $localize`:Colonne:Code UN/ECE`, valeur: (u) => u.codeCefact ?? "" },
+    { id: "articles", libelle: $localize`:Colonne, nombre d'articles:Articles`, type: "nombre", valeur: (u) => u.articles },
+    {
+      id: "actif",
+      libelle: $localize`:Colonne:Statut`,
+      type: "statut",
+      valeur: (u) => (u.actif ? $localize`:accord avec « unité »|:Active` : $localize`:accord avec « unité »|:Inactive`),
+    },
   ];
 
   protected readonly edition = signal(false);
@@ -144,7 +161,7 @@ export class UnitesComponent {
     try {
       await this.service.enregistrerUnite({ id: this.enCours, ...v, codeCefact: v.codeCefact.trim() || null, ordre: 0, articles: 0 });
       this.edition.set(false);
-      this.notifications.succes(`Unité « ${v.code} » enregistrée.`);
+      this.notifications.succes($localize`Unité « ${v.code}:code: » enregistrée.`);
     } catch (e) {
       const erreur = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, erreur)) this.notifications.erreur(erreur.message);
@@ -153,9 +170,9 @@ export class UnitesComponent {
 
   protected async supprimer(u: Unite): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Supprimer cette unité ?",
-      message: `L'unité « ${u.code} » sera supprimée.`,
-      libelleConfirmer: "Supprimer",
+      titre: $localize`Supprimer cette unité ?`,
+      message: $localize`L'unité « ${u.code}:code: » sera supprimée.`,
+      libelleConfirmer: $localize`Supprimer`,
       danger: true,
     });
     if (!ok || u.id === null) return;

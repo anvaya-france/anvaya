@@ -6,9 +6,21 @@
 export type Activite = "travaux" | "fabrication_vente" | "services";
 
 export const ACTIVITES: { code: Activite; libelle: string; description: string }[] = [
-  { code: "travaux", libelle: "Travaux du bâtiment", description: "Pose, rénovation, dépannage : mentions des devis de travaux, garantie décennale, chantier." },
-  { code: "fabrication_vente", libelle: "Fabrication et vente de produits", description: "Atelier, boutique : produits livrés ou retirés, sans mentions de chantier." },
-  { code: "services", libelle: "Prestations de services", description: "Installation, réparation, maintenance chez le client ou à l'atelier." },
+  {
+    code: "travaux",
+    libelle: $localize`:Activité de la société:Travaux du bâtiment`,
+    description: $localize`Pose, rénovation, dépannage : mentions des devis de travaux, garantie décennale, chantier.`,
+  },
+  {
+    code: "fabrication_vente",
+    libelle: $localize`:Activité de la société:Fabrication et vente de produits`,
+    description: $localize`Atelier, boutique : produits livrés ou retirés, sans mentions de chantier.`,
+  },
+  {
+    code: "services",
+    libelle: $localize`:Activité de la société:Prestations de services`,
+    description: $localize`Installation, réparation, maintenance chez le client ou à l'atelier.`,
+  },
 ];
 
 /** Libellés et champs qui suivent l'activité. */
@@ -37,32 +49,34 @@ export function vocabulaire(activite: Activite | string | null | undefined, inte
     case "fabrication_vente":
       return {
         travaux: false,
-        adresse: "Adresse de livraison",
-        lieu: "Adresse de livraison",
-        sectionClient: "Client et livraison",
-        typeAdresseLivraison: "Livraison",
-        assureur: "Assureur (RC Pro)",
-        aideAssureur: "Facultatif : imprimé sur les devis s'il est renseigné.",
+        adresse: $localize`Adresse de livraison`,
+        lieu: $localize`Adresse de livraison`,
+        sectionClient: $localize`Client et livraison`,
+        typeAdresseLivraison: $localize`:Type d'adresse d'un client:Livraison`,
+        assureur: $localize`Assureur (RC Pro)`,
+        aideAssureur: $localize`Facultatif : imprimé sur les devis s'il est renseigné.`,
       };
     case "services":
       return {
         travaux: false,
-        adresse: "Adresse d'intervention",
-        lieu: "Adresse d'intervention",
-        sectionClient: "Client et intervention",
-        typeAdresseLivraison: "Intervention",
-        assureur: "Assureur (RC Pro)",
-        aideAssureur: "Facultatif : imprimé sur les devis s'il est renseigné.",
+        adresse: $localize`Adresse d'intervention`,
+        lieu: $localize`Adresse d'intervention`,
+        sectionClient: $localize`Client et intervention`,
+        typeAdresseLivraison: $localize`:Type d'adresse d'un client:Intervention`,
+        assureur: $localize`Assureur (RC Pro)`,
+        aideAssureur: $localize`Facultatif : imprimé sur les devis s'il est renseigné.`,
       };
     default:
       return {
         travaux: true,
-        adresse: intervention ? "Adresse d'intervention" : "Adresse du chantier",
-        lieu: intervention ? "Lieu d'intervention" : "Lieu des travaux",
-        sectionClient: intervention ? "Client et intervention" : "Client et chantier",
-        typeAdresseLivraison: intervention ? "Chantier / intervention" : "Livraison / chantier",
-        assureur: "Assureur (décennale / RC Pro)",
-        aideAssureur: "L'assurance décennale doit figurer sur les devis et factures du bâtiment.",
+        adresse: intervention ? $localize`Adresse d'intervention` : $localize`Adresse du chantier`,
+        lieu: intervention ? $localize`Lieu d'intervention` : $localize`Lieu des travaux`,
+        sectionClient: intervention ? $localize`Client et intervention` : $localize`Client et chantier`,
+        typeAdresseLivraison: intervention
+          ? $localize`:Type d'adresse d'un client:Chantier / intervention`
+          : $localize`:Type d'adresse d'un client:Livraison / chantier`,
+        assureur: $localize`Assureur (décennale / RC Pro)`,
+        aideAssureur: $localize`L'assurance décennale doit figurer sur les devis et factures du bâtiment.`,
       };
   }
 }

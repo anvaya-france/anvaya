@@ -19,10 +19,11 @@ use serde_json::Value;
 
 use super::model::{
     AnomalieValidationPdp, EntreeAnnuairePdp, EvenementPdp, InfosSocietePdp, RapportValidationPdp,
-    ResultatAnnuairePdp, info_statut,
+    ResultatAnnuairePdp, categorie_statut, libelle_statut_enregistre,
 };
 use crate::commun::oauth::{agent_http, encoder_url, maintenant_unix};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 pub const BASE_URL_SUPERPDP: &str = "https://api.superpdp.tech";
 
@@ -266,40 +267,52 @@ fn extraire_message_erreur_api(texte: &str) -> Option<String> {
     None
 }
 
-fn erreur_http(statut: u16, retry_after: Option<&str>, corps: &str, contexte: &str) -> AppError {
+/// L'appel qui a échoué, pour un message entier par cas.
+#[derive(Clone, Copy)]
+enum Contexte {
+    Authentification,
+    Requete,
+}
+
+fn erreur_http(statut: u16, retry_after: Option<&str>, corps: &str, contexte: Contexte) -> AppError {
     let detail = extraire_message_erreur_api(corps);
     let message = match statut {
-        401 => "Identifiants Super PDP refusés ou session expirée (HTTP 401). Vérifiez votre Client ID et Client Secret.".to_string(),
+        401 => tr!("Identifiants Super PDP refusés ou session expirée (HTTP 401). Vérifiez votre Client ID et Client Secret."),
         403 => match detail {
-            Some(d) => format!("Accès refusé par Super PDP (HTTP 403) : {d}"),
-            None => "Accès refusé par Super PDP (HTTP 403). Vérifiez les droits de votre application.".to_string(),
+            Some(d) => tr!("Accès refusé par Super PDP (HTTP 403) : {detail}", detail = d),
+            None => tr!("Accès refusé par Super PDP (HTTP 403). Vérifiez les droits de votre application."),
         },
         412 => match detail {
-            Some(d) => format!("Pré-contrôle Super PDP échoué : {d}"),
-            None => "Pré-contrôle Super PDP échoué (HTTP 412) : l'adresse électronique du destinataire est introuvable ou n'accepte pas ce format.".to_string(),
+            Some(d) => tr!("Pré-contrôle Super PDP échoué : {detail}", detail = d),
+            None => tr!("Pré-contrôle Super PDP échoué (HTTP 412) : l'adresse électronique du destinataire est introuvable ou n'accepte pas ce format."),
         },
         429 => match retry_after {
-            Some(sec) => format!("Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans {sec} s."),
-            None => "Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans quelques secondes.".to_string(),
+            Some(sec) => tr!("Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans {secondes} s.", secondes = sec),
+            None => tr!("Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans quelques secondes."),
         },
-        400 | 422 => match detail {
-            Some(d) => format!("{contexte} refusé par Super PDP : {d}"),
-            None => format!("{contexte} refusé par Super PDP (HTTP {statut})."),
+        400 | 422 => match (contexte, detail) {
+            (Contexte::Authentification, Some(d)) => tr!("Authentification refusée par Super PDP : {detail}", detail = d),
+            (Contexte::Authentification, None) => tr!("Authentification refusée par Super PDP (HTTP {statut}).", statut = statut),
+            (Contexte::Requete, Some(d)) => tr!("Requête Super PDP refusée par Super PDP : {detail}", detail = d),
+            (Contexte::Requete, None) => tr!("Requête Super PDP refusée par Super PDP (HTTP {statut}).", statut = statut),
         },
         500..=599 => match detail {
-            Some(d) => format!("Service Super PDP momentanément indisponible (HTTP {statut}) : {d}"),
-            None => format!("Service Super PDP momentanément indisponible (HTTP {statut})."),
+            Some(d) => tr!("Service Super PDP momentanément indisponible (HTTP {statut}) : {detail}", statut = statut, detail = d),
+            None => tr!("Service Super PDP momentanément indisponible (HTTP {statut}).", statut = statut),
         },
-        _ => match detail {
-            Some(d) => format!("{contexte} - erreur Super PDP (HTTP {statut}) : {d}"),
-            None => format!("{contexte} - erreur Super PDP (HTTP {statut})."),
+        _ => match (contexte, detail) {
+            (Contexte::Authentification, Some(d)) => tr!("Authentification - erreur Super PDP (HTTP {statut}) : {detail}", statut = statut, detail = d),
+            (Contexte::Authentification, None) => tr!("Authentification - erreur Super PDP (HTTP {statut}).", statut = statut),
+            (Contexte::Requete, Some(d)) => tr!("Requête Super PDP - erreur Super PDP (HTTP {statut}) : {detail}", statut = statut, detail = d),
+            (Contexte::Requete, None) => tr!("Requête Super PDP - erreur Super PDP (HTTP {statut}).", statut = statut),
         },
     };
     AppError::validation("pdp", message)
 }
 
 fn convertir_evenement(e: EventBrut) -> EvenementPdp {
-    let (libelle, categorie) = info_statut(&e.status_code);
+    let libelle = libelle_statut_enregistre(&e.status_code);
+    let categorie = categorie_statut(&e.status_code);
     let mut motif = None;
     let mut notes = Vec::new();
     for d in e.details {
@@ -316,7 +329,7 @@ fn convertir_evenement(e: EventBrut) -> EvenementPdp {
     EvenementPdp {
         id: e.id,
         code: e.status_code,
-        libelle: libelle.to_string(),
+        libelle,
         categorie: categorie.to_string(),
         texte_brut: e.status_text,
         date: e.created_at,
@@ -341,19 +354,19 @@ pub fn demander_jeton(
     let mut rep = agent
         .post(&url)
         .header("Content-Type", "application/x-www-form-urlencoded")
-        .header("Accept", "application/json")
+        .header("Accept", "application/json") // i18n-ignorer : en-tête HTTP
         .send(corps.as_bytes())
-        .map_err(|e| AppError::validation("pdp", format!("Impossible de joindre Super PDP : {e}")))?;
+        .map_err(|e| AppError::validation("pdp", tr!("Impossible de joindre Super PDP : {e}", e = e)))?;
 
     let statut = rep.status().as_u16();
     let retry_after = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
     let texte = rep.body_mut().read_to_string().unwrap_or_default();
     if !(200..300).contains(&statut) {
-        return Err(erreur_http(statut, retry_after.as_deref(), &texte, "Authentification"));
+        return Err(erreur_http(statut, retry_after.as_deref(), &texte, Contexte::Authentification));
     }
 
     let parsed: ReponseToken = serde_json::from_str(&texte)
-        .map_err(|e| AppError::base(format!("Réponse OAuth Super PDP illisible : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Réponse OAuth Super PDP illisible : {e}", e = e)))?;
     Ok((parsed.access_token, parsed.expires_in.unwrap_or(3600)))
 }
 
@@ -388,11 +401,11 @@ where
                 jeton = t;
             }
             Err((statut, retry, corps)) => {
-                return Err(erreur_http(statut, retry.as_deref(), &corps, "Requête Super PDP"));
+                return Err(erreur_http(statut, retry.as_deref(), &corps, Contexte::Requete));
             }
         }
     }
-    Err(AppError::validation("pdp", "Authentification Super PDP refusée."))
+    Err(AppError::validation("pdp", tr!("Authentification Super PDP refusée.")))
 }
 
 fn horodatage_iso_utc() -> String {
@@ -428,10 +441,10 @@ pub fn societe_courante(
     let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let mut rep = agent
             .get(&url)
-            .header("Authorization", &format!("Bearer {jeton}"))
-            .header("Accept", "application/json")
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
+            .header("Accept", "application/json") // i18n-ignorer : en-tête HTTP
             .call()
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let corps = rep.body_mut().read_to_string().unwrap_or_default();
@@ -443,7 +456,7 @@ pub fn societe_courante(
     })?;
 
     let c: ReponseCompany = serde_json::from_str(&texte)
-        .map_err(|e| AppError::base(format!("Réponse société Super PDP illisible : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Réponse société Super PDP illisible : {e}", e = e)))?;
     Ok(InfosSocietePdp {
         id: c.id,
         nom_legal: c.formal_name,
@@ -472,10 +485,10 @@ pub fn rechercher_annuaire(
     let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let mut rep = agent
             .get(&url)
-            .header("Authorization", &format!("Bearer {jeton}"))
-            .header("Accept", "application/json")
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
+            .header("Accept", "application/json") // i18n-ignorer : en-tête HTTP
             .call()
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let corps = rep.body_mut().read_to_string().unwrap_or_default();
@@ -487,7 +500,7 @@ pub fn rechercher_annuaire(
     })?;
 
     let parsed: ReponseAnnuaire = serde_json::from_str(&texte)
-        .map_err(|e| AppError::base(format!("Réponse annuaire Super PDP illisible : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Réponse annuaire Super PDP illisible : {e}", e = e)))?;
     let entrees: Vec<EntreeAnnuairePdp> = parsed
         .data
         .into_iter()
@@ -546,11 +559,11 @@ pub fn valider_facturx(
     let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let mut rep = agent
             .post(&url)
-            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
             .header("Content-Type", &content_type)
-            .header("Accept", "application/json")
+            .header("Accept", "application/json") // i18n-ignorer : en-tête HTTP
             .send(corps.as_slice())
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let corps_rep = rep.body_mut().read_to_string().unwrap_or_default();
@@ -562,12 +575,12 @@ pub fn valider_facturx(
     })?;
 
     let parsed: ReponseValidation = serde_json::from_str(&texte)
-        .map_err(|e| AppError::base(format!("Rapport de validation Super PDP illisible : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Rapport de validation Super PDP illisible : {e}", e = e)))?;
     let r = parsed
         .data
         .into_iter()
         .next()
-        .ok_or_else(|| AppError::base("Super PDP n'a retourné aucun rapport de validation."))?;
+        .ok_or_else(|| AppError::base(tr!("Super PDP n'a retourné aucun rapport de validation.")))?;
 
     let mut controles_effectues = 0i64;
     let mut anomalies = Vec::new();
@@ -579,7 +592,7 @@ pub fn valider_facturx(
                 .or(f.message)
                 .map(|m| m.trim().to_string())
                 .filter(|m| !m.is_empty())
-                .unwrap_or_else(|| "Règle de validation non satisfaite.".to_string());
+                .unwrap_or_else(|| tr!("Règle de validation non satisfaite."));
             anomalies.push(AnomalieValidationPdp {
                 validateur: s.validator.clone(),
                 code: f.code.or(f.id),
@@ -622,11 +635,11 @@ pub fn envoyer_facturx(
     let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let mut rep = agent
             .post(&url)
-            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
             .header("Content-Type", "application/pdf")
-            .header("Accept", "application/json")
+            .header("Accept", "application/json") // i18n-ignorer : en-tête HTTP
             .send(octets_pdf)
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let corps = rep.body_mut().read_to_string().unwrap_or_default();
@@ -638,7 +651,7 @@ pub fn envoyer_facturx(
     })?;
 
     let parsed: ReponseInvoice = serde_json::from_str(&texte)
-        .map_err(|e| AppError::base(format!("Réponse d'envoi Super PDP illisible : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Réponse d'envoi Super PDP illisible : {e}", e = e)))?;
     let mut evenements: Vec<EvenementPdp> = parsed.events.into_iter().map(convertir_evenement).collect();
     evenements.sort_by_key(|e| e.id);
     Ok(FactureCreeeSuperPdp {
@@ -654,10 +667,10 @@ fn page_evenements(points: &PointsAccesSuperPdp, cache: &CacheJeton, client_id: 
     let texte = avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let mut rep = agent
             .get(url)
-            .header("Authorization", &format!("Bearer {jeton}"))
-            .header("Accept", "application/json")
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
+            .header("Accept", "application/json") // i18n-ignorer : en-tête HTTP
             .call()
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let corps = rep.body_mut().read_to_string().unwrap_or_default();
@@ -667,7 +680,7 @@ fn page_evenements(points: &PointsAccesSuperPdp, cache: &CacheJeton, client_id: 
             Err((statut, retry, corps))
         }
     })?;
-    serde_json::from_str(&texte).map_err(|e| AppError::base(format!("Réponse événements Super PDP illisible : {e}")))
+    serde_json::from_str(&texte).map_err(|e| AppError::base(tr!("Réponse événements Super PDP illisible : {e}", e = e)))
 }
 
 /// `GET /v1.beta/invoice_events?invoice_id=<id>` : récupère la chronologie complète des statuts.
@@ -763,11 +776,11 @@ fn envoyer_json(
     avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let requete = if methode == "PATCH" { agent.patch(&url) } else { agent.post(&url) };
         let mut rep = requete
-            .header("Authorization", &format!("Bearer {jeton}"))
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
             .header("Content-Type", "application/json")
-            .header("Accept", "application/json")
+            .header("Accept", "application/json") // i18n-ignorer : en-tête HTTP
             .send(texte.as_bytes())
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let corps = rep.body_mut().read_to_string().unwrap_or_default();
@@ -841,10 +854,10 @@ pub fn apercu_ereporting(
     avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let mut rep = agent
             .get(&url)
-            .header("Authorization", &format!("Bearer {jeton}"))
-            .header("Accept", "application/xml")
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
+            .header("Accept", "application/xml") // i18n-ignorer : en-tête HTTP
             .call()
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let corps = rep.body_mut().read_to_string().unwrap_or_default();
@@ -895,15 +908,15 @@ fn lire_octets(points: &PointsAccesSuperPdp, cache: &CacheJeton, client_id: &str
     avec_jeton(points, cache, client_id, client_secret, |agent, jeton| {
         let mut rep = agent
             .get(url)
-            .header("Authorization", &format!("Bearer {jeton}"))
-            .header("Accept", accept)
+            .header("Authorization", &format!("Bearer {jeton}")) // i18n-ignorer : en-tête HTTP
+            .header("Accept", accept) // i18n-ignorer : en-tête HTTP
             .call()
-            .map_err(|e| (0u16, None, format!("Connexion Super PDP impossible : {e}")))?;
+            .map_err(|e| (0u16, None, tr!("Connexion Super PDP impossible : {e}", e = e)))?;
         let statut = rep.status().as_u16();
         let retry = rep.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
         let type_contenu = rep.headers().get("content-type").and_then(|v| v.to_str().ok()).map(str::to_string);
         if (200..300).contains(&statut) {
-            let octets = rep.body_mut().with_config().limit(50 * 1024 * 1024).read_to_vec().map_err(|e| (0u16, None, format!("Lecture impossible : {e}")))?;
+            let octets = rep.body_mut().with_config().limit(50 * 1024 * 1024).read_to_vec().map_err(|e| (0u16, None, tr!("Lecture impossible : {e}", e = e)))?;
             Ok((octets, type_contenu))
         } else {
             let corps = rep.body_mut().read_to_string().unwrap_or_default();
@@ -931,7 +944,7 @@ pub fn factures_recues(
         }
         let (octets, _) = lire_octets(points, cache, client_id, client_secret, &url, "application/json")?;
         let page: ReponseFacturesRecues =
-            serde_json::from_slice(&octets).map_err(|e| AppError::base(format!("Liste des factures reçues illisible : {e}")))?;
+            serde_json::from_slice(&octets).map_err(|e| AppError::base(tr!("Liste des factures reçues illisible : {e}", e = e)))?;
         let mut dernier = None;
         for v in page.data {
             let Some(id) = v.get("id").and_then(Value::as_i64) else { continue };
@@ -982,6 +995,6 @@ pub fn telecharger_facture(
 /// litige, refusée, paiement transmis) ; l'événement créé.
 pub fn creer_evenement(points: &PointsAccesSuperPdp, cache: &CacheJeton, client_id: &str, client_secret: &str, corps: &Value) -> Resultat<EvenementPdp> {
     let texte = envoyer_json(points, cache, client_id, client_secret, "POST", "/v1.beta/invoice_events", corps)?;
-    let brut: EventBrut = serde_json::from_str(&texte).map_err(|e| AppError::base(format!("Réponse de Super PDP illisible : {e}")))?;
+    let brut: EventBrut = serde_json::from_str(&texte).map_err(|e| AppError::base(tr!("Réponse de Super PDP illisible : {e}", e = e)))?;
     Ok(convertir_evenement(brut))
 }

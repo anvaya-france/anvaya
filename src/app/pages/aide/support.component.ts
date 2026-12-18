@@ -110,31 +110,32 @@ export class SupportComponent {
     try {
       await ouvrirLien(mailto);
       this.notifications.info(
-        `Votre messagerie s'ouvre vers ${this.emailSupport}. Si rien ne s'ouvre, utilisez « Copier le message ».`,
+        $localize`:« Copier le message » est le libellé d'un bouton de la page:Votre messagerie s'ouvre vers ${this.emailSupport}:email:. Si rien ne s'ouvre, utilisez « Copier le message ».`,
       );
     } catch {
       this.notifications.erreur(
-        `Impossible d'ouvrir votre messagerie automatiquement. Copiez le message et envoyez-le à ${this.emailSupport}.`,
+        $localize`Impossible d'ouvrir votre messagerie automatiquement. Copiez le message et envoyez-le à ${this.emailSupport}:email:.`,
       );
     }
   }
 
   protected async copierMessage(): Promise<void> {
     const { sujet, corps } = this.demandePrete();
-    const complet = `À : ${this.emailSupport}\nObjet : ${sujet}\n\n${corps}`;
-    await this.copierTexte(complet, "Message prêt à envoyer");
+    const complet = $localize`:Message copié pour le support ; en-têtes d'e-mail, garder les retours à la ligne:À : ${this.emailSupport}:email:\nObjet : ${sujet}:objet:\n\n${corps}:corps:`;
+    await this.copierTexte(complet, $localize`Message prêt à envoyer copié dans le presse-papiers.`);
   }
 
   protected async copierEmail(): Promise<void> {
-    await this.copierTexte(this.emailSupport, "Adresse email");
+    await this.copierTexte(this.emailSupport, $localize`Adresse email copiée dans le presse-papiers.`);
   }
 
-  private async copierTexte(texte: string, libelle: string): Promise<void> {
+  /** Copie `texte` ; `succes` : le message affiché quand c'est fait. */
+  private async copierTexte(texte: string, succes: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(texte);
-      this.notifications.succes(`${libelle} copié dans le presse-papiers.`);
+      this.notifications.succes(succes);
     } catch {
-      this.notifications.erreur("Impossible de copier automatiquement dans le presse-papiers.");
+      this.notifications.erreur($localize`Impossible de copier automatiquement dans le presse-papiers.`);
     }
   }
 }

@@ -24,11 +24,13 @@ const quantite = (q: number) => q / 1000;
   template: `
     <app-page-header
       title="Éléments en attente de livraison"
+      i18n-title
       subtitle="Marchandises des commandes en cours qui restent à livrer, y compris celles déjà sur un bon en préparation."
+      i18n-subtitle
     >
       <a routerLink="/bons-livraison/nouveau" class="btn btn-primary">
         <app-icon name="truck" class="size-4" />
-        Livrer une commande
+        <ng-container i18n>Livrer une commande</ng-container>
       </a>
     </app-page-header>
 
@@ -42,8 +44,10 @@ const quantite = (q: number) => q / 1000;
     <app-liste
       cle="elements-a-livrer"
       titreExport="Éléments en attente de livraison"
+      i18n-titreExport
       colonneDate="date"
       placeholderRecherche="Commande, client, article…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="elements()"
       [cleLigne]="cle"
@@ -72,8 +76,8 @@ const quantite = (q: number) => q / 1000;
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="truck" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Rien n'attend d'être livré</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">
+          <p class="mt-4 font-medium text-zinc-900" i18n>Rien n'attend d'être livré</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>
             Les marchandises commandées et pas encore livrées apparaissent ici, jusqu'à leur livraison ou la clôture de la commande.
           </p>
         </div>
@@ -91,23 +95,23 @@ export class ElementsALivrerComponent {
   protected readonly cle = (e: ElementALivrer) => e.ligneId;
 
   protected readonly colonnes: ColonneListe<ElementALivrer>[] = [
-    { id: "numero", libelle: "Commande", valeur: (e) => e.numero, recherche: (e) => e.objet, masquable: false, largeur: "w-32" },
-    { id: "date", libelle: "Date", type: "date", valeur: (e) => e.date, largeur: "w-28", visible: false },
-    { id: "dateLivraison", libelle: "Livraison prévue", type: "date", valeur: (e) => e.dateLivraison, largeur: "w-32" },
-    { id: "client", libelle: "Client", valeur: (e) => e.clientNom },
-    { id: "designation", libelle: "Article", valeur: (e) => e.designation, recherche: (e) => e.code, masquable: false },
-    { id: "commande", libelle: "Commandé", type: "nombre", valeur: (e) => quantite(e.commande), largeur: "w-24" },
-    { id: "livre", libelle: "Livré", type: "nombre", valeur: (e) => quantite(e.livre), largeur: "w-20" },
-    { id: "enPreparation", libelle: "En préparation", type: "nombre", valeur: (e) => quantite(e.enPreparation), largeur: "w-28", visible: false },
-    { id: "reste", libelle: "Reste", type: "nombre", valeur: (e) => quantite(e.reste), largeur: "w-20" },
-    { id: "unite", libelle: "Unité", valeur: (e) => e.unite, largeur: "w-16" },
-    { id: "montant", libelle: "Montant HT restant", type: "montant", valeur: (e) => euros(e.montantHtRestant), total: true, largeur: "w-36" },
+    { id: "numero", libelle: $localize`:Colonne:Commande`, valeur: (e) => e.numero, recherche: (e) => e.objet, masquable: false, largeur: "w-32" },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (e) => e.date, largeur: "w-28", visible: false },
+    { id: "dateLivraison", libelle: $localize`:Colonne:Livraison prévue`, type: "date", valeur: (e) => e.dateLivraison, largeur: "w-32" },
+    { id: "client", libelle: $localize`:Colonne:Client`, valeur: (e) => e.clientNom },
+    { id: "designation", libelle: $localize`:Colonne:Article`, valeur: (e) => e.designation, recherche: (e) => e.code, masquable: false },
+    { id: "commande", libelle: $localize`:accord avec « quantité »|Colonne, quantité commandée:Commandé`, type: "nombre", valeur: (e) => quantite(e.commande), largeur: "w-24" },
+    { id: "livre", libelle: $localize`:accord avec « quantité »|Colonne, quantité livrée:Livré`, type: "nombre", valeur: (e) => quantite(e.livre), largeur: "w-20" },
+    { id: "enPreparation", libelle: $localize`:Colonne, quantité sur un bon de livraison en préparation:En préparation`, type: "nombre", valeur: (e) => quantite(e.enPreparation), largeur: "w-28", visible: false },
+    { id: "reste", libelle: $localize`:Colonne, quantité qui reste à livrer:Reste`, type: "nombre", valeur: (e) => quantite(e.reste), largeur: "w-20" },
+    { id: "unite", libelle: $localize`:Colonne:Unité`, valeur: (e) => e.unite, largeur: "w-16" },
+    { id: "montant", libelle: $localize`:Colonne:Montant HT restant`, type: "montant", valeur: (e) => euros(e.montantHtRestant), total: true, largeur: "w-36" },
   ];
 
   protected readonly filtres: FiltreRapide<ElementALivrer>[] = [
-    { id: "tous", libelle: "Tous", filtre: () => true },
-    { id: "a_preparer", libelle: "À préparer", filtre: (e) => e.disponible > 0 },
-    { id: "en_preparation", libelle: "En préparation", filtre: (e) => e.enPreparation > 0 },
+    { id: "tous", libelle: $localize`:accord avec « élément »|Filtre qui montre tous les éléments à livrer:Tous`, filtre: () => true },
+    { id: "a_preparer", libelle: $localize`:Filtre des éléments à livrer:À préparer`, filtre: (e) => e.disponible > 0 },
+    { id: "en_preparation", libelle: $localize`:Filtre des éléments à livrer:En préparation`, filtre: (e) => e.enPreparation > 0 },
   ];
 
   constructor() {

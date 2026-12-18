@@ -22,6 +22,7 @@ use crate::catalogue::repo;
 use crate::catalogue::tarification::SorteBareme;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::Usage;
 
 pub const NOM_GRILLE: &str = "Prix selon les dimensions";
@@ -243,8 +244,9 @@ fn chercher(conn: &Connection, article_id: i64) -> Resultat<(Option<Matrice>, Op
             Some(m) => return Ok((Some(m), None)),
             None => {
                 let nom: String = conn.query_row("SELECT nom FROM baremes WHERE id = ?1", [id], |r| r.get(0))?;
-                autre = Some(format!(
-                    "Le prix de cet article vient de la grille « {nom} », que ce tableau ne sait pas lire : modifiez-la dans la fiche de l'article."
+                autre = Some(tr!(
+                    "Le prix de cet article vient de la grille « {nom} », que ce tableau ne sait pas lire : modifiez-la dans la fiche de l'article.",
+                    nom = nom
                 ));
             }
         }
@@ -256,7 +258,7 @@ fn questions_nombre(conn: &Connection, article_id: i64) -> Resultat<Vec<Question
     let modele: Option<i64> =
         conn.query_row("SELECT modele_configuration_id FROM articles WHERE id = ?1", [article_id], |r| r.get(0)).optional()?.flatten();
     let Some(modele) = modele else {
-        return erreur("articleId", "Cet article n'a pas de modèle de configuration.");
+        return erreur("articleId", tr!("Cet article n'a pas de modèle de configuration."));
     };
     // Les questions du produit lui-même : le tableau se lit dans son contexte, sans les
     // réponses des sous-produits (sixième audit : un axe de sous-produit ne trouvait jamais
@@ -324,41 +326,41 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, g: &Grille
         }
         for (champ, code) in [("questionLargeur", &g.question_largeur), ("questionHauteur", &g.question_hauteur)] {
             if !questions.iter().any(|q| q.code == *code) {
-                return erreur(champ, "Choisissez une question de type nombre du modèle.");
+                return erreur(champ, tr!("Choisissez une question de type nombre du modèle."));
             }
         }
         if g.question_largeur == g.question_hauteur {
-            return erreur("questionHauteur", "Choisissez deux questions différentes.");
+            return erreur("questionHauteur", tr!("Choisissez deux questions différentes."));
         }
         for (champ, limites) in [("largeurs", &g.largeurs), ("hauteurs", &g.hauteurs)] {
             if limites.is_empty() {
-                return erreur(champ, "Indiquez au moins une limite.");
+                return erreur(champ, tr!("Indiquez au moins une limite."));
             }
             // Borné : un tableau venu d'un fichier de modèle pouvait compter des millions de cases
             // (sixième audit : mémoire épuisée, chaque évaluation relisait tout).
             if limites.len() > LIMITES_MAX {
-                return erreur(champ, format!("{LIMITES_MAX} limites au plus."));
+                return erreur(champ, tr!("{limites_max} limites au plus.", limites_max = LIMITES_MAX));
             }
             for (i, l) in limites.iter().enumerate() {
                 if !l.is_finite() || *l <= 0.0 || *l > 1e9 {
-                    return erreur(format!("{champ}.{i}"), "Une limite est un nombre positif, de moins d'un milliard.");
+                    return erreur(format!("{champ}.{i}"), tr!("Une limite est un nombre positif, de moins d'un milliard."));
                 }
                 // Assez distinctes pour rester deux limites une fois relues (au millième).
                 if i > 0 && *l - limites[i - 1] < 0.001 {
-                    return erreur(format!("{champ}.{i}"), "Les limites vont en croissant.");
+                    return erreur(format!("{champ}.{i}"), tr!("Les limites vont en croissant."));
                 }
             }
         }
         if g.prix.len() != g.hauteurs.len() || g.prix.iter().any(|ligne| ligne.len() != g.largeurs.len()) {
-            return erreur("prix", "Le tableau n'a pas une case par largeur et par hauteur.");
+            return erreur("prix", tr!("Le tableau n'a pas une case par largeur et par hauteur."));
         }
         for (j, ligne) in g.prix.iter().enumerate() {
             for (i, p) in ligne.iter().enumerate() {
                 if p.is_some_and(|p| p < 0) {
-                    return erreur(format!("prix.{j}.{i}"), "Un prix est positif ou nul.");
+                    return erreur(format!("prix.{j}.{i}"), tr!("Un prix est positif ou nul."));
                 }
                 if p.is_some_and(|p| p > 100_000_000_000_000) {
-                    return erreur(format!("prix.{j}.{i}"), "Un prix de moins de dix milliards d'euros.");
+                    return erreur(format!("prix.{j}.{i}"), tr!("Un prix de moins de dix milliards d'euros."));
                 }
             }
         }
@@ -413,7 +415,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, g: &Grille
         match ancien {
             Some(b) => {
                 let grille: Option<i64> = tx.query_row("SELECT grille_id FROM baremes WHERE id = ?1", [b], |r| r.get(0))?;
-                let grille = grille.ok_or_else(|| crate::error::AppError::base("Tableau de prix sans grille."))?;
+                let grille = grille.ok_or_else(|| crate::error::AppError::base(tr!("Tableau de prix sans grille.")))?;
                 tx.execute("DELETE FROM grilles_prix_lignes WHERE grille_id = ?1", [grille])?;
                 repo::ecrire_lignes(tx, grille, &lignes)?;
             }
@@ -446,6 +448,6 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, g: &Grille
         }
         (None, None) => {}
     }
-    audit::tracer(tx, "article", article_id, ActionAudit::Modification, Some(&json!({ "champs": ["grille de prix"] })))?;
+    audit::tracer(tx, "article", article_id, ActionAudit::Modification, Some(&json!({ "champs": ["grille de prix"] })))?; // i18n-ignorer : donnée (journal d'audit)
     Ok(())
 }

@@ -6,6 +6,7 @@ pub mod emetteur;
 pub mod exemples;
 pub mod facturx;
 pub mod fichiers;
+pub mod libelles;
 pub mod modeles;
 pub mod monde;
 pub mod pieces;
@@ -14,11 +15,14 @@ pub mod rendu;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_langue;
+#[cfg(test)]
 mod tests_modeles;
 
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::parametres::documents;
 use crate::ventes::model::DocumentDetail;
 use crate::ventes::{repo, Etat, TypeDocument};
@@ -102,13 +106,14 @@ pub fn rendre_document(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) 
         Ok(m) => m,
         Err(_) => modeles::par_defaut(conn, d.type_document.as_str())?,
     };
-    let habillage = modeles::habillage(conn, &modele.reglages, None)?;
+    let habillage = modeles::habillage(conn, &modele.reglages, None, d.langue)?;
     rendre_document_habille(conn, d, e, &habillage)
 }
 
 /// Rend le PDF d'un document avec un habillage donné (aperçu d'un modèle en cours d'édition).
 pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, habillage: &modeles::Habillage) -> Resultat<Rendu> {
-    let parametres = documents::lire(conn)?;
+    // Les CGV dans la langue du document.
+    let parametres = documents::lire_dans(conn, d.langue)?;
     let logo = logo(conn)?;
     let dessins = dessins(conn, d, &parametres);
     let ident = format!("anvaya/{}/{}", d.type_document.as_str(), d.id);
@@ -136,10 +141,10 @@ pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &Emette
     let sans_labels = habillage.sans_labels();
     let mut retires: Vec<String> = Vec::new();
     if !dessins.is_empty() {
-        retires.push("Les dessins des produits configurés n'ont pas pu être imprimés.".into());
+        retires.push(tr!("Les dessins des produits configurés n'ont pas pu être imprimés."));
     }
     if !habillage.fichiers.is_empty() {
-        retires.push(modeles::AVERTISSEMENT_LABELS.into());
+        retires.push(modeles::avertissement_labels());
     }
     if !retires.is_empty() {
         match rendre(logo.as_ref(), &[], &sans_labels) {
@@ -154,7 +159,7 @@ pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &Emette
     if logo.is_some() {
         let mut r = rendre(None, &[], &sans_labels)?;
         r.avertissements.extend(retires);
-        r.avertissements.push("Le logo de l'entreprise n'a pas pu être imprimé : vérifiez l'image dans Préférences › Société.".into());
+        r.avertissements.push(tr!("Le logo de l'entreprise n'a pas pu être imprimé : vérifiez l'image dans Préférences › Société."));
         return Ok(r);
     }
     Err(erreur)

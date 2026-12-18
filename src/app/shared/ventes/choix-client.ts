@@ -33,6 +33,7 @@ export function filtrerClients(clients: readonly ClientResume[], saisie: string,
       [attr.aria-expanded]="ouvert() && resultats().length > 0"
       aria-controls="liste-clients"
       placeholder="Nom, code ou ville du client…"
+      i18n-placeholder
       data-choix-client
       [value]="texte()"
       [disabled]="desactive()"
@@ -58,7 +59,7 @@ export function filtrerClients(clients: readonly ClientResume[], saisie: string,
               <span class="text-xs text-zinc-400">{{ c.ville }}</span>
             }
             @if (c.bloque) {
-              <span class="ml-auto rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700">Bloqué</span>
+              <span class="ml-auto rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700" i18n="accord avec « client »|Client bloqué">Bloqué</span>
             }
           </li>
         }

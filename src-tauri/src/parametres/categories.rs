@@ -9,6 +9,7 @@ use super::{erreur, texte};
 use crate::db::Db;
 use crate::error::Resultat;
 use crate::tiers;
+use crate::tr;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -92,7 +93,7 @@ fn verifier_taux(conn: &Connection, champ: &str, id: Option<i64>) -> Resultat<()
 pub fn enregistrer(conn: &Connection, saisie: CategorieComptable) -> Resultat<i64> {
     let nom = saisie.nom.trim().to_string();
     if nom.is_empty() {
-        return erreur("nom", "Le nom de la catégorie est obligatoire.");
+        return erreur("nom", tr!("Le nom de la catégorie est obligatoire."));
     }
     let existe: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM categories_comptables WHERE nom = ?1 COLLATE NOCASE AND id IS NOT ?2)",
@@ -100,14 +101,14 @@ pub fn enregistrer(conn: &Connection, saisie: CategorieComptable) -> Resultat<i6
         |r| r.get(0),
     )?;
     if existe {
-        return erreur("nom", "Une catégorie porte déjà ce nom.");
+        return erreur("nom", tr!("Une catégorie porte déjà ce nom."));
     }
     let ancienne = match saisie.id {
         Some(id) => Some(
             lister(conn)?
                 .into_iter()
                 .find(|k| k.id == Some(id))
-                .ok_or_else(|| crate::error::AppError::validation("id", "Catégorie introuvable."))?,
+                .ok_or_else(|| crate::error::AppError::validation("id", tr!("Catégorie introuvable.")))?,
         ),
         None => None,
     };
@@ -117,23 +118,23 @@ pub fn enregistrer(conn: &Connection, saisie: CategorieComptable) -> Resultat<i6
     let compte_achat = texte(saisie.compte_achat);
     if let Some(c) = &compte_vente {
         if !c.starts_with('7') {
-            return erreur("compteVente", "Le compte de vente est un compte de classe 7 (ex. 706).");
+            return erreur("compteVente", tr!("Le compte de vente est un compte de classe 7 (ex. 706)."));
         }
         tiers::verifier_compte(conn, "compteVente", c, ancienne.as_ref().and_then(|a| a.compte_vente.as_deref()))?;
     }
     if let Some(c) = &compte_achat {
         if !(c.starts_with('6') || c.starts_with('2')) {
-            return erreur("compteAchat", "Le compte d'achat est un compte de classe 6 (ou 2).");
+            return erreur("compteAchat", tr!("Le compte d'achat est un compte de classe 6 (ou 2)."));
         }
         tiers::verifier_compte(conn, "compteAchat", c, ancienne.as_ref().and_then(|a| a.compte_achat.as_deref()))?;
     }
     let (categorie_tva, code_exoneration) =
         crate::impression::facturx::verifier_categorie(saisie.categorie_tva.as_deref(), saisie.code_exoneration.as_deref())?;
     if categorie_tva.is_some() && saisie.taux_tva_vente_id.is_none() {
-        return erreur("categorieTva", "La catégorie de TVA ne s'applique qu'avec un taux de vente imposé.");
+        return erreur("categorieTva", tr!("La catégorie de TVA ne s'applique qu'avec un taux de vente imposé."));
     }
     if !(0..=10_000).contains(&saisie.taux_autoliquidation) {
-        return erreur("tauxAutoliquidation", "Taux entre 0 et 100 %.");
+        return erreur("tauxAutoliquidation", tr!("Taux entre 0 et 100 %."));
     }
     let valeurs = named_params! {
         ":taux_autoliquidation": saisie.taux_autoliquidation,
@@ -191,8 +192,8 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
         )
         .optional()?;
     match utilise {
-        None => erreur("id", "Catégorie introuvable."),
-        Some(true) => erreur("id", "Cette catégorie est attribuée à des clients, des fournisseurs ou des documents : désactivez-la plutôt."),
+        None => erreur("id", tr!("Catégorie introuvable.")),
+        Some(true) => erreur("id", tr!("Cette catégorie est attribuée à des clients, des fournisseurs ou des documents : désactivez-la plutôt.")),
         Some(false) => {
             conn.execute("DELETE FROM categories_comptables WHERE id = ?1", [id])?;
             Ok(())

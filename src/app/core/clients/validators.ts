@@ -7,5 +7,5 @@ export * from "../validation/identifiants";
 export function contactValidator(groupe: AbstractControl): ValidationErrors | null {
   const v = groupe.value as Record<string, string>;
   const commence = ["prenom", "fonction", "service", "email", "telephone", "mobile"].some((k) => (v[k] ?? "").trim());
-  return commence && !(v["nom"] ?? "").trim() ? { nomRequis: "Le nom du contact est obligatoire." } : null;
+  return commence && !(v["nom"] ?? "").trim() ? { nomRequis: $localize`Le nom du contact est obligatoire.` } : null;
 }

@@ -16,9 +16,12 @@ use super::echeances::jours_entre;
 use super::model::{BalanceAgee, Debiteur, ElementSituation, LigneBalanceAgee, MouvementReleve, NatureEcheance, ReleveClient, SituationCompte};
 use super::statut::nom_client_sql;
 use crate::error::{AppError, Resultat};
+use crate::i18n::{langue_interface, Langue};
 use crate::relances::propositions::plus_jours;
+use crate::tr;
 
 /// Affectation (alias `a`) en vigueur à la date `?1`.
+// i18n-ignorer : SQL
 const EN_VIGUEUR: &str = "a.date <= ?1 AND (a.annulee_le IS NULL OR a.annulee_le > ?1)";
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
@@ -27,7 +30,7 @@ fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
 
 fn verifier_date(champ: &str, date: &str) -> Resultat<()> {
     if NaiveDate::parse_from_str(date, "%Y-%m-%d").is_err() {
-        return erreur(champ, "Date invalide.");
+        return erreur(champ, tr!("Date invalide."));
     }
     Ok(())
 }
@@ -169,31 +172,73 @@ fn infos_clients(conn: &Connection) -> Resultat<HashMap<i64, InfosClient>> {
 fn infos_client(conn: &Connection, client_id: i64) -> Resultat<(String, String)> {
     conn.query_row(&format!("SELECT c.code, {} FROM clients c WHERE c.id = ?1", nom_client_sql("c")), [client_id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("clientId", "Client introuvable."))
+        .ok_or_else(|| AppError::validation("clientId", tr!("Client introuvable.")))
 }
 
 // ---------------------------------------------------------------------------
 // Relevé de compte
 // ---------------------------------------------------------------------------
 
-/// « par chèque n° 1234567 (Crédit Agricole) », « par virement », « en espèces »…
-pub(crate) fn moyen_en_toutes_lettres(moyen: &str, reference: Option<&str>, banque: Option<&str>) -> String {
-    match moyen {
-        "cheque" => {
-            let mut t = "par chèque".to_string();
-            if let Some(r) = reference.filter(|r| !r.trim().is_empty()) {
-                t.push_str(&format!(" n°\u{a0}{r}"));
-            }
-            if let Some(b) = banque.filter(|b| !b.trim().is_empty()) {
-                t.push_str(&format!(" ({b})"));
-            }
-            t
+/// Moyen d'un règlement, avec le numéro et la banque d'un chèque.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Moyen<'a> {
+    Cheque { reference: Option<&'a str>, banque: Option<&'a str> },
+    Especes,
+    Carte,
+    Prelevement,
+    Traite,
+    Virement,
+}
+
+impl<'a> Moyen<'a> {
+    /// Le moyen d'un règlement depuis son code (`cheque`, `especes`…) ; un numéro ou une banque
+    /// vides sont ignorés.
+    pub(crate) fn depuis(code: &str, reference: Option<&'a str>, banque: Option<&'a str>) -> Moyen<'a> {
+        let rempli = |v: Option<&'a str>| v.filter(|t| !t.trim().is_empty());
+        match code {
+            "cheque" => Moyen::Cheque { reference: rempli(reference), banque: rempli(banque) },
+            "especes" => Moyen::Especes,
+            "carte" => Moyen::Carte,
+            "prelevement" => Moyen::Prelevement,
+            "traite" => Moyen::Traite,
+            _ => Moyen::Virement,
         }
-        "especes" => "en espèces".into(),
-        "carte" => "par carte bancaire".into(),
-        "prelevement" => "par prélèvement".into(),
-        "traite" => "par traite".into(),
-        _ => "par virement".into(),
+    }
+}
+
+/// Ligne d'un règlement reçu (relevé de compte, à l'écran ou imprimé) : « Règlement par chèque
+/// n° 1234567 (Crédit Agricole) », « Règlement en espèces »… Une phrase entière par moyen, dans
+/// `langue` : celle de l'interface à l'écran, celle du client sur le relevé.
+pub(crate) fn libelle_reglement(langue: Langue, moyen: Moyen<'_>) -> String {
+    match moyen {
+        Moyen::Cheque { reference: Some(r), banque: Some(b) } => {
+            tr!(langue, sens = "règlement client"; "Règlement par chèque n°\u{a0}{reference} ({banque})", reference = r, banque = b)
+        }
+        Moyen::Cheque { reference: Some(r), banque: None } => tr!(langue, sens = "règlement client"; "Règlement par chèque n°\u{a0}{reference}", reference = r),
+        Moyen::Cheque { reference: None, banque: Some(b) } => tr!(langue, sens = "règlement client"; "Règlement par chèque ({banque})", banque = b),
+        Moyen::Cheque { reference: None, banque: None } => tr!(langue, sens = "règlement client"; "Règlement par chèque"),
+        Moyen::Especes => tr!(langue, sens = "règlement client"; "Règlement en espèces"),
+        Moyen::Carte => tr!(langue, sens = "règlement client"; "Règlement par carte bancaire"),
+        Moyen::Prelevement => tr!(langue, sens = "règlement client"; "Règlement par prélèvement"),
+        Moyen::Traite => tr!(langue, sens = "règlement client"; "Règlement par traite"),
+        Moyen::Virement => tr!(langue, sens = "règlement client"; "Règlement par virement"),
+    }
+}
+
+/// Ligne d'un remboursement au client (relevé de compte), une phrase entière par moyen.
+pub(crate) fn libelle_remboursement(langue: Langue, moyen: Moyen<'_>) -> String {
+    match moyen {
+        Moyen::Cheque { reference: Some(r), banque: Some(b) } => {
+            tr!(langue; "Remboursement par chèque n°\u{a0}{reference} ({banque})", reference = r, banque = b)
+        }
+        Moyen::Cheque { reference: Some(r), banque: None } => tr!(langue; "Remboursement par chèque n°\u{a0}{reference}", reference = r),
+        Moyen::Cheque { reference: None, banque: Some(b) } => tr!(langue; "Remboursement par chèque ({banque})", banque = b),
+        Moyen::Cheque { reference: None, banque: None } => tr!(langue; "Remboursement par chèque"),
+        Moyen::Especes => tr!(langue; "Remboursement en espèces"),
+        Moyen::Carte => tr!(langue; "Remboursement par carte bancaire"),
+        Moyen::Prelevement => tr!(langue; "Remboursement par prélèvement"),
+        Moyen::Traite => tr!(langue; "Remboursement par traite"),
+        Moyen::Virement => tr!(langue; "Remboursement par virement"),
     }
 }
 
@@ -214,8 +259,9 @@ fn mouvement(date: String, nature: &'static str, piece_id: Option<i64>, numero: 
     MouvementReleve { date, nature, piece_id, numero, libelle, echeance: None, debit, credit, solde: 0 }
 }
 
-/// Tous les mouvements du compte d'un client jusqu'à la date `au`, dans l'ordre.
-fn mouvements(conn: &Connection, client_id: i64, au: &str) -> Resultat<Vec<MouvementReleve>> {
+/// Tous les mouvements du compte d'un client jusqu'à la date `au`, dans l'ordre ; leurs libellés
+/// dans `langue`.
+fn mouvements(conn: &Connection, client_id: i64, au: &str, langue: Langue) -> Resultat<Vec<MouvementReleve>> {
     let mut liste: Vec<MouvementReleve> = Vec::new();
 
     // Factures émises : ce qui est dû (net à payer et retenue de garantie).
@@ -232,7 +278,10 @@ fn mouvements(conn: &Connection, client_id: i64, au: &str) -> Resultat<Vec<Mouve
     for l in lignes {
         let (id, numero, date, objet, montant, echeance) = l?;
         let Some(montant) = montant.filter(|m| *m > 0) else { continue };
-        let libelle = objet.filter(|o| !o.trim().is_empty()).map(|o| format!("Facture : {}", o.trim())).unwrap_or_else(|| "Facture".into());
+        let libelle = match objet.filter(|o| !o.trim().is_empty()) {
+            Some(o) => tr!(langue; "Facture : {objet}", objet = o.trim()),
+            None => tr!(langue; "Facture"),
+        };
         let mut m = mouvement(date, "facture", Some(id), numero, libelle, montant, 0);
         m.echeance = echeance;
         liste.push(m);
@@ -248,7 +297,10 @@ fn mouvements(conn: &Connection, client_id: i64, au: &str) -> Resultat<Vec<Mouve
     })?;
     for l in lignes {
         let (id, numero, date, objet, montant) = l?;
-        let libelle = objet.filter(|o| !o.trim().is_empty()).map(|o| format!("Avoir : {}", o.trim())).unwrap_or_else(|| "Avoir".into());
+        let libelle = match objet.filter(|o| !o.trim().is_empty()) {
+            Some(o) => tr!(langue, sens = "avoir (document)"; "Avoir : {objet}", objet = o.trim()),
+            None => tr!(langue, sens = "avoir (document)"; "Avoir"),
+        };
         liste.push(mouvement(date, "avoir", Some(id), numero, libelle, 0, montant));
     }
 
@@ -274,16 +326,16 @@ fn mouvements(conn: &Connection, client_id: i64, au: &str) -> Resultat<Vec<Mouve
     })?;
     for l in lignes {
         let (id, numero, sens, date, moyen, montant, reference, banque, date_rejet, motif_rejet) = l?;
-        let comment = moyen_en_toutes_lettres(&moyen, reference.as_deref(), banque.as_deref());
+        let moyen = Moyen::depuis(&moyen, reference.as_deref(), banque.as_deref());
         if sens == "remboursement" {
-            liste.push(mouvement(date, "remboursement", Some(id), Some(numero), format!("Remboursement {comment}"), montant, 0));
+            liste.push(mouvement(date, "remboursement", Some(id), Some(numero), libelle_remboursement(langue, moyen), montant, 0));
             continue;
         }
-        liste.push(mouvement(date, "reglement", Some(id), Some(numero.clone()), format!("Règlement {comment}"), 0, montant));
+        liste.push(mouvement(date, "reglement", Some(id), Some(numero.clone()), libelle_reglement(langue, moyen), 0, montant));
         if let Some(rejet) = date_rejet.filter(|d| d.as_str() <= au) {
             let libelle = match motif_rejet.filter(|m| !m.trim().is_empty()) {
-                Some(m) => format!("Règlement rejeté : {}", m.trim()),
-                None => "Règlement rejeté (impayé)".into(),
+                Some(m) => tr!(langue, sens = "règlement client"; "Règlement rejeté : {motif}", motif = m.trim()),
+                None => tr!(langue, sens = "règlement client"; "Règlement rejeté (impayé)"),
             };
             liste.push(mouvement(rejet, "rejet", Some(id), Some(numero), libelle, montant, 0));
         }
@@ -315,14 +367,14 @@ fn mouvements(conn: &Connection, client_id: i64, au: &str) -> Resultat<Vec<Mouve
         let (credit_type, montant, date, annulee_le, reglement_id, reglement, facture) = l?;
         let solde_reste = credit_type == "ecart";
         let libelle = if solde_reste {
-            format!("Écart de règlement sur la facture {}", facture.unwrap_or_default())
+            tr!(langue, sens = "règlement client"; "Écart de règlement sur la facture {numero}", numero = facture.unwrap_or_default())
         } else {
-            "Trop-perçu passé en écart de règlement".into()
+            tr!(langue, sens = "règlement client"; "Trop-perçu passé en écart de règlement")
         };
         let (debit, credit) = if solde_reste { (0, montant) } else { (montant, 0) };
         liste.push(mouvement(date, "ecart", reglement_id, reglement.clone(), libelle, debit, credit));
         if let Some(annule) = annulee_le.filter(|d| d.as_str() <= au) {
-            liste.push(mouvement(annule, "ecart_annule", reglement_id, reglement, "Écart annulé (règlement rejeté)".into(), credit, debit));
+            liste.push(mouvement(annule, "ecart_annule", reglement_id, reglement, tr!(langue, sens = "règlement client"; "Écart annulé (règlement rejeté)"), credit, debit));
         }
     }
 
@@ -338,17 +390,23 @@ fn mouvements(conn: &Connection, client_id: i64, au: &str) -> Resultat<Vec<Mouve
 }
 
 /// Relevé de compte d'un client du `du` au `au` : solde à la veille du `du`, mouvements de la
-/// période avec le solde après chacun, solde au `au`.
+/// période avec le solde après chacun, solde au `au`. Libellés dans la langue de l'interface
+/// (écran) ; le relevé imprimé prend la langue du client (`releve_dans`).
 pub fn releve(conn: &Connection, client_id: i64, du: &str, au: &str) -> Resultat<ReleveClient> {
+    releve_dans(conn, client_id, du, au, langue_interface())
+}
+
+/// Relevé de compte avec les libellés des mouvements dans `langue`.
+pub(crate) fn releve_dans(conn: &Connection, client_id: i64, du: &str, au: &str, langue: Langue) -> Resultat<ReleveClient> {
     verifier_date("du", du)?;
     verifier_date("au", au)?;
     if du > au {
-        return erreur("du", "La période commence après sa fin.");
+        return erreur("du", tr!("La période commence après sa fin."));
     }
     let (client_code, client_nom) = infos_client(conn, client_id)?;
     let mut solde_initial = 0;
     let mut periode = Vec::new();
-    for m in mouvements(conn, client_id, au)? {
+    for m in mouvements(conn, client_id, au, langue)? {
         if m.date.as_str() < du {
             solde_initial += m.debit - m.credit;
         } else {

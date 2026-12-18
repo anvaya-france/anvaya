@@ -90,7 +90,7 @@ fn chaque_reglage_se_rend_sur_plusieurs_pages() {
         },
     ];
     for (i, r) in variantes.iter().enumerate() {
-        let h = habillage(&conn, r, None).unwrap();
+        let h = habillage(&conn, r, None, crate::i18n::Langue::Fr).unwrap();
         let rendu = rendre_document_habille(&conn, &d, &e, &h).unwrap();
         assert!(rendu.avertissements.is_empty(), "variante {i} : {:?}", rendu.avertissements);
         assert!(rendu.pages >= 2, "variante {i} : plusieurs pages");
@@ -114,7 +114,7 @@ fn adresse_dans_la_fenetre_quelles_que_soient_les_marges() {
         (CoteAdresse::Gauche, Marges::Normales, 20.0),
         (CoteAdresse::Gauche, Marges::Larges, 20.0),
     ] {
-        let h = habillage(&conn, &ReglagesModele { adresse, marges, ..Default::default() }, None).unwrap();
+        let h = habillage(&conn, &ReglagesModele { adresse, marges, ..Default::default() }, None, crate::i18n::Langue::Fr).unwrap();
         let r = rendre_document_habille(&conn, &d, &e, &h).unwrap();
         let textes = textes_page(&r.document, 0);
         let (x, y, _) = textes.iter().find(|(_, _, t)| t.contains("Jean Dupont") || t.contains("Dupont Jean")).cloned().expect("nom du client");
@@ -325,7 +325,7 @@ fn courriers_a_la_charte() {
     let (conn, _) = base();
     enregistrer_charte(&conn, SaisieCharte { couleur: "#1d4e89".into(), texte_pied: Some("Artisan RGE".into()) }).unwrap();
     conn.execute("UPDATE societe SET logo = ?1, logo_type = 'image/png' WHERE id = 1", [PNG]).unwrap();
-    let h = habillage_charte(&conn).unwrap();
+    let h = habillage_charte(&conn, crate::i18n::Langue::Fr).unwrap();
     assert_eq!((h.style.accent.as_str(), h.style.texte_pied.as_deref(), h.style.marge_bas), ("#1d4e89", Some("Artisan RGE"), 26.0));
     let donnees = serde_json::json!({
         "rappel": "Lettre", "filigrane": null, "ligneLegale": "Atelier du Chêne · SIRET 73282932000074",
@@ -334,7 +334,7 @@ fn courriers_a_la_charte() {
         "lieuDate": "Lyon, le 11/12/2026", "objet": "Rappel d'échéance",
         "corps": ["Madame, Monsieur,"], "signature": ["La direction"],
     });
-    let (pdf, avertissements) = crate::reglements::impression::rendre(&conn, "lettre", donnees, "test/lettre", "2026-12-11").unwrap();
+    let (pdf, avertissements) = crate::reglements::impression::rendre(&conn, "lettre", donnees, "test/lettre", "2026-12-11", crate::i18n::Langue::Fr).unwrap();
     assert!(pdf.starts_with(b"%PDF-") && avertissements.is_empty(), "{avertissements:?}");
 }
 

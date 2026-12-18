@@ -111,12 +111,23 @@ export const nomCommercial = (c: Pick<Commercial, "prenom" | "nom">) => [c.preno
 
 // --- Libellés ---------------------------------------------------------------------------
 
+/** Nom affiché d'une civilité ; la valeur enregistrée (« M. », « Mme »…) ne change pas. */
+export const LIBELLES_CIVILITE: Record<Civilite, string> = {
+  "M.": $localize`:Civilité, monsieur:M.`,
+  Mme: $localize`:Civilité, madame:Mme`,
+  "M. et Mme": $localize`:Civilité, monsieur et madame:M. et Mme`,
+};
+
+/** Civilité affichée (une valeur inconnue reste telle quelle). */
+export const libelleCivilite = (c: string | null | undefined): string | null =>
+  c ? (LIBELLES_CIVILITE[c as Civilite] ?? c) : null;
+
 export const LIBELLES_TYPES_ADRESSE: Record<TypeAdresse, string> = {
-  principale: "Adresse principale",
-  facturation: "Facturation",
-  livraison: "Livraison / chantier",
-  enlevement: "Enlèvement",
-  autre: "Autre",
+  principale: $localize`Adresse principale`,
+  facturation: $localize`:Type d'adresse:Facturation`,
+  livraison: $localize`:Type d'adresse:Livraison / chantier`,
+  enlevement: $localize`:Type d'adresse:Enlèvement`,
+  autre: $localize`:accord avec « type d'adresse »|:Autre`,
 };
 
 /** Libellé d'un type d'adresse ; « livraison » suit l'activité (chantier, livraison, intervention). */
@@ -130,42 +141,43 @@ export const TYPES_ADRESSE_FOURNISSEUR: readonly TypeAdresse[] = ["enlevement", 
 
 /** Noms des champs des fiches, pour l'historique (« Modification : Email, Adresses »). */
 export const LIBELLES_CHAMPS: Record<string, string> = {
-  type: "Type de client",
-  civilite: "Civilité",
-  nom: "Nom",
-  prenom: "Prénom",
-  raisonSociale: "Raison sociale",
-  formeJuridique: "Forme juridique",
+  type: $localize`Type de client`,
+  civilite: $localize`Civilité`,
+  nom: $localize`Nom`,
+  prenom: $localize`Prénom`,
+  raisonSociale: $localize`Raison sociale`,
+  formeJuridique: $localize`Forme juridique`,
   siret: "SIRET",
-  tvaIntracom: "N° de TVA",
-  rna: "N° RNA",
-  codeService: "Code service",
-  immatriculationCopro: "Immatriculation",
-  syndic: "Syndic",
-  email: "Email",
-  telephone: "Téléphone",
-  mobile: "Mobile",
-  siteWeb: "Site web",
-  adresse: "Adresse principale",
-  autresAdresses: "Adresses",
-  contacts: "Contacts",
-  tauxTvaId: "TVA par défaut",
-  conditionPaiementId: "Conditions de paiement",
-  categorieComptableId: "Catégorie comptable",
-  tarifId: "Tarif",
-  commercialId: "Commercial",
-  encoursMax: "Plafond d'encours",
-  compteCollectif: "Compte collectif",
-  compteCharge: "Compte de charge",
+  tvaIntracom: $localize`N° de TVA`,
+  rna: $localize`N° RNA`,
+  codeService: $localize`Code service`,
+  immatriculationCopro: $localize`:Immatriculation d'une copropriété:Immatriculation`,
+  syndic: $localize`Syndic`,
+  email: $localize`Email`,
+  telephone: $localize`Téléphone`,
+  mobile: $localize`Mobile`,
+  siteWeb: $localize`Site web`,
+  adresse: $localize`Adresse principale`,
+  autresAdresses: $localize`Adresses`,
+  contacts: $localize`Contacts`,
+  tauxTvaId: $localize`TVA par défaut`,
+  conditionPaiementId: $localize`Conditions de paiement`,
+  categorieComptableId: $localize`Catégorie comptable`,
+  tarifId: $localize`Tarif`,
+  commercialId: $localize`:commercial (personne)|:Commercial`,
+  encoursMax: $localize`Plafond d'encours`,
+  langue: $localize`Langue des documents`,
+  compteCollectif: $localize`Compte collectif`,
+  compteCharge: $localize`Compte de charge`,
   iban: "IBAN",
   bic: "BIC",
-  bloque: "Blocage",
-  motifBlocage: "Motif du blocage",
-  alerte: "Message d'alerte",
-  conditionsPort: "Conditions de port",
-  notreNumeroClient: "Notre n° client",
-  notes: "Notes",
-  remises: "Remises",
+  bloque: $localize`Blocage`,
+  motifBlocage: $localize`Motif du blocage`,
+  alerte: $localize`Message d'alerte`,
+  conditionsPort: $localize`Conditions de port`,
+  notreNumeroClient: $localize`Notre n° client`,
+  notes: $localize`Notes`,
+  remises: $localize`:remise de prix|:Remises`,
 };
 
 export function libellesChamps(champs: readonly string[]): string {

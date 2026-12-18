@@ -37,27 +37,27 @@ pub fn tva_fr(siren: &str) -> Option<String> {
 
 /// Vérifie un numéro de TVA intracommunautaire, et sa cohérence avec le SIRET s'il est connu.
 /// Renvoie le message d'erreur à afficher.
-pub fn verifier_tva(tva: &str, siret: Option<&str>) -> Result<(), &'static str> {
+pub fn verifier_tva(tva: &str, siret: Option<&str>) -> Result<(), String> {
     let format_ok = tva.is_ascii()
         && (4..=15).contains(&tva.len())
         && tva[..2].bytes().all(|b| b.is_ascii_uppercase())
         && tva[2..].bytes().all(|b| b.is_ascii_alphanumeric());
     if !format_ok {
-        return Err("Numéro de TVA invalide : code pays (2 lettres) suivi de 2 à 13 caractères.");
+        return Err(crate::tr!("Numéro de TVA invalide : code pays (2 lettres) suivi de 2 à 13 caractères."));
     }
     let Some(reste) = tva.strip_prefix("FR") else {
         return Ok(()); // Autre pays de l'UE : format vérifié uniquement.
     };
     if reste.len() != 11 || !reste[2..].bytes().all(|b| b.is_ascii_digit()) {
-        return Err("Un numéro de TVA français comporte FR, une clé de 2 caractères et les 9 chiffres du SIREN.");
+        return Err(crate::tr!("Un numéro de TVA français comporte FR, une clé de 2 caractères et les 9 chiffres du SIREN."));
     }
     let (cle, siren) = reste.split_at(2);
     if cle.bytes().all(|b| b.is_ascii_digit()) && tva_fr(siren).as_deref() != Some(tva) {
-        return Err("La clé de ce numéro de TVA est incorrecte.");
+        return Err(crate::tr!("La clé de ce numéro de TVA est incorrecte."));
     }
     if let Some(siret) = siret {
         if !siret.starts_with(siren) {
-            return Err("Ce numéro de TVA ne correspond pas au SIREN du SIRET saisi.");
+            return Err(crate::tr!("Ce numéro de TVA ne correspond pas au SIREN du SIRET saisi."));
         }
     }
     Ok(())

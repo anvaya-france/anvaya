@@ -18,6 +18,9 @@ use crate::commun::calcul::{self, LigneCalcul, OptionsCalcul, ResultatCalcul, Ty
 use crate::commun::liens::{self, RefDocument};
 use crate::commun::numerotation;
 use crate::commun::saisie::texte;
+use crate::commun::textes;
+use crate::i18n::Langue;
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::tiers::contacts::Contact;
 use crate::ventes::validation::date_valide;
@@ -31,7 +34,7 @@ const COLONNES: &str = "d.id, d.type, d.numero, d.date, d.etat, d.fournisseur_id
     d.reference_fournisseur, d.date_livraison, d.lieu_livraison, d.adresse_livraison, d.categorie_comptable_id,
     d.condition_paiement_id, d.condition_paiement, d.document_vente_id, d.motif, d.introduction, d.notes, d.notes_internes,
     d.total_ht, d.total_tva, d.total_ttc, d.envoye_le, d.cree_le, d.modifie_le, d.numero_fournisseur, d.date_reception,
-    d.date_echeance, d.enregistre_le";
+    d.date_echeance, d.enregistre_le, d.langue";
 
 /// Le fournisseur tel qu'il est copié sur le document.
 struct Instantane {
@@ -48,6 +51,7 @@ struct Instantane {
     contact_id: Option<i64>,
     contact: Option<String>,
     archive: bool,
+    langue: Langue,
 }
 
 fn nom_contact(c: &Contact) -> String {
@@ -56,9 +60,9 @@ fn nom_contact(c: &Contact) -> String {
 
 /// Le fournisseur et le contact choisi (à défaut, son contact principal).
 fn instantane(conn: &Connection, fournisseur_id: i64, contact_id: Option<i64>) -> Resultat<Instantane> {
-    let f = crate::fournisseurs::repo::lire(conn, fournisseur_id).map_err(|_| AppError::validation("fournisseurId", "Fournisseur introuvable."))?;
+    let f = crate::fournisseurs::repo::lire(conn, fournisseur_id).map_err(|_| AppError::validation("fournisseurId", tr!("Fournisseur introuvable.")))?;
     let contact = match contact_id {
-        Some(id) => Some(f.contacts.iter().find(|c| c.id == Some(id)).ok_or_else(|| AppError::validation("contactId", "Ce contact n'est pas un contact du fournisseur."))?),
+        Some(id) => Some(f.contacts.iter().find(|c| c.id == Some(id)).ok_or_else(|| AppError::validation("contactId", tr!("Ce contact n'est pas un contact du fournisseur.")))?),
         None => f.contacts.iter().find(|c| c.principal),
     };
     // Sans conditions propres au fournisseur : celles des fournisseurs (Préférences › Règlements).
@@ -84,7 +88,16 @@ fn instantane(conn: &Connection, fournisseur_id: i64, contact_id: Option<i64>) -
         contact_id: contact.and_then(|c| c.id),
         contact: contact.map(nom_contact).filter(|n| !n.is_empty()),
         archive: f.archive,
+        langue: f.langue,
     })
+}
+
+/// Libellé de la condition de paiement copié sur le document, dans sa langue.
+fn condition_dans(conn: &Connection, f: &Instantane, langue: Langue) -> Option<String> {
+    match (f.condition_paiement_id, f.condition_paiement.as_deref()) {
+        (Some(id), Some(libelle)) => Some(textes::traduit(conn, "conditions_paiement", id, "libelle", langue, libelle)),
+        (_, libelle) => libelle.map(str::to_string),
+    }
 }
 
 /// Adresse de l'entreprise, pour une livraison à l'atelier.
@@ -119,38 +132,38 @@ fn preparer(conn: &Connection, lignes: Vec<SaisieLigneAchat>) -> Resultat<Prepar
         let taux = match l.type_ligne {
             TypeLigne::Article | TypeLigne::Libre => {
                 if l.type_ligne == TypeLigne::Article {
-                    let Some(article) = l.article_id else { return erreur("lignes", format!("Ligne {n} : article manquant.")) };
+                    let Some(article) = l.article_id else { return erreur("lignes", tr!("Ligne {numero} : article manquant.", numero = n)) };
                     let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM articles WHERE id = ?1)", [article], |r| r.get(0))?;
                     if !existe {
-                        return erreur("lignes", format!("Ligne {n} : article introuvable."));
+                        return erreur("lignes", tr!("Ligne {numero} : article introuvable.", numero = n));
                     }
                 } else {
                     l.article_id = None;
                 }
                 if l.designation.is_empty() {
-                    return erreur("lignes", format!("Ligne {n} : la désignation est obligatoire."));
+                    return erreur("lignes", tr!("Ligne {numero} : la désignation est obligatoire.", numero = n));
                 }
                 if l.montant.is_none() && l.quantite <= 0 {
-                    return erreur("lignes", format!("Ligne {n} : la quantité doit être positive."));
+                    return erreur("lignes", tr!("Ligne {numero} : la quantité doit être positive.", numero = n));
                 }
                 if l.prix_unitaire < 0 {
-                    return erreur("lignes", format!("Ligne {n} : le prix ne peut pas être négatif."));
+                    return erreur("lignes", tr!("Ligne {numero} : le prix ne peut pas être négatif.", numero = n));
                 }
                 if !(0..=calcul::CENT_POUR_CENT).contains(&l.remise) {
-                    return erreur("lignes", format!("Ligne {n} : remise entre 0 et 100 %."));
+                    return erreur("lignes", tr!("Ligne {numero} : remise entre 0 et 100 %.", numero = n));
                 }
-                let Some(id) = l.taux_tva_id else { return erreur("lignes", format!("Ligne {n} : choisissez le taux de TVA.")) };
+                let Some(id) = l.taux_tva_id else { return erreur("lignes", tr!("Ligne {numero} : choisissez le taux de TVA.", numero = n)) };
                 let taux: Option<i64> = conn.query_row("SELECT taux FROM taux_tva WHERE id = ?1", [id], |r| r.get(0)).optional()?;
-                taux.ok_or_else(|| AppError::validation("lignes", format!("Ligne {n} : taux de TVA inconnu.")))?
+                taux.ok_or_else(|| AppError::validation("lignes", tr!("Ligne {numero} : taux de TVA inconnu.", numero = n)))?
             }
             TypeLigne::Titre | TypeLigne::Texte => {
                 if l.designation.is_empty() {
-                    return erreur("lignes", format!("Ligne {n} : texte vide."));
+                    return erreur("lignes", tr!("Ligne {numero} : texte vide.", numero = n));
                 }
                 0
             }
             TypeLigne::SousTotal => 0,
-            TypeLigne::Deduction => return erreur("lignes", format!("Ligne {n} : type de ligne impossible sur un achat.")),
+            TypeLigne::Deduction => return erreur("lignes", tr!("Ligne {numero} : type de ligne impossible sur un achat.", numero = n)),
         };
         if !l.type_ligne.a_un_montant() {
             l.article_id = None;
@@ -188,7 +201,7 @@ fn ecrire_lignes(tx: &Transaction<'_>, document_id: i64, p: &Prepare) -> Resulta
     };
     let gardees: HashSet<i64> = p.lignes.iter().filter_map(|(l, _)| l.id).collect();
     if let Some(inconnue) = gardees.iter().find(|id| !existantes.contains(id)) {
-        return erreur("lignes", format!("Ligne {inconnue} inconnue sur ce document."));
+        return erreur("lignes", tr!("Ligne {ligne} inconnue sur ce document.", ligne = inconnue));
     }
     for id in existantes.difference(&gardees) {
         let reprise: bool = tx.query_row(
@@ -197,7 +210,7 @@ fn ecrire_lignes(tx: &Transaction<'_>, document_id: i64, p: &Prepare) -> Resulta
             |r| r.get(0),
         )?;
         if reprise {
-            return erreur("lignes", "Une ligne reprise sur un autre document ne peut pas être supprimée.");
+            return erreur("lignes", tr!("Une ligne reprise sur un autre document ne peut pas être supprimée."));
         }
         tx.execute("DELETE FROM documents_achat_lignes WHERE id = ?1", [id])?;
     }
@@ -266,17 +279,17 @@ struct EnTete {
 
 fn controler_en_tete(conn: &Connection, s: &SaisieAchat, condition_paiement_id: Option<i64>) -> Resultat<EnTete> {
     if !date_valide(&s.date) {
-        return erreur("date", "Date invalide.");
+        return erreur("date", tr!("Date invalide."));
     }
     let facture = matches!(s.type_document, TypeAchat::FactureFournisseur | TypeAchat::AvoirFournisseur);
     let (numero_fournisseur, date_reception, date_echeance) = if facture {
         let reception = texte(s.date_reception.clone());
         if reception.as_deref().is_some_and(|d| !date_valide(d)) {
-            return erreur("dateReception", "Date de réception invalide.");
+            return erreur("dateReception", tr!("Date de réception invalide."));
         }
         let echeance = match texte(s.date_echeance.clone()) {
-            Some(d) if !date_valide(&d) => return erreur("dateEcheance", "Date d'échéance invalide."),
-            Some(d) if d < s.date => return erreur("dateEcheance", "L'échéance ne peut pas précéder la date de la facture."),
+            Some(d) if !date_valide(&d) => return erreur("dateEcheance", tr!("Date d'échéance invalide.")),
+            Some(d) if d < s.date => return erreur("dateEcheance", tr!("L'échéance ne peut pas précéder la date de la facture.")),
             Some(d) => Some(d),
             None => crate::ventes::emission::echeance(conn, condition_paiement_id, &s.date)?,
         };
@@ -287,17 +300,17 @@ fn controler_en_tete(conn: &Connection, s: &SaisieAchat, condition_paiement_id: 
     let date_livraison = texte(s.date_livraison.clone());
     if let Some(d) = &date_livraison {
         if !date_valide(d) {
-            return erreur("dateLivraison", "Date de livraison invalide.");
+            return erreur("dateLivraison", tr!("Date de livraison invalide."));
         }
         if d.as_str() < s.date.as_str() {
-            return erreur("dateLivraison", "La livraison ne peut pas précéder la date du document.");
+            return erreur("dateLivraison", tr!("La livraison ne peut pas précéder la date du document."));
         }
     }
     let adresse_livraison = match s.lieu_livraison {
         LieuLivraison::Entreprise => adresse_entreprise(conn)?,
         LieuLivraison::Chantier | LieuLivraison::Autre => match texte(s.adresse_livraison.clone()) {
             Some(a) => a,
-            None => return erreur("adresseLivraison", "Indiquez l'adresse de livraison."),
+            None => return erreur("adresseLivraison", tr!("Indiquez l'adresse de livraison.")),
         },
     };
     Ok(EnTete { date: s.date.clone(), date_livraison, adresse_livraison, numero_fournisseur, date_reception, date_echeance })
@@ -320,30 +333,36 @@ pub(crate) fn verifier_doublon(conn: &Connection, type_document: TypeAchat, four
         )
         .optional()?;
     match existant {
-        Some((notre, date)) => erreur(
-            "numeroFournisseur",
-            format!(
-                "Déjà saisie : {} {} du {} porte ce numéro du fournisseur.",
-                if type_document == TypeAchat::AvoirFournisseur { "l'avoir" } else { "la facture" },
-                notre.unwrap_or_else(|| "en brouillon".into()),
-                crate::ventes::mentions::date_fr(&date)
-            ),
-        ),
+        Some((notre, date)) => {
+            let date = crate::ventes::mentions::date_fr(&date);
+            let avoir = type_document == TypeAchat::AvoirFournisseur;
+            let message = match notre {
+                Some(numero) if avoir => tr!("Déjà saisie : l'avoir {numero} du {date} porte ce numéro du fournisseur.", numero = numero, date = date),
+                Some(numero) => tr!("Déjà saisie : la facture {numero} du {date} porte ce numéro du fournisseur.", numero = numero, date = date),
+                None if avoir => tr!("Déjà saisie : l'avoir en brouillon du {date} porte ce numéro du fournisseur.", date = date),
+                None => tr!("Déjà saisie : la facture en brouillon du {date} porte ce numéro du fournisseur.", date = date),
+            };
+            erreur("numeroFournisseur", message)
+        }
         None => Ok(()),
     }
 }
 
 /// Insère un nouveau document (et ses lignes) ; `source` : le document d'achat dont il est issu.
 pub(crate) fn inserer(tx: &Transaction<'_>, s: SaisieAchat, source: Option<RefDocument>) -> Resultat<i64> {
-    let Some(fournisseur_id) = s.fournisseur_id else { return erreur("fournisseurId", "Choisissez le fournisseur.") };
+    let Some(fournisseur_id) = s.fournisseur_id else { return erreur("fournisseurId", tr!("Choisissez le fournisseur.")) };
     let f = instantane(tx, fournisseur_id, s.contact_id)?;
     if f.archive {
-        return erreur("fournisseurId", "Ce fournisseur est archivé.");
+        return erreur("fournisseurId", tr!("Ce fournisseur est archivé."));
     }
     let e = controler_en_tete(tx, &s, f.condition_paiement_id)?;
     if let Some(n) = &e.numero_fournisseur {
         verifier_doublon(tx, s.type_document, fournisseur_id, n, &e.date, None)?;
     }
+    // Un nouveau document parle au fournisseur dans sa langue, sauf langue choisie.
+    let langue = s.langue.unwrap_or(f.langue);
+    langue.verifier_pour_documents("langue")?;
+    let condition = condition_dans(tx, &f, langue);
     let p = preparer(tx, s.lignes.clone())?;
     let numero = if s.type_document.numerote_a_la_creation() { Some(numerotation::prochain_numero(tx, s.type_document.as_str(), &e.date)?) } else { None };
     tx.execute(
@@ -351,19 +370,19 @@ pub(crate) fn inserer(tx: &Transaction<'_>, s: SaisieAchat, source: Option<RefDo
                 fournisseur_tva, fournisseur_adresse, fournisseur_pays, notre_numero_client, contact_id, contact, objet,
                 reference_fournisseur, date_livraison, lieu_livraison, adresse_livraison, categorie_comptable_id,
                 condition_paiement_id, condition_paiement, document_vente_id, introduction, notes, notes_internes,
-                numero_fournisseur, date_reception, date_echeance)
+                numero_fournisseur, date_reception, date_echeance, langue)
          VALUES (:type, :numero, :date, 'brouillon', :fournisseur, :code, :nom, :siret, :tva, :adresse, :pays, :client, :contact_id,
                 :contact, :objet, :reference, :livraison, :lieu, :adresse_livraison, :categorie, :condition_id, :condition, :vente,
-                :introduction, :notes, :internes, :numero_fournisseur, :date_reception, :date_echeance)",
+                :introduction, :notes, :internes, :numero_fournisseur, :date_reception, :date_echeance, :langue)",
         named_params! {
             ":type": s.type_document, ":numero": numero, ":date": e.date, ":fournisseur": fournisseur_id, ":code": f.code,
             ":nom": f.nom, ":siret": f.siret, ":tva": f.tva, ":adresse": f.adresse, ":pays": f.pays, ":client": f.notre_numero_client,
             ":contact_id": f.contact_id, ":contact": f.contact, ":objet": texte(s.objet), ":reference": texte(s.reference_fournisseur),
             ":livraison": e.date_livraison, ":lieu": s.lieu_livraison, ":adresse_livraison": e.adresse_livraison,
-            ":categorie": f.categorie_comptable_id, ":condition_id": f.condition_paiement_id, ":condition": f.condition_paiement,
+            ":categorie": f.categorie_comptable_id, ":condition_id": f.condition_paiement_id, ":condition": condition,
             ":vente": s.document_vente_id, ":introduction": texte(s.introduction), ":notes": texte(s.notes),
             ":internes": texte(s.notes_internes), ":numero_fournisseur": e.numero_fournisseur,
-            ":date_reception": e.date_reception, ":date_echeance": e.date_echeance,
+            ":date_reception": e.date_reception, ":date_echeance": e.date_echeance, ":langue": langue,
         },
     )?;
     let id = tx.last_insert_rowid();
@@ -385,9 +404,9 @@ pub fn creer(conn: &mut Connection, s: SaisieAchat) -> Resultat<DocumentAchat> {
 pub fn modifier(conn: &mut Connection, id: i64, s: SaisieAchat) -> Resultat<DocumentAchat> {
     let avant = lire(conn, id)?;
     if !avant.actions.contains(&ActionAchat::Modifier) {
-        return erreur("etat", format!("{} n'est plus modifiable.", majuscule(avant.type_document.avec_article())));
+        return erreur("etat", plus_modifiable(avant.type_document));
     }
-    let Some(fournisseur_id) = s.fournisseur_id else { return erreur("fournisseurId", "Choisissez le fournisseur.") };
+    let Some(fournisseur_id) = s.fournisseur_id else { return erreur("fournisseurId", tr!("Choisissez le fournisseur.")) };
     if avant.type_document == TypeAchat::BonReception {
         verifier_reception(&avant, fournisseur_id, &s.lignes)?;
     }
@@ -396,18 +415,21 @@ pub fn modifier(conn: &mut Connection, id: i64, s: SaisieAchat) -> Resultat<Docu
         && avant.lignes.iter().any(|l| l.ligne_source_id.is_some())
         && fournisseur_id != avant.fournisseur_id
     {
-        return erreur("fournisseurId", "Ce document reprend les lignes d'un autre : son fournisseur ne change pas.");
+        return erreur("fournisseurId", tr!("Ce document reprend les lignes d'un autre : son fournisseur ne change pas."));
     }
     let tx = conn.transaction()?;
     let f = instantane(&tx, fournisseur_id, s.contact_id)?;
     if f.archive && fournisseur_id != avant.fournisseur_id {
-        return erreur("fournisseurId", "Ce fournisseur est archivé.");
+        return erreur("fournisseurId", tr!("Ce fournisseur est archivé."));
     }
     let s = SaisieAchat { type_document: avant.type_document, ..s };
     let e = controler_en_tete(&tx, &s, f.condition_paiement_id)?;
     if let Some(n) = &e.numero_fournisseur {
         verifier_doublon(&tx, s.type_document, fournisseur_id, n, &e.date, Some(id))?;
     }
+    let langue = s.langue.unwrap_or(avant.langue);
+    langue.verifier_pour_documents("langue")?;
+    let condition = condition_dans(&tx, &f, langue);
     let p = preparer(&tx, s.lignes.clone())?;
     tx.execute(
         "UPDATE documents_achat SET date = :date, fournisseur_id = :fournisseur, fournisseur_code = :code, fournisseur_nom = :nom,
@@ -416,16 +438,18 @@ pub fn modifier(conn: &mut Connection, id: i64, s: SaisieAchat) -> Resultat<Docu
                 reference_fournisseur = :reference, date_livraison = :livraison, lieu_livraison = :lieu,
                 adresse_livraison = :adresse_livraison, categorie_comptable_id = :categorie, condition_paiement_id = :condition_id,
                 condition_paiement = :condition, introduction = :introduction, notes = :notes, notes_internes = :internes,
-                numero_fournisseur = :numero_fournisseur, date_reception = :date_reception, date_echeance = :date_echeance
+                numero_fournisseur = :numero_fournisseur, date_reception = :date_reception, date_echeance = :date_echeance,
+                langue = :langue
           WHERE id = :id",
         named_params! {
             ":id": id, ":date": e.date, ":fournisseur": fournisseur_id, ":code": f.code, ":nom": f.nom, ":siret": f.siret,
             ":tva": f.tva, ":adresse": f.adresse, ":pays": f.pays, ":client": f.notre_numero_client, ":contact_id": f.contact_id,
             ":contact": f.contact, ":objet": texte(s.objet), ":reference": texte(s.reference_fournisseur),
             ":livraison": e.date_livraison, ":lieu": s.lieu_livraison, ":adresse_livraison": e.adresse_livraison,
-            ":categorie": f.categorie_comptable_id, ":condition_id": f.condition_paiement_id, ":condition": f.condition_paiement,
+            ":categorie": f.categorie_comptable_id, ":condition_id": f.condition_paiement_id, ":condition": condition,
             ":introduction": texte(s.introduction), ":notes": texte(s.notes), ":internes": texte(s.notes_internes),
             ":numero_fournisseur": e.numero_fournisseur, ":date_reception": e.date_reception, ":date_echeance": e.date_echeance,
+            ":langue": langue,
         },
     )?;
     ecrire_lignes(&tx, id, &p)?;
@@ -441,23 +465,29 @@ pub fn modifier(conn: &mut Connection, id: i64, s: SaisieAchat) -> Resultat<Docu
 fn verifier_reception(avant: &DocumentAchat, fournisseur_id: i64, lignes: &[SaisieLigneAchat]) -> Resultat<()> {
     let pilotees: Vec<&LigneAchat> = avant.lignes.iter().filter(|l| l.ligne_pilote_id.is_some()).collect();
     if !pilotees.is_empty() && fournisseur_id != avant.fournisseur_id {
-        return erreur("fournisseurId", "Cette réception vient d'une commande : son fournisseur ne change pas.");
+        return erreur("fournisseurId", tr!("Cette réception vient d'une commande : son fournisseur ne change pas."));
     }
     for (i, l) in lignes.iter().enumerate() {
         let Some(ancienne) = l.id.and_then(|id| pilotees.iter().find(|x| x.id == id)) else { continue };
         if l.type_ligne != ancienne.type_ligne || l.article_id != ancienne.article_id {
-            return erreur("lignes", format!("Ligne {} : reçue de la commande, son article ne peut pas changer.", i + 1));
+            return erreur("lignes", tr!("Ligne {numero} : reçue de la commande, son article ne peut pas changer.", numero = i + 1));
         }
         if l.quantite <= 0 {
-            return erreur("lignes", format!("Ligne {} : quantité reçue positive (retirez la ligne si rien n'est arrivé).", i + 1));
+            return erreur("lignes", tr!("Ligne {numero} : quantité reçue positive (retirez la ligne si rien n'est arrivé).", numero = i + 1));
         }
     }
     Ok(())
 }
 
-fn majuscule(texte: &str) -> String {
-    let mut c = texte.chars();
-    c.next().map(|p| p.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+/// « Cette commande n'est plus modifiable. » : une phrase entière par type.
+fn plus_modifiable(t: TypeAchat) -> String {
+    match t {
+        TypeAchat::DemandePrix => tr!("Cette demande de prix n'est plus modifiable."),
+        TypeAchat::CommandeFournisseur => tr!("Cette commande n'est plus modifiable."),
+        TypeAchat::BonReception => tr!("Ce bon de réception n'est plus modifiable."),
+        TypeAchat::FactureFournisseur => tr!("Cette facture n'est plus modifiable."),
+        TypeAchat::AvoirFournisseur => tr!("Cet avoir n'est plus modifiable."),
+    }
 }
 
 fn lire_ligne(r: &rusqlite::Row<'_>) -> rusqlite::Result<LigneAchat> {
@@ -527,6 +557,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentAchat> {
                 introduction: r.get(24)?,
                 notes: r.get(25)?,
                 notes_internes: r.get(26)?,
+                langue: r.get(37)?,
                 total_ht: r.get(27)?,
                 total_tva: r.get(28)?,
                 total_ttc: r.get(29)?,
@@ -550,7 +581,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentAchat> {
             })
         })
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Document d'achat introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Document d'achat introuvable.")))?;
 
     let mut stmt = conn.prepare(
         "SELECT id, type, article_id, code, designation, description, unite, nature, quantite, prix_unitaire, remise, taux_tva_id,
@@ -687,7 +718,7 @@ pub fn lister(conn: &Connection, type_document: TypeAchat) -> Resultat<Vec<Docum
 pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let d = lire(conn, id)?;
     if !d.actions.contains(&ActionAchat::Supprimer) {
-        return erreur("etat", format!("{} ne peut pas être supprimé{}.", majuscule(d.type_document.avec_article()), feminin(d.type_document)));
+        return erreur("etat", non_supprimable(d.type_document));
     }
     let tx = conn.transaction()?;
     tx.execute(
@@ -708,11 +739,14 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     Ok(())
 }
 
-fn feminin(t: TypeAchat) -> &'static str {
-    if matches!(t, TypeAchat::DemandePrix | TypeAchat::CommandeFournisseur | TypeAchat::FactureFournisseur) {
-        "e"
-    } else {
-        ""
+/// « Cette commande ne peut pas être supprimée. » : une phrase entière par type.
+fn non_supprimable(t: TypeAchat) -> String {
+    match t {
+        TypeAchat::DemandePrix => tr!("Cette demande de prix ne peut pas être supprimée."),
+        TypeAchat::CommandeFournisseur => tr!("Cette commande ne peut pas être supprimée."),
+        TypeAchat::BonReception => tr!("Ce bon de réception ne peut pas être supprimé."),
+        TypeAchat::FactureFournisseur => tr!("Cette facture ne peut pas être supprimée."),
+        TypeAchat::AvoirFournisseur => tr!("Cet avoir ne peut pas être supprimé."),
     }
 }
 
@@ -721,7 +755,7 @@ fn feminin(t: TypeAchat) -> &'static str {
 pub fn changer_etat(conn: &mut Connection, id: i64, action: ActionAchat, motif: Option<String>) -> Resultat<DocumentAchat> {
     let d = lire(conn, id)?;
     if !d.actions.contains(&action) {
-        return erreur("action", "Cette action n'est pas possible sur ce document.");
+        return erreur("action", tr!("Cette action n'est pas possible sur ce document."));
     }
     let motif = texte(motif);
     let (etat, avec_motif) = match action {
@@ -730,7 +764,7 @@ pub fn changer_etat(conn: &mut Connection, id: i64, action: ActionAchat, motif: 
         ActionAchat::Refuser => (EtatAchat::Refusee, true),
         ActionAchat::Cloturer => (EtatAchat::Cloturee, true),
         ActionAchat::Annuler => (EtatAchat::Annulee, true),
-        _ => return erreur("action", "Cette action ne change pas l'état."),
+        _ => return erreur("action", tr!("Cette action ne change pas l'état.")),
     };
     let tx = conn.transaction()?;
     // Facture rouverte : son échéance s'en va (la base refuse si elle est payée).
@@ -784,7 +818,7 @@ pub fn preparer_ligne(conn: &Connection, fournisseur_id: Option<i64>, article_id
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("articleId", "Article introuvable."))?;
+        .ok_or_else(|| AppError::validation("articleId", tr!("Article introuvable.")))?;
     let du_fournisseur: Option<(Option<String>, i64, i64, Option<i64>)> = match fournisseur_id {
         Some(f) => conn
             .query_row(

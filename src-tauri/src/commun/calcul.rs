@@ -183,7 +183,7 @@ fn verifier_pourcentage(valeur: i64, champ: &str) -> Resultat<()> {
     if (0..=CENT_POUR_CENT).contains(&valeur) {
         Ok(())
     } else {
-        Err(AppError::validation(champ, "Le pourcentage doit être compris entre 0 et 100 %."))
+        Err(AppError::validation(champ, crate::tr!("Le pourcentage doit être compris entre 0 et 100 %.")))
     }
 }
 
@@ -233,7 +233,7 @@ pub fn calculer(lignes: &[LigneCalcul], options: &OptionsCalcul) -> Resultat<Res
 
     for (i, ligne) in lignes.iter().enumerate() {
         if matches!(ligne.type_ligne, TypeLigne::Article | TypeLigne::Libre | TypeLigne::Deduction) && ligne.taux_tva < 0 {
-            return Err(AppError::validation(format!("lignes.{i}.tauxTva"), "Taux de TVA invalide."));
+            return Err(AppError::validation(format!("lignes.{i}.tauxTva"), crate::tr!("Taux de TVA invalide.")));
         }
         match ligne.type_ligne {
             t if t.a_un_montant() => {
@@ -255,11 +255,11 @@ pub fn calculer(lignes: &[LigneCalcul], options: &OptionsCalcul) -> Resultat<Res
                 let (Some(ht), Some(tva)) = (ligne.montant, ligne.tva) else {
                     return Err(AppError::validation(
                         format!("lignes.{i}.montant"),
-                        "Une déduction d'acompte doit porter un montant HT et une TVA.",
+                        crate::tr!("Une déduction d'acompte doit porter un montant HT et une TVA."),
                     ));
                 };
                 if ht > 0 || tva > 0 {
-                    return Err(AppError::validation(format!("lignes.{i}.montant"), "Une déduction est un montant négatif."));
+                    return Err(AppError::validation(format!("lignes.{i}.montant"), crate::tr!("Une déduction est un montant négatif.")));
                 }
                 let g = groupe(&mut groupes, ligne);
                 g.deduction_ht += ht;
@@ -386,9 +386,9 @@ fn repartir_remise(bases: &[i64], total: i64, remise: RemiseGlobale, hors_remise
                 return Err(AppError::validation(
                     "remiseGlobale",
                     if hors_remise {
-                        "La remise ne peut pas dépasser le total HT du document hors éco-contribution."
+                        crate::tr!(sens = "remise de prix"; "La remise ne peut pas dépasser le total HT du document hors éco-contribution.")
                     } else {
-                        "La remise ne peut pas dépasser le total HT du document."
+                        crate::tr!(sens = "remise de prix"; "La remise ne peut pas dépasser le total HT du document.")
                     },
                 ));
             }
@@ -426,7 +426,7 @@ pub fn repartir_au_prorata(total: i64, poids: &[i64]) -> Vec<i64> {
 /// Convertit un nombre décimal écrit (« 12,5 », « 1 234.56 », « -3 ») en unités entières.
 /// `None` si le texte n'est pas un nombre ou a trop de décimales.
 pub fn vers_unites(texte: &str, decimales: u32) -> Option<i64> {
-    let propre: String = texte.chars().filter(|c| !c.is_whitespace()).collect::<String>().replace(',', ".");
+    let propre = crate::commun::saisie::point_decimal(&texte.chars().filter(|c| !c.is_whitespace()).collect::<String>());
     let (negatif, chiffres) = match propre.strip_prefix('-') {
         Some(reste) => (true, reste),
         None => (false, propre.as_str()),

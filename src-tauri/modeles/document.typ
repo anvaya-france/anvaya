@@ -6,13 +6,13 @@
   let s = style(d)
   en-tete(d)
   if d.objet != none {
-    text(weight: "semibold", "Objet : ")
+    text(weight: "semibold", libelle(s, "objet") + " ")
     d.objet
     parbreak()
   }
   petits(d.mentions.entete, taille: 8pt)
   if d.chantier != none {
-    text(size: 8pt, fill: gris, d.libelleLieu + " : " + d.chantier.join(", "))
+    text(size: 8pt, fill: gris, d.libelleLieu + libelle(s, "deuxPoints") + d.chantier.join(", "))
     parbreak()
   }
   if d.introduction != none { par(multi(d.introduction)) }

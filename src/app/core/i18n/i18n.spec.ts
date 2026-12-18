@@ -9,7 +9,7 @@ import { clearTranslations, loadTranslations, ɵcomputeMsgId, ɵparseMessage } f
 import { depuisUnites, versUnites } from "../calcul/calcul";
 import { activerPseudoLangue } from "./chargement";
 import { DateAppPipe, FormatDate, formaterDate } from "./dates";
-import { definirLangueCourante, localeCourante, versLangue } from "./langue";
+import { LANGUES, definirLangueCourante, infoLangue, localeCourante, versLangue } from "./langue";
 import { formaterEuros, formaterNombre, versDecimaleLocale, versPointDecimal } from "./nombres";
 import { selonNombre } from "./pluriel";
 
@@ -126,6 +126,12 @@ describe("langues", () => {
     expect(localeCourante()).toBe("en-GB");
     definirLangueCourante("qps");
     expect(localeCourante()).toBe("fr-FR");
+  });
+
+  it("propose pour les documents les trois langues, jamais la pseudo-langue", () => {
+    // Mêmes codes que la contrainte CHECK des colonnes `langue` (migration 0043).
+    expect(LANGUES.map((l) => l.code)).toEqual(["fr", "en-GB", "es-ES"]);
+    expect(infoLangue("es-ES").nom).toBe("Español (España)");
   });
 
   it("choisit la forme du pluriel selon la langue", () => {

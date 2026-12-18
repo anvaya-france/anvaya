@@ -8,7 +8,7 @@ use crate::error::{AppError, Resultat};
 
 fn verifier_cle(cle: &str) -> Resultat<()> {
     if cle.is_empty() || cle.len() > 200 {
-        return Err(AppError::validation("cle", "Clé de préférence invalide."));
+        return Err(AppError::validation("cle", crate::tr!("Clé de préférence invalide.")));
     }
     Ok(())
 }

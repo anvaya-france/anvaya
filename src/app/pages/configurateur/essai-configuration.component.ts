@@ -22,27 +22,32 @@ import { IconComponent } from "../../shared/icon.component";
     <div class="mb-5 flex flex-wrap items-end justify-between gap-4" data-non-imprime>
       <div>
         <a [routerLink]="['/bibliotheque', articleId()]" class="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
-          <app-icon name="arrow-left" class="size-4" /> {{ etat()?.article?.designation ?? "Article" }}
+          <app-icon name="arrow-left" class="size-4" />
+          @if (etat()?.article?.designation; as designation) {
+            {{ designation }}
+          } @else {
+            <ng-container i18n="Lien de retour vers la fiche de l'article">Article</ng-container>
+          }
         </a>
-        <h1 class="text-2xl font-semibold text-zinc-900" data-configurateur="titre">Configurer {{ etat()?.article?.designation ?? "" }}</h1>
-        <p class="mt-1 text-sm text-zinc-500">Essai : rien n'est enregistré. Les devis configurés arrivent à l'étape suivante.</p>
+        <h1 class="text-2xl font-semibold text-zinc-900" data-configurateur="titre" i18n="Titre de l'essai d'un produit configurable, suivi de sa désignation">Configurer {{ etat()?.article?.designation ?? "" // i18n(ph="designation") }}</h1>
+        <p class="mt-1 text-sm text-zinc-500" i18n>Essai : rien n'est enregistré. Les devis configurés arrivent à l'étape suivante.</p>
       </div>
       <div class="flex flex-wrap items-end gap-3">
         <label class="block text-sm">
-          <span class="font-medium text-zinc-700">Client</span>
+          <span class="font-medium text-zinc-700" i18n="Client du devis essayé">Client</span>
           <select id="essai-client" class="input mt-1 w-56" (change)="clientId.set(+$any($event.target).value || null)">
-            <option value="">- Sans client -</option>
+            <option value="" i18n>- Sans client -</option>
             @for (c of clients.clients(); track c.id) {
               <option [value]="c.id">{{ c.nomAffiche }}</option>
             }
           </select>
         </label>
         <label class="block text-sm">
-          <span class="font-medium text-zinc-700">Quantité</span>
+          <span class="font-medium text-zinc-700" i18n>Quantité</span>
           <input id="essai-quantite" class="input mt-1 w-24 text-right" inputmode="decimal" value="1" (input)="changerQuantite($any($event.target).value)" />
         </label>
         <label class="block text-sm">
-          <span class="font-medium text-zinc-700">Date</span>
+          <span class="font-medium text-zinc-700" i18n="Date du devis essayé">Date</span>
           <input id="essai-date" type="date" class="input mt-1 w-40" (change)="date.set($any($event.target).value || null)" />
         </label>
         <button
@@ -56,7 +61,7 @@ import { IconComponent } from "../../shared/icon.component";
           <span class="relative inline-flex h-6 w-11 rounded-full transition" [class]="modeClient() ? 'bg-brand-500' : 'bg-zinc-300'">
             <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition" [class]="modeClient() ? 'left-5.5' : 'left-0.5'"></span>
           </span>
-          Mode client
+          <ng-container i18n="Interrupteur qui masque les coûts, marges et formules devant le client">Mode client</ng-container>
         </button>
       </div>
     </div>

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{date_iso, montant_texte, OperationLue, ReleveLu};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 fn un() -> usize {
     1
@@ -165,7 +166,7 @@ pub fn deviner(entetes: &[String], lignes: &[Vec<String>]) -> CorrespondanceCsv 
 
 pub fn lire(texte: &str, c: &CorrespondanceCsv) -> Resultat<ReleveLu> {
     if c.colonne_montant.is_none() && (c.colonne_debit.is_none() || c.colonne_credit.is_none()) {
-        return Err(AppError::validation("correspondance", "Indiquez la colonne du montant, ou celles du débit et du crédit."));
+        return Err(AppError::validation("correspondance", tr!("Indiquez la colonne du montant, ou celles du débit et du crédit.")));
     }
     let toutes = rangees(texte, separateur(texte, &c.separateur));
     let mut operations = Vec::new();
@@ -176,7 +177,7 @@ pub fn lire(texte: &str, c: &CorrespondanceCsv) -> Resultat<ReleveLu> {
             continue;
         }
         let Some(date) = date_cellule(brute, &c.format_date) else {
-            return Err(AppError::validation("fichier", format!("Ligne {} : date « {brute} » illisible.", i + 1)));
+            return Err(AppError::validation("fichier", tr!("Ligne {ligne} : date « {brute} » illisible.", ligne = i + 1, brute = brute)));
         };
         let montant = match c.colonne_montant {
             Some(k) => montant_texte(cellule(Some(k))),
@@ -196,13 +197,13 @@ pub fn lire(texte: &str, c: &CorrespondanceCsv) -> Resultat<ReleveLu> {
             date,
             date_valeur: date_cellule(cellule(c.colonne_date_valeur), &c.format_date),
             montant,
-            libelle: if libelle.is_empty() { "Opération".into() } else { libelle.split_whitespace().collect::<Vec<_>>().join(" ") },
+            libelle: if libelle.is_empty() { "Opération".into() } else { libelle.split_whitespace().collect::<Vec<_>>().join(" ") }, // i18n-ignorer : donnée
             reference: (!reference.is_empty()).then(|| reference.to_string()),
             identifiant: None,
         });
     }
     if operations.is_empty() {
-        return Err(AppError::validation("fichier", "Aucune opération lue : vérifiez les colonnes et les lignes d'en-tête."));
+        return Err(AppError::validation("fichier", tr!("Aucune opération lue : vérifiez les colonnes et les lignes d'en-tête.")));
     }
     Ok(ReleveLu { operations, ..Default::default() })
 }

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use super::{Civilite, Proprietaire, TypeTiers};
+use crate::tr;
 use crate::commun::identifiants::email_valide;
 use crate::commun::saisie::{email, texte};
 use crate::db::Db;
@@ -93,11 +94,11 @@ pub fn nettoyer(contacts: Vec<Contact>) -> Vec<Contact> {
 pub fn valider(contacts: &[Contact]) -> Resultat<()> {
     for (i, ct) in contacts.iter().enumerate() {
         if ct.nom.is_none() {
-            return Err(AppError::validation(format!("contacts.{i}.nom"), "Le nom du contact est obligatoire."));
+            return Err(AppError::validation(format!("contacts.{i}.nom"), tr!("Le nom du contact est obligatoire.")));
         }
         if let Some(e) = &ct.email {
             if !email_valide(e) {
-                return Err(AppError::validation(format!("contacts.{i}.email"), "Adresse email invalide."));
+                return Err(AppError::validation(format!("contacts.{i}.email"), tr!("Adresse email invalide.")));
             }
         }
     }
@@ -150,7 +151,7 @@ pub fn enregistrer(tx: &Transaction<'_>, proprietaire: Proprietaire, contacts: &
     for (i, ct) in contacts.iter().enumerate() {
         if let Some(id) = ct.id {
             if !existants.contains(&id) {
-                return Err(AppError::validation(format!("contacts.{i}"), "Ce contact n'appartient pas à cette fiche."));
+                return Err(AppError::validation(format!("contacts.{i}"), tr!("Ce contact n'appartient pas à cette fiche.")));
             }
         }
     }
@@ -205,10 +206,10 @@ pub fn enregistrer(tx: &Transaction<'_>, proprietaire: Proprietaire, contacts: &
 pub fn lister(conn: &Connection, tiers: TypeTiers, inclure_archives: bool) -> Resultat<Vec<ContactResume>> {
     let (jointure, nom) = match tiers {
         TypeTiers::Client => (
-            "JOIN clients p ON p.id = ct.client_id",
+            "JOIN clients p ON p.id = ct.client_id", // i18n-ignorer : SQL
             "coalesce(p.raison_sociale, trim(coalesce(p.prenom || ' ', '') || coalesce(p.nom, '')))",
         ),
-        TypeTiers::Fournisseur => ("JOIN fournisseurs p ON p.id = ct.fournisseur_id", "p.raison_sociale"),
+        TypeTiers::Fournisseur => ("JOIN fournisseurs p ON p.id = ct.fournisseur_id", "p.raison_sociale"), // i18n-ignorer : SQL
     };
     let filtre = if inclure_archives { "" } else { "WHERE p.archive = 0" };
     let mut stmt = conn.prepare(&format!(

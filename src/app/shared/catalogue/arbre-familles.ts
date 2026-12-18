@@ -22,12 +22,12 @@ interface LigneArbre {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent],
   template: `
-    <nav class="card p-2" aria-label="Familles d'articles">
+    <nav class="card p-2" aria-label="Familles d'articles" i18n-aria-label>
       <ul role="tree" class="space-y-0.5 text-sm" (keydown)="clavier($event)">
         <li role="treeitem" [attr.aria-selected]="selection() === 'toutes'">
           <button type="button" class="ligne" [class]="classe(selection() === 'toutes')" data-famille="toutes" (click)="selection.set('toutes')">
             <span class="w-4"></span>
-            <span class="flex-1 truncate">Toutes les familles</span>
+            <span class="flex-1 truncate" i18n>Toutes les familles</span>
             <span class="nombre">{{ total() }}</span>
           </button>
         </li>
@@ -62,14 +62,14 @@ interface LigneArbre {
           <li role="treeitem" [attr.aria-selected]="selection() === 'sans'">
             <button type="button" class="ligne" [class]="classe(selection() === 'sans')" data-famille="sans" (click)="selection.set('sans')">
               <span class="w-4"></span>
-              <span class="flex-1 truncate italic">Sans famille</span>
+              <span class="flex-1 truncate italic" i18n>Sans famille</span>
               <span class="nombre">{{ sansFamille() }}</span>
             </button>
           </li>
         }
       </ul>
       @if (lienGestion(); as lien) {
-        <a [routerLink]="lien" class="mt-2 block border-t border-zinc-100 px-2 pt-2 text-xs font-medium text-zinc-500 hover:text-brand-700">
+        <a [routerLink]="lien" class="mt-2 block border-t border-zinc-100 px-2 pt-2 text-xs font-medium text-zinc-500 hover:text-brand-700" i18n>
           Gérer les familles…
         </a>
       }

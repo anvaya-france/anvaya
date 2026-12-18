@@ -18,6 +18,7 @@ use super::{cas_test, prix};
 use crate::catalogue::tarification::{self, Bareme};
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::repo::aujourd_hui;
 
 /// Format du contenu d'une version.
@@ -213,7 +214,7 @@ pub struct VersionChargee {
 }
 
 fn lire_contenu(numero: i64, contenu: &str) -> Resultat<Instantane> {
-    let illisible = || AppError::validation("modele", format!("La version {numero} de ce modèle est illisible : publiez-le de nouveau."));
+    let illisible = || AppError::validation("modele", tr!("La version {numero} de ce modèle est illisible : publiez-le de nouveau.", numero = numero));
     let i: Instantane = serde_json::from_str(contenu).map_err(|_| illisible())?;
     if i.format != FORMAT {
         return Err(illisible());
@@ -369,10 +370,10 @@ fn date_effet(saisie: Option<&str>, aujourdhui: &str) -> Resultat<String> {
     let date = saisie.map(str::trim).filter(|d| !d.is_empty()).unwrap_or(aujourdhui).to_string();
     // AAAA-MM-JJ exactement : la date se compare ensuite comme un texte.
     if date.len() != 10 || chrono::NaiveDate::parse_from_str(&date, "%Y-%m-%d").is_err() {
-        return Err(AppError::validation("dateEffet", "Date attendue (AAAA-MM-JJ)."));
+        return Err(AppError::validation("dateEffet", tr!("Date attendue (AAAA-MM-JJ).")));
     }
     if date.as_str() < aujourdhui {
-        return Err(AppError::validation("dateEffet", "La date d'effet ne peut pas être passée : les devis déjà faits gardent leur version."));
+        return Err(AppError::validation("dateEffet", tr!("La date d'effet ne peut pas être passée : les devis déjà faits gardent leur version.")));
     }
     Ok(date)
 }
@@ -401,7 +402,7 @@ pub fn publier(conn: &mut Connection, modele_id: i64, date: Option<&str>, note: 
     if articles.is_empty() {
         return Err(AppError::validation(
             "modele",
-            "Aucun article n'utilise ce modèle : rien à publier (un sous-produit se publie avec le modèle qui l'utilise).",
+            tr!("Aucun article n'utilise ce modèle : rien à publier (un sous-produit se publie avec le modèle qui l'utilise)."),
         ));
     }
     // Sans version en vigueur, les devis lisent le brouillon d'ici la date : il porte déjà les
@@ -416,13 +417,13 @@ pub fn publier(conn: &mut Connection, modele_id: i64, date: Option<&str>, note: 
         if !publie {
             return Err(AppError::validation(
                 "dateEffet",
-                "Ce modèle n'a pas encore de version en vigueur : publiez-le d'abord pour aujourd'hui, puis programmez les nouveaux prix.",
+                tr!("Ce modèle n'a pas encore de version en vigueur : publiez-le d'abord pour aujourd'hui, puis programmez les nouveaux prix."),
             ));
         }
     }
     // Le gabarit du code s'écrit toujours (audit : un gabarit cassé se figeait dans la version).
     super::code::verifier_en_base(conn, modele_id).map_err(|e| match e {
-        AppError::Validation { message, .. } => AppError::validation("modele", format!("Code de configuration : {message}")),
+        AppError::Validation { message, .. } => AppError::validation("modele", tr!("Code de configuration : {message}", message = message)),
         autre => autre,
     })?;
     let resultats = cas_test::lancer(conn, modele_id, None)?;
@@ -430,11 +431,19 @@ pub fn publier(conn: &mut Connection, modele_id: i64, date: Option<&str>, note: 
     if ecarts > 0 {
         return Err(AppError::validation(
             "tests",
-            format!(
-                "{ecarts} cas de test sur {} ne {} pas le prix attendu : corrigez le modèle, ou acceptez les nouveaux prix dans l'onglet « Tests ».",
-                resultats.len(),
-                if ecarts > 1 { "donnent" } else { "donne" }
-            ),
+            if ecarts > 1 {
+                tr!(
+                    "{ecarts} cas de test sur {total} ne donnent pas le prix attendu : corrigez le modèle, ou acceptez les nouveaux prix dans l'onglet « Tests ».",
+                    ecarts = ecarts,
+                    total = resultats.len()
+                )
+            } else {
+                tr!(
+                    "{ecarts} cas de test sur {total} ne donne pas le prix attendu : corrigez le modèle, ou acceptez les nouveaux prix dans l'onglet « Tests ».",
+                    ecarts = ecarts,
+                    total = resultats.len()
+                )
+            },
         ));
     }
     let tx = conn.transaction()?;
@@ -471,13 +480,13 @@ fn version(conn: &Connection, modele_id: i64, version_id: i64) -> Resultat<Versi
     lister_versions(conn, modele_id, &aujourd_hui())?
         .into_iter()
         .find(|v| v.id == version_id)
-        .ok_or_else(|| AppError::validation("version", "Cette version n'existe pas."))
+        .ok_or_else(|| AppError::validation("version", tr!("Cette version n'existe pas.")))
 }
 
 fn modele_de_version(conn: &Connection, version_id: i64) -> Resultat<(i64, i64, String)> {
     conn.query_row("SELECT modele_id, numero, date_effet FROM modeles_versions WHERE id = ?1", [version_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("version", "Cette version n'existe pas."))
+        .ok_or_else(|| AppError::validation("version", tr!("Cette version n'existe pas.")))
 }
 
 /// Retour arrière : une nouvelle version qui reprend le contenu d'une ancienne. Les cas de test
@@ -547,7 +556,7 @@ pub fn republier(conn: &mut Connection, version_id: i64, date: Option<&str>, not
 pub fn annuler_programmee(conn: &mut Connection, version_id: i64) -> Resultat<()> {
     let (modele_id, numero, date) = modele_de_version(conn, version_id)?;
     if date <= aujourd_hui() {
-        return Err(AppError::validation("version", "Cette version est déjà en vigueur : republiez une autre version pour revenir en arrière."));
+        return Err(AppError::validation("version", tr!("Cette version est déjà en vigueur : republiez une autre version pour revenir en arrière.")));
     }
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM modeles_versions WHERE id = ?1", [version_id])?;

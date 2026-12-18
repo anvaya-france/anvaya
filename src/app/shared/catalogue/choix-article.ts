@@ -111,8 +111,8 @@ export class ChoixArticleComponent implements ControlValueAccessor, Validator {
   /** Chercher aussi dans les catalogues fournisseurs actifs. */
   readonly fournisseurs = input(false);
   readonly exclure = input<readonly number[]>([]);
-  readonly libelleAccessible = input("Article");
-  readonly placeholder = input("Code ou désignation…");
+  readonly libelleAccessible = input($localize`:Nom accessible du champ de choix d'un article:Article`);
+  readonly placeholder = input($localize`:Indication du champ de choix d'un article:Code ou désignation…`);
   readonly cle = input("");
   readonly choisi = output<ArticleResume>();
 
@@ -198,6 +198,6 @@ export class ChoixArticleComponent implements ControlValueAccessor, Validator {
     this.surValidation = fn;
   }
   validate(_: AbstractControl): ValidationErrors | null {
-    return this.saisie()?.trim() && this.valeur() === null ? { article: "Choisissez un article dans la liste." } : null;
+    return this.saisie()?.trim() && this.valeur() === null ? { article: $localize`Choisissez un article dans la liste.` } : null;
   }
 }

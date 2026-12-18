@@ -6,6 +6,7 @@
 import { RemiseGlobale, TypeLigne } from "../calcul/calcul";
 import { AssociationArticle, OriginePrix } from "../catalogue/catalogue.model";
 import { TypeClient } from "../clients/client.model";
+import type { LangueDocument } from "../i18n/langue";
 import { ConfigurationLigne, SaisieConfiguration } from "../configurateur/configurateur.model";
 import type { AcompteRecu, CreditAvoir, PaiementDocument, PaiementResume } from "../reglements/reglements.model";
 
@@ -122,6 +123,8 @@ export interface SaisieDocument {
   introduction: string | null;
   pied: string | null;
   notesInternes: string | null;
+  /** Langue du document (PDF, e-mails) : celle du client à la création. */
+  langue: LangueDocument;
   lignes: SaisieLigneVente[];
 }
 
@@ -425,6 +428,8 @@ export interface DocumentDetail {
   introduction: string | null;
   pied: string | null;
   notesInternes: string | null;
+  /** Langue du document (PDF, e-mails), copiée du client à la création. */
+  langue: LangueDocument;
   lignes: LigneVente[];
   tva: LigneTva[];
   totaux: Totaux;
@@ -487,6 +492,8 @@ export interface InfosClientDocument {
   /** Taux imposé par la catégorie comptable : TVA verrouillée. */
   tauxImposeId: number | null;
   franchise: boolean;
+  /** Langue des documents du client, proposée pour le document. */
+  langue: LangueDocument;
 }
 
 export interface LignePreparee {
@@ -507,6 +514,8 @@ export interface ContexteLignes {
   clientId: number | null;
   tarifId: number | null;
   date: string | null;
+  /** Langue du document : textes des lignes préparées (éco-contribution, unités offertes). Défaut : celle du client. */
+  langue?: LangueDocument;
 }
 
 /** Une ligne d'une liste de codes de configuration collée (étape U5) ; quantité en millièmes. */
@@ -542,83 +551,246 @@ export interface InfoTypeDocument {
   modifier: string;
   /** « Aucun devis », « Aucune commande »… */
   aucun: string;
-  /** « mon premier devis », « ma première commande »… */
-  premier: string;
   pluriel: string;
   route: string;
-  /** Accord des participes : « enregistrée », « supprimée »… */
-  feminin: boolean;
   /** Le document porte des mentions légales. */
   mentions: boolean;
   /** États proposés en onglets dans la liste, dans l'ordre. */
   etats: Etat[];
+  /**
+   * Phrases entières accordées au type (docs/i18n.md) : l'accord en genre change d'une langue à
+   * l'autre (une commande, un pedido ; un avoir, una factura rectificativa).
+   */
+  textes: TextesTypeDocument;
+}
+
+export interface TextesTypeDocument {
+  /** « Aucun devis pour le moment » */
+  aucunPourLeMoment: string;
+  /** « Créer mon premier devis » */
+  creerPremier: string;
+  /** Onglet de la liste : « Tous », « Toutes ». */
+  tous: string;
+  /** « Devis D-1 enregistré. » */
+  enregistre: (numero: string) => string;
+  /** « Devis D-1 mis à jour. » */
+  misAJour: (numero: string) => string;
+  /** « Facture F-1 créée à partir de D-1. » */
+  creeDepuis: (numero: string, source: string) => string;
+  /** Copie : « D-2 créé à partir de D-1. » */
+  copieCreee: (numero: string, source: string) => string;
+  /** « D-1 a été supprimé. » */
+  supprime: (numero: string) => string;
+  /** « Facture émise. » */
+  emis: string;
+  /** « Finaliser le devis D-1 ? » */
+  finaliser: (numero: string) => string;
 }
 
 export const INFO_TYPE_DOCUMENT: Record<TypeDocument, InfoTypeDocument> = {
   devis: {
-    libelle: "Devis",
-    nouveau: "Nouveau devis",
-    modifier: "Modifier le devis",
-    aucun: "Aucun devis",
-    premier: "mon premier devis",
-    pluriel: "Devis",
+    libelle: $localize`:forme au singulier|Type de document:Devis`,
+    nouveau: $localize`Nouveau devis`,
+    modifier: $localize`Modifier le devis`,
+    aucun: $localize`Aucun devis`,
+    pluriel: $localize`:forme au pluriel|Type de document, au pluriel:Devis`,
     route: "/devis",
-    feminin: false,
     mentions: true,
     etats: ["en_cours", "en_attente", "accepte", "refuse"],
+    textes: {
+      aucunPourLeMoment: $localize`Aucun devis pour le moment`,
+      creerPremier: $localize`Créer mon premier devis`,
+      tous: $localize`:accord avec « devis »|Onglet de liste qui montre tous les devis:Tous`,
+      enregistre: (n) => $localize`Devis ${n}:numero: enregistré.`,
+      misAJour: (n) => $localize`Devis ${n}:numero: mis à jour.`,
+      creeDepuis: (n, source) => $localize`Devis ${n}:numero: créé à partir de ${source}:source:.`,
+      copieCreee: (n, source) => $localize`:accord avec « devis »|Copie d'un devis:${n}:numero: créé à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « devis »|Devis supprimé:${n}:numero: a été supprimé.`,
+      emis: $localize`Devis émis.`,
+      finaliser: (n) => $localize`Finaliser le devis ${n}:numero: ?`,
+    },
   },
   commande_client: {
-    libelle: "Commande",
-    nouveau: "Nouvelle commande",
-    modifier: "Modifier la commande",
-    aucun: "Aucune commande",
-    premier: "ma première commande",
-    pluriel: "Commandes",
+    libelle: $localize`:Type de document:Commande`,
+    nouveau: $localize`Nouvelle commande`,
+    modifier: $localize`Modifier la commande`,
+    aucun: $localize`Aucune commande`,
+    pluriel: $localize`:Type de document, au pluriel:Commandes`,
     route: "/commandes",
-    feminin: true,
     mentions: false,
     etats: ["en_cours", "cloturee", "annulee"],
+    textes: {
+      aucunPourLeMoment: $localize`Aucune commande pour le moment`,
+      creerPremier: $localize`Créer ma première commande`,
+      tous: $localize`:accord avec « commande »|Onglet de liste qui montre toutes les commandes:Toutes`,
+      enregistre: (n) => $localize`Commande ${n}:numero: enregistrée.`,
+      misAJour: (n) => $localize`Commande ${n}:numero: mise à jour.`,
+      creeDepuis: (n, source) => $localize`Commande ${n}:numero: créée à partir de ${source}:source:.`,
+      copieCreee: (n, source) => $localize`:accord avec « commande »|Copie d'une commande:${n}:numero: créée à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « commande »|Commande supprimée:${n}:numero: a été supprimée.`,
+      emis: $localize`Commande émise.`,
+      finaliser: (n) => $localize`Finaliser la commande ${n}:numero: ?`,
+    },
   },
   bon_livraison: {
-    libelle: "Bon de livraison",
-    nouveau: "Nouveau bon de livraison",
-    modifier: "Modifier le bon de livraison",
-    aucun: "Aucun bon de livraison",
-    premier: "mon premier bon de livraison",
-    pluriel: "Bons de livraison",
+    libelle: $localize`:Type de document:Bon de livraison`,
+    nouveau: $localize`Nouveau bon de livraison`,
+    modifier: $localize`Modifier le bon de livraison`,
+    aucun: $localize`Aucun bon de livraison`,
+    pluriel: $localize`:Type de document, au pluriel:Bons de livraison`,
     route: "/bons-livraison",
-    feminin: false,
     mentions: false,
     etats: ["brouillon", "valide"],
+    textes: {
+      aucunPourLeMoment: $localize`Aucun bon de livraison pour le moment`,
+      creerPremier: $localize`Créer mon premier bon de livraison`,
+      tous: $localize`:accord avec « bon de livraison »|Onglet de liste qui montre tous les bons de livraison:Tous`,
+      enregistre: (n) => $localize`Bon de livraison ${n}:numero: enregistré.`,
+      misAJour: (n) => $localize`Bon de livraison ${n}:numero: mis à jour.`,
+      creeDepuis: (n, source) => $localize`Bon de livraison ${n}:numero: créé à partir de ${source}:source:.`,
+      copieCreee: (n, source) => $localize`:accord avec « bon de livraison »|Copie d'un bon de livraison:${n}:numero: créé à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « bon de livraison »|Bon de livraison supprimé:${n}:numero: a été supprimé.`,
+      emis: $localize`Bon de livraison émis.`,
+      finaliser: (n) => $localize`Finaliser le bon de livraison ${n}:numero: ?`,
+    },
   },
   facture: {
-    libelle: "Facture",
-    nouveau: "Nouvelle facture",
-    modifier: "Modifier la facture",
-    aucun: "Aucune facture",
-    premier: "ma première facture",
-    pluriel: "Factures",
+    libelle: $localize`:Type de document:Facture`,
+    nouveau: $localize`Nouvelle facture`,
+    modifier: $localize`Modifier la facture`,
+    aucun: $localize`Aucune facture`,
+    pluriel: $localize`:Type de document, au pluriel:Factures`,
     route: "/factures",
-    feminin: true,
     mentions: true,
     etats: ["brouillon", "emis"],
+    textes: {
+      aucunPourLeMoment: $localize`Aucune facture pour le moment`,
+      creerPremier: $localize`Créer ma première facture`,
+      tous: $localize`:accord avec « facture »|Onglet de liste qui montre toutes les factures:Toutes`,
+      enregistre: (n) => $localize`Facture ${n}:numero: enregistrée.`,
+      misAJour: (n) => $localize`Facture ${n}:numero: mise à jour.`,
+      creeDepuis: (n, source) => $localize`Facture ${n}:numero: créée à partir de ${source}:source:.`,
+      copieCreee: (n, source) => $localize`:accord avec « facture »|Copie d'une facture:${n}:numero: créée à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « facture »|Facture supprimée:${n}:numero: a été supprimée.`,
+      emis: $localize`Facture émise.`,
+      finaliser: (n) => $localize`Finaliser la facture ${n}:numero: ?`,
+    },
   },
   avoir: {
-    libelle: "Avoir",
-    nouveau: "Nouvel avoir",
-    modifier: "Modifier l'avoir",
-    aucun: "Aucun avoir",
-    premier: "mon premier avoir",
-    pluriel: "Avoirs",
+    libelle: $localize`:avoir (document)|Type de document:Avoir`,
+    nouveau: $localize`Nouvel avoir`,
+    modifier: $localize`Modifier l'avoir`,
+    aucun: $localize`Aucun avoir`,
+    pluriel: $localize`:avoir (document)|Type de document, au pluriel:Avoirs`,
     route: "/avoirs",
-    feminin: false,
     mentions: true,
     etats: ["brouillon", "emis"],
+    textes: {
+      aucunPourLeMoment: $localize`Aucun avoir pour le moment`,
+      creerPremier: $localize`Créer mon premier avoir`,
+      tous: $localize`:accord avec « avoir »|Onglet de liste qui montre tous les avoirs:Tous`,
+      enregistre: (n) => $localize`Avoir ${n}:numero: enregistré.`,
+      misAJour: (n) => $localize`Avoir ${n}:numero: mis à jour.`,
+      creeDepuis: (n, source) => $localize`Avoir ${n}:numero: créé à partir de ${source}:source:.`,
+      copieCreee: (n, source) => $localize`:accord avec « avoir »|Copie d'un avoir:${n}:numero: créé à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « avoir »|Avoir supprimé:${n}:numero: a été supprimé.`,
+      emis: $localize`Avoir émis.`,
+      finaliser: (n) => $localize`Finaliser l'avoir ${n}:numero: ?`,
+    },
   },
 };
 
-/** Accorde un participe avec le type de document : « enregistré » → « enregistrée ». */
-export const accorder = (type: TypeDocument, participe: string) => (INFO_TYPE_DOCUMENT[type].feminin ? `${participe}e` : participe);
+/** Événements du journal d'un document montrés dans « Activité récente » (Mon Tableau). */
+export type EvenementDocument =
+  | "creation"
+  | "finaliser"
+  | "accepter"
+  | "refuser"
+  | "reouvrir"
+  | "valider"
+  | "devalider"
+  | "cloturer"
+  | "annuler"
+  | "emettre"
+  | "envoyer_email"
+  | "suppression";
+
+/**
+ * Participe d'un événement, accordé au type de document : « Devis D-1 créé », « Facture F-1
+ * créée ». Chaque type a les siens : le genre d'un même document change d'une langue à l'autre.
+ */
+export const PARTICIPES_EVENEMENT: Record<TypeDocument, Record<EvenementDocument, string>> = {
+  devis: {
+    creation: $localize`:accord avec « devis »|Activité, « Devis D-1 créé »:créé`,
+    finaliser: $localize`:accord avec « devis »|Activité, « Devis D-1 finalisé »:finalisé`,
+    accepter: $localize`:accord avec « devis »|Activité, « Devis D-1 accepté »:accepté`,
+    refuser: $localize`:accord avec « devis »|Activité, « Devis D-1 refusé »:refusé`,
+    reouvrir: $localize`:accord avec « devis »|Activité, « Devis D-1 rouvert »:rouvert`,
+    valider: $localize`:accord avec « devis »|Activité, « Devis D-1 validé »:validé`,
+    devalider: $localize`:accord avec « devis »|Activité, « Devis D-1 dévalidé »:dévalidé`,
+    cloturer: $localize`:accord avec « devis »|Activité, « Devis D-1 clôturé »:clôturé`,
+    annuler: $localize`:accord avec « devis »|Activité, « Devis D-1 annulé »:annulé`,
+    emettre: $localize`:accord avec « devis »|Activité, « Devis D-1 émis »:émis`,
+    envoyer_email: $localize`:accord avec « devis »|Activité, « Devis D-1 envoyé par e-mail »:envoyé par e-mail`,
+    suppression: $localize`:accord avec « devis »|Activité, « Devis D-1 supprimé »:supprimé`,
+  },
+  commande_client: {
+    creation: $localize`:accord avec « commande »|Activité, « Commande C-1 créée »:créée`,
+    finaliser: $localize`:accord avec « commande »|Activité, « Commande C-1 finalisée »:finalisée`,
+    accepter: $localize`:accord avec « commande »|Activité, « Commande C-1 acceptée »:acceptée`,
+    refuser: $localize`:accord avec « commande »|Activité, « Commande C-1 refusée »:refusée`,
+    reouvrir: $localize`:accord avec « commande »|Activité, « Commande C-1 rouverte »:rouverte`,
+    valider: $localize`:accord avec « commande »|Activité, « Commande C-1 validée »:validée`,
+    devalider: $localize`:accord avec « commande »|Activité, « Commande C-1 dévalidée »:dévalidée`,
+    cloturer: $localize`:accord avec « commande »|Activité, « Commande C-1 clôturée »:clôturée`,
+    annuler: $localize`:accord avec « commande »|Activité, « Commande C-1 annulée »:annulée`,
+    emettre: $localize`:accord avec « commande »|Activité, « Commande C-1 émise »:émise`,
+    envoyer_email: $localize`:accord avec « commande »|Activité, « Commande C-1 envoyée par e-mail »:envoyée par e-mail`,
+    suppression: $localize`:accord avec « commande »|Activité, « Commande C-1 supprimée »:supprimée`,
+  },
+  bon_livraison: {
+    creation: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 créé »:créé`,
+    finaliser: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 finalisé »:finalisé`,
+    accepter: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 accepté »:accepté`,
+    refuser: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 refusé »:refusé`,
+    reouvrir: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 rouvert »:rouvert`,
+    valider: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 validé »:validé`,
+    devalider: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 dévalidé »:dévalidé`,
+    cloturer: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 clôturé »:clôturé`,
+    annuler: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 annulé »:annulé`,
+    emettre: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 émis »:émis`,
+    envoyer_email: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 envoyé par e-mail »:envoyé par e-mail`,
+    suppression: $localize`:accord avec « bon de livraison »|Activité, « Bon de livraison BL-1 supprimé »:supprimé`,
+  },
+  facture: {
+    creation: $localize`:accord avec « facture »|Activité, « Facture F-1 créée »:créée`,
+    finaliser: $localize`:accord avec « facture »|Activité, « Facture F-1 finalisée »:finalisée`,
+    accepter: $localize`:accord avec « facture »|Activité, « Facture F-1 acceptée »:acceptée`,
+    refuser: $localize`:accord avec « facture »|Activité, « Facture F-1 refusée »:refusée`,
+    reouvrir: $localize`:accord avec « facture »|Activité, « Facture F-1 rouverte »:rouverte`,
+    valider: $localize`:accord avec « facture »|Activité, « Facture F-1 validée »:validée`,
+    devalider: $localize`:accord avec « facture »|Activité, « Facture F-1 dévalidée »:dévalidée`,
+    cloturer: $localize`:accord avec « facture »|Activité, « Facture F-1 clôturée »:clôturée`,
+    annuler: $localize`:accord avec « facture »|Activité, « Facture F-1 annulée »:annulée`,
+    emettre: $localize`:accord avec « facture »|Activité, « Facture F-1 émise »:émise`,
+    envoyer_email: $localize`:accord avec « facture »|Activité, « Facture F-1 envoyée par e-mail »:envoyée par e-mail`,
+    suppression: $localize`:accord avec « facture »|Activité, « Facture F-1 supprimée »:supprimée`,
+  },
+  avoir: {
+    creation: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 créé »:créé`,
+    finaliser: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 finalisé »:finalisé`,
+    accepter: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 accepté »:accepté`,
+    refuser: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 refusé »:refusé`,
+    reouvrir: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 rouvert »:rouvert`,
+    valider: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 validé »:validé`,
+    devalider: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 dévalidé »:dévalidé`,
+    cloturer: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 clôturé »:clôturé`,
+    annuler: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 annulé »:annulé`,
+    emettre: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 émis »:émis`,
+    envoyer_email: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 envoyé par e-mail »:envoyé par e-mail`,
+    suppression: $localize`:accord avec « avoir »|Activité, « Avoir AV-1 supprimé »:supprimé`,
+  },
+};
 
 export interface InfoEtat {
   libelle: string;
@@ -634,44 +806,44 @@ const rouge = { badge: "bg-rose-50 text-rose-800 ring-rose-600/20", point: "bg-r
 const ambre = { badge: "bg-amber-50 text-amber-800 ring-amber-600/20", point: "bg-amber-500" };
 
 export const INFO_ETAT: Record<EtatAffiche, InfoEtat> = {
-  en_cours: { libelle: "En cours", ...gris },
-  en_attente: { libelle: "En attente", ...bleu },
-  expire: { libelle: "Expiré", ...ambre },
-  accepte: { libelle: "Accepté", ...vert },
-  refuse: { libelle: "Refusé", ...rouge },
-  cloturee: { libelle: "Clôturée", ...vert },
-  annulee: { libelle: "Annulée", ...rouge },
-  brouillon: { libelle: "Brouillon", ...gris },
-  valide: { libelle: "Validé", ...vert },
-  emis: { libelle: "Émis", ...vert },
+  en_cours: { libelle: $localize`:État d'un document:En cours`, ...gris },
+  en_attente: { libelle: $localize`:État d'un devis:En attente`, ...bleu },
+  expire: { libelle: $localize`:accord avec « devis »|État d'un devis:Expiré`, ...ambre },
+  accepte: { libelle: $localize`:accord avec « devis »|État d'un devis:Accepté`, ...vert },
+  refuse: { libelle: $localize`:accord avec « devis »|État d'un devis:Refusé`, ...rouge },
+  cloturee: { libelle: $localize`:accord avec « commande »|État d'une commande:Clôturée`, ...vert },
+  annulee: { libelle: $localize`:accord avec « commande »|État d'une commande:Annulée`, ...rouge },
+  brouillon: { libelle: $localize`:État d'un document:Brouillon`, ...gris },
+  valide: { libelle: $localize`:accord avec « bon de livraison »|État d'un bon de livraison:Validé`, ...vert },
+  emis: { libelle: $localize`:accord avec « avoir »|État d'un avoir:Émis`, ...vert },
 };
 
 export const INFO_LIVRAISON: Record<EtatLivraison, InfoEtat> = {
-  aucune: { libelle: "Non livrée", ...gris },
-  partielle: { libelle: "Livraison partielle", ...ambre },
-  complete: { libelle: "Livrée", ...vert },
-  sans_objet: { libelle: "Sans livraison", ...gris },
+  aucune: { libelle: $localize`:accord avec « commande »|Livraison d'une commande:Non livrée`, ...gris },
+  partielle: { libelle: $localize`:Livraison d'une commande:Livraison partielle`, ...ambre },
+  complete: { libelle: $localize`:accord avec « commande »|Livraison d'une commande:Livrée`, ...vert },
+  sans_objet: { libelle: $localize`:Livraison d'une commande:Sans livraison`, ...gris },
 };
 
 export const INFO_CIRCUIT: Record<CircuitFacture, { libelle: string; aide: string; icone: "file-check" | "landmark" }> = {
   b2b: {
-    libelle: "Facture électronique",
-    aide: "Facture à une entreprise française : elle se transmet par la plateforme agréée (obligatoire à partir du 1er septembre 2027).",
+    libelle: $localize`Facture électronique`,
+    aide: $localize`Facture à une entreprise française : elle se transmet par la plateforme agréée (obligatoire à partir du 1er septembre 2027).`,
     icone: "file-check",
   },
   b2g: {
-    libelle: "Facture électronique",
-    aide: "Facture à un organisme public : elle est obligatoirement électronique (Chorus Pro) et se transmet par la plateforme agréée.",
+    libelle: $localize`Facture électronique`,
+    aide: $localize`Facture à un organisme public : elle est obligatoirement électronique (Chorus Pro) et se transmet par la plateforme agréée.`,
     icone: "file-check",
   },
   b2c: {
-    libelle: "E-reporting",
-    aide: "Vente à un particulier : pas de facture électronique, la vente est déclarée à l'administration (e-reporting, à partir du 1er septembre 2027).",
+    libelle: $localize`E-reporting`,
+    aide: $localize`Vente à un particulier : pas de facture électronique, la vente est déclarée à l'administration (e-reporting, à partir du 1er septembre 2027).`,
     icone: "landmark",
   },
   international: {
-    libelle: "E-reporting",
-    aide: "Client établi hors de France : pas de facture électronique, la vente est déclarée à l'administration (e-reporting, à partir du 1er septembre 2027).",
+    libelle: $localize`E-reporting`,
+    aide: $localize`Client établi hors de France : pas de facture électronique, la vente est déclarée à l'administration (e-reporting, à partir du 1er septembre 2027).`,
     icone: "landmark",
   },
 };
@@ -684,22 +856,23 @@ export function badgeCircuit(circuit: CircuitFacture | null, plateforme: EtatPla
   if (!circuit) return null;
   const info = INFO_CIRCUIT[circuit];
   if (plateforme === "avoir_interne") {
-    return { ...info, libelle: "Avoir interne", aide: "Avoir d'annulation d'une facture refusée ou rejetée : il ne se transmet pas à la plateforme.", ...gris };
+    return { ...info, libelle: $localize`Avoir interne`, aide: $localize`Avoir d'annulation d'une facture refusée ou rejetée : il ne se transmet pas à la plateforme.`, ...gris };
   }
   if (plateforme === "non_transmise") {
-    return { ...info, libelle: `${info.libelle} à transmettre`, ...(transmissionObligatoire(circuit, date) ? ambre : bleu) };
+    const libelle = circuit === "b2b" || circuit === "b2g" ? $localize`Facture électronique à transmettre` : $localize`E-reporting à transmettre`;
+    return { ...info, libelle, ...(transmissionObligatoire(circuit, date) ? ambre : bleu) };
   }
   return { ...info, ...(circuit === "b2b" || circuit === "b2g" ? bleu : gris) };
 }
 
 export const INFO_ETAT_PLATEFORME: Record<EtatPlateforme, InfoEtat> = {
-  non_transmise: { libelle: "À transmettre", ...ambre },
-  en_cours: { libelle: "En cours", ...bleu },
-  rejetee: { libelle: "Rejetée", ...rouge },
-  refusee: { libelle: "Refusée par le client", ...rouge },
-  acceptee: { libelle: "Acceptée", ...vert },
-  encaissee: { libelle: "Encaissée", ...vert },
-  avoir_interne: { libelle: "Avoir interne", ...gris },
+  non_transmise: { libelle: $localize`:État d'une facture électronique:À transmettre`, ...ambre },
+  en_cours: { libelle: $localize`:État d'un document:En cours`, ...bleu },
+  rejetee: { libelle: $localize`:accord avec « facture »|État d'une facture électronique:Rejetée`, ...rouge },
+  refusee: { libelle: $localize`:accord avec « facture »|État d'une facture électronique:Refusée par le client`, ...rouge },
+  acceptee: { libelle: $localize`:accord avec « facture »|État d'une facture électronique:Acceptée`, ...vert },
+  encaissee: { libelle: $localize`:accord avec « facture »|État d'une facture électronique:Encaissée`, ...vert },
+  avoir_interne: { libelle: $localize`Avoir interne`, ...gris },
 };
 
 /** Bandeau d'une facture ou d'un avoir émis à transmettre, refusé ou rejeté (étape 12B). */
@@ -724,41 +897,62 @@ export function rappelPlateforme(d: {
     case "avoir_interne":
       return {
         ton: "gris",
-        texte: "Avoir interne : il annule dans vos comptes une facture refusée ou rejetée par la plateforme. Il ne se transmet pas.",
+        texte: $localize`Avoir interne : il annule dans vos comptes une facture refusée ou rejetée par la plateforme. Il ne se transmet pas.`,
         actions: [],
       };
     case "refusee":
     case "rejetee": {
-      const quoi = d.plateforme === "refusee" ? `${avoir ? "refusé" : "refusée"} par le client` : `${avoir ? "rejeté" : "rejetée"} par la plateforme`;
-      if (avoir) return { ton: "rose", texte: `Avoir ${quoi}. Établissez un nouvel avoir depuis la facture.`, actions: [] };
+      const refusee = d.plateforme === "refusee";
+      if (avoir) {
+        return {
+          ton: "rose",
+          texte: refusee
+            ? $localize`Avoir refusé par le client. Établissez un nouvel avoir depuis la facture.`
+            : $localize`Avoir rejeté par la plateforme. Établissez un nouvel avoir depuis la facture.`,
+          actions: [],
+        };
+      }
       if (d.annulee) {
         return {
           ton: "rose",
-          texte: `Facture ${quoi}, annulée par un avoir interne : établissez la facture corrigée, depuis le document d'origine ou en nouvelle facture.`,
+          texte: refusee
+            ? $localize`Facture refusée par le client, annulée par un avoir interne : établissez la facture corrigée, depuis le document d'origine ou en nouvelle facture.`
+            : $localize`Facture rejetée par la plateforme, annulée par un avoir interne : établissez la facture corrigée, depuis le document d'origine ou en nouvelle facture.`,
           actions: ["refacturer"],
         };
       }
       return {
         ton: "rose",
-        texte: `Facture ${quoi}. Une facture émise ne se modifie pas : annulez-la par un avoir d'annulation (avoir interne, qui ne se transmet pas), puis établissez la facture corrigée.`,
+        texte: refusee
+          ? $localize`Facture refusée par le client. Une facture émise ne se modifie pas : annulez-la par un avoir d'annulation (avoir interne, qui ne se transmet pas), puis établissez la facture corrigée.`
+          : $localize`Facture rejetée par la plateforme. Une facture émise ne se modifie pas : annulez-la par un avoir d'annulation (avoir interne, qui ne se transmet pas), puis établissez la facture corrigée.`,
         actions: ["avoir"],
       };
     }
     case "non_transmise": {
-      const ce = avoir ? "Cet avoir" : "Cette facture";
       if (d.circuit === "b2g") {
         return {
           ton: "ambre",
-          texte: `${ce} à un organisme public est obligatoirement électronique : ${avoir ? "transmettez-le" : "transmettez-la"} par la plateforme agréée.`,
+          texte: avoir
+            ? $localize`Cet avoir à un organisme public est obligatoirement électronique : transmettez-le par la plateforme agréée.`
+            : $localize`Cette facture à un organisme public est obligatoirement électronique : transmettez-la par la plateforme agréée.`,
           actions: ["transmettre"],
         };
       }
       if (transmissionObligatoire(d.circuit, d.date)) {
-        return { ton: "ambre", texte: `À transmettre par la plateforme agréée : c'est obligatoire pour ${avoir ? "un avoir" : "une facture"} à une entreprise française.`, actions: ["transmettre"] };
+        return {
+          ton: "ambre",
+          texte: avoir
+            ? $localize`À transmettre par la plateforme agréée : c'est obligatoire pour un avoir à une entreprise française.`
+            : $localize`À transmettre par la plateforme agréée : c'est obligatoire pour une facture à une entreprise française.`,
+          actions: ["transmettre"],
+        };
       }
       return {
         ton: "info",
-        texte: `À partir du 1er septembre 2027, les factures et avoirs aux entreprises françaises se transmettent par la plateforme agréée. ${ce} peut déjà l'être.`,
+        texte: avoir
+          ? $localize`À partir du 1er septembre 2027, les factures et avoirs aux entreprises françaises se transmettent par la plateforme agréée. Cet avoir peut déjà l'être.`
+          : $localize`À partir du 1er septembre 2027, les factures et avoirs aux entreprises françaises se transmettent par la plateforme agréée. Cette facture peut déjà l'être.`,
         actions: ["transmettre"],
       };
     }
@@ -769,86 +963,87 @@ export function rappelPlateforme(d: {
 
 /** Libellé d'un état, accordé au type (« Émise » pour une facture). */
 export const libelleEtat = (etat: EtatAffiche, type?: TypeDocument) =>
-  etat === "emis" && type === "facture" ? "Émise" : INFO_ETAT[etat].libelle;
+  etat === "emis" && type === "facture" ? $localize`:accord avec « facture »|État d'une facture:Émise` : INFO_ETAT[etat].libelle;
 
 /** Nature d'une facture (« Acompte », « Situation n° 2 », « Solde »), vide pour une facture simple. */
 export function libelleNature(nature: NatureFacture, situation: number | null = null): string {
   switch (nature) {
     case "acompte":
-      return "Acompte";
+      return $localize`:Nature d'une facture:Acompte`;
     case "situation":
-      return situation ? `Situation n° ${situation}` : "Situation";
+      return situation ? $localize`:Nature d'une facture:Situation n° ${situation}:numero:` : $localize`:Nature d'une facture:Situation`;
     case "solde":
-      return "Solde";
+      return $localize`:facture de solde|Nature d'une facture:Solde`;
     default:
       return "";
   }
 }
 
 export const LIBELLES_OPERATION: Record<string, string> = {
-  biens: "Livraison de biens",
-  services: "Prestation de services",
-  mixte: "Biens et services",
+  biens: $localize`:Catégorie de l'opération:Livraison de biens`,
+  services: $localize`:Catégorie de l'opération:Prestation de services`,
+  mixte: $localize`:Catégorie de l'opération:Biens et services`,
 };
 
 export const LIBELLES_ZONE: Record<ZoneMention, string> = {
-  entete: "En-tête",
-  totaux: "Sous les totaux",
-  pied: "Pied de page",
-  signature: "Zone de signature",
+  entete: $localize`:Zone d'un document imprimé:En-tête`,
+  totaux: $localize`:Zone d'un document imprimé:Sous les totaux`,
+  pied: $localize`:Zone d'un document imprimé:Pied de page`,
+  signature: $localize`:Zone d'un document imprimé:Zone de signature`,
 };
 
 /** Noms des champs d'un document, pour l'historique (« Modification : Lignes, Objet »). */
 export const LIBELLES_CHAMPS_DOCUMENT: Record<string, string> = {
-  clientId: "Client",
-  clientCode: "Code client",
-  clientNom: "Nom du client",
-  clientType: "Type de client",
-  clientSiret: "SIRET du client",
-  clientTva: "N° de TVA du client",
-  date: "Date",
-  adresseFacturationId: "Adresse de facturation",
-  adresseFacturation: "Adresse de facturation",
-  adresseChantierId: "Adresse du chantier",
-  adresseChantier: "Adresse du chantier",
-  contactId: "Contact",
-  contact: "Contact",
-  objet: "Objet",
-  referenceClient: "Référence client",
-  commercialId: "Commercial",
-  tarifId: "Tarif",
-  categorieComptableId: "Catégorie comptable",
-  tauxTvaDefautId: "Taux de TVA par défaut",
-  conditionPaiementId: "Conditions de paiement",
-  dateValidite: "Date de validité",
-  dateDebutTravaux: "Début des travaux",
-  dureeTravaux: "Durée des travaux",
-  dateLivraison: "Livraison prévue",
-  horsEtablissement: "Signé hors établissement",
-  gestionDechets: "Gestion des déchets",
-  acomptePourcent: "Acompte",
-  remiseGlobale: "Remise globale",
-  retenuePourcent: "Retenue de garantie",
-  dateEcheanceRetenue: "Libération de la retenue",
-  categorieOperation: "Catégorie de l'opération",
-  acompteMontantTtc: "Montant de l'acompte",
-  introduction: "Introduction",
-  pied: "Pied de page",
-  notesInternes: "Notes internes",
-  lignes: "Lignes",
+  clientId: $localize`:Champ d'un document, dans l'historique:Client`,
+  clientCode: $localize`:Champ d'un document, dans l'historique:Code client`,
+  clientNom: $localize`:Champ d'un document, dans l'historique:Nom du client`,
+  clientType: $localize`:Champ d'un document, dans l'historique:Type de client`,
+  clientSiret: $localize`:Champ d'un document, dans l'historique:SIRET du client`,
+  clientTva: $localize`:Champ d'un document, dans l'historique:N° de TVA du client`,
+  date: $localize`:Champ d'un document, dans l'historique:Date`,
+  adresseFacturationId: $localize`:Champ d'un document, dans l'historique:Adresse de facturation`,
+  adresseFacturation: $localize`:Champ d'un document, dans l'historique:Adresse de facturation`,
+  adresseChantierId: $localize`:Champ d'un document, dans l'historique:Adresse du chantier`,
+  adresseChantier: $localize`:Champ d'un document, dans l'historique:Adresse du chantier`,
+  contactId: $localize`:Champ d'un document, dans l'historique:Contact`,
+  contact: $localize`:Champ d'un document, dans l'historique:Contact`,
+  objet: $localize`:Champ d'un document, dans l'historique:Objet`,
+  referenceClient: $localize`:Champ d'un document, dans l'historique:Référence client`,
+  commercialId: $localize`:Champ d'un document, dans l'historique:Commercial`,
+  tarifId: $localize`:Champ d'un document, dans l'historique:Tarif`,
+  categorieComptableId: $localize`:Champ d'un document, dans l'historique:Catégorie comptable`,
+  tauxTvaDefautId: $localize`:Champ d'un document, dans l'historique:Taux de TVA par défaut`,
+  conditionPaiementId: $localize`:Champ d'un document, dans l'historique:Conditions de paiement`,
+  dateValidite: $localize`:Champ d'un document, dans l'historique:Date de validité`,
+  dateDebutTravaux: $localize`:Champ d'un document, dans l'historique:Début des travaux`,
+  dureeTravaux: $localize`:Champ d'un document, dans l'historique:Durée des travaux`,
+  dateLivraison: $localize`:Champ d'un document, dans l'historique:Livraison prévue`,
+  horsEtablissement: $localize`:Champ d'un document, dans l'historique:Signé hors établissement`,
+  gestionDechets: $localize`:Champ d'un document, dans l'historique:Gestion des déchets`,
+  acomptePourcent: $localize`:Champ d'un document, dans l'historique:Acompte`,
+  remiseGlobale: $localize`:Champ d'un document, dans l'historique:Remise globale`,
+  retenuePourcent: $localize`:Champ d'un document, dans l'historique:Retenue de garantie`,
+  dateEcheanceRetenue: $localize`:Champ d'un document, dans l'historique:Libération de la retenue`,
+  categorieOperation: $localize`:Champ d'un document, dans l'historique:Catégorie de l'opération`,
+  acompteMontantTtc: $localize`:Champ d'un document, dans l'historique:Montant de l'acompte`,
+  introduction: $localize`:Champ d'un document, dans l'historique:Introduction`,
+  pied: $localize`:Champ d'un document, dans l'historique:Pied de page`,
+  notesInternes: $localize`:Champ d'un document, dans l'historique:Notes internes`,
+  langue: $localize`:Champ d'un document, dans l'historique:Langue`,
+  lignes: $localize`:Champ d'un document, dans l'historique:Lignes`,
 };
 
 /** Libellés des changements d'état dans l'historique. */
 export const LIBELLES_TRANSITION: Record<string, string> = {
-  finaliser: "Finalisé",
-  accepter: "Accepté",
-  refuser: "Refusé",
-  reouvrir: "Rouvert",
-  cloturer: "Clôture",
-  annuler: "Annulation",
-  valider: "Validation",
-  devalider: "Dévalidation",
-  emettre: "Émission",
-  exporter_pdf: "PDF enregistré",
-  envoyer_email: "Envoyé par email",
+  finaliser: $localize`:Changement d'état, dans l'historique:Finalisé`,
+  accepter: $localize`:Changement d'état, dans l'historique:Accepté`,
+  refuser: $localize`:Changement d'état, dans l'historique:Refusé`,
+  reouvrir: $localize`:Changement d'état, dans l'historique:Rouvert`,
+  cloturer: $localize`:Changement d'état, dans l'historique:Clôture`,
+  annuler: $localize`:Changement d'état, dans l'historique:Annulation`,
+  valider: $localize`:Changement d'état, dans l'historique:Validation`,
+  devalider: $localize`:Changement d'état, dans l'historique:Dévalidation`,
+  emettre: $localize`:Changement d'état, dans l'historique:Émission`,
+  exporter_pdf: $localize`:Changement d'état, dans l'historique:PDF enregistré`,
+  envoyer_email: $localize`:Changement d'état, dans l'historique:Envoyé par email`,
 };

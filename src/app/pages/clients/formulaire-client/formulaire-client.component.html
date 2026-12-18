@@ -3,19 +3,14 @@
   class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800"
 >
   <app-icon name="arrow-left" class="size-4" />
-  {{ id ? (fiche()?.nomAffiche ?? "Client") : "Clients" }}
+  {{ libelleRetour() }}
 </a>
-<app-page-header
-  [title]="id ? 'Modifier le client' : 'Nouveau client'"
-  [subtitle]="
-    fiche() ? 'Code ' + fiche()!.code + ' · les champs marqués d\'un * sont obligatoires.' : 'Les champs marqués d\'un * sont obligatoires.'
-  "
-/>
+<app-page-header [title]="titre" [subtitle]="sousTitre()" />
 
 @if (horsTauri) {
   <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
     <app-icon name="info" class="size-5 text-amber-600" />
-    <p>Mode navigateur : {{ horsTauri }}</p>
+    <p i18n>Mode navigateur : {{ horsTauri // i18n(ph="message") }}</p>
   </div>
 }
 
@@ -27,12 +22,12 @@
 }
 
 @if (chargement()) {
-  <p class="text-sm text-zinc-500">Chargement de la fiche…</p>
+  <p class="text-sm text-zinc-500" i18n>Chargement de la fiche…</p>
 } @else {
 <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-formulaire="client">
   <!-- 1. Type de client -->
   <fieldset>
-    <legend class="mb-3 text-base font-semibold text-zinc-900">Type de client</legend>
+    <legend class="mb-3 text-base font-semibold text-zinc-900" i18n>Type de client</legend>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       @for (t of types; track t.valeur) {
         <label
@@ -61,22 +56,22 @@
   </fieldset>
 
   <!-- 2. Identité -->
-  <app-section-formulaire titre="Identité" [description]="info().aideIdentite">
+  <app-section-formulaire titre="Identité" i18n-titre [description]="info().aideIdentite">
     <div class="card grid gap-5 p-6 sm:grid-cols-2">
       @if (type() === "particulier") {
         <div class="grid gap-5 sm:col-span-2 sm:grid-cols-[9rem_1fr_1fr]">
-          <app-champ libelle="Civilité">
+          <app-champ libelle="Civilité" i18n-libelle>
             <select id="civilite" class="input" formControlName="civilite">
               <option value="">-</option>
-              <option value="M.">M.</option>
-              <option value="Mme">Mme</option>
-              <option value="M. et Mme">M. et Mme</option>
+              <option value="M." i18n="Civilité, monsieur">M.</option>
+              <option value="Mme" i18n="Civilité, madame">Mme</option>
+              <option value="M. et Mme" i18n="Civilité, monsieur et madame">M. et Mme</option>
             </select>
           </app-champ>
-          <app-champ libelle="Prénom">
+          <app-champ libelle="Prénom" i18n-libelle>
             <input id="prenom" class="input" formControlName="prenom" autocomplete="off" />
           </app-champ>
-          <app-champ libelle="Nom" requis>
+          <app-champ libelle="Nom" i18n-libelle="nom de famille|" requis>
             <input id="nom" class="input" formControlName="nom" autocomplete="off" />
           </app-champ>
         </div>
@@ -87,29 +82,23 @@
             class="input"
             formControlName="raisonSociale"
             autocomplete="off"
-            [placeholder]="
-              type() === 'copropriete'
-                ? 'Ex. Résidence Les Tilleuls'
-                : type() === 'collectivite'
-                  ? 'Ex. Mairie de Saint-Genis-Laval'
-                  : ''
-            "
+            [placeholder]="placeholderNom()"
           />
         </app-champ>
 
         @if (actif("formeJuridique")) {
-          <app-champ [libelle]="type() === 'collectivite' ? 'Type de collectivité' : 'Forme juridique'">
+          <app-champ [libelle]="libelleForme()">
             <select id="formeJuridique" class="input" formControlName="formeJuridique">
               <option value="">-</option>
               @for (f of type() === "collectivite" ? typesCollectivite : formesJuridiques; track f) {
-                <option [value]="f">{{ f }}</option>
+                <option [value]="f">{{ libelleValeurForme(f) }}</option>
               }
             </select>
           </app-champ>
         }
 
         @if (actif("rna")) {
-          <app-champ libelle="N° RNA" aide="Répertoire national des associations.">
+          <app-champ libelle="N° RNA" i18n-libelle aide="Répertoire national des associations." i18n-aide>
             <input
               id="rna"
               class="input font-mono uppercase"
@@ -121,7 +110,7 @@
         }
 
         @if (actif("immatriculationCopro")) {
-          <app-champ libelle="N° d'immatriculation" aide="Registre national des copropriétés.">
+          <app-champ libelle="N° d'immatriculation" i18n-libelle aide="Registre national des copropriétés." i18n-aide>
             <input
               id="immatriculationCopro"
               class="input font-mono uppercase"
@@ -129,12 +118,13 @@
               autocomplete="off"
             />
           </app-champ>
-          <app-champ libelle="Syndic">
+          <app-champ libelle="Syndic" i18n-libelle>
             <input
               id="syndic"
               class="input"
               formControlName="syndic"
               placeholder="Ex. Cabinet Durand Immobilier"
+              i18n-placeholder
               autocomplete="off"
             />
           </app-champ>
@@ -142,13 +132,7 @@
 
         <app-champ
           libelle="SIRET"
-          [aide]="
-            type() === 'collectivite'
-              ? 'Nécessaire pour facturer via Chorus Pro.'
-              : type() !== 'entreprise'
-                ? 'Facultatif.'
-                : null
-          "
+          [aide]="aideSiret()"
         >
           <input
             id="siret"
@@ -156,6 +140,7 @@
             formControlName="siret"
             inputmode="numeric"
             placeholder="14 chiffres"
+            i18n-placeholder
             autocomplete="off"
           />
         </app-champ>
@@ -163,26 +148,25 @@
         @if (actif("tvaIntracom")) {
           <app-champ
             libelle="N° de TVA intracommunautaire"
-            [aide]="
-              !suggestionTva() && type() === 'association' ? 'Seulement si l\'association est assujettie à la TVA.' : null
-            "
+            i18n-libelle
+            [aide]="aideTvaIntracom()"
           >
             <input
               id="tvaIntracom"
               class="input font-mono uppercase"
               formControlName="tvaIntracom"
-              placeholder="FR00123456789"
+              [placeholder]="'FR00123456789'"
               autocomplete="off"
             />
             @if (suggestionTva(); as suggestion) {
-              <p aide class="champ-aide">
+              <p aide class="champ-aide" i18n>
                 Déduit du SIRET :
                 <button
                   type="button"
                   class="font-mono font-medium text-brand-700 underline underline-offset-2 hover:text-brand-600"
                   (click)="utiliserSuggestionTva(suggestion)"
                 >
-                  utiliser {{ suggestion }}
+                  utiliser {{ suggestion // i18n(ph="tva") }}
                 </button>
               </p>
             }
@@ -190,7 +174,7 @@
         }
 
         @if (actif("codeService")) {
-          <app-champ libelle="Code service Chorus Pro" aide="Facultatif, communiqué par la collectivité.">
+          <app-champ libelle="Code service Chorus Pro" i18n-libelle aide="Facultatif, communiqué par la collectivité." i18n-aide>
             <input id="codeService" class="input" formControlName="codeService" autocomplete="off" />
           </app-champ>
         }
@@ -203,43 +187,47 @@
   <!-- 3. Coordonnées et adresse principale -->
   <app-section-formulaire
     titre="Coordonnées"
+    i18n-titre
     description="Adresse principale (siège ou domicile) : elle sert aussi pour la facturation et la livraison, sauf adresse dédiée."
+    i18n-description
   >
     <div class="card grid gap-5 p-6 sm:grid-cols-6">
-      <app-champ class="sm:col-span-3" libelle="Email">
+      <app-champ class="sm:col-span-3" libelle="Email" i18n-libelle>
         <input id="email" type="email" class="input" formControlName="email" autocomplete="off" />
       </app-champ>
-      <app-champ class="sm:col-span-3" libelle="Site web">
-        <input id="siteWeb" class="input" formControlName="siteWeb" placeholder="www.exemple.fr" autocomplete="off" />
+      <app-champ class="sm:col-span-3" libelle="Site web" i18n-libelle>
+        <input id="siteWeb" class="input" formControlName="siteWeb" placeholder="www.exemple.fr" i18n-placeholder autocomplete="off" />
       </app-champ>
-      <app-champ class="sm:col-span-3" libelle="Téléphone">
+      <app-champ class="sm:col-span-3" libelle="Téléphone" i18n-libelle>
         <input id="telephone" type="tel" class="input" formControlName="telephone" autocomplete="off" />
       </app-champ>
-      <app-champ class="sm:col-span-3" libelle="Mobile">
+      <app-champ class="sm:col-span-3" libelle="Mobile" i18n-libelle>
         <input id="mobile" type="tel" class="input" formControlName="mobile" autocomplete="off" />
       </app-champ>
       <ng-container formGroupName="adresse">
-        <app-champ class="sm:col-span-6" libelle="Adresse">
+        <app-champ class="sm:col-span-6" libelle="Adresse" i18n-libelle>
           <input
             id="adresseLigne1"
             class="input"
             formControlName="ligne1"
             placeholder="N° et rue"
+            i18n-placeholder
             autocomplete="off"
             appAutocompletionAdresse
             [groupeAdresse]="form.controls.adresse"
           />
         </app-champ>
-        <app-champ class="sm:col-span-6" libelle="Complément d'adresse">
+        <app-champ class="sm:col-span-6" libelle="Complément d'adresse" i18n-libelle>
           <input
             id="adresseLigne2"
             class="input"
             formControlName="ligne2"
             placeholder="Bâtiment, étage, lieu-dit…"
+            i18n-placeholder
             autocomplete="off"
           />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Code postal">
+        <app-champ class="sm:col-span-2" libelle="Code postal" i18n-libelle>
           <input
             id="codePostal"
             class="input"
@@ -249,10 +237,10 @@
             [groupeAdresse]="form.controls.adresse"
           />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Ville">
+        <app-champ class="sm:col-span-2" libelle="Ville" i18n-libelle>
           <input id="ville" class="input" formControlName="ville" autocomplete="off" />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Pays">
+        <app-champ class="sm:col-span-2" libelle="Pays" i18n-libelle>
           <input id="pays" class="input" formControlName="pays" autocomplete="off" />
         </app-champ>
       </ng-container>
@@ -264,6 +252,8 @@
   <!-- 4. Autres adresses -->
   <app-section-formulaire
     titre="Autres adresses"
+    i18n-titre
+    i18n-description
     description="Adresse de facturation différente, adresses de livraison, d'intervention ou de chantier. Celle « par défaut » est proposée sur les devis et factures."
   >
     <app-editeur-adresses [adresses]="form.controls.autresAdresses" [types]="typesAdresse" />
@@ -274,7 +264,9 @@
     <hr class="border-zinc-200" />
     <app-section-formulaire
       titre="Contacts"
+      i18n-titre
       description="Les personnes avec qui vous échangez. Le contact principal reçoit les devis."
+      i18n-description
     >
       <app-editeur-contacts [contacts]="contacts" [principal]="form.controls.contactPrincipal" />
     </app-section-formulaire>
@@ -285,66 +277,99 @@
   <!-- 6. Conditions commerciales -->
   <app-section-formulaire
     titre="Conditions commerciales"
+    i18n-titre
     description="Valeurs proposées par défaut sur les devis et factures de ce client."
+    i18n-description
   >
     <div class="card grid gap-5 p-6 sm:grid-cols-2">
       <app-champ
         libelle="TVA par défaut"
-        [aide]="
-          categorieImposante()
-            ? 'Imposé par la catégorie « ' + categorieImposante()!.nom + ' ».'
-            : info().tvaDefaut === 10
-              ? '10 % pour la rénovation d\'un logement achevé depuis plus de 2 ans.'
-              : '20 % : taux normal.'
-        "
+        i18n-libelle
+        [aide]="aideTauxTva()"
       >
         <select id="tauxTvaId" class="input" formControlName="tauxTvaId">
           @for (t of tauxTva(); track t.id) {
-            <option [ngValue]="t.id">{{ t.libelle }}{{ t.actif ? "" : " (inactif)" }}</option>
+            @if (t.actif) {
+              <option [ngValue]="t.id">{{ t.libelle }}</option>
+            } @else {
+              <option [ngValue]="t.id" i18n="accord avec « taux de TVA »|">{{ t.libelle // i18n(ph="libelle") }} (inactif)</option>
+            }
           }
         </select>
       </app-champ>
-      <app-champ libelle="Conditions de paiement" aide="Préférences › Règlements.">
+      <app-champ libelle="Conditions de paiement" i18n-libelle aide="Préférences › Règlements." i18n-aide="Chemin de menu">
         <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
           <option [ngValue]="null">-</option>
           @for (c of conditions(); track c.id) {
-            <option [ngValue]="c.id">{{ c.libelle }}{{ c.actif ? "" : " (inactive)" }}</option>
+            @if (c.actif) {
+              <option [ngValue]="c.id">{{ c.libelle }}</option>
+            } @else {
+              <option [ngValue]="c.id" i18n="accord avec « condition de paiement »|">{{ c.libelle // i18n(ph="libelle") }} (inactive)</option>
+            }
           }
         </select>
       </app-champ>
       <app-champ
         libelle="Catégorie comptable"
+        i18n-libelle
         aide="Régime de TVA particulier : sous-traitance (autoliquidation), Union européenne, export."
+        i18n-aide
       >
         <select id="categorieComptableId" class="input" formControlName="categorieComptableId">
-          <option [ngValue]="null">TVA française (aucune)</option>
+          <option [ngValue]="null" i18n="Catégorie comptable par défaut">TVA française (aucune)</option>
           @for (k of categories(); track k.id) {
-            <option [ngValue]="k.id">{{ k.nom }}{{ k.actif ? "" : " (inactive)" }}</option>
+            @if (k.actif) {
+              <option [ngValue]="k.id">{{ k.nom }}</option>
+            } @else {
+              <option [ngValue]="k.id" i18n="accord avec « catégorie comptable »|">{{ k.nom // i18n(ph="nom") }} (inactive)</option>
+            }
           }
         </select>
       </app-champ>
-      <app-champ libelle="Tarif" aide="Liste de prix appliquée (Bibliothèque › Référentiel › Listes de tarifs).">
+      <app-champ libelle="Tarif" i18n-libelle aide="Liste de prix appliquée (Bibliothèque › Référentiel › Listes de tarifs)." i18n-aide>
         <select id="tarifId" class="input" formControlName="tarifId">
-          <option [ngValue]="null">Tarif de base</option>
+          <option [ngValue]="null" i18n>Tarif de base</option>
           @for (t of tarifs(); track t.id) {
-            <option [ngValue]="t.id">{{ t.nom }}{{ t.actif ? "" : " (inactif)" }}</option>
+            @if (t.actif) {
+              <option [ngValue]="t.id">{{ t.nom }}</option>
+            } @else {
+              <option [ngValue]="t.id" i18n="accord avec « tarif »|">{{ t.nom // i18n(ph="nom") }} (inactif)</option>
+            }
           }
         </select>
       </app-champ>
-      <app-champ libelle="Commercial">
+      <app-champ libelle="Commercial" i18n-libelle="commercial (personne)|">
         <select id="commercialId" class="input" formControlName="commercialId">
           <option [ngValue]="null">-</option>
           @for (m of commerciaux(); track m.id) {
-            <option [ngValue]="m.id">{{ nomCommercial(m) }}{{ m.actif ? "" : " (inactif)" }}</option>
+            @if (m.actif) {
+              <option [ngValue]="m.id">{{ nomCommercial(m) }}</option>
+            } @else {
+              <option [ngValue]="m.id" i18n="accord avec « commercial »|">{{ nomCommercial(m) // i18n(ph="nom") }} (inactif)</option>
+            }
           }
         </select>
       </app-champ>
       <app-champ
         libelle="Plafond d'encours (€)"
+        i18n-libelle
         aide="Montant maximal de factures non réglées. Vide : pas de plafond."
-        [messages]="{ min: 'Le plafond ne peut pas être négatif.' }"
+        i18n-aide
+        [messages]="messagesPlafond"
       >
         <input id="encoursMax" type="number" min="0" step="100" class="input" formControlName="encoursMax" />
+      </app-champ>
+      <app-champ
+        libelle="Langue des documents"
+        i18n-libelle
+        aide="Langue des devis, factures, relances et e-mails envoyés à ce client."
+        i18n-aide
+      >
+        <select id="langue" class="input" formControlName="langue">
+          @for (l of langues; track l.code) {
+            <option [ngValue]="l.code">{{ l.nom }}</option>
+          }
+        </select>
       </app-champ>
     </div>
   </app-section-formulaire>
@@ -354,6 +379,8 @@
   <!-- Remises sur le catalogue -->
   <app-section-formulaire
     titre="Remises sur le catalogue"
+    i18n-titre
+    i18n-description
     description="Remise accordée sur une famille (sous-familles comprises) ou sur un article. Elle est proposée sur les devis si c'est le meilleur prix pour le client."
   >
     <app-editeur-remises [remises]="form.controls.remises" />
@@ -364,18 +391,24 @@
   <!-- 7. Comptabilité et banque -->
   <app-section-formulaire
     titre="Comptabilité et banque"
+    i18n-titre
     description="Le code client sert de compte auxiliaire, rattaché au compte collectif (411)."
+    i18n-description
   >
     <div class="card grid gap-5 p-6 sm:grid-cols-6">
-      <app-champ class="sm:col-span-2" libelle="Code client">
+      <app-champ class="sm:col-span-2" libelle="Code client" i18n-libelle>
         <p class="input flex items-center bg-zinc-50 font-mono text-zinc-600" data-formulaire="code">
-          {{ fiche()?.code ?? "Attribué à l'enregistrement" }}
+          @if (fiche(); as f) {
+            {{ f.code }}
+          } @else {
+            <ng-container i18n="Code client">Attribué à l'enregistrement</ng-container>
+          }
         </p>
       </app-champ>
-      <app-champ class="sm:col-span-4" libelle="Compte collectif" aide="Vide : compte par défaut (Préférences › Comptes par défaut).">
+      <app-champ class="sm:col-span-4" libelle="Compte collectif" i18n-libelle aide="Vide : compte par défaut (Préférences › Comptes par défaut)." i18n-aide>
         <app-choix-compte formControlName="compteCollectif" racine="411" cle="compte-collectif" placeholder="411" />
       </app-champ>
-      <app-champ class="sm:col-span-4" libelle="IBAN" aide="Pour les prélèvements et remboursements.">
+      <app-champ class="sm:col-span-4" libelle="IBAN" aide="Pour les prélèvements et remboursements." i18n-aide>
         <input id="iban" class="input font-mono uppercase" formControlName="iban" autocomplete="off" />
       </app-champ>
       <app-champ class="sm:col-span-2" libelle="BIC">
@@ -389,28 +422,31 @@
   <!-- 8. Blocage et alerte -->
   <app-section-formulaire
     titre="Blocage et alerte"
+    i18n-titre
+    i18n-description
     description="Un client bloqué ne peut plus recevoir de nouveaux devis ni factures. L'alerte s'affiche quand il est choisi sur un document."
   >
     <div class="card grid gap-5 p-6">
       <label class="flex cursor-pointer gap-3 rounded-lg border border-zinc-200 p-4">
         <input type="checkbox" id="bloque" class="mt-0.5 size-4 shrink-0 accent-brand-600" formControlName="bloque" />
         <span>
-          <span class="block text-sm font-medium text-zinc-900">Client bloqué</span>
-          <span class="mt-0.5 block text-sm text-zinc-500">Par exemple en cas d'impayés ou de litige.</span>
+          <span class="block text-sm font-medium text-zinc-900" i18n>Client bloqué</span>
+          <span class="mt-0.5 block text-sm text-zinc-500" i18n>Par exemple en cas d'impayés ou de litige.</span>
         </span>
       </label>
       @if (bloque()) {
-        <app-champ libelle="Motif du blocage">
+        <app-champ libelle="Motif du blocage" i18n-libelle>
           <input id="motifBlocage" class="input" formControlName="motifBlocage" autocomplete="off" />
         </app-champ>
       }
-      <app-champ libelle="Message d'alerte">
+      <app-champ libelle="Message d'alerte" i18n-libelle>
         <textarea
           id="alerte"
           rows="2"
           class="input resize-y"
           formControlName="alerte"
           placeholder="Ex. Toujours demander un acompte de 50 %."
+          i18n-placeholder
         ></textarea>
       </app-champ>
     </div>
@@ -419,24 +455,31 @@
   <hr class="border-zinc-200" />
 
   <!-- 9. Notes -->
-  <app-section-formulaire titre="Notes internes" description="Visibles uniquement par vous, jamais sur les devis.">
+  <app-section-formulaire titre="Notes internes" i18n-titre description="Visibles uniquement par vous, jamais sur les devis." i18n-description>
     <div class="card p-6">
-      <label class="sr-only" for="notes">Notes internes</label>
+      <label class="sr-only" for="notes" i18n>Notes internes</label>
       <textarea
         id="notes"
         rows="4"
         class="input resize-y"
         formControlName="notes"
         placeholder="Accès, préférences, historique…"
+        i18n-placeholder
       ></textarea>
     </div>
   </app-section-formulaire>
 
   <app-barre-actions>
-    <a [routerLink]="retour" class="btn btn-secondary">Annuler</a>
+    <a [routerLink]="retour" class="btn btn-secondary" i18n="bouton annuler|">Annuler</a>
     <button type="submit" class="btn btn-primary" [disabled]="envoi()">
       <app-icon name="check" class="size-4" />
-      {{ envoi() ? "Enregistrement…" : id ? "Enregistrer les modifications" : "Enregistrer le client" }}
+      @if (envoi()) {
+        <ng-container i18n>Enregistrement…</ng-container>
+      } @else if (id) {
+        <ng-container i18n>Enregistrer les modifications</ng-container>
+      } @else {
+        <ng-container i18n>Enregistrer le client</ng-container>
+      }
     </button>
   </app-barre-actions>
 </form>

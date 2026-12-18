@@ -105,3 +105,12 @@ fn catalogues_lisibles_et_coherents() {
         }
     }
 }
+
+#[test]
+fn message_de_declencheur_traduit_a_l_execution() {
+    let message = String::from("Un document émis ne peut pas être modifié : établissez un avoir.");
+    assert_eq!(traduire_texte(Langue::Fr, &message), message);
+    assert_eq!(traduire_texte(Langue::EnGb, "Texte inconnu"), "Texte inconnu");
+    assert!(traduire_texte(Langue::Pseudo, &message).starts_with("⟦Un document"));
+}
+

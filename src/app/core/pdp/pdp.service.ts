@@ -181,7 +181,12 @@ export class PdpService {
       else if (m.type === "erreur") this.notifications.erreur(m.message);
       else this.notifications.info(m.message);
     } else if (reste.length > 1) {
-      this.notifications.info(`${reste.length} ${montres.length ? "autres documents" : "documents"} ont changé d'état auprès de la plateforme.`);
+      const n = reste.length;
+      this.notifications.info(
+        montres.length
+          ? $localize`${n}:nombre: autres documents ont changé d'état auprès de la plateforme.`
+          : $localize`${n}:nombre: documents ont changé d'état auprès de la plateforme.`,
+      );
     }
   }
 }

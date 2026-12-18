@@ -16,7 +16,7 @@ use crate::ventes::repo::aujourd_hui;
 
 /// Nom affiché d'un client (table `clients` sous l'alias `c`), comme `clients::model::nom_affiche`.
 pub(crate) fn nom_client_sql(c: &str) -> String {
-    format!(
+    format!( // i18n-ignorer : SQL (civilité = donnée)
         "CASE {c}.type WHEN 'particulier'
               THEN trim(CASE WHEN {c}.civilite = 'M. et Mme' THEN 'M. et Mme ' ELSE '' END
                         || coalesce({c}.prenom || ' ', '') || coalesce({c}.nom, ''))

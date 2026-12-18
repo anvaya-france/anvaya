@@ -26,16 +26,21 @@ const aujourdHui = () => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, PageHeaderComponent, ListeComponent, CelluleDirective, ListeVideDirective],
   template: `
-    <app-page-header title="Chèques des clients" subtitle="Chèques reçus : à remettre en banque, sur un bordereau, remis ou rejetés.">
+    <app-page-header
+      title="Chèques des clients"
+      i18n-title="Titre de la page"
+      subtitle="Chèques reçus : à remettre en banque, sur un bordereau, remis ou rejetés."
+      i18n-subtitle="Sous-titre de la page"
+    >
       @if (aRemettre().length) {
         <button type="button" class="btn btn-primary" data-action="remettre-selection" (click)="remettre()">
           <app-icon name="landmark" class="size-4" />
-          Remettre en banque ({{ aRemettre().length }})
+          <ng-container i18n="Bouton, entre parenthèses le nombre de chèques cochés">Remettre en banque ({{ aRemettre().length // i18n(ph="length") }})</ng-container>
         </button>
       } @else {
         <a routerLink="/remises-cheques/nouvelle" class="btn btn-secondary" data-action="nouvelle-remise">
           <app-icon name="landmark" class="size-4" />
-          Chèques à encaisser
+          <ng-container i18n="Bouton qui ouvre une nouvelle remise de chèques">Chèques à encaisser</ng-container>
         </a>
       }
     </app-page-header>
@@ -45,8 +50,10 @@ const aujourdHui = () => {
     <app-liste
       cle="cheques"
       titreExport="Chèques des clients"
+      i18n-titreExport="Titre du fichier exporté"
       colonneDate="date"
       placeholderRecherche="Client, n° de chèque, banque…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="cheques()"
       [cleLigne]="cle"
@@ -73,7 +80,7 @@ const aujourdHui = () => {
       </ng-template>
       <ng-template appCellule="remise" let-c>
         @if (c.remiseId) {
-          <a [routerLink]="['/remises-cheques', c.remiseId]" class="font-mono text-sm hover:underline" (click)="$event.stopPropagation()">{{ c.remiseNumero ?? "Brouillon" }}</a>
+          <a [routerLink]="['/remises-cheques', c.remiseId]" class="font-mono text-sm hover:underline" (click)="$event.stopPropagation()">@if (c.remiseNumero) {{{ c.remiseNumero }}} @else {<ng-container i18n="remise bancaire|Remise de chèques pas encore numérotée">Brouillon</ng-container>}</a>
         }
       </ng-template>
       <ng-template appListeVide>
@@ -81,8 +88,8 @@ const aujourdHui = () => {
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="landmark" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Aucun chèque reçu</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">Un règlement par chèque attend ici sa remise en banque.</p>
+          <p class="mt-4 font-medium text-zinc-900" i18n="Liste vide">Aucun chèque reçu</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n="remise bancaire|Aide de la liste vide">Un règlement par chèque attend ici sa remise en banque.</p>
         </div>
       </ng-template>
     </app-liste>
@@ -103,26 +110,28 @@ export class ChequesComponent {
   /** Chèques cochés qui peuvent aller sur un bordereau maintenant. */
   protected readonly aRemettre = computed(() => this.selection().filter((c) => this.etat(c) === "a_remettre"));
 
+  private readonly brouillon = $localize`:remise bancaire|Remise de chèques pas encore numérotée:Brouillon`;
+
   protected readonly colonnes: ColonneListe<ReglementResume>[] = [
-    { id: "date", libelle: "Reçu le", type: "date", valeur: (c) => c.date, largeur: "w-28" },
-    { id: "numero", libelle: "Règlement", valeur: (c) => c.numero, largeur: "w-36" },
-    { id: "client", libelle: "Client", valeur: (c) => c.clientNom, recherche: (c) => `${c.clientCode} ${c.tireur ?? ""}`, masquable: false },
-    { id: "reference", libelle: "N° du chèque", valeur: (c) => c.reference, largeur: "w-32" },
-    { id: "banqueEmettrice", libelle: "Banque du chèque", valeur: (c) => c.banqueEmettrice, largeur: "w-40" },
-    { id: "tireur", libelle: "Tireur", valeur: (c) => c.tireur, visible: false },
-    { id: "deposerApresLe", libelle: "À remettre après le", type: "date", valeur: (c) => c.deposerApresLe, visible: false },
-    { id: "montant", libelle: "Montant", type: "montant", valeur: (c) => euros(c.montant), total: true, largeur: "w-32" },
-    { id: "etat", libelle: "État", type: "statut", valeur: (c) => this.etat(c), texte: (c) => this.infoDe(c).libelle, largeur: "w-48" },
-    { id: "remise", libelle: "Bordereau", valeur: (c) => c.remiseNumero ?? (c.remiseId ? "Brouillon" : null), largeur: "w-36" },
+    { id: "date", libelle: $localize`:Colonne, date de réception du chèque:Reçu le`, type: "date", valeur: (c) => c.date, largeur: "w-28" },
+    { id: "numero", libelle: $localize`:règlement client|Colonne:Règlement`, valeur: (c) => c.numero, largeur: "w-36" },
+    { id: "client", libelle: $localize`:Colonne:Client`, valeur: (c) => c.clientNom, recherche: (c) => `${c.clientCode} ${c.tireur ?? ""}`, masquable: false },
+    { id: "reference", libelle: $localize`:Colonne:N° du chèque`, valeur: (c) => c.reference, largeur: "w-32" },
+    { id: "banqueEmettrice", libelle: $localize`:Colonne, banque qui a émis le chèque:Banque du chèque`, valeur: (c) => c.banqueEmettrice, largeur: "w-40" },
+    { id: "tireur", libelle: $localize`:Colonne, personne qui a signé le chèque:Tireur`, valeur: (c) => c.tireur, visible: false },
+    { id: "deposerApresLe", libelle: $localize`:Colonne, date avant laquelle le chèque ne doit pas être déposé:À remettre après le`, type: "date", valeur: (c) => c.deposerApresLe, visible: false },
+    { id: "montant", libelle: $localize`:Colonne:Montant`, type: "montant", valeur: (c) => euros(c.montant), total: true, largeur: "w-32" },
+    { id: "etat", libelle: $localize`:Colonne:État`, type: "statut", valeur: (c) => this.etat(c), texte: (c) => this.infoDe(c).libelle, largeur: "w-48" },
+    { id: "remise", libelle: $localize`:Colonne, bordereau de remise de chèques:Bordereau`, valeur: (c) => c.remiseNumero ?? (c.remiseId ? this.brouillon : null), largeur: "w-36" },
   ];
 
   protected readonly filtres: FiltreRapide<ReglementResume>[] = [
-    { id: "a_remettre", libelle: "À remettre", filtre: (c) => this.etat(c) === "a_remettre" },
-    { id: "differe", libelle: "Différés", filtre: (c) => this.etat(c) === "differe" },
-    { id: "en_preparation", libelle: "En préparation", filtre: (c) => this.etat(c) === "en_preparation" },
-    { id: "remis", libelle: "Remis", filtre: (c) => this.etat(c) === "remis" },
-    { id: "rejete", libelle: "Rejetés", filtre: (c) => this.etat(c) === "rejete" },
-    { id: "tous", libelle: "Tous", filtre: () => true },
+    { id: "a_remettre", libelle: $localize`:accord avec « chèque »|Filtre, chèques pas encore remis en banque:À remettre`, filtre: (c) => this.etat(c) === "a_remettre" },
+    { id: "differe", libelle: $localize`:accord avec « chèque »|Filtre, chèques à encaissement différé:Différés`, filtre: (c) => this.etat(c) === "differe" },
+    { id: "en_preparation", libelle: $localize`:Filtre, chèques sur un bordereau en préparation:En préparation`, filtre: (c) => this.etat(c) === "en_preparation" },
+    { id: "remis", libelle: $localize`:accord avec « chèque »|Filtre, chèques remis en banque:Remis`, filtre: (c) => this.etat(c) === "remis" },
+    { id: "rejete", libelle: $localize`:accord avec « chèque »|Filtre, chèques rejetés par la banque:Rejetés`, filtre: (c) => this.etat(c) === "rejete" },
+    { id: "tous", libelle: $localize`:accord avec « chèque »|Filtre qui montre tous les chèques:Tous`, filtre: () => true },
   ];
 
   constructor() {

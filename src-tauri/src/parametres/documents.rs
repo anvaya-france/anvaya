@@ -5,8 +5,11 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use super::erreur;
+use crate::commun::textes;
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::i18n::Langue;
+use crate::tr;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -86,6 +89,23 @@ pub fn lire(conn: &Connection) -> Resultat<ParametresDocuments> {
     )?)
 }
 
+/// Les réglages lus, dans `langue` : les textes imprimés (pénalités, escompte, mentions, CGV,
+/// déchets) dans leur traduction, sinon en français.
+pub fn lire_dans(conn: &Connection, langue: Langue) -> Resultat<ParametresDocuments> {
+    let mut p = lire(conn)?;
+    for (champ, texte) in [
+        ("penalites_retard", &mut p.penalites_retard),
+        ("escompte", &mut p.escompte),
+        ("mentions_devis", &mut p.mentions_devis),
+        ("mentions_facture", &mut p.mentions_facture),
+        ("conditions_generales", &mut p.conditions_generales),
+        ("mention_dechets", &mut p.mention_dechets),
+    ] {
+        *texte = textes::traduit(conn, "parametres_documents", 1, champ, langue, texte);
+    }
+    Ok(p)
+}
+
 fn verifier_condition(conn: &Connection, champ: &str, id: Option<i64>) -> Resultat<()> {
     if let Some(id) = id {
         let active: bool = conn.query_row(
@@ -94,7 +114,7 @@ fn verifier_condition(conn: &Connection, champ: &str, id: Option<i64>) -> Result
             |r| r.get(0),
         )?;
         if !active {
-            return erreur(champ, "Condition de paiement inconnue ou désactivée.");
+            return erreur(champ, tr!("Condition de paiement inconnue ou désactivée."));
         }
     }
     Ok(())
@@ -102,22 +122,22 @@ fn verifier_condition(conn: &Connection, champ: &str, id: Option<i64>) -> Result
 
 pub fn enregistrer(conn: &Connection, p: ParametresDocuments) -> Resultat<ParametresDocuments> {
     if !(1..=365).contains(&p.validite_devis_jours) {
-        return erreur("validiteDevisJours", "La validité d'un devis va de 1 à 365 jours.");
+        return erreur("validiteDevisJours", tr!("La validité d'un devis va de 1 à 365 jours."));
     }
     if !(0..=10_000).contains(&p.acompte_pourcent) {
-        return erreur("acomptePourcent", "L'acompte va de 0 à 100 %.");
+        return erreur("acomptePourcent", tr!("L'acompte va de 0 à 100 %."));
     }
     if !(0..=500).contains(&p.retenue_garantie_pourcent) {
         return erreur(
             "retenueGarantiePourcent",
-            "La retenue de garantie est de 5 % au plus (loi n° 71-584 du 16 juillet 1971).",
+            tr!("La retenue de garantie est de 5 % au plus (loi n° 71-584 du 16 juillet 1971)."),
         );
     }
     if p.penalites_retard.trim().is_empty() {
-        return erreur("penalitesRetard", "Les pénalités de retard doivent figurer sur les factures.");
+        return erreur("penalitesRetard", tr!("Les pénalités de retard doivent figurer sur les factures."));
     }
     if !(0..=10_000).contains(&p.tolerance_prix_achat) {
-        return erreur("tolerancePrixAchat", "L'écart toléré va de 0 à 100 %.");
+        return erreur("tolerancePrixAchat", tr!("L'écart toléré va de 0 à 100 %."));
     }
     verifier_condition(conn, "conditionClients", p.condition_clients)?;
     verifier_condition(conn, "conditionFournisseurs", p.condition_fournisseurs)?;

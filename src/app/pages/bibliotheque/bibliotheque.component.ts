@@ -23,7 +23,8 @@ import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
-import { localeCourante } from "../../core/i18n/langue";
+import { formaterNombre } from "../../core/i18n/nombres";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 /** Bibliothèque › Articles : familles à gauche, articles et ouvrages à droite. */
 @Component({
@@ -45,23 +46,28 @@ import { localeCourante } from "../../core/i18n/langue";
     ListeVideDirective,
   ],
   template: `
-    <app-page-header title="Bibliothèque" subtitle="Fournitures, main-d'œuvre et ouvrages, avec leurs prix de revient et de vente.">
+    <app-page-header
+      title="Bibliothèque"
+      i18n-title
+      subtitle="Fournitures, main-d'œuvre et ouvrages, avec leurs prix de revient et de vente."
+      i18n-subtitle
+    >
       <button type="button" class="btn btn-secondary" data-bibliotheque="ajouter-depart" [cdkMenuTriggerFor]="menuDeparts">
         <app-icon name="download" class="size-4" />
-        Catalogue de départ
+        <ng-container i18n>Catalogue de départ</ng-container>
         <app-icon name="chevron-down" class="size-4" />
       </button>
       <a routerLink="/bibliotheque/nouveau" [queryParams]="{ nature: 'ouvrage' }" class="btn btn-secondary" data-bibliotheque="nouvel-ouvrage">
         <app-icon name="layout-dashboard" class="size-4" />
-        Nouvel ouvrage
+        <ng-container i18n="Bouton, article composé de fournitures et de main-d'œuvre">Nouvel ouvrage</ng-container>
       </a>
       <a routerLink="/operations-prix" [queryParams]="famillePourPrix()" class="btn btn-secondary" data-bibliotheque="operations-prix">
         <app-icon name="percent" class="size-4" />
-        Changer les prix…
+        <ng-container i18n>Changer les prix…</ng-container>
       </a>
       <a routerLink="/bibliotheque/nouveau" class="btn btn-primary" data-bibliotheque="nouvel-article">
         <app-icon name="plus" class="size-4" />
-        Nouvel article
+        <ng-container i18n>Nouvel article</ng-container>
       </a>
     </app-page-header>
 
@@ -74,11 +80,11 @@ import { localeCourante } from "../../core/i18n/langue";
 
     @if (fournisseurs.catalogues().length) {
       <label class="mb-4 inline-flex items-center gap-2 text-sm text-zinc-600">
-        Catalogue
+        <ng-container i18n="Choix du catalogue affiché, le sien ou celui d'un fournisseur">Catalogue</ng-container>
         <select class="input w-auto py-1.5" data-bibliotheque="catalogue" [value]="catalogueChoisi() ?? ''" (change)="changerCatalogue($any($event.target).value)">
-          <option value="">Mes articles</option>
+          <option value="" i18n>Mes articles</option>
           @for (c of fournisseurs.catalogues(); track c.id) {
-            <option [value]="c.id">{{ c.nom }} (fournisseur)</option>
+            <option [value]="c.id" i18n="Catalogue d'un fournisseur">{{ c.nom // i18n(ph="catalogue") }} (fournisseur)</option>
           }
         </select>
       </label>
@@ -98,8 +104,10 @@ import { localeCourante } from "../../core/i18n/langue";
         class="min-w-0"
         cle="articles"
         titreExport="Articles"
+        i18n-titreExport
         colonneDate="creeLe"
         placeholderRecherche="Code, désignation, référence, fournisseur…"
+        i18n-placeholderRecherche
         [colonnes]="colonnes()"
         [lignes]="lignes()"
         [cleLigne]="cle"
@@ -116,25 +124,25 @@ import { localeCourante } from "../../core/i18n/langue";
             [checked]="service.inclureArchives()"
             (change)="service.charger($any($event.target).checked)"
           />
-          Afficher les archivés
+          <ng-container i18n="Case à cocher, articles archivés">Afficher les archivés</ng-container>
         </label>
         <div barre class="contents">
           @for (p of proprietesFiltrables(); track p.id) {
             <select
               class="input w-auto py-1.5 text-sm"
-              [attr.aria-label]="'Filtrer par ' + p.nom"
+              [attr.aria-label]="aria.filtrerPar(p.nom)"
               [attr.data-filtre-propriete]="p.code"
               [value]="filtresProprietes()[p.code!] ?? ''"
               (change)="filtrerPropriete(p.code!, $any($event.target).value)"
             >
-              <option value="">{{ p.nom }} : tous</option>
+              <option value="" i18n="Filtre sur une propriété d'article, toutes les valeurs">{{ p.nom // i18n(ph="propriete") }} : tous</option>
               @if (p.typeDonnee === "liste") {
                 @for (v of p.valeurs; track v.id) {
                   <option [value]="v.code">{{ v.libelle }}</option>
                 }
               } @else {
-                <option value="true">{{ p.nom }} : oui</option>
-                <option value="false">{{ p.nom }} : non</option>
+                <option value="true" i18n="Filtre sur une propriété oui ou non">{{ p.nom // i18n(ph="propriete") }} : oui</option>
+                <option value="false" i18n="Filtre sur une propriété oui ou non">{{ p.nom // i18n(ph="propriete") }} : non</option>
               }
             </select>
           }
@@ -153,10 +161,10 @@ import { localeCourante } from "../../core/i18n/langue";
                 (click)="$event.stopPropagation()"
               >{{ a.designation }}</a>
               @if (a.statut === 'archive') {
-                <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">Archivé</span>
+                <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" i18n="accord avec « article »|Badge d'un article archivé">Archivé</span>
               }
               @if (a.configurable) {
-                <span class="ml-1.5 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800 ring-1 ring-brand-200" data-configurable>Configurable</span>
+                <span class="ml-1.5 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800 ring-1 ring-brand-200" data-configurable i18n="Badge d'un article chiffré par le configurateur">Configurable</span>
               }
             </p>
             @if (a.famille) {
@@ -167,9 +175,9 @@ import { localeCourante } from "../../core/i18n/langue";
         </ng-template>
         <ng-template appCellule="prixVente" let-a>
           @if (a.configurable) {
-            <span class="text-sm text-zinc-500 italic" data-prix="sur-mesure">Sur mesure</span>
+            <span class="text-sm text-zinc-500 italic" data-prix="sur-mesure" i18n="Prix d'un article configurable">Sur mesure</span>
           } @else if (a.surDemande) {
-            <span class="text-sm text-zinc-500 italic" data-prix="sur-demande">Sur demande</span>
+            <span class="text-sm text-zinc-500 italic" data-prix="sur-demande" i18n="Prix d'un article sans prix fixé">Sur demande</span>
           } @else {
             {{ enEuros(a.prixVente) | currency: "EUR" : "symbol" : "1.2-4" }}
           }
@@ -182,7 +190,7 @@ import { localeCourante } from "../../core/i18n/langue";
           <button
             type="button"
             class="btn-icon"
-            [attr.aria-label]="'Actions pour ' + a.designation"
+            [attr.aria-label]="aria.actionsPour(a.designation)"
             [cdkMenuTriggerFor]="menuLigne"
             [cdkMenuTriggerData]="{ $implicit: a }"
           >
@@ -196,8 +204,8 @@ import { localeCourante } from "../../core/i18n/langue";
               <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
                 <app-icon name="library" class="size-6" />
               </span>
-              <p class="mt-4 font-medium text-zinc-900">Votre bibliothèque est vide</p>
-              <p class="mt-1 max-w-md text-sm text-zinc-500">
+              <p class="mt-4 font-medium text-zinc-900" i18n>Votre bibliothèque est vide</p>
+              <p class="mt-1 max-w-md text-sm text-zinc-500" i18n>
                 Créez vos fournitures, votre main-d'œuvre et vos ouvrages, ou partez d'un ou plusieurs catalogues de départ
                 (prix indicatifs, à adapter).
               </p>
@@ -215,12 +223,12 @@ import { localeCourante } from "../../core/i18n/langue";
                 }
                 <a routerLink="/bibliotheque/nouveau" class="btn btn-primary">
                   <app-icon name="plus" class="size-4" />
-                  Créer mon premier article
+                  <ng-container i18n>Créer mon premier article</ng-container>
                 </a>
               </div>
             </div>
           } @else {
-            <p class="px-6 py-12 text-center text-sm text-zinc-500">Aucun article dans cette famille.</p>
+            <p class="px-6 py-12 text-center text-sm text-zinc-500" i18n>Aucun article dans cette famille.</p>
           }
         </ng-template>
       </app-liste>
@@ -241,21 +249,21 @@ import { localeCourante } from "../../core/i18n/langue";
     <ng-template #menuLigne let-a>
       <div cdkMenu class="menu">
         <button cdkMenuItem class="menu-item" data-action="ouvrir" (cdkMenuItemTriggered)="ouvrir(a)">
-          <app-icon name="arrow-right" class="size-4 text-zinc-400" /> Ouvrir
+          <app-icon name="arrow-right" class="size-4 text-zinc-400" /> <ng-container i18n="Action sur un article">Ouvrir</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(a)">
-          <app-icon name="pencil" class="size-4 text-zinc-400" /> Modifier
+          <app-icon name="pencil" class="size-4 text-zinc-400" /> <ng-container i18n="Action sur un article">Modifier</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="dupliquer" (cdkMenuItemTriggered)="dupliquer(a)">
-          <app-icon name="file-text" class="size-4 text-zinc-400" /> Dupliquer
+          <app-icon name="file-text" class="size-4 text-zinc-400" /> <ng-container i18n="Action sur un article">Dupliquer</ng-container>
         </button>
         @if (a.statut === 'archive') {
           <button cdkMenuItem class="menu-item" data-action="restaurer" (cdkMenuItemTriggered)="restaurer(a)">
-            <app-icon name="rotate-ccw" class="size-4 text-zinc-400" /> Restaurer
+            <app-icon name="rotate-ccw" class="size-4 text-zinc-400" /> <ng-container i18n="Action sur un article archivé">Restaurer</ng-container>
           </button>
         } @else {
           <button cdkMenuItem class="menu-item" data-action="archiver" (cdkMenuItemTriggered)="archiver(a)">
-            <app-icon name="archive" class="size-4 text-zinc-400" /> Archiver
+            <app-icon name="archive" class="size-4 text-zinc-400" /> <ng-container i18n="Action sur un article">Archiver</ng-container>
           </button>
         }
       </div>
@@ -263,6 +271,11 @@ import { localeCourante } from "../../core/i18n/langue";
   `,
 })
 export class BibliothequeComponent {
+  /** Libellés accessibles avec une valeur : `aria-label` interpolé et balisé n'est pas rendu par Angular (docs/i18n.md). */
+  protected readonly aria = {
+    filtrerPar: (propriete: string | number) => $localize`:Filtre sur une propriété d'article:Filtrer par ${propriete}:propriete:`,
+    actionsPour: (designation: string | number) => $localize`:Menu des actions d'un article:Actions pour ${designation}:designation:`,
+  };
   protected readonly enEuros = enEuros;
   protected readonly service = inject(CatalogueService);
   private readonly router = inject(Router);
@@ -354,17 +367,23 @@ export class BibliothequeComponent {
   protected async archiver(a: ArticleResume): Promise<void> {
     try {
       const fiche = await this.service.lire(a.id);
-      const ouvrages = fiche.utiliseDans.filter((o) => o.statut !== "archive").map((o) => `« ${o.designation} »`);
+      const designation = a.designation;
+      const actifs = fiche.utiliseDans.filter((o) => o.statut !== "archive");
+      const n = actifs.length;
+      const ouvrages = actifs.map((o) => $localize`:Nom d'un ouvrage cité dans une liste:« ${o.designation}:designation: »`).join(", ");
       const ok = await this.confirmation.confirmer({
-        titre: "Archiver cet article ?",
-        message: ouvrages.length
-          ? `« ${a.designation} » entre dans ${ouvrages.length} ouvrage(s) : ${ouvrages.join(", ")}. Il y restera, mais ne sera plus proposé.`
-          : `« ${a.designation} » ne sera plus proposé. Vous pourrez le restaurer à tout moment.`,
-        libelleConfirmer: "Archiver",
+        titre: $localize`Archiver cet article ?`,
+        message: n
+          ? selonNombre(n, {
+              one: $localize`« ${designation}:designation: » entre dans ${n}:nombre: ouvrage : ${ouvrages}:ouvrages:. Il y restera, mais ne sera plus proposé.`,
+              other: $localize`« ${designation}:designation: » entre dans ${n}:nombre: ouvrages : ${ouvrages}:ouvrages:. Il y restera, mais ne sera plus proposé.`,
+            })
+          : $localize`« ${designation}:designation: » ne sera plus proposé. Vous pourrez le restaurer à tout moment.`,
+        libelleConfirmer: $localize`:Bouton qui confirme l'archivage:Archiver`,
       });
       if (!ok) return;
       await this.service.archiver(a.id);
-      this.notifications.succes(`« ${a.designation} » a été archivé.`);
+      this.notifications.succes($localize`« ${designation}:designation: » a été archivé.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -373,7 +392,8 @@ export class BibliothequeComponent {
   protected async restaurer(a: ArticleResume): Promise<void> {
     try {
       await this.service.restaurer(a.id);
-      this.notifications.succes(`« ${a.designation} » est de nouveau proposé.`);
+      const designation = a.designation;
+      this.notifications.succes($localize`« ${designation}:designation: » est de nouveau proposé.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -389,16 +409,23 @@ export class BibliothequeComponent {
     const info = DEPARTS.find((d) => d.code === depart);
     const titre = info?.titre ?? depart;
     const ok = await this.confirmation.confirmer({
-      titre: `Ajouter le catalogue « ${titre} » ?`,
-      message:
-        `${info ? `${info.description} ` : ""}Ces articles seront enregistrés dans votre bibliothèque, à côté de vos articles ` +
-        "existants. Les prix sont indicatifs, à adapter.",
-      libelleConfirmer: "Ajouter le catalogue",
+      titre: $localize`:Catalogue de départ:Ajouter le catalogue « ${titre}:catalogue: » ?`,
+      message: info
+        ? $localize`:Catalogue de départ, après la description de son contenu:${info.description}:contenu: Ces articles seront enregistrés dans votre bibliothèque, à côté de vos articles existants. Les prix sont indicatifs, à adapter.`
+        : $localize`:Catalogue de départ:Ces articles seront enregistrés dans votre bibliothèque, à côté de vos articles existants. Les prix sont indicatifs, à adapter.`,
+      libelleConfirmer: $localize`:Bouton, catalogue de départ:Ajouter le catalogue`,
     });
     if (!ok) return;
     try {
       const bilan = await this.service.installerDepart(depart);
-      this.notifications.succes(`Catalogue « ${bilan.nom} » ajouté : ${bilan.articles} articles.`);
+      const nom = bilan.nom;
+      const n = bilan.articles;
+      this.notifications.succes(
+        selonNombre(n, {
+          one: $localize`:Catalogue de départ:Catalogue « ${nom}:catalogue: » ajouté : ${n}:nombre: article.`,
+          other: $localize`:Catalogue de départ:Catalogue « ${nom}:catalogue: » ajouté : ${n}:nombre: articles.`,
+        }),
+      );
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -406,29 +433,29 @@ export class BibliothequeComponent {
 }
 
 const COLONNES: ColonneListe<ArticleResume>[] = [
-  { id: "code", libelle: "Code", valeur: (a) => a.code, largeur: "w-32" },
+  { id: "code", libelle: $localize`:Colonne:Code`, valeur: (a) => a.code, largeur: "w-32" },
   {
     id: "designation",
-    libelle: "Désignation",
+    libelle: $localize`:Colonne:Désignation`,
     valeur: (a) => a.designation,
     // Recherche aussi le fournisseur principal, le code-barres et les références.
     recherche: (a) => [a.fournisseurPrincipal, a.codeBarre, ...(a.references ?? [])].filter((x) => x).join(" "),
     masquable: false,
   },
-  { id: "famille", libelle: "Famille", valeur: (a) => a.famille, visible: false },
-  { id: "nature", libelle: "Nature", type: "statut", valeur: (a) => a.nature, texte: (a) => INFO_NATURE[a.nature].libelle },
-  { id: "unite", libelle: "Unité", valeur: (a) => a.unite, largeur: "w-20" },
-  { id: "cout", libelle: "Coût HT", type: "montant", decimales: 4, valeur: (a) => enEuros(a.cout) },
-  { id: "prixVente", libelle: "Prix HT", type: "montant", decimales: 4, valeur: (a) => (a.surDemande ? null : enEuros(a.prixVente)) },
-  { id: "marge", libelle: "Marge %", type: "nombre", valeur: (a) => (a.marge.tauxMarge === null ? null : a.marge.tauxMarge / 100) },
-  { id: "tva", libelle: "TVA", valeur: (a) => `${(a.tauxTva / 100).toLocaleString(localeCourante())} %`, visible: false },
-  { id: "fournisseur", libelle: "Fournisseur principal", valeur: (a) => a.fournisseurPrincipal, visible: false },
-  { id: "codeBarre", libelle: "Code-barres", valeur: (a) => a.codeBarre, visible: false },
-  { id: "creeLe", libelle: "Ajouté le", type: "date", valeur: (a) => a.creeLe, visible: false },
+  { id: "famille", libelle: $localize`:Colonne, famille d'articles:Famille`, valeur: (a) => a.famille, visible: false },
+  { id: "nature", libelle: $localize`:Colonne, nature d'article:Nature`, type: "statut", valeur: (a) => a.nature, texte: (a) => INFO_NATURE[a.nature].libelle },
+  { id: "unite", libelle: $localize`:Colonne:Unité`, valeur: (a) => a.unite, largeur: "w-20" },
+  { id: "cout", libelle: $localize`:Colonne:Coût HT`, type: "montant", decimales: 4, valeur: (a) => enEuros(a.cout) },
+  { id: "prixVente", libelle: $localize`:Colonne:Prix HT`, type: "montant", decimales: 4, valeur: (a) => (a.surDemande ? null : enEuros(a.prixVente)) },
+  { id: "marge", libelle: $localize`:Colonne:Marge %`, type: "nombre", valeur: (a) => (a.marge.tauxMarge === null ? null : a.marge.tauxMarge / 100) },
+  { id: "tva", libelle: $localize`:Colonne, taux de TVA:TVA`, valeur: (a) => $localize`:Pourcentage:${formaterNombre(a.tauxTva / 100)}:valeur: %`, visible: false },
+  { id: "fournisseur", libelle: $localize`:Colonne:Fournisseur principal`, valeur: (a) => a.fournisseurPrincipal, visible: false },
+  { id: "codeBarre", libelle: $localize`:Colonne:Code-barres`, valeur: (a) => a.codeBarre, visible: false },
+  { id: "creeLe", libelle: $localize`:Colonne, date de création d'un article:Ajouté le`, type: "date", valeur: (a) => a.creeLe, visible: false },
 ];
 
 const FILTRES: FiltreRapide<ArticleResume>[] = [
-  { id: "tous", libelle: "Tous", filtre: () => true },
+  { id: "tous", libelle: $localize`:Filtre rapide, tous les articles:Tous`, filtre: () => true },
   ...NATURES.filter((n) => n.valeur !== "produit" && n.valeur !== "sous_traitance").map((n) => ({
     id: n.valeur,
     libelle: n.pluriel,

@@ -1,7 +1,12 @@
-<app-page-header title="Clients" subtitle="Particuliers, entreprises, collectivités, associations et copropriétés.">
+<app-page-header
+  title="Clients"
+  i18n-title
+  subtitle="Particuliers, entreprises, collectivités, associations et copropriétés."
+  i18n-subtitle
+>
   <a routerLink="/clients/nouveau" class="btn btn-primary">
     <app-icon name="plus" class="size-4" />
-    Nouveau client
+    <ng-container i18n>Nouveau client</ng-container>
   </a>
 </app-page-header>
 
@@ -15,8 +20,10 @@
 <app-liste
   cle="clients"
   titreExport="Clients"
+  i18n-titreExport
   colonneDate="creeLe"
   placeholderRecherche="Nom, contact, email, ville…"
+  i18n-placeholderRecherche
   [colonnes]="colonnes"
   [lignes]="lignes()"
   [cleLigne]="cle"
@@ -34,7 +41,7 @@
       [checked]="service.inclureArchives()"
       (change)="afficherArchives($any($event.target).checked)"
     />
-    Afficher les archivés
+    <ng-container i18n>Afficher les archivés</ng-container>
   </label>
 
   <ng-template appCellule="nom" let-c>
@@ -53,10 +60,10 @@
             (click)="$event.stopPropagation()"
           >{{ c.nomAffiche }}</a>
           @if (c.bloque) {
-            <span class="ml-1.5 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700" data-badge="bloque">Bloqué</span>
+            <span class="ml-1.5 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700" data-badge="bloque" i18n="Badge d'une fiche bloquée">Bloqué</span>
           }
           @if (c.archive) {
-            <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">Archivé</span>
+            <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" i18n="Badge d'une fiche archivée">Archivé</span>
           }
         </p>
         <p class="text-xs text-zinc-500">
@@ -72,7 +79,7 @@
     <button
       type="button"
       class="btn-icon"
-      [attr.aria-label]="'Actions pour ' + c.nomAffiche"
+      [attr.aria-label]="libelleActions(c)"
       [cdkMenuTriggerFor]="menuLigne"
       [cdkMenuTriggerData]="{ $implicit: c }"
     >
@@ -85,14 +92,14 @@
       <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
         <app-icon name="users" class="size-6" />
       </span>
-      <p class="mt-4 font-medium text-zinc-900">Aucun client pour le moment</p>
-      <p class="mt-1 max-w-sm text-sm text-zinc-500">
+      <p class="mt-4 font-medium text-zinc-900" i18n>Aucun client pour le moment</p>
+      <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>
         Ajoutez vos clients pour préparer vos devis : particuliers, entreprises, collectivités, associations ou
         copropriétés.
       </p>
       <a routerLink="/clients/nouveau" class="btn btn-primary mt-5">
         <app-icon name="plus" class="size-4" />
-        Créer mon premier client
+        <ng-container i18n>Créer mon premier client</ng-container>
       </a>
     </div>
   </ng-template>
@@ -102,21 +109,21 @@
   <div cdkMenu class="menu">
     <button cdkMenuItem class="menu-item" data-action="ouvrir" (cdkMenuItemTriggered)="ouvrir(c)">
       <app-icon name="arrow-right" class="size-4 text-zinc-400" />
-      Ouvrir
+      <ng-container i18n="Action de menu">Ouvrir</ng-container>
     </button>
     <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(c)">
       <app-icon name="pencil" class="size-4 text-zinc-400" />
-      Modifier
+      <ng-container i18n="Action de menu">Modifier</ng-container>
     </button>
     @if (c.archive) {
       <button cdkMenuItem class="menu-item" data-action="restaurer" (cdkMenuItemTriggered)="restaurer(c)">
         <app-icon name="rotate-ccw" class="size-4 text-zinc-400" />
-        Restaurer
+        <ng-container i18n="Action de menu">Restaurer</ng-container>
       </button>
     } @else {
       <button cdkMenuItem class="menu-item" data-action="archiver" (cdkMenuItemTriggered)="archiver(c)">
         <app-icon name="archive" class="size-4 text-zinc-400" />
-        Archiver
+        <ng-container i18n="Action de menu">Archiver</ng-container>
       </button>
     }
   </div>

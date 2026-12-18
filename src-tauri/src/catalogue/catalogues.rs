@@ -15,6 +15,7 @@ use tauri::State;
 use super::heritage::Familles;
 use super::tarif_fournisseur::{FamilleLiee, OrigineRemise, TarifsFournisseurs};
 use super::ModePrix;
+use crate::tr;
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::saisie::texte;
 use crate::db::Db;
@@ -176,7 +177,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<CatalogueFournisseur> {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Ce catalogue fournisseur n'existe pas."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Ce catalogue fournisseur n'existe pas.")))?;
     let compte = |sql: &str| -> Resultat<i64> { Ok(conn.query_row(sql, [id], |r| r.get(0))?) };
     let tarifs = TarifsFournisseurs::charger(conn, &[id])?;
     Ok(CatalogueFournisseur {
@@ -216,11 +217,11 @@ fn code_pris(conn: &Connection, code: &str, id: Option<i64>) -> Resultat<bool> {
 /// Crée ou modifie un catalogue fournisseur (nom, code, état).
 pub fn enregistrer(tx: &Transaction<'_>, saisie: SaisieCatalogue) -> Resultat<i64> {
     let Some(nom) = texte(Some(saisie.nom.clone())) else {
-        return erreur("nom", "Le nom du catalogue est obligatoire.");
+        return erreur("nom", tr!("Le nom du catalogue est obligatoire."));
     };
     let code = match texte(saisie.code.clone()).map(|c| c.to_uppercase()) {
         Some(c) if code_pris(tx, &c, saisie.id)? => {
-            return Err(AppError::Doublon { champ: "code".into(), message: "Ce code est déjà utilisé par un autre catalogue.".into() })
+            return Err(AppError::Doublon { champ: "code".into(), message: tr!("Ce code est déjà utilisé par un autre catalogue.") })
         }
         Some(c) => c,
         None => crate::commun::saisie::code_depuis_nom(&nom, LONGUEUR_CODE, "CATALOGUE", |c| code_pris(tx, c, saisie.id))?,
@@ -228,13 +229,13 @@ pub fn enregistrer(tx: &Transaction<'_>, saisie: SaisieCatalogue) -> Resultat<i6
     match saisie.id {
         None => {
             let Some(fournisseur) = saisie.fournisseur_id else {
-                return erreur("fournisseurId", "Choisissez le fournisseur du catalogue.");
+                return erreur("fournisseurId", tr!("Choisissez le fournisseur du catalogue."));
             };
             let archive: Option<bool> =
                 tx.query_row("SELECT archive FROM fournisseurs WHERE id = ?1", [fournisseur], |r| r.get(0)).optional()?;
             match archive {
-                None => return erreur("fournisseurId", "Ce fournisseur n'existe pas."),
-                Some(true) => return erreur("fournisseurId", "Ce fournisseur est archivé."),
+                None => return erreur("fournisseurId", tr!("Ce fournisseur n'existe pas.")),
+                Some(true) => return erreur("fournisseurId", tr!("Ce fournisseur est archivé.")),
                 Some(false) => {}
             }
             tx.execute(
@@ -275,7 +276,7 @@ pub fn supprimer(tx: &Transaction<'_>, id: i64) -> Resultat<()> {
         |r| r.get(0),
     )?;
     if utilise {
-        return erreur("id", "Des documents ou des ouvrages utilisent des articles de ce catalogue : désactivez-le plutôt.");
+        return erreur("id", tr!("Des documents ou des ouvrages utilisent des articles de ce catalogue : désactivez-le plutôt."));
     }
     tx.execute("DELETE FROM articles WHERE catalogue_id = ?1", [id])?;
     tx.execute("DELETE FROM familles_articles WHERE catalogue_id = ?1", [id])?;
@@ -338,12 +339,12 @@ pub fn regler(tx: &Transaction<'_>, catalogue_id: i64, r: &ReglageFamille) -> Re
             |r| r.get(0),
         )?;
         if !du_catalogue {
-            return erreur("familleId", "Cette famille n'appartient pas à ce catalogue.");
+            return erreur("familleId", tr!("Cette famille n'appartient pas à ce catalogue."));
         }
     }
     if let Some(remise) = r.remise {
         if !(0..=10_000).contains(&remise) {
-            return erreur("remise", "La remise fournisseur est comprise entre 0 et 100 %.");
+            return erreur("remise", tr!("La remise fournisseur est comprise entre 0 et 100 %."));
         }
     }
     if let Some(lien) = r.famille_liee_id {
@@ -355,13 +356,13 @@ pub fn regler(tx: &Transaction<'_>, catalogue_id: i64, r: &ReglageFamille) -> Re
             )
             .optional()?;
         let Some((nom, _actif)) = nom else {
-            return erreur("familleLieeId", "Choisissez une famille de « Mes articles ».");
+            return erreur("familleLieeId", tr!("Choisissez une famille de « Mes articles »."));
         };
         let reglages = Familles::charger(tx)?.reglages(Some(lien), None, None, None);
         if reglages.mode == ModePrix::Coefficient && reglages.coefficient.is_none() {
             return erreur(
                 "familleLieeId",
-                format!("La famille « {nom} » est au coefficient sans en indiquer : indiquez-le sur la famille ou une famille parente."),
+                tr!("La famille « {nom} » est au coefficient sans en indiquer : indiquez-le sur la famille ou une famille parente.", nom = nom),
             );
         }
     }

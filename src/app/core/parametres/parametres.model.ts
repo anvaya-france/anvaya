@@ -114,24 +114,24 @@ export interface TauxTva {
 
 /** Catégories de TVA de la facture électronique (UNTDID 5305). */
 export const CATEGORIES_TVA: Record<string, string> = {
-  S: "Taux normal ou réduit",
-  Z: "Taux zéro",
-  E: "Exonération",
-  AE: "Autoliquidation",
-  K: "Livraison intracommunautaire",
-  G: "Exportation hors UE",
-  O: "Hors champ de la TVA",
+  S: $localize`:Catégorie de TVA de la facture électronique:Taux normal ou réduit`,
+  Z: $localize`:Catégorie de TVA de la facture électronique:Taux zéro`,
+  E: $localize`:Catégorie de TVA de la facture électronique:Exonération`,
+  AE: $localize`:Catégorie de TVA de la facture électronique:Autoliquidation`,
+  K: $localize`:Catégorie de TVA de la facture électronique:Livraison intracommunautaire`,
+  G: $localize`:Catégorie de TVA de la facture électronique:Exportation hors UE`,
+  O: $localize`:Catégorie de TVA de la facture électronique:Hors champ de la TVA`,
 };
 
 /** Motifs d'exonération VATEX usuels. */
 export const MOTIFS_EXONERATION: [string, string][] = [
-  ["VATEX-FR-AE", "Autoliquidation (sous-traitance BTP, art. 283-2 nonies du CGI)"],
-  ["VATEX-EU-AE", "Autoliquidation"],
-  ["VATEX-EU-IC", "Livraison intracommunautaire"],
-  ["VATEX-EU-G", "Exportation hors de l'Union européenne"],
-  ["VATEX-EU-O", "Hors champ de la TVA"],
-  ["VATEX-FR-FRANCHISE", "Franchise en base de TVA (art. 293 B du CGI)"],
-  ["VATEX-EU-79-C", "Débours (remboursement de frais)"],
+  ["VATEX-FR-AE", $localize`:Motif d'exonération de TVA de la facture électronique:Autoliquidation (sous-traitance BTP, art. 283-2 nonies du CGI)`],
+  ["VATEX-EU-AE", $localize`:Motif d'exonération de TVA de la facture électronique:Autoliquidation`],
+  ["VATEX-EU-IC", $localize`:Motif d'exonération de TVA de la facture électronique:Livraison intracommunautaire`],
+  ["VATEX-EU-G", $localize`:Motif d'exonération de TVA de la facture électronique:Exportation hors de l'Union européenne`],
+  ["VATEX-EU-O", $localize`:Motif d'exonération de TVA de la facture électronique:Hors champ de la TVA`],
+  ["VATEX-FR-FRANCHISE", $localize`:Motif d'exonération de TVA de la facture électronique:Franchise en base de TVA (art. 293 B du CGI)`],
+  ["VATEX-EU-79-C", $localize`:Motif d'exonération de TVA de la facture électronique:Débours (remboursement de frais)`],
 ];
 
 export interface SaisieTaux {
@@ -243,8 +243,8 @@ export interface Sequence {
 // --- Libellés -------------------------------------------------------------------
 
 export const FORMES_JURIDIQUES: readonly { valeur: FormeJuridique; libelle: string }[] = [
-  { valeur: "EI", libelle: "Entreprise individuelle (EI)" },
-  { valeur: "micro", libelle: "Micro-entreprise" },
+  { valeur: "EI", libelle: $localize`:Forme juridique, le sigle entre parenthèses reste:Entreprise individuelle (EI)` },
+  { valeur: "micro", libelle: $localize`:Forme juridique:Micro-entreprise` },
   { valeur: "EIRL", libelle: "EIRL" },
   { valeur: "EURL", libelle: "EURL" },
   { valeur: "SARL", libelle: "SARL" },
@@ -253,7 +253,7 @@ export const FORMES_JURIDIQUES: readonly { valeur: FormeJuridique; libelle: stri
   { valeur: "SA", libelle: "SA" },
   { valeur: "SNC", libelle: "SNC" },
   { valeur: "SCOP", libelle: "SCOP" },
-  { valeur: "autre", libelle: "Autre" },
+  { valeur: "autre", libelle: $localize`:Forme juridique:Autre` },
 ];
 
 /** Formes de société avec un capital social (miroir de societe.rs). */
@@ -269,26 +269,26 @@ export function nomLegal(raisonSociale: string, forme: FormeJuridique): string {
 }
 
 export const LIBELLES_SEQUENCES: Record<string, string> = {
-  devis: "Devis",
-  commande_client: "Commandes clients",
-  bon_livraison: "Bons de livraison",
-  facture: "Factures",
-  avoir: "Avoirs",
-  reglement_client: "Règlements clients",
-  remise_cheques: "Remises de chèques",
-  remboursement_client: "Remboursements clients",
-  commande_fournisseur: "Commandes fournisseurs",
-  bon_reception: "Bons de réception",
-  demande_prix: "Demandes de prix",
-  facture_fournisseur: "Factures fournisseurs",
-  avoir_fournisseur: "Avoirs fournisseurs",
-  paiement_fournisseur: "Paiements fournisseurs",
-  virement_sepa: "Virements SEPA",
-  relance: "Relances",
-  affaire: "Affaires",
-  client: "Codes clients",
-  fournisseur: "Codes fournisseurs",
-  article: "Codes articles",
+  devis: $localize`:forme au pluriel|Numérotation d'un type de document ou de code:Devis`,
+  commande_client: $localize`:Numérotation d'un type de document ou de code:Commandes clients`,
+  bon_livraison: $localize`:Numérotation d'un type de document ou de code:Bons de livraison`,
+  facture: $localize`:Numérotation d'un type de document ou de code:Factures`,
+  avoir: $localize`:avoir (document)|Numérotation d'un type de document ou de code:Avoirs`,
+  reglement_client: $localize`:règlement client|Numérotation d'un type de document ou de code:Règlements clients`,
+  remise_cheques: $localize`:remise bancaire|Numérotation d'un type de document ou de code:Remises de chèques`,
+  remboursement_client: $localize`:Numérotation d'un type de document ou de code:Remboursements clients`,
+  commande_fournisseur: $localize`:Numérotation d'un type de document ou de code:Commandes fournisseurs`,
+  bon_reception: $localize`:Numérotation d'un type de document ou de code:Bons de réception`,
+  demande_prix: $localize`:Numérotation d'un type de document ou de code:Demandes de prix`,
+  facture_fournisseur: $localize`:Numérotation d'un type de document ou de code:Factures fournisseurs`,
+  avoir_fournisseur: $localize`:avoir (document)|Numérotation d'un type de document ou de code:Avoirs fournisseurs`,
+  paiement_fournisseur: $localize`:Numérotation d'un type de document ou de code:Paiements fournisseurs`,
+  virement_sepa: $localize`:Numérotation d'un type de document ou de code:Virements SEPA`,
+  relance: $localize`:Numérotation d'un type de document ou de code:Relances`,
+  affaire: $localize`:Numérotation d'un type de document ou de code:Affaires`,
+  client: $localize`:Numérotation d'un type de document ou de code:Codes clients`,
+  fournisseur: $localize`:Numérotation d'un type de document ou de code:Codes fournisseurs`,
+  article: $localize`:Numérotation d'un type de document ou de code:Codes articles`,
 };
 
 /** Codes de tiers et d'articles (comptes auxiliaires) : jamais remis à zéro. */
@@ -299,68 +299,68 @@ export const ORDRE_SEQUENCES = Object.keys(LIBELLES_SEQUENCES);
 
 export const GROUPES_COMPTES_DEFAUT: readonly { titre: string; comptes: { cle: string; libelle: string }[] }[] = [
   {
-    titre: "Ventes",
+    titre: $localize`:Groupe des comptes par défaut:Ventes`,
     comptes: [
-      { cle: "clients", libelle: "Clients" },
-      { cle: "vente_produits", libelle: "Ventes de produits finis (fabrication)" },
-      { cle: "travaux", libelle: "Travaux (pose)" },
-      { cle: "vente_services", libelle: "Prestations de services" },
-      { cle: "vente_marchandises", libelle: "Ventes de marchandises" },
-      { cle: "port_vente", libelle: "Ports et frais facturés" },
-      { cle: "avances_clients", libelle: "Acomptes reçus des clients" },
-      { cle: "retenues_garantie", libelle: "Retenues de garantie" },
+      { cle: "clients", libelle: $localize`:Compte comptable par défaut:Clients` },
+      { cle: "vente_produits", libelle: $localize`:Compte comptable par défaut:Ventes de produits finis (fabrication)` },
+      { cle: "travaux", libelle: $localize`:Compte comptable par défaut:Travaux (pose)` },
+      { cle: "vente_services", libelle: $localize`:Compte comptable par défaut:Prestations de services` },
+      { cle: "vente_marchandises", libelle: $localize`:Compte comptable par défaut:Ventes de marchandises` },
+      { cle: "port_vente", libelle: $localize`:Compte comptable par défaut:Ports et frais facturés` },
+      { cle: "avances_clients", libelle: $localize`:Compte comptable par défaut:Acomptes reçus des clients` },
+      { cle: "retenues_garantie", libelle: $localize`:Compte comptable par défaut:Retenues de garantie` },
     ],
   },
   {
-    titre: "Achats",
+    titre: $localize`:Groupe des comptes par défaut:Achats`,
     comptes: [
-      { cle: "fournisseurs", libelle: "Fournisseurs" },
-      { cle: "achats_matieres", libelle: "Achats de matières premières" },
-      { cle: "achats_marchandises", libelle: "Achats de marchandises" },
-      { cle: "sous_traitance", libelle: "Sous-traitance" },
-      { cle: "port_achat", libelle: "Transports sur achats" },
+      { cle: "fournisseurs", libelle: $localize`:Compte comptable par défaut:Fournisseurs` },
+      { cle: "achats_matieres", libelle: $localize`:Compte comptable par défaut:Achats de matières premières` },
+      { cle: "achats_marchandises", libelle: $localize`:Compte comptable par défaut:Achats de marchandises` },
+      { cle: "sous_traitance", libelle: $localize`:Compte comptable par défaut:Sous-traitance` },
+      { cle: "port_achat", libelle: $localize`:Compte comptable par défaut:Transports sur achats` },
     ],
   },
   {
-    titre: "TVA",
+    titre: $localize`:Groupe des comptes par défaut:TVA`,
     comptes: [
-      { cle: "tva_collectee", libelle: "TVA collectée" },
-      { cle: "tva_collectee_attente", libelle: "TVA collectée en attente d'encaissement (services)" },
-      { cle: "tva_deductible", libelle: "TVA déductible (biens et services)" },
-      { cle: "tva_deductible_attente", libelle: "TVA déductible en attente de paiement (services)" },
-      { cle: "tva_immobilisations", libelle: "TVA déductible sur immobilisations" },
-      { cle: "tva_intracom", libelle: "TVA due intracommunautaire" },
+      { cle: "tva_collectee", libelle: $localize`:Compte comptable par défaut:TVA collectée` },
+      { cle: "tva_collectee_attente", libelle: $localize`:Compte comptable par défaut:TVA collectée en attente d'encaissement (services)` },
+      { cle: "tva_deductible", libelle: $localize`:Compte comptable par défaut:TVA déductible (biens et services)` },
+      { cle: "tva_deductible_attente", libelle: $localize`:Compte comptable par défaut:TVA déductible en attente de paiement (services)` },
+      { cle: "tva_immobilisations", libelle: $localize`:Compte comptable par défaut:TVA déductible sur immobilisations` },
+      { cle: "tva_intracom", libelle: $localize`:Compte comptable par défaut:TVA due intracommunautaire` },
     ],
   },
   {
-    titre: "Trésorerie",
+    titre: $localize`:Groupe des comptes par défaut:Trésorerie`,
     comptes: [
-      { cle: "banque", libelle: "Banque" },
-      { cle: "caisse", libelle: "Caisse" },
-      { cle: "cheques_a_encaisser", libelle: "Chèques à encaisser" },
-      { cle: "ecarts_reglement_charge", libelle: "Écarts de règlement (charge)" },
-      { cle: "ecarts_reglement_produit", libelle: "Écarts de règlement (produit)" },
+      { cle: "banque", libelle: $localize`:Compte comptable par défaut:Banque` },
+      { cle: "caisse", libelle: $localize`:Compte comptable par défaut:Caisse` },
+      { cle: "cheques_a_encaisser", libelle: $localize`:Compte comptable par défaut:Chèques à encaisser` },
+      { cle: "ecarts_reglement_charge", libelle: $localize`:Compte comptable par défaut:Écarts de règlement (charge)` },
+      { cle: "ecarts_reglement_produit", libelle: $localize`:Compte comptable par défaut:Écarts de règlement (produit)` },
     ],
   },
   {
-    titre: "Clôture",
+    titre: $localize`:clôture de l'exercice|Groupe des comptes par défaut:Clôture`,
     comptes: [
-      { cle: "resultat_benefice", libelle: "Résultat (bénéfice)" },
-      { cle: "resultat_perte", libelle: "Résultat (perte)" },
-      { cle: "bilan_ouverture", libelle: "Bilan d'ouverture" },
-      { cle: "bilan_cloture", libelle: "Bilan de clôture" },
+      { cle: "resultat_benefice", libelle: $localize`:Compte comptable par défaut:Résultat (bénéfice)` },
+      { cle: "resultat_perte", libelle: $localize`:Compte comptable par défaut:Résultat (perte)` },
+      { cle: "bilan_ouverture", libelle: $localize`:Compte comptable par défaut:Bilan d'ouverture` },
+      { cle: "bilan_cloture", libelle: $localize`:clôture de l'exercice|Compte comptable par défaut:Bilan de clôture` },
     ],
   },
 ];
 
 export const LIBELLES_TYPES_JOURNAL: Record<TypeJournal, string> = {
-  achats: "Achats",
-  ventes: "Ventes",
-  banque: "Banque",
-  caisse: "Caisse",
-  od: "Opérations diverses",
-  an: "À-nouveaux",
+  achats: $localize`:Type de journal comptable:Achats`,
+  ventes: $localize`:Type de journal comptable:Ventes`,
+  banque: $localize`:Type de journal comptable:Banque`,
+  caisse: $localize`:Type de journal comptable:Caisse`,
+  od: $localize`:Type de journal comptable:Opérations diverses`,
+  an: $localize`:Type de journal comptable:À-nouveaux`,
 };
 
 /** Taux en centièmes → « 5,5 % ». */
-export const libelleTaux = (taux: number) => `${versDecimaleLocale(String(taux / 100))} %`;
+export const libelleTaux = (taux: number) => $localize`:Taux de TVA en pourcentage:${versDecimaleLocale(String(taux / 100))}:taux: %`;

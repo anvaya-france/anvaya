@@ -6,9 +6,23 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use super::model::{Actualisation, ParametresCompta};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
+}
+
+/// « Choisissez un journal de type … », une phrase par type de journal attendu.
+fn choisir_journal(type_attendu: &str) -> String {
+    match type_attendu {
+        "ventes" => tr!("Choisissez un journal de type « ventes »."),
+        "achats" => tr!("Choisissez un journal de type « achats »."),
+        "banque" => tr!("Choisissez un journal de type « banque »."),
+        "caisse" => tr!("Choisissez un journal de type « caisse »."),
+        "od" => tr!("Choisissez un journal de type « od »."),
+        "an" => tr!("Choisissez un journal de type « an »."),
+        autre => tr!("Choisissez un journal de type « {type_journal} ».", type_journal = autre),
+    }
 }
 
 pub fn lire(conn: &Connection) -> Resultat<ParametresCompta> {
@@ -37,14 +51,14 @@ pub fn enregistrer(conn: &Connection, p: ParametresCompta) -> Resultat<Parametre
     let avant = lire(conn)?;
     let debut = p.debut.trim().to_string();
     if NaiveDate::parse_from_str(&debut, "%Y-%m-%d").is_err() {
-        return erreur("debut", "Date invalide.");
+        return erreur("debut", tr!("Date invalide."));
     }
     if debut != avant.debut && avant.debut_fige {
-        return erreur("debut", "Des écritures sont validées : le début de la comptabilité ne change plus.");
+        return erreur("debut", tr!("Des écritures sont validées : le début de la comptabilité ne change plus."));
     }
     let premier: Option<String> = conn.query_row("SELECT min(date_debut) FROM exercices", [], |r| r.get(0))?;
     if premier.as_deref().is_some_and(|p| debut.as_str() < p) {
-        return erreur("debut", format!("Le début de la comptabilité ne peut pas précéder le premier exercice ({}).", premier.unwrap_or_default()));
+        return erreur("debut", tr!("Le début de la comptabilité ne peut pas précéder le premier exercice ({date}).", date = premier.unwrap_or_default()));
     }
     let journaux = [
         ("journalVentes", &p.journal_ventes, "ventes"),
@@ -58,8 +72,8 @@ pub fn enregistrer(conn: &Connection, p: ParametresCompta) -> Resultat<Parametre
         let type_journal: Option<String> =
             conn.query_row("SELECT type FROM journaux WHERE code = ?1 AND actif = 1", [code], |r| r.get(0)).optional()?;
         match type_journal {
-            None => return erreur(champ, "Journal inconnu ou désactivé."),
-            Some(t) if t != type_attendu => return erreur(champ, format!("Choisissez un journal de type « {type_attendu} »." )),
+            None => return erreur(champ, tr!("Journal inconnu ou désactivé.")),
+            Some(t) if t != type_attendu => return erreur(champ, choisir_journal(type_attendu)),
             Some(_) => {}
         }
     }
@@ -72,7 +86,7 @@ pub fn enregistrer(conn: &Connection, p: ParametresCompta) -> Resultat<Parametre
 }
 
 fn jour(texte: &str) -> Resultat<NaiveDate> {
-    NaiveDate::parse_from_str(texte.get(..10).unwrap_or(texte), "%Y-%m-%d").map_err(|e| AppError::base(format!("Date « {texte} » : {e}")))
+    NaiveDate::parse_from_str(texte.get(..10).unwrap_or(texte), "%Y-%m-%d").map_err(|e| AppError::base(tr!("Date « {texte} » : {erreur}", texte = texte, erreur = e)))
 }
 
 fn lendemain(texte: &str) -> Resultat<String> {
@@ -110,10 +124,10 @@ pub fn exercice_pour(conn: &Connection, date: &str, bilan: &mut Actualisation) -
         let (premier, dernier): (Option<String>, Option<String>) =
             conn.query_row("SELECT min(date_debut), max(date_fin) FROM exercices", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
         let (Some(premier), Some(dernier)) = (premier, dernier) else {
-            return Err(AppError::base("Aucun exercice comptable : réglez-le dans Préférences › Exercice."));
+            return Err(AppError::base(tr!("Aucun exercice comptable : réglez-le dans Préférences › Exercice.")));
         };
         if date < premier.as_str() || date <= dernier.as_str() {
-            return Err(AppError::base(format!("La date {date} n'appartient à aucun exercice (Préférences › Exercice).")));
+            return Err(AppError::base(tr!("La date {date} n'appartient à aucun exercice (Préférences › Exercice).", date = date)));
         }
         let debut = jour(&dernier)?.succ_opt().unwrap_or(jour(&dernier)?);
         let fin = debut.checked_add_months(Months::new(12)).and_then(|d| d.pred_opt()).unwrap_or(debut);

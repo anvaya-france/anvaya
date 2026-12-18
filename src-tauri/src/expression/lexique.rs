@@ -5,6 +5,7 @@ use std::str::FromStr;
 use rust_decimal::Decimal;
 
 use super::{Etendue, ErreurExpression, ResultatExpr};
+use crate::tr;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Jeton {
@@ -72,10 +73,10 @@ pub fn decouper(texte: &str) -> ResultatExpr<Vec<JetonPos>> {
                 }
             }
             let ecrit: String = c[debut..i].iter().collect();
-            let valeur = Decimal::from_str(&ecrit).or_else(|_| erreur(debut, i, "Nombre trop grand."))?;
+            let valeur = Decimal::from_str(&ecrit).or_else(|_| erreur(debut, i, tr!("Nombre trop grand.")))?;
             pousser(&mut jetons, Jeton::Nombre(valeur), debut, i);
             if i < c.len() && (c[i].is_ascii_alphabetic() || c[i] == '_') {
-                return erreur(debut, i + 1, "Un nombre est collé à un mot : ajoutez une opération (ex. 2 * largeur).");
+                return erreur(debut, i + 1, tr!("Un nombre est collé à un mot : ajoutez une opération (ex. 2 * largeur)."));
             }
             continue;
         }
@@ -84,7 +85,7 @@ pub fn decouper(texte: &str) -> ResultatExpr<Vec<JetonPos>> {
                 i += 1;
             }
             if i < c.len() && c[i].is_alphabetic() {
-                return erreur(debut, i + 1, "Les codes s'écrivent sans accents : lettres a-z, chiffres et _.");
+                return erreur(debut, i + 1, tr!("Les codes s'écrivent sans accents : lettres a-z, chiffres et _."));
             }
             let mot: String = c[debut..i].iter().collect();
             let jeton = match mot.to_lowercase().as_str() {
@@ -101,14 +102,14 @@ pub fn decouper(texte: &str) -> ResultatExpr<Vec<JetonPos>> {
             continue;
         }
         if x.is_alphabetic() {
-            return erreur(debut, debut + 1, "Les codes s'écrivent sans accents : lettres a-z, chiffres et _.");
+            return erreur(debut, debut + 1, tr!("Les codes s'écrivent sans accents : lettres a-z, chiffres et _."));
         }
         if x == '\'' {
             let mut valeur = String::new();
             i += 1;
             loop {
                 if i >= c.len() {
-                    return erreur(debut, c.len(), "Texte non terminé : il manque l'apostrophe de fin.");
+                    return erreur(debut, c.len(), tr!("Texte non terminé : il manque l'apostrophe de fin."));
                 }
                 if c[i] == '\'' {
                     if i + 1 < c.len() && c[i + 1] == '\'' {
@@ -132,8 +133,8 @@ pub fn decouper(texte: &str) -> ResultatExpr<Vec<JetonPos>> {
             ('>', Some('=')) => (Jeton::SupEgal, 2),
             ('<', _) => (Jeton::Inf, 1),
             ('>', _) => (Jeton::Sup, 1),
-            ('=', Some('=')) => return erreur(debut, debut + 2, "Pour comparer, un seul = suffit."),
-            ('!', Some('=')) => return erreur(debut, debut + 2, "« Différent de » s'écrit <>."),
+            ('=', Some('=')) => return erreur(debut, debut + 2, tr!("Pour comparer, un seul = suffit.")),
+            ('!', Some('=')) => return erreur(debut, debut + 2, tr!("« Différent de » s'écrit <>.")),
             ('=', _) => (Jeton::Egal, 1),
             ('(', _) => (Jeton::ParenG, 1),
             (')', _) => (Jeton::ParenD, 1),
@@ -145,10 +146,10 @@ pub fn decouper(texte: &str) -> ResultatExpr<Vec<JetonPos>> {
             ('-', _) => (Jeton::Moins, 1),
             ('*', _) => (Jeton::Fois, 1),
             ('/', _) => (Jeton::Divise, 1),
-            ('"', _) => return erreur(debut, debut + 1, "Un texte s'écrit entre apostrophes : 'ob'."),
-            ('&', _) => return erreur(debut, debut + 1, "« Et » s'écrit AND."),
-            ('|', _) => return erreur(debut, debut + 1, "« Ou » s'écrit OR."),
-            _ => return erreur(debut, debut + 1, format!("Caractère inattendu : « {x} ».")),
+            ('"', _) => return erreur(debut, debut + 1, tr!("Un texte s'écrit entre apostrophes : 'ob'.")),
+            ('&', _) => return erreur(debut, debut + 1, tr!("« Et » s'écrit AND.")),
+            ('|', _) => return erreur(debut, debut + 1, tr!("« Ou » s'écrit OR.")),
+            _ => return erreur(debut, debut + 1, tr!("Caractère inattendu : « {caractere} ».", caractere = x)),
         };
         pousser(&mut jetons, jeton, debut, debut + longueur);
         i += longueur;

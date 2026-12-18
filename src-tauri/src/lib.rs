@@ -359,6 +359,8 @@ pub fn run() {
             commun::commands::lister_sequences,
             commun::commands::modifier_sequence,
             commun::commands::apercu_numero,
+            commun::textes::lire_textes_traduits,
+            commun::textes::enregistrer_textes_traduits,
             parametres::metiers::lister_metiers,
             parametres::societe::lire_societe,
             parametres::societe::enregistrer_societe,

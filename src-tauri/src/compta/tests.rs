@@ -1037,7 +1037,7 @@ fn validation_numerotation_verrouillage_et_restauration() {
 
     // Restaurer la copie d'avant : avertissement.
     let message = validation::avertissement_restauration(&conn, &avant).unwrap().expect("avertissement");
-    assert!(message.contains("4 écriture(s)"), "{message}");
+    assert!(message.contains("les 4 écritures validées depuis seront perdues"), "{message}");
     let apres = dossier.join("apres.sqlite");
     crate::sauvegarde::sauvegarder_vers(&conn, &apres).unwrap();
     assert!(validation::avertissement_restauration(&conn, &apres).unwrap().is_none());

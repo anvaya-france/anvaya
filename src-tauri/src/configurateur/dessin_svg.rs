@@ -369,6 +369,7 @@ pub fn svg(d: &Dessin) -> Option<String> {
     let g = geometrie(d, Vue::Interieur);
     let t = g.trait_;
     let mut s = String::new();
+    // i18n-ignorer : balisage SVG
     let _ = write!(s, r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{}">"#, g.view_box);
     let rect = |s: &mut String, r: Rect, attributs: &str| {
         let _ = write!(s, r#"<rect x="{}" y="{}" width="{}" height="{}" {attributs}/>"#, n(r.x), n(r.y), n(r.l), n(r.h));
@@ -416,6 +417,7 @@ pub fn svg(d: &Dessin) -> Option<String> {
             let _ = write!(s, r##"<rect x="{}" y="{}" width="{}" height="{}" rx="6" fill="#52525b"/>"##, n(x), n(y), n(l), n(h));
             if p.cle {
                 let (cx, cy) = if p.horizontale { (p.x + 80.0, p.y) } else { (p.x, p.y + 85.0) };
+                // i18n-ignorer : balisage SVG
                 let _ = write!(s, r##"<circle cx="{}" cy="{}" r="11" fill="#d4a017" stroke="#52525b" stroke-width="3"/>"##, n(cx), n(cy));
             }
         }

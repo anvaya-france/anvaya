@@ -33,12 +33,17 @@ interface CommandeALivrer {
   template: `
     <a routerLink="/bons-livraison" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
-      Bons de livraison
+      <ng-container i18n="Lien de retour vers la liste des bons de livraison">Bons de livraison</ng-container>
     </a>
-    <app-page-header title="Nouveau bon de livraison" subtitle="Choisissez la commande à livrer : le bon reprend les marchandises qui restent à livrer.">
+    <app-page-header
+      title="Nouveau bon de livraison"
+      i18n-title
+      subtitle="Choisissez la commande à livrer : le bon reprend les marchandises qui restent à livrer."
+      i18n-subtitle
+    >
       <a routerLink="/bons-livraison/nouveau/libre" class="btn btn-secondary" data-livraison="libre">
         <app-icon name="plus" class="size-4" />
-        Bon de livraison sans commande
+        <ng-container i18n>Bon de livraison sans commande</ng-container>
       </a>
     </app-page-header>
 
@@ -54,7 +59,9 @@ interface CommandeALivrer {
         class="input"
         type="search"
         placeholder="Numéro, client, objet…"
+        i18n-placeholder
         aria-label="Rechercher une commande"
+        i18n-aria-label
         data-livraison="recherche"
         [value]="recherche()"
         (input)="recherche.set($any($event.target).value)"
@@ -62,7 +69,7 @@ interface CommandeALivrer {
     </div>
 
     @if (chargement()) {
-      <p class="text-sm text-zinc-500">Chargement…</p>
+      <p class="text-sm text-zinc-500" data-chargement i18n>Chargement…</p>
     } @else {
       <ul class="space-y-3" data-livraison="commandes">
         @for (c of filtrees(); track c.id) {
@@ -76,16 +83,17 @@ interface CommandeALivrer {
                 }
               </p>
               <p class="mt-0.5 text-xs text-zinc-500">
-                Commande du {{ c.date | dateApp: "moyenne" }}
                 @if (c.dateLivraison) {
-                  · livraison prévue le {{ c.dateLivraison | dateApp: "moyenne" }}
+                  <ng-container i18n>Commande du {{ c.date | dateApp: "moyenne" // i18n(ph="date") }} · livraison prévue le {{ c.dateLivraison | dateApp: "moyenne" // i18n(ph="dateLivraison") }}</ng-container>
+                } @else {
+                  <ng-container i18n>Commande du {{ c.date | dateApp: "moyenne" // i18n(ph="date") }}</ng-container>
                 }
               </p>
-              <p class="mt-1 text-sm text-zinc-700">À livrer : {{ c.lignes.join(", ") }}</p>
+              <p class="mt-1 text-sm text-zinc-700" i18n>À livrer : {{ c.lignes.join(", ") // i18n(ph="lignes") }}</p>
             </div>
             <button type="button" class="btn btn-primary" data-action="livrer" [disabled]="envoi()" (click)="livrer(c)">
               <app-icon name="truck" class="size-4" />
-              Livrer
+              <ng-container i18n="Bouton qui crée le bon de livraison d'une commande">Livrer</ng-container>
             </button>
           </li>
         } @empty {
@@ -93,8 +101,8 @@ interface CommandeALivrer {
             <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
               <app-icon name="truck" class="size-6" />
             </span>
-            <p class="mt-4 font-medium text-zinc-900">Aucune commande à livrer</p>
-            <p class="mt-1 max-w-sm text-sm text-zinc-500">
+            <p class="mt-4 font-medium text-zinc-900" i18n>Aucune commande à livrer</p>
+            <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>
               Les commandes en cours dont des marchandises restent à livrer apparaissent ici (hors bons déjà en préparation).
             </p>
           </li>
@@ -160,7 +168,7 @@ export class NouvelleLivraisonComponent {
     this.envoi.set(true);
     try {
       const bon = await this.service.transformer(c.id, "bon_livraison");
-      this.notifications.succes(`Bon de livraison ${bon.numero} préparé pour la commande ${c.numero}.`);
+      this.notifications.succes($localize`Bon de livraison ${bon.numero}:numero: préparé pour la commande ${c.numero}:commande:.`);
       await this.router.navigate(["/bons-livraison", bon.id, "modifier"]);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

@@ -4,28 +4,32 @@
 //! d'intervention » pour les métiers de dépannage). Une seule liste, servie aux écrans par
 //! `lister_metiers`. Règles : docs/activite.md.
 
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 
 use crate::catalogue::depart::Depart;
+use crate::tr;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Metier {
     pub code: &'static str,
-    pub libelle: &'static str,
+    /// Libellé dans la langue de l'interface.
+    #[serde(serialize_with = "appeler")]
+    pub libelle: fn() -> String,
     /// Code APE (NAF rév. 2) suggéré quand celui de l'entreprise est vide.
     pub code_ape: Option<&'static str>,
     /// Catalogue de départ présélectionné dans l'assistant.
     pub depart: Option<Depart>,
     /// Métier d'intervention (dépannage, chez le client) plutôt que de chantier.
     pub adresse_intervention: bool,
-    /// Texte type de gestion des déchets (Préférences › Documents), à compléter.
+    /// Texte type de gestion des déchets (Préférences › Documents), à compléter. Imprimé sur les
+    /// devis : traduit dans la langue du client avec les documents (phase 4), pas ici.
     pub dechets: &'static str,
 }
 
 const fn metier(
     code: &'static str,
-    libelle: &'static str,
+    libelle: fn() -> String,
     code_ape: Option<&'static str>,
     depart: Option<Depart>,
     adresse_intervention: bool,
@@ -34,10 +38,14 @@ const fn metier(
     Metier { code, libelle, code_ape, depart, adresse_intervention, dechets }
 }
 
+fn appeler<S: Serializer>(libelle: &fn() -> String, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&libelle())
+}
+
 pub const METIERS: &[Metier] = &[
     metier(
         "maconnerie",
-        "Maçonnerie, gros œuvre",
+        || tr!("Maçonnerie, gros œuvre"),
         Some("43.99C"),
         Some(Depart::Maconnerie),
         false,
@@ -46,7 +54,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "charpente",
-        "Charpente",
+        || tr!("Charpente"),
         Some("43.91A"),
         None,
         false,
@@ -55,7 +63,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "couverture",
-        "Couverture, zinguerie",
+        || tr!("Couverture, zinguerie"),
         Some("43.91B"),
         None,
         false,
@@ -64,7 +72,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "etancheite",
-        "Étanchéité",
+        || tr!("Étanchéité"),
         Some("43.99A"),
         None,
         false,
@@ -73,7 +81,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "menuiserie",
-        "Menuiserie, agencement",
+        || tr!("Menuiserie, agencement"),
         Some("43.32A"),
         Some(Depart::Menuiserie),
         false,
@@ -82,7 +90,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "serrurerie",
-        "Serrurerie, métallerie",
+        || tr!("Serrurerie, métallerie"),
         Some("43.32B"),
         None,
         false,
@@ -91,7 +99,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "electricite",
-        "Électricité",
+        || tr!("Électricité"),
         Some("43.21A"),
         Some(Depart::Electricite),
         true,
@@ -100,7 +108,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "plomberie",
-        "Plomberie, sanitaire",
+        || tr!("Plomberie, sanitaire"),
         Some("43.22A"),
         Some(Depart::Plomberie),
         true,
@@ -110,7 +118,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "chauffage",
-        "Chauffage, climatisation, ventilation",
+        || tr!("Chauffage, climatisation, ventilation"),
         Some("43.22B"),
         Some(Depart::Chauffage),
         true,
@@ -119,7 +127,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "platrerie",
-        "Plâtrerie, isolation",
+        || tr!("Plâtrerie, isolation"),
         Some("43.31Z"),
         Some(Depart::PlatreriePeinture),
         false,
@@ -128,7 +136,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "carrelage",
-        "Carrelage, revêtements de sols",
+        || tr!("Carrelage, revêtements de sols"),
         Some("43.33Z"),
         None,
         false,
@@ -137,7 +145,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "peinture",
-        "Peinture, vitrerie",
+        || tr!("Peinture, vitrerie"),
         Some("43.34Z"),
         Some(Depart::PlatreriePeinture),
         false,
@@ -146,7 +154,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "facade",
-        "Façade, ravalement",
+        || tr!("Façade, ravalement"),
         Some("43.99D"),
         None,
         false,
@@ -155,7 +163,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "terrassement",
-        "Terrassement, VRD",
+        || tr!("Terrassement, VRD"),
         Some("43.12A"),
         None,
         false,
@@ -164,7 +172,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "paysagisme",
-        "Paysagisme, aménagements extérieurs",
+        || tr!("Paysagisme, aménagements extérieurs"),
         Some("81.30Z"),
         None,
         false,
@@ -173,7 +181,7 @@ pub const METIERS: &[Metier] = &[
     ),
     metier(
         "multi_services",
-        "Tous corps d'état, multi-services",
+        || tr!("Tous corps d'état, multi-services"),
         None,
         None,
         true,
@@ -205,7 +213,7 @@ mod tests {
         assert_eq!(codes.len(), METIERS.len(), "codes uniques");
         for m in METIERS {
             assert!(m.code.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'), "{}", m.code);
-            assert!(!m.libelle.trim().is_empty() && !m.dechets.trim().is_empty(), "{}", m.code);
+            assert!(!(m.libelle)().trim().is_empty() && !m.dechets.trim().is_empty(), "{}", m.code);
             assert!(m.dechets.ends_with('.') && !m.dechets.contains("  "), "{}", m.code);
             if let Some(ape) = m.code_ape {
                 assert!(ape_valide(ape), "{} : APE {ape}", m.code);

@@ -47,18 +47,29 @@ export interface Prereglage {
 }
 
 export const PREREGLAGES: Prereglage[] = [
-  { nom: "Gmail", serveur: "smtp.gmail.com", port: 465, securite: "ssl", conseil: "Gmail demande un « mot de passe d'application » (compte Google › Sécurité › Validation en deux étapes)." },
+  // Le nom d'un fournisseur est une marque, et sert de valeur au choix du préréglage : il ne se traduit pas.
+  {
+    nom: "Gmail", // i18n-ignorer
+    serveur: "smtp.gmail.com",
+    port: 465,
+    securite: "ssl",
+    conseil: $localize`Gmail demande un « mot de passe d'application » (compte Google › Sécurité › Validation en deux étapes).`,
+  },
   {
     nom: "Outlook / Microsoft 365",
     serveur: "smtp.office365.com",
     port: 587,
     securite: "starttls",
-    conseil: "Microsoft désactive l'authentification SMTP par mot de passe : utilisez de préférence le mode « Outlook / Microsoft 365 (API Microsoft Graph) » ci-dessus.",
+    conseil: $localize`Microsoft désactive l'authentification SMTP par mot de passe : utilisez de préférence le mode « Outlook / Microsoft 365 (API Microsoft Graph) » ci-dessus.`,
   },
   { nom: "OVH", serveur: "ssl0.ovh.net", port: 465, securite: "ssl" },
+  // i18n-ignorer
   { nom: "Orange", serveur: "smtp.orange.fr", port: 465, securite: "ssl" },
+  // i18n-ignorer
   { nom: "Free", serveur: "smtp.free.fr", port: 465, securite: "ssl" },
+  // i18n-ignorer
   { nom: "Infomaniak", serveur: "mail.infomaniak.com", port: 465, securite: "ssl" },
+  // i18n-ignorer
   { nom: "Ionos", serveur: "smtp.ionos.fr", port: 465, securite: "ssl" },
 ];
 
@@ -77,13 +88,13 @@ export interface ModeleEmail {
 }
 
 export const LIBELLES_TYPE_MODELE: Record<TypeModele, string> = {
-  devis: "Devis",
-  commande_client: "Commande",
-  bon_livraison: "Bon de livraison",
-  facture: "Facture",
-  avoir: "Avoir",
-  demande_prix: "Demande de prix",
-  commande_fournisseur: "Commande fournisseur",
+  devis: $localize`:Type de document:Devis`,
+  commande_client: $localize`:Type de document:Commande`,
+  bon_livraison: $localize`:Type de document:Bon de livraison`,
+  facture: $localize`:Type de document:Facture`,
+  avoir: $localize`:avoir (document)|Type de document:Avoir`,
+  demande_prix: $localize`:Type de document:Demande de prix`,
+  commande_fournisseur: $localize`:Type de document:Commande fournisseur`,
 };
 
 export interface VariableModele {

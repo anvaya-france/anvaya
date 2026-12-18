@@ -8,6 +8,7 @@ use super::rattachement::Rattachement;
 use super::{Action, Etat, NatureAvoir, NatureFacture, TypeDocument};
 use crate::catalogue::prix::OriginePrix;
 use crate::clients::model::TypeClient;
+use crate::i18n::Langue;
 use crate::commun::calcul::{RemiseGlobale, TypeLigne};
 use crate::tiers::adresses::TypeAdresse;
 
@@ -151,6 +152,9 @@ pub struct SaisieDocument {
     pub pied: Option<String>,
     #[serde(default)]
     pub notes_internes: Option<String>,
+    /// Langue du document (PDF, e-mails) : celle du client à la création ; français si absente.
+    #[serde(default)]
+    pub langue: Langue,
     #[serde(default)]
     pub lignes: Vec<SaisieLigne>,
 }
@@ -363,6 +367,8 @@ pub struct DocumentDetail {
     pub introduction: Option<String>,
     pub pied: Option<String>,
     pub notes_internes: Option<String>,
+    /// Langue du document (PDF, e-mails), copiée du client à la création.
+    pub langue: Langue,
     pub lignes: Vec<Ligne>,
     pub tva: Vec<LigneTva>,
     pub totaux: Totaux,
@@ -630,6 +636,8 @@ pub struct InfosClientDocument {
     pub taux_impose_id: Option<i64>,
     /// Franchise en base de TVA : pas de TVA sur les lignes.
     pub franchise: bool,
+    /// Langue des documents du client, proposée pour le document.
+    pub langue: Langue,
 }
 
 /// Article à ajouter dans la grille.
@@ -652,6 +660,10 @@ pub struct ContexteLignes {
     pub client_id: Option<i64>,
     pub tarif_id: Option<i64>,
     pub date: Option<String>,
+    /// Langue du document (textes écrits dans les lignes : éco-contribution, unités offertes) ;
+    /// à défaut, celle du client.
+    #[serde(default)]
+    pub langue: Option<Langue>,
 }
 
 /// Ligne prête à insérer : article, prix proposé (meilleur prix) et TVA selon la règle.
@@ -736,6 +748,7 @@ impl SaisieDocument {
             facture_origine_id: d.facture_origine_id,
             nature_avoir: d.nature_avoir,
             situation_numero: d.situation_numero,
+            langue: d.langue,
             lignes: super::rattachement::saisies_depuis(&d.lignes),
         }
     }

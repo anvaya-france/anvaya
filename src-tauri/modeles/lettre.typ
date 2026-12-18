@@ -21,7 +21,7 @@
     text(size: 8pt, fill: gris, d.reference)
   }
   v(4mm)
-  if d.objet != none [*Objet : #d.objet*]
+  if d.objet != none { text(weight: "bold", libelle(st, "objet") + " " + d.objet) }
   v(4mm)
   set par(justify: true, spacing: 1.1em)
   for p in d.corps { par(p) }

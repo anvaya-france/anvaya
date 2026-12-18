@@ -38,7 +38,7 @@ type GroupeRapide = FormGroup<{
   montant: FormControl<string>;
 }>;
 
-const FILTRES_PIECE = [{ name: "Facture (PDF ou image)", extensions: ["pdf", "png", "jpg", "jpeg"] }];
+const FILTRES_PIECE = [{ name: $localize`:Filtre de la fenêtre de choix du fichier:Facture (PDF ou image)`, extensions: ["pdf", "png", "jpg", "jpeg"] }];
 
 /**
  * Saisie d'une facture ou d'un avoir fournisseur (étape 7C) : le numéro et les dates du
@@ -52,10 +52,10 @@ const FILTRES_PIECE = [{ name: "Facture (PDF ou image)", extensions: ["pdf", "pn
   imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, IconComponent, PageHeaderComponent, GrilleLignesComponent],
   template: `
     <app-page-header [title]="titre()" [subtitle]="info.libelle">
-      <a [routerLink]="retour()" class="btn btn-secondary">Annuler</a>
+      <a [routerLink]="retour()" class="btn btn-secondary" i18n="bouton annuler|Quitte l'éditeur sans enregistrer">Annuler</a>
       <button type="button" class="btn btn-primary" data-achat="enregistrer" [disabled]="envoi()" (click)="enregistrer()">
         <app-icon name="check" class="size-4" />
-        Enregistrer le brouillon
+        <ng-container i18n>Enregistrer le brouillon</ng-container>
       </button>
     </app-page-header>
 
@@ -67,40 +67,48 @@ const FILTRES_PIECE = [{ name: "Facture (PDF ou image)", extensions: ["pdf", "pn
       <form [formGroup]="form" class="space-y-6 xl:col-span-3" (ngSubmit)="enregistrer()">
         <section class="card grid gap-4 p-5 sm:grid-cols-6">
           <label class="block sm:col-span-3">
-            <span class="label">Fournisseur</span>
+            <span class="label" i18n>Fournisseur</span>
             <select id="fournisseur" class="input" formControlName="fournisseurId" (change)="fournisseurChange()" data-achat="fournisseur">
-              <option [ngValue]="null" disabled>Choisir…</option>
+              <option [ngValue]="null" disabled i18n="Liste déroulante sans choix">Choisir…</option>
               @for (f of fournisseursActifs(); track f.id) {
                 <option [ngValue]="f.id">{{ f.raisonSociale }}</option>
               }
             </select>
           </label>
           <label class="block sm:col-span-3">
-            <span class="label">{{ avoir ? "N° de l'avoir du fournisseur" : "N° de la facture du fournisseur" }}</span>
+            @if (avoir) {
+              <span class="label" i18n>N° de l'avoir du fournisseur</span>
+            } @else {
+              <span class="label" i18n>N° de la facture du fournisseur</span>
+            }
             <input id="numeroFournisseur" class="input" formControlName="numeroFournisseur" autocomplete="off" />
           </label>
           <label class="block sm:col-span-2">
-            <span class="label">{{ avoir ? "Date de l'avoir" : "Date de la facture" }}</span>
+            @if (avoir) {
+              <span class="label" i18n>Date de l'avoir</span>
+            } @else {
+              <span class="label" i18n>Date de la facture</span>
+            }
             <input id="date" type="date" class="input" formControlName="date" (change)="dateChange()" />
           </label>
           <label class="block sm:col-span-2">
-            <span class="label">Reçue le</span>
+            <span class="label" i18n="accord avec « facture fournisseur »|Date de réception">Reçue le</span>
             <input id="dateReception" type="date" class="input" formControlName="dateReception" />
           </label>
           @if (!avoir) {
             <label class="block sm:col-span-2">
-              <span class="label">Échéance</span>
+              <span class="label" i18n="échéance (date)|">Échéance</span>
               <input id="dateEcheance" type="date" class="input" formControlName="dateEcheance" (change)="echeanceManuelle = true" />
             </label>
           }
           <label class="block sm:col-span-6">
-            <span class="label">Objet</span>
+            <span class="label" i18n="Objet d'un document">Objet</span>
             <input id="objet" class="input" formControlName="objet" />
           </label>
         </section>
 
         <section class="card p-5">
-          <h2 class="mb-3 text-sm font-medium text-zinc-900">Lignes <span class="font-normal text-zinc-500">(facultatives)</span></h2>
+          <h2 class="mb-3 text-sm font-medium text-zinc-900" i18n>Lignes <span class="font-normal text-zinc-500">(facultatives)</span></h2>
           <app-grille-lignes
             [lignes]="form.controls.lignes"
             [optionsTva]="optionsTva()"
@@ -114,47 +122,45 @@ const FILTRES_PIECE = [{ name: "Facture (PDF ou image)", extensions: ["pdf", "pn
 
         <section class="card p-5" data-achat="saisie-rapide">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-medium text-zinc-900">
-              Saisie rapide <span class="font-normal text-zinc-500">: un montant HT par compte et par taux</span>
-            </h2>
+            <h2 class="text-sm font-medium text-zinc-900" i18n>Saisie rapide <span class="font-normal text-zinc-500">: un montant HT par compte et par taux</span></h2>
             <button type="button" class="btn btn-secondary" data-achat="ajouter-montant" (click)="ajouterRapide()">
               <app-icon name="plus" class="size-4" />
-              Ajouter un montant
+              <ng-container i18n>Ajouter un montant</ng-container>
             </button>
           </div>
           @if (form.controls.rapides.length) {
             <table class="w-full text-sm" formArrayName="rapides">
               <thead class="text-left text-xs text-zinc-500">
                 <tr>
-                  <th class="py-1 pr-2">Libellé</th>
-                  <th class="py-1 pr-2">Compte</th>
-                  <th class="py-1 pr-2">TVA</th>
-                  <th class="py-1 pr-2 text-right">Montant HT (€)</th>
+                  <th class="py-1 pr-2" i18n="Colonne">Libellé</th>
+                  <th class="py-1 pr-2" i18n="Colonne, compte comptable">Compte</th>
+                  <th class="py-1 pr-2" i18n="Colonne">TVA</th>
+                  <th class="py-1 pr-2 text-right" i18n="Colonne">Montant HT (€)</th>
                   <th class="py-1"></th>
                 </tr>
               </thead>
               <tbody>
                 @for (r of form.controls.rapides.controls; track r; let i = $index) {
                   <tr [formGroupName]="i" [attr.data-rapide]="i">
-                    <td class="py-1 pr-2"><input class="input" formControlName="designation" [attr.aria-label]="'Libellé du montant ' + (i + 1)" placeholder="Carburant, téléphone…" /></td>
+                    <td class="py-1 pr-2"><input class="input" formControlName="designation" [attr.aria-label]="aria.libelle(i + 1)" placeholder="Carburant, téléphone…" i18n-placeholder /></td>
                     <td class="py-1 pr-2">
-                      <select class="input" formControlName="compte" [attr.aria-label]="'Compte du montant ' + (i + 1)">
-                        <option value="">Compte du fournisseur ou par défaut</option>
+                      <select class="input" formControlName="compte" [attr.aria-label]="aria.compte(i + 1)">
+                        <option value="" i18n>Compte du fournisseur ou par défaut</option>
                         @for (c of comptesCharge(); track c.numero) {
                           <option [value]="c.numero">{{ c.numero }} {{ c.libelle }}</option>
                         }
                       </select>
                     </td>
                     <td class="py-1 pr-2">
-                      <select class="input w-28" formControlName="tauxTvaId" [attr.aria-label]="'TVA du montant ' + (i + 1)">
+                      <select class="input w-28" formControlName="tauxTvaId" [attr.aria-label]="aria.tva(i + 1)">
                         @for (t of optionsTva(); track t.id) {
                           <option [ngValue]="t.id">{{ t.libelle }}</option>
                         }
                       </select>
                     </td>
-                    <td class="py-1 pr-2"><input class="input w-32 text-right" inputmode="decimal" formControlName="montant" [attr.aria-label]="'Montant HT ' + (i + 1)" /></td>
+                    <td class="py-1 pr-2"><input class="input w-32 text-right" inputmode="decimal" formControlName="montant" [attr.aria-label]="aria.montant(i + 1)" /></td>
                     <td class="py-1 text-right">
-                      <button type="button" class="btn-icon p-2" [attr.aria-label]="'Retirer le montant ' + (i + 1)" (click)="retirerRapide(i)">
+                      <button type="button" class="btn-icon p-2" [attr.aria-label]="aria.retirer(i + 1)" (click)="retirerRapide(i)">
                         <app-icon name="x" class="size-4" />
                       </button>
                     </td>
@@ -163,18 +169,18 @@ const FILTRES_PIECE = [{ name: "Facture (PDF ou image)", extensions: ["pdf", "pn
               </tbody>
             </table>
           } @else {
-            <p class="text-sm text-zinc-500">Pour une facture sans détail (carburant, téléphone, loyer), saisissez ici son montant HT, son compte et sa TVA.</p>
+            <p class="text-sm text-zinc-500" i18n>Pour une facture sans détail (carburant, téléphone, loyer), saisissez ici son montant HT, son compte et sa TVA.</p>
           }
           <dl class="mt-4 ml-auto w-72 space-y-1 text-sm" data-achat="totaux-saisie">
-            <div class="flex justify-between"><dt>Total HT, lignes et montants</dt><dd class="tabular-nums">{{ euros(totaux().totalHt) | currency: "EUR" }}</dd></div>
-            <div class="flex justify-between text-zinc-600"><dt>TVA</dt><dd class="tabular-nums">{{ euros(totaux().totalTva) | currency: "EUR" }}</dd></div>
-            <div class="flex justify-between font-semibold"><dt>Total TTC de la facture</dt><dd class="tabular-nums" data-achat="total-ttc">{{ euros(totaux().totalTtc) | currency: "EUR" }}</dd></div>
+            <div class="flex justify-between"><dt i18n>Total HT, lignes et montants</dt><dd class="tabular-nums">{{ euros(totaux().totalHt) | currency: "EUR" }}</dd></div>
+            <div class="flex justify-between text-zinc-600"><dt i18n="Total de la TVA">TVA</dt><dd class="tabular-nums">{{ euros(totaux().totalTva) | currency: "EUR" }}</dd></div>
+            <div class="flex justify-between font-semibold"><dt i18n>Total TTC de la facture</dt><dd class="tabular-nums" data-achat="total-ttc">{{ euros(totaux().totalTtc) | currency: "EUR" }}</dd></div>
           </dl>
         </section>
 
         <section class="card p-5">
           <label class="block">
-            <span class="label">Notes internes</span>
+            <span class="label" i18n>Notes internes</span>
             <textarea id="notesInternes" class="input" rows="2" formControlName="notesInternes"></textarea>
           </label>
         </section>
@@ -183,21 +189,29 @@ const FILTRES_PIECE = [{ name: "Facture (PDF ou image)", extensions: ["pdf", "pn
       <aside class="xl:col-span-2" data-achat="piece">
         <section class="card space-y-3 p-5 xl:sticky xl:top-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-medium text-zinc-900">{{ avoir ? "Avoir du fournisseur" : "Facture du fournisseur" }}</h2>
+            @if (avoir) {
+              <h2 class="text-sm font-medium text-zinc-900" i18n>Avoir du fournisseur</h2>
+            } @else {
+              <h2 class="text-sm font-medium text-zinc-900" i18n>Facture du fournisseur</h2>
+            }
             <button type="button" class="btn btn-secondary" data-action="joindre_piece" [disabled]="envoi()" (click)="joindre()">
               <app-icon name="upload" class="size-4" />
-              {{ pieceActuelle() || pieceEnAttente() ? "Remplacer…" : "Joindre (PDF ou image)…" }}
+              @if (pieceActuelle() || pieceEnAttente()) {
+                <ng-container i18n="Remplacer la pièce jointe">Remplacer…</ng-container>
+              } @else {
+                <ng-container i18n>Joindre (PDF ou image)…</ng-container>
+              }
             </button>
           </div>
           @if (pieceEnAttente(); as chemin) {
-            <p class="text-sm text-zinc-600" data-achat="piece-en-attente">{{ nom(chemin) }} : jointe à l'enregistrement du brouillon.</p>
+            <p class="text-sm text-zinc-600" data-achat="piece-en-attente" i18n>{{ nom(chemin) // i18n(ph="fichier") }} : jointe à l'enregistrement du brouillon.</p>
           } @else if (pieceActuelle(); as p) {
-            <p class="text-xs text-zinc-500">{{ p.nomFichier }} (version {{ p.version }})</p>
+            <p class="text-xs text-zinc-500" i18n="Nom et version d'un fichier">{{ p.nomFichier // i18n(ph="fichier") }} (version {{ p.version // i18n(ph="version") }})</p>
             @if (urlPiece(); as u) {
-              <iframe [src]="u" class="block h-[70vh] w-full rounded border border-zinc-200 bg-white" title="Facture du fournisseur" data-achat="apercu-piece"></iframe>
+              <iframe [src]="u" class="block h-[70vh] w-full rounded border border-zinc-200 bg-white" title="Facture du fournisseur" i18n-title data-achat="apercu-piece"></iframe>
             }
           } @else {
-            <p class="text-sm text-zinc-500">Joignez le PDF reçu ou une photo de la facture papier : elle s'affiche ici pendant la saisie et reste archivée avec la facture.</p>
+            <p class="text-sm text-zinc-500" i18n>Joignez le PDF reçu ou une photo de la facture papier : elle s'affiche ici pendant la saisie et reste archivée avec la facture.</p>
           }
         </section>
       </aside>
@@ -230,6 +244,14 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
   private enregistre = false;
   protected readonly euros = euros;
   protected readonly nom = nomFichier;
+  /** Libellés accessibles d'une ligne de saisie rapide (`n` : son rang). */
+  protected readonly aria = {
+    libelle: (n: number) => $localize`Libellé du montant ${n}:rang:`,
+    compte: (n: number) => $localize`Compte du montant ${n}:rang:`,
+    tva: (n: number) => $localize`TVA du montant ${n}:rang:`,
+    montant: (n: number) => $localize`Montant HT ${n}:rang:`,
+    retirer: (n: number) => $localize`Retirer le montant ${n}:rang:`,
+  };
 
   protected readonly form = new FormGroup({
     fournisseurId: new FormControl<number | null>(null),
@@ -246,7 +268,9 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
 
   protected readonly titre = computed(() => {
     const d = this.document();
-    return d ? `Modifier ${d.numero ?? (this.avoir ? "l'avoir en brouillon" : "la facture en brouillon")}` : this.info.nouveau;
+    if (!d) return this.info.nouveau;
+    if (d.numero) return $localize`:Titre de l'éditeur d'un document d'achat:Modifier ${d.numero}:numero:`;
+    return this.avoir ? $localize`Modifier l'avoir en brouillon` : $localize`Modifier la facture en brouillon`;
   });
   protected readonly retour = computed(() => (this.id ? [this.info.route, this.id] : [this.info.route]));
   protected readonly fournisseursActifs = computed(() => this.fournisseurs.fournisseurs().filter((f) => !f.archive || f.id === this.document()?.fournisseurId));
@@ -397,7 +421,10 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
 
   /** Joint la facture du fournisseur : tout de suite si le brouillon existe, sinon à son enregistrement. */
   protected async joindre(): Promise<void> {
-    const chemin = await choisirFichierAOuvrir({ titre: this.avoir ? "Avoir du fournisseur" : "Facture du fournisseur", filtres: FILTRES_PIECE });
+    const chemin = await choisirFichierAOuvrir({
+      titre: this.avoir ? $localize`:Titre de la fenêtre de choix du fichier:Avoir du fournisseur` : $localize`:Titre de la fenêtre de choix du fichier:Facture du fournisseur`,
+      filtres: FILTRES_PIECE,
+    });
     if (!chemin) return;
     if (!this.id) {
       this.pieceEnAttente.set(chemin);
@@ -407,7 +434,7 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
     try {
       this.document.set(await this.service.joindrePiece(this.id, chemin));
       await this.afficherPiece();
-      this.notifications.succes(`${nomFichier(chemin)} jointe.`);
+      this.notifications.succes($localize`:accord avec « facture »|Facture du fournisseur jointe:${nomFichier(chemin)}:fichier: jointe.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {
@@ -440,7 +467,7 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
     for (const [i, r] of this.form.controls.rapides.getRawValue().entries()) {
       const montant = versUnites(r.montant, DECIMALES.montant);
       if (montant === null || !r.designation.trim()) {
-        this.erreur.set(`Saisie rapide, montant ${i + 1} : indiquez un libellé et un montant HT.`);
+        this.erreur.set($localize`Saisie rapide, montant ${i + 1}:rang: : indiquez un libellé et un montant HT.`);
         return null;
       }
       lignes.push({
@@ -465,7 +492,7 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
 
   protected async enregistrer(): Promise<void> {
     if (this.form.controls.lignes.invalid) {
-      this.erreur.set("Des lignes sont invalides : vérifiez les quantités, prix et remises.");
+      this.erreur.set($localize`Des lignes sont invalides : vérifiez les quantités, prix et remises.`);
       return;
     }
     const rapides = this.lignesRapides();
@@ -501,12 +528,14 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
         try {
           enregistre = await this.service.joindrePiece(enregistre.id, piece);
         } catch (e) {
-          this.notifications.erreur(`Brouillon enregistré, mais la facture n'a pas pu être jointe : ${versErreurApp(e).message}`);
+          this.notifications.erreur($localize`Brouillon enregistré, mais la facture n'a pas pu être jointe : ${versErreurApp(e).message}:erreur:`);
         }
       }
       this.enregistre = true;
       this.notifications.succes(
-        this.avoir ? "Avoir en brouillon : vérifiez-le, puis « Enregistrer l'avoir »." : "Facture en brouillon : vérifiez-la, puis « Enregistrer la facture ».",
+        this.avoir
+          ? $localize`Avoir en brouillon : vérifiez-le, puis « Enregistrer l'avoir ».`
+          : $localize`Facture en brouillon : vérifiez-la, puis « Enregistrer la facture ».`,
       );
       await this.router.navigate([this.info.route, enregistre.id]);
     } catch (e) {

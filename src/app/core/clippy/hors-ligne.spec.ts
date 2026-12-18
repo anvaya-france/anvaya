@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { definirLangueCourante } from "../i18n/langue";
 import { EtatEcran } from "./clippy.model";
-import { repondreHorsLigne } from "./hors-ligne";
+import { GUIDES_LOCAUX, repondreHorsLigne } from "./hors-ligne";
 
 const ECRAN_VIDE: EtatEcran = {
   route: "/tableau",
@@ -153,5 +154,40 @@ describe("repondreHorsLigne", () => {
     expect(r.reponse).toContain("SIRET : 14 chiffres attendus.");
     expect(r.plan?.actions[0].type).toBe("surligner");
     expect(r.plan?.actions[0].refId).toBe("e4");
+  });
+});
+
+describe("mots-clés des guides par langue", () => {
+  afterEach(() => definirLangueCourante("fr"));
+
+  /** L'anglais et l'espagnol n'ont pas encore leurs mots-clés (phase 5). */
+  const sansMotsTraduits = GUIDES_LOCAUX.every((g) => !g.motsCles["en-GB"].length && !g.motsCles["es-ES"].length);
+
+  it("chaque guide a ses mots-clés français et une liste par langue", () => {
+    const ids = GUIDES_LOCAUX.map((g) => g.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const g of GUIDES_LOCAUX) {
+      expect(g.motsCles.fr.length, g.id).toBeGreaterThan(0);
+      expect(Array.isArray(g.motsCles["en-GB"]), g.id).toBe(true);
+      expect(Array.isArray(g.motsCles["es-ES"]), g.id).toBe(true);
+    }
+  });
+
+  it.runIf(sansMotsTraduits)("retombe sur les mots-clés français tant que la langue de l'interface n'en a pas", () => {
+    for (const langue of ["en-GB", "es-ES", "qps"] as const) {
+      const r = repondreHorsLigne("Comment préparer un fichier de virement SEPA pour payer mes fournisseurs ?", ECRAN_VIDE, langue);
+      expect(r.plan?.actions[0].route, langue).toBe("/factures-fournisseurs-a-payer");
+      expect(repondreHorsLigne("Comment créer une remise de chèques ?", ECRAN_VIDE, langue).plan?.actions[0], langue).toMatchObject({
+        type: "montrer",
+        route: "/remises-cheques/nouvelle",
+      });
+      const diag = repondreHorsLigne("Pourquoi ça bloque ?", { ...ECRAN_VIDE, erreursVisibles: ["SIRET : 14 chiffres attendus."] }, langue);
+      expect(diag.reponse, langue).toContain("SIRET : 14 chiffres attendus.");
+    }
+  });
+
+  it.runIf(sansMotsTraduits)("suit par défaut la langue de l'interface", () => {
+    definirLangueCourante("es-ES");
+    expect(repondreHorsLigne("Activer la sauvegarde Google Drive", ECRAN_VIDE).plan?.actions[0].route).toBe("/sauvegarde");
   });
 });

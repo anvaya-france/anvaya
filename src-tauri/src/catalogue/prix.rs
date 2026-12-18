@@ -14,6 +14,7 @@ use super::evaluation::Catalogue;
 use super::remises;
 use super::regles;
 use super::tarification::{self, TypeBareme};
+use crate::tr;
 use crate::error::{AppError, Resultat};
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -198,7 +199,7 @@ fn detailler_interne(
 ) -> Resultat<DetailPrix> {
     let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM articles WHERE id = ?1)", [article_id], |r| r.get(0))?;
     if !existe {
-        return Err(AppError::validation("articleId", "Cet article n'existe pas."));
+        return Err(AppError::validation("articleId", tr!("Cet article n'existe pas.")));
     }
     let date = date.to_string();
     let mut evaluation = catalogue.evaluer(article_id)?;
@@ -287,11 +288,11 @@ fn detailler_interne(
             prix: l.prix.or(base).unwrap_or(0),
             remise: l.remise.unwrap_or(0),
             origine: OriginePrix::Tarif,
-            libelle: l.libelle.clone().unwrap_or_else(|| format!("Tarif {}", l.tarif.clone().unwrap_or_default())),
+            libelle: l.libelle.clone().unwrap_or_else(|| tr!("Tarif {tarif}", tarif = l.tarif.clone().unwrap_or_default())),
         }),
         None => base.map(|prix| match &effet.prix_fixe {
             Some((_, regle)) => Candidat { prix, remise: 0, origine: OriginePrix::Regle, libelle: regle.clone() },
-            None => Candidat { prix, remise: 0, origine: OriginePrix::Base, libelle: "Prix de base".into() },
+            None => Candidat { prix, remise: 0, origine: OriginePrix::Base, libelle: tr!("Prix de base") },
         }),
     };
 
@@ -299,12 +300,12 @@ fn detailler_interne(
     //    meilleur barème du catalogue, puis les règles de remise.
     let mut candidats = Vec::new();
     if let (Some(client), Some(d)) = (contexte.client_id, &depart) {
-        if let Some((remise, cible)) = remises::remise_pour(conn, client, article_id)? {
+        if let Some((remise, libelle)) = remises::remise_pour(conn, client, article_id)? {
             candidats.push(Candidat {
                 prix: d.prix,
                 remise,
                 origine: OriginePrix::RemiseClient,
-                libelle: format!("Remise client sur {cible}"),
+                libelle,
             });
         }
     }
@@ -358,7 +359,7 @@ fn detailler_interne(
             prix_net: 0,
             prix_base: 0,
             origine: OriginePrix::Base,
-            libelle: "Prix sur demande".into(),
+            libelle: tr!("Prix sur demande"),
             sur_demande: true,
         },
         Some(m) => PrixPropose {

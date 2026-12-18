@@ -1,5 +1,6 @@
+import { formaterDate } from "../i18n/dates";
 import { localeCourante } from "../i18n/langue";
-import { versDecimaleLocale } from "../i18n/nombres";
+import { formaterNombre, versDecimaleLocale } from "../i18n/nombres";
 /**
  * Comptabilité générale (phase 10, docs/comptabilite.md) : écritures automatiques déduites des
  * documents tant qu'elles ne sont pas validées.
@@ -8,11 +9,11 @@ import { versDecimaleLocale } from "../i18n/nombres";
 export type OrigineEcriture = "auto" | "manuelle" | "import" | "releve" | "ouverture";
 
 export const LIBELLES_ORIGINE: Record<OrigineEcriture, string> = {
-  auto: "Automatique",
-  manuelle: "Manuelle",
-  import: "Importée",
-  releve: "Relevé bancaire",
-  ouverture: "Ouverture",
+  auto: $localize`:accord avec « écriture »|Origine d'une écriture comptable:Automatique`,
+  manuelle: $localize`:accord avec « écriture »|Origine d'une écriture comptable:Manuelle`,
+  import: $localize`:accord avec « écriture »|Origine d'une écriture comptable:Importée`,
+  releve: $localize`:Origine d'une écriture comptable, issue d'un relevé bancaire:Relevé bancaire`,
+  ouverture: $localize`:Origine d'une écriture comptable, à-nouveaux de l'exercice:Ouverture`,
 };
 
 export interface LienSource {
@@ -101,25 +102,28 @@ export interface ParametresCompta {
 /** État d'une écriture, comme on l'affiche. */
 export function etatEcriture(e: Pick<EcritureResume, "validee" | "role">): { libelle: string; badge: string } {
   if (e.role === "contrepassation") {
-    return { libelle: e.validee ? "Contre-passation validée" : "Contre-passation", badge: "bg-violet-50 text-violet-800 ring-violet-200" };
+    return { libelle: e.validee
+        ? $localize`:validation des écritures|État d'une écriture qui annule une autre:Contre-passation validée`
+        : $localize`:État d'une écriture qui annule une autre:Contre-passation`, badge: "bg-violet-50 text-violet-800 ring-violet-200" };
   }
   return e.validee
-    ? { libelle: "Validée", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" }
-    : { libelle: "Provisoire", badge: "bg-zinc-100 text-zinc-700 ring-zinc-200" };
+    ? { libelle: $localize`:validation des écritures|État d'une écriture comptable, accord avec « écriture »:Validée`, badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" }
+    : { libelle: $localize`:État d'une écriture comptable non validée:Provisoire`, badge: "bg-zinc-100 text-zinc-700 ring-zinc-200" };
 }
 
 /** Message après une actualisation : les exercices créés (rien sinon). */
 export function messageActualisation(a: Actualisation): string | null {
   if (!a.exercicesCrees.length) return null;
-  return a.exercicesCrees.length === 1
-    ? `Exercice comptable créé ${a.exercicesCrees[0]}.`
-    : `Exercices comptables créés : ${a.exercicesCrees.join(", ")}.`;
+  if (a.exercicesCrees.length === 1) {
+    return $localize`:La période suit, par exemple « du 01/01/2027 au 31/12/2027 »:Exercice comptable créé ${a.exercicesCrees[0]}:periode:.`;
+  }
+  return $localize`:Les périodes suivent, séparées par des virgules:Exercices comptables créés : ${a.exercicesCrees.join(", ")}:periodes:.`;
 }
 
 /** « du 01/01/2026 au 31/12/2026 » d'après « 2026-01-01|2026-12-31 ». */
 export function texteExercice(exercice: string): string {
-  const [debut, fin] = exercice.split("|").map((d) => d.split("-").reverse().join("/"));
-  return `du ${debut} au ${fin}`;
+  const [debut, fin] = exercice.split("|").map((d) => formaterDate(d));
+  return $localize`:Période d'un exercice comptable:du ${debut}:debut: au ${fin}:fin:`;
 }
 
 // ---------------------------------------------------------------------------
@@ -352,17 +356,19 @@ export interface DetailJournal {
 
 /** Solde avec son sens, en euros : « 1 234,56 D » / « C » ; « 0,00 » s'il est nul. */
 export function texteSolde(centimes: number): string {
-  if (centimes === 0) return "0,00";
-  const texte = (Math.abs(centimes) / 100).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${texte} ${centimes > 0 ? "D" : "C"}`;
+  const deuxDecimales = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+  if (centimes === 0) return formaterNombre(0, deuxDecimales);
+  const montant = formaterNombre(Math.abs(centimes) / 100, deuxDecimales);
+  return centimes > 0
+    ? $localize`:solde comptable|Solde débiteur, D abrège débit:${montant}:montant: D`
+    : $localize`:solde comptable|Solde créditeur, C abrège crédit:${montant}:montant: C`;
 }
 
-const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-
-/** « 2026-11 » → « novembre 2026 ». */
+/** « 2026-11 » → « novembre 2026 » (« November 2026 », « noviembre de 2026 »). */
 export function texteMois(mois: string): string {
   const [a, m] = mois.split("-").map(Number);
-  return m >= 1 && m <= 12 ? `${MOIS[m - 1]} ${a}` : mois;
+  if (!(m >= 1 && m <= 12)) return mois;
+  return new Intl.DateTimeFormat(localeCourante(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(a, m - 1, 1)));
 }
 
 /** Premier et dernier jour d'un mois `AAAA-MM`. */
@@ -441,8 +447,8 @@ export function actionsSelection(lignes: readonly LigneLettrage[]): { lettrer: b
   if (!lignes.length) return { lettrer: false, delettrer: false, raison: null };
   const tiers = new Set(lignes.map((l) => `${l.clientId ?? ""}|${l.fournisseurId ?? ""}`));
   const auto = lignes.some((l) => l.lettrage && !l.manuel);
-  if (auto) return { lettrer: false, delettrer: false, raison: "Lettrée d'après les affectations : corrigez l'affectation depuis la fiche de la pièce." };
-  if (tiers.size > 1) return { lettrer: false, delettrer: false, raison: "Les lignes d'un même client ou fournisseur seulement." };
+  if (auto) return { lettrer: false, delettrer: false, raison: $localize`:accord avec « ligne »|Lignes lettrées automatiquement, qu'on ne peut pas délettrer ici:Lettrée d'après les affectations : corrigez l'affectation depuis la fiche de la pièce.` };
+  if (tiers.size > 1) return { lettrer: false, delettrer: false, raison: $localize`:Pourquoi on ne peut pas lettrer la sélection:Les lignes d'un même client ou fournisseur seulement.` };
   const lettrees = lignes.some((l) => l.lettrage);
   return { lettrer: lignes.length >= 2 || lettrees, delettrer: lettrees, raison: null };
 }
@@ -697,9 +703,9 @@ export function lienDepuisOperation(l: LigneReleve, banqueId: number, s: Suggest
 export type FormatExportCompta = "fec" | "fec_provisoire" | "ebp_pivot" | "sage_ximport" | "quadratus" | "cegid_ccmx";
 
 export const FORMATS_EXPORT: { id: FormatExportCompta; libelle: string; fec: boolean }[] = [
-  { id: "fec", libelle: "FEC de l'exercice (écritures validées)", fec: true },
-  { id: "fec_provisoire", libelle: "FEC provisoire (toutes les écritures)", fec: true },
-  { id: "ebp_pivot", libelle: "EBP (format Pivot)", fec: false },
+  { id: "fec", libelle: $localize`:Format d'export comptable:FEC de l'exercice (écritures validées)`, fec: true },
+  { id: "fec_provisoire", libelle: $localize`:Format d'export comptable:FEC provisoire (toutes les écritures)`, fec: true },
+  { id: "ebp_pivot", libelle: $localize`:Format d'export comptable, Pivot est un nom propre:EBP (format Pivot)`, fec: false },
   { id: "sage_ximport", libelle: "Sage (Ximport)", fec: false },
   { id: "quadratus", libelle: "Quadratus (QuadraCompta)", fec: false },
   { id: "cegid_ccmx", libelle: "Cegid (CCMX)", fec: false },
@@ -781,5 +787,5 @@ export interface EchangeComptable {
 /** Libellé d'un format de l'historique. */
 export function libelleFormatEchange(format: string): string {
   const exports: Record<string, string> = Object.fromEntries(FORMATS_EXPORT.map((f) => [f.id, f.libelle]));
-  return exports[format] ?? (format === "fec" ? "FEC" : format === "tableur" ? "Tableau CSV ou Excel" : format);
+  return exports[format] ?? (format === "fec" ? "FEC" : format === "tableur" ? $localize`:Format d'export:Tableau CSV ou Excel` : format);
 }

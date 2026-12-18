@@ -17,6 +17,7 @@ use super::{texte, Preparation};
 use crate::catalogue::prix::{self as prix_catalogue, BaseConfiguree};
 use crate::catalogue::regles::RegleDePrix;
 use crate::error::Resultat;
+use crate::tr;
 use crate::expression::evaluation::Valeur;
 
 /// Variantes évaluées au plus par configuration.
@@ -88,17 +89,17 @@ pub(crate) fn complement(conn: &Connection, p: &Preparation, regles: &[RegleDePr
 fn valeur_demandee(q: &Question, v: &Json) -> String {
     let libelle = |c: &str| q.reponse(c).map_or_else(|| c.to_string(), |r| r.libelle.clone());
     match v {
-        Json::Null => "aucune".into(),
+        Json::Null => tr!(sens = "accord avec « réponse »"; "aucune"),
         Json::String(c) if q.type_question.est_choix() => libelle(c),
         Json::Array(l) => {
             let codes: Vec<String> = l.iter().filter_map(Json::as_str).map(libelle).collect();
             if codes.is_empty() {
-                "aucune".into()
+                tr!(sens = "accord avec « réponse »"; "aucune")
             } else {
                 codes.join(", ")
             }
         }
-        Json::Bool(b) => if *b { "oui" } else { "non" }.into(),
+        Json::Bool(b) => if *b { tr!("oui") } else { tr!("non") },
         Json::Number(n) => {
             let unite = q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
             format!("{}{unite}", n.to_string().parse::<Decimal>().map(texte::nombre_fr).unwrap_or_else(|_| n.to_string()))
@@ -185,29 +186,31 @@ fn une(
     for (chemin, valeur) in demandees {
         let (noeud, code) = chemin.rsplit_once('.').unwrap_or(("", chemin));
         let Some(n) = noeud_au(&racine, noeud) else {
-            refusee.get_or_insert_with(|| format!("« {chemin} » n'existe pas dans cette configuration."));
+            refusee.get_or_insert_with(|| tr!("« {chemin} » n'existe pas dans cette configuration.", chemin = chemin));
             continue;
         };
         let Some(q) = n.modele.question(code) else {
-            refusee.get_or_insert_with(|| format!("« {code} » n'est pas une question de ce modèle."));
+            refusee.get_or_insert_with(|| tr!("« {code} » n'est pas une question de ce modèle.", code = code));
             continue;
         };
         let prefixe = if n.libelle.is_empty() { String::new() } else { format!("{} · ", n.libelle) };
+        // « Vantail 2 · Ouverture » : la question, précédée de son sous-produit.
+        let question = format!("{prefixe}{}", q.libelle);
         // Un fichier joint ne se propose pas en variante : il se joint à la configuration
         // (audit : la variante restait impossible, et « Retenir » perdait le fichier).
         if q.type_question == super::modele::TypeQuestion::Fichier {
-            changements.push(format!("{prefixe}{} : fichier", q.libelle));
-            refusee.get_or_insert_with(|| format!("« {} » : un fichier joint ne se propose pas en variante.", q.libelle));
+            changements.push(tr!("{question} : fichier", question = question));
+            refusee.get_or_insert_with(|| tr!("« {question} » : un fichier joint ne se propose pas en variante.", question = q.libelle));
             continue;
         }
         let ecrite = valeur_demandee(q, valeur);
-        changements.push(format!("{prefixe}{} : {ecrite}", q.libelle));
+        changements.push(tr!("{question} : {valeur}", question = question, valeur = ecrite));
         if !n.visibles.contains(code) {
-            refusee.get_or_insert_with(|| format!("« {} » n'est pas posée avec ces choix.", q.libelle));
+            refusee.get_or_insert_with(|| tr!("« {question} » n'est pas posée avec ces choix.", question = q.libelle));
         } else if let Some((_, message)) = erreurs.iter().find(|(c, _)| c == chemin) {
-            refusee.get_or_insert_with(|| format!("{prefixe}{} : {message}", q.libelle));
+            refusee.get_or_insert_with(|| tr!("{question} : {message}", question = question, message = message));
         } else if !obtenue(q, valeur, n.valeurs.get(code)) {
-            refusee.get_or_insert_with(|| format!("« {ecrite} » n'est pas possible pour « {} » avec ces choix.", q.libelle));
+            refusee.get_or_insert_with(|| tr!("« {reponse} » n'est pas possible pour « {question} » avec ces choix.", reponse = ecrite, question = q.libelle));
         }
     }
 
@@ -231,9 +234,9 @@ fn une(
     };
     let motif = refusee
         .or_else(|| blocages.first().cloned())
-        .or_else(|| erreurs.first().map(|(chemin, message)| format!("{} : {message}", libelle_de(&racine, chemin))))
-        .or_else(|| c.sur_demande.then(|| "Prix sur demande.".to_string()))
-        .or_else(|| a_verifier.map(|m| format!("Prix à vérifier : {m}")));
+        .or_else(|| erreurs.first().map(|(chemin, message)| tr!("{question} : {message}", question = libelle_de(&racine, chemin), message = message)))
+        .or_else(|| c.sur_demande.then(|| tr!("Prix sur demande.")))
+        .or_else(|| a_verifier.map(|m| tr!("Prix à vérifier : {message}", message = m)));
     let r = reference.complement;
     Ok(VarianteEtat {
         nom: v.nom.trim().to_string(),

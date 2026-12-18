@@ -18,6 +18,7 @@ use crate::catalogue::medias::lire_fichier;
 use crate::commun::fichiers::nom_sur;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::impression::fichiers::empreinte;
 
 /// Fichier joint, tel que la réponse et l'écran le montrent.
@@ -65,7 +66,7 @@ pub fn infos(conn: &Connection, id: i64) -> Resultat<Option<FichierJoint>> {
 fn contenu(conn: &Connection, id: i64) -> Resultat<Vec<u8>> {
     conn.query_row("SELECT contenu FROM fichiers_configuration WHERE id = ?1", [id], |r| r.get(0))
         .optional()?
-        .ok_or_else(|| AppError::validation("fichier", "Ce fichier joint n'existe plus."))
+        .ok_or_else(|| AppError::validation("fichier", tr!("Ce fichier joint n'existe plus.")))
 }
 
 /// Retire les fichiers qu'aucune ligne de document ne désigne, ajoutés il y a plus de deux
@@ -95,29 +96,30 @@ pub async fn ouvrir_fichier_configuration(app: AppHandle, db: State<'_, Db>, fic
     // Le nom (et son extension) est celui gardé avec le fichier, jamais celui de l'écran.
     let (octets, nom) = {
         let conn = db.connexion()?;
-        let Some(f) = infos(&conn, fichier)? else { return Err(AppError::validation("fichier", "Ce fichier joint n'existe plus.")) };
+        let Some(f) = infos(&conn, fichier)? else { return Err(AppError::validation("fichier", tr!("Ce fichier joint n'existe plus."))) };
         (contenu(&conn, fichier)?, f.nom)
     };
     // Liste blanche (audit) : un programme, un script ou un document à macros ne s'ouvre pas.
     if !crate::commun::fichiers::ouvrable(&nom) {
         return Err(AppError::validation("fichier", crate::commun::fichiers::refus_ouverture(&nom)));
     }
+    // i18n-ignorer : nom de dossier (la phase 4 décidera)
     let chemin = crate::commun::fichiers::copie_temporaire("Fichiers", &format!("{fichier}-{}", nom_sur(&nom)), &octets)
-        .map_err(|e| AppError::validation("fichier", format!("Copie impossible (le fichier est peut-être encore ouvert) : {e}")))?;
+        .map_err(|e| AppError::validation("fichier", tr!("Copie impossible (le fichier est peut-être encore ouvert) : {erreur}", erreur = e)))?;
     app.opener()
         .open_path(chemin.display().to_string(), None::<&str>)
-        .map_err(|e| AppError::validation("fichier", format!("Le fichier n'a pas pu être ouvert : {e}")))
+        .map_err(|e| AppError::validation("fichier", tr!("Le fichier n'a pas pu être ouvert : {erreur}", erreur = e)))
 }
 
 /// Enregistre un fichier joint sous le chemin choisi.
 #[tauri::command]
 pub async fn enregistrer_fichier_configuration(db: State<'_, Db>, fichier: i64, chemin: String) -> Resultat<()> {
     let conn = db.connexion()?;
-    let Some(f) = infos(&conn, fichier)? else { return Err(AppError::validation("fichier", "Ce fichier joint n'existe plus.")) };
+    let Some(f) = infos(&conn, fichier)? else { return Err(AppError::validation("fichier", tr!("Ce fichier joint n'existe plus."))) };
     crate::commun::fichiers::meme_extension(&f.nom, &chemin).map_err(|m| AppError::validation("chemin", m))?;
     let octets = contenu(&conn, fichier)?;
     drop(conn);
-    std::fs::write(&chemin, octets).map_err(|e| AppError::validation("chemin", format!("Enregistrement impossible : {e}")))
+    std::fs::write(&chemin, octets).map_err(|e| AppError::validation("chemin", tr!("Enregistrement impossible : {erreur}", erreur = e)))
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@ use tauri::State;
 use super::erreur;
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -101,8 +102,8 @@ fn lister_un(conn: &Connection, numero: &str) -> rusqlite::Result<Option<Compte>
 /// Vérifie qu'un compte existe et est actif (pour les paramètres qui y font référence).
 pub fn verifier_compte(conn: &Connection, champ: &str, numero: &str) -> Resultat<()> {
     match lire(conn, numero)? {
-        None => erreur(champ, format!("Le compte {numero} n'existe pas dans le plan comptable.")),
-        Some(c) if !c.actif => erreur(champ, format!("Le compte {numero} est désactivé.")),
+        None => erreur(champ, tr!("Le compte {numero} n'existe pas dans le plan comptable.", numero = numero)),
+        Some(c) if !c.actif => erreur(champ, tr!("Le compte {numero} est désactivé.", numero = numero)),
         Some(_) => Ok(()),
     }
 }
@@ -112,22 +113,22 @@ pub fn creer(conn: &Connection, numero: &str, libelle: &str) -> Resultat<()> {
     let numero = numero.trim();
     let libelle = libelle.trim();
     if !(2..=12).contains(&numero.len()) || !numero.bytes().all(|b| b.is_ascii_digit()) {
-        return erreur("numero", "Le numéro de compte comporte de 2 à 12 chiffres.");
+        return erreur("numero", tr!("Le numéro de compte comporte de 2 à 12 chiffres."));
     }
     if !matches!(numero.as_bytes()[0], b'1'..=b'8') {
-        return erreur("numero", "Le numéro de compte commence par la classe, de 1 à 8.");
+        return erreur("numero", tr!("Le numéro de compte commence par la classe, de 1 à 8."));
     }
     if libelle.is_empty() {
-        return erreur("libelle", "Le libellé est obligatoire.");
+        return erreur("libelle", tr!("Le libellé est obligatoire."));
     }
     if lire(conn, numero)?.is_some() {
-        return erreur("numero", format!("Le compte {numero} existe déjà."));
+        return erreur("numero", tr!("Le compte {numero} existe déjà.", numero = numero));
     }
     let parent = (2..numero.len()).rev().map(|n| &numero[..n]).find(|p| lister_un(conn, p).ok().flatten().is_some());
     if parent.is_none() {
         return erreur(
             "numero",
-            "Le compte doit commencer par un compte existant du plan comptable (ex. 51211 sous 5121 Comptes en euros).",
+            tr!("Le compte doit commencer par un compte existant du plan comptable (ex. 51211 sous 5121 Comptes en euros)."),
         );
     }
     conn.execute(
@@ -140,23 +141,24 @@ pub fn creer(conn: &Connection, numero: &str, libelle: &str) -> Resultat<()> {
 pub fn renommer(conn: &Connection, numero: &str, libelle: &str) -> Resultat<()> {
     let libelle = libelle.trim();
     if libelle.is_empty() {
-        return erreur("libelle", "Le libellé est obligatoire.");
+        return erreur("libelle", tr!("Le libellé est obligatoire."));
     }
     if conn.execute("UPDATE comptes SET libelle = ?1 WHERE numero = ?2", params![libelle, numero])? == 0 {
-        return erreur("numero", "Compte introuvable.");
+        return erreur("numero", tr!("Compte introuvable."));
     }
     Ok(())
 }
 
 pub fn changer_actif(conn: &Connection, numero: &str, actif: bool) -> Resultat<()> {
     let Some(compte) = lire(conn, numero)? else {
-        return erreur("numero", "Compte introuvable.");
+        return erreur("numero", tr!("Compte introuvable."));
     };
     if !actif && compte.utilise {
         return erreur(
             "numero",
-            format!(
-                "Le compte {numero} est utilisé (paramètres, tiers ou catalogue) : choisissez d'abord un autre compte."
+            tr!(
+                "Le compte {numero} est utilisé (paramètres, tiers ou catalogue) : choisissez d'abord un autre compte.",
+                numero = numero
             ),
         );
     }
@@ -167,13 +169,13 @@ pub fn changer_actif(conn: &Connection, numero: &str, actif: bool) -> Resultat<(
 /// Supprime un compte créé dans l'application et inutilisé (les comptes du PCG se désactivent).
 pub fn supprimer(conn: &Connection, numero: &str) -> Resultat<()> {
     let Some(compte) = lire(conn, numero)? else {
-        return erreur("numero", "Compte introuvable.");
+        return erreur("numero", tr!("Compte introuvable."));
     };
     if compte.origine == "pcg" {
-        return erreur("numero", "Les comptes du plan comptable général ne se suppriment pas : désactivez-le.");
+        return erreur("numero", tr!("Les comptes du plan comptable général ne se suppriment pas : désactivez-le."));
     }
     if compte.utilise {
-        return erreur("numero", format!("Le compte {numero} est utilisé (paramètres, tiers ou catalogue)."));
+        return erreur("numero", tr!("Le compte {numero} est utilisé (paramètres, tiers ou catalogue).", numero = numero));
     }
     conn.execute("DELETE FROM comptes WHERE numero = ?1", [numero])?;
     Ok(())
@@ -195,13 +197,13 @@ pub fn lister_journaux(conn: &Connection) -> Resultat<Vec<Journal>> {
 pub fn enregistrer_journal(conn: &Connection, j: &Journal) -> Resultat<()> {
     let code = j.code.trim().to_uppercase();
     if !(1..=6).contains(&code.len()) || !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
-        return erreur("code", "Le code journal comporte 1 à 6 lettres ou chiffres.");
+        return erreur("code", tr!("Le code journal comporte 1 à 6 lettres ou chiffres."));
     }
     if j.libelle.trim().is_empty() {
-        return erreur("libelle", "Le libellé est obligatoire.");
+        return erreur("libelle", tr!("Le libellé est obligatoire."));
     }
     if !["achats", "ventes", "banque", "caisse", "od", "an"].contains(&j.type_journal.as_str()) {
-        return erreur("type", "Type de journal inconnu.");
+        return erreur("type", tr!("Type de journal inconnu."));
     }
     conn.execute(
         "INSERT INTO journaux (code, libelle, type, actif) VALUES (?1, ?2, ?3, ?4)
@@ -234,12 +236,12 @@ pub fn enregistrer_defauts(conn: &mut Connection, defauts: &[CompteDefaut]) -> R
         };
         if let Some(r) = racine {
             if !compte.starts_with(r) {
-                return erreur(d.cle.clone(), format!("Ce compte collectif doit commencer par {r}."));
+                return erreur(d.cle.clone(), tr!("Ce compte collectif doit commencer par {r}.", r = r));
             }
         }
         verifier_compte(&tx, &d.cle, compte)?;
         if tx.execute("UPDATE comptes_defaut SET compte = ?1 WHERE cle = ?2", params![compte, d.cle])? == 0 {
-            return erreur(d.cle.clone(), "Compte par défaut inconnu.");
+            return erreur(d.cle.clone(), tr!("Compte par défaut inconnu."));
         }
     }
     tx.commit()?;

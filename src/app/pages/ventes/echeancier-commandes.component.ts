@@ -11,7 +11,11 @@ import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.d
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 
-const NATURES: Record<string, string> = { acompte: "Acompte", situation: "Situation", solde: "Solde" };
+const NATURES: Record<string, string> = {
+  acompte: $localize`:Nature d'une échéance de facturation:Acompte`,
+  situation: $localize`:Nature d'une échéance de facturation:Situation`,
+  solde: $localize`:facture de solde|Nature d'une échéance de facturation:Solde`,
+};
 
 /** Ventes › Suivi › Échéancier de facturation : toutes les échéances de facturation prévues. */
 @Component({
@@ -19,15 +23,22 @@ const NATURES: Record<string, string> = { acompte: "Acompte", situation: "Situat
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, PageHeaderComponent, ListeComponent, CelluleDirective, ListeVideDirective],
   template: `
-    <app-page-header title="Échéancier de facturation" subtitle="Acomptes, situations et soldes prévus sur les devis et les commandes." />
+    <app-page-header
+      title="Échéancier de facturation"
+      i18n-title
+      subtitle="Acomptes, situations et soldes prévus sur les devis et les commandes."
+      i18n-subtitle
+    />
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
     }
     <app-liste
       cle="echeancier-commandes"
       titreExport="Échéancier de facturation"
+      i18n-titreExport
       colonneDate="datePrevue"
       placeholderRecherche="Document, client, libellé…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="echeances()"
       [cleLigne]="cle"
@@ -41,17 +52,21 @@ const NATURES: Record<string, string> = { acompte: "Acompte", situation: "Situat
       <ng-template appCellule="facture" let-e>
         @if (e.factureId) {
           <a [routerLink]="['/factures', e.factureId]" class="text-sm hover:underline" (click)="$event.stopPropagation()">
-            {{ e.factureNumero ?? "Prévisionnelle" }}
+            @if (e.factureNumero) {
+              {{ e.factureNumero }}
+            } @else {
+              <ng-container i18n="accord avec « facture »|Facture prévisionnelle sans numéro">Prévisionnelle</ng-container>
+            }
           </a>
         } @else {
-          <span class="text-xs text-zinc-500">À facturer</span>
+          <span class="text-xs text-zinc-500" i18n="Échéance pas encore facturée">À facturer</span>
         }
       </ng-template>
       <ng-template appListeVide>
         <div class="flex flex-col items-center px-6 py-16 text-center">
           <app-icon name="calendar" class="size-6 text-brand-600" />
-          <p class="mt-4 font-medium text-zinc-900">Aucune échéance prévue</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">Préparez l'échéancier d'un devis ou d'une commande dans son onglet « Échéancier ».</p>
+          <p class="mt-4 font-medium text-zinc-900" i18n="Échéancier de facturation vide">Aucune échéance prévue</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>Préparez l'échéancier d'un devis ou d'une commande dans son onglet « Échéancier ».</p>
         </div>
       </ng-template>
     </app-liste>
@@ -67,30 +82,39 @@ export class EcheancierCommandesComponent {
   protected readonly route = (e: EcheanceListe) => INFO_TYPE_DOCUMENT[e.typeDocument].route;
 
   protected readonly colonnes: ColonneListe<EcheanceListe>[] = [
-    { id: "datePrevue", libelle: "Date prévue", type: "date", valeur: (e) => e.datePrevue, largeur: "w-32" },
-    { id: "document", libelle: "Document", valeur: (e) => e.documentNumero, masquable: false, largeur: "w-32" },
-    { id: "client", libelle: "Client", valeur: (e) => e.clientNom },
-    { id: "libelle", libelle: "Échéance", valeur: (e) => e.libelle },
-    { id: "nature", libelle: "Nature", valeur: (e) => NATURES[e.nature] ?? e.nature, largeur: "w-28" },
+    { id: "datePrevue", libelle: $localize`:Colonne:Date prévue`, type: "date", valeur: (e) => e.datePrevue, largeur: "w-32" },
+    { id: "document", libelle: $localize`:Colonne:Document`, valeur: (e) => e.documentNumero, masquable: false, largeur: "w-32" },
+    { id: "client", libelle: $localize`:Colonne:Client`, valeur: (e) => e.clientNom },
+    { id: "libelle", libelle: $localize`:Colonne, étape de l'échéancier de facturation:Échéance`, valeur: (e) => e.libelle },
+    { id: "nature", libelle: $localize`:Colonne, nature d'une échéance de facturation:Nature`, valeur: (e) => NATURES[e.nature] ?? e.nature, largeur: "w-28" },
     {
       id: "montant",
-      libelle: "Montant",
+      libelle: $localize`:Colonne:Montant`,
       valeur: (e) =>
         e.montantTtc !== null
-          ? `${depuisUnites(e.montantTtc, DECIMALES.montant)} € TTC`
+          ? $localize`:Montant toutes taxes comprises:${depuisUnites(e.montantTtc, DECIMALES.montant)}:montant: € TTC`
           : e.pourcent !== null
-            ? `${depuisUnites(e.pourcent, DECIMALES.pourcentage)} %`
-            : "Reste",
+            ? $localize`:Pourcentage:${depuisUnites(e.pourcent, DECIMALES.pourcentage)}:valeur: %`
+            : $localize`:Montant de l'échéance de solde, ce qui reste à facturer:Reste`,
       largeur: "w-32",
     },
-    { id: "facture", libelle: "Facture", valeur: (e) => e.factureNumero ?? (e.factureId ? "Prévisionnelle" : "À facturer"), largeur: "w-36" },
+    {
+      id: "facture",
+      libelle: $localize`:Colonne:Facture`,
+      valeur: (e) =>
+        e.factureNumero ??
+        (e.factureId
+          ? $localize`:accord avec « facture »|Facture prévisionnelle sans numéro:Prévisionnelle`
+          : $localize`:Échéance pas encore facturée:À facturer`),
+      largeur: "w-36",
+    },
   ];
 
   protected readonly filtres: FiltreRapide<EcheanceListe>[] = [
-    { id: "toutes", libelle: "Toutes", filtre: () => true },
-    { id: "a_facturer", libelle: "À facturer", filtre: (e) => e.factureId === null },
-    { id: "previsionnelles", libelle: "Prévisionnelles", filtre: (e) => e.factureId !== null && e.factureEtat === "brouillon" },
-    { id: "emises", libelle: "Émises", filtre: (e) => e.factureEtat === "emis" },
+    { id: "toutes", libelle: $localize`:accord avec « échéance »|Filtre qui montre toutes les échéances:Toutes`, filtre: () => true },
+    { id: "a_facturer", libelle: $localize`:Échéance pas encore facturée:À facturer`, filtre: (e) => e.factureId === null },
+    { id: "previsionnelles", libelle: $localize`:accord avec « facture »|Filtre des échéances dont la facture est prévisionnelle:Prévisionnelles`, filtre: (e) => e.factureId !== null && e.factureEtat === "brouillon" },
+    { id: "emises", libelle: $localize`:accord avec « facture »|Filtre des échéances dont la facture est émise:Émises`, filtre: (e) => e.factureEtat === "emis" },
   ];
 
   constructor() {

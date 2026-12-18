@@ -13,16 +13,16 @@ import { FormsModule } from "@angular/forms";
   template: `
     <ng-content />
     <label class="flex flex-col gap-1 text-zinc-600">
-      Du
+      <ng-container i18n="Début d'une période">Du</ng-container>
       <input type="date" class="input w-auto" data-champ="du" [ngModel]="du()" (ngModelChange)="poser('du', $event)" />
     </label>
     <label class="flex flex-col gap-1 text-zinc-600">
-      Au
+      <ng-container i18n="Fin d'une période">Au</ng-container>
       <input type="date" class="input w-auto" data-champ="au" [ngModel]="au()" (ngModelChange)="poser('au', $event)" />
     </label>
     <label class="flex items-center gap-2 pb-2 text-zinc-700">
       <input type="checkbox" class="size-4 accent-brand-600" data-champ="validees" [ngModel]="validees()" (ngModelChange)="validees.set($event); changer.emit()" />
-      Écritures validées seulement
+      <ng-container i18n="validation des écritures|Case à cocher d'un état comptable">Écritures validées seulement</ng-container>
     </label>
   `,
 })

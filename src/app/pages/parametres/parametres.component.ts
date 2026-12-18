@@ -10,9 +10,14 @@ import { PagesAffichees } from "../../shared/ui/garde-modifications";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, RouterLinkActive, RouterOutlet, PageHeaderComponent],
   template: `
-    <app-page-header title="Préférences" subtitle="Votre entreprise et les réglages de vos documents." />
+    <app-page-header
+      title="Préférences"
+      i18n-title="Titre de la page"
+      subtitle="Votre entreprise et les réglages de vos documents."
+      i18n-subtitle
+    />
     <div class="grid gap-8 lg:grid-cols-[13rem_1fr]">
-      <nav class="lg:sticky lg:top-0 lg:self-start" aria-label="Sections des préférences">
+      <nav class="lg:sticky lg:top-0 lg:self-start" aria-label="Sections des préférences" i18n-aria-label>
         <ul class="flex gap-1 overflow-x-auto lg:flex-col">
           @for (s of sections; track s.route) {
             <li>
@@ -38,18 +43,18 @@ import { PagesAffichees } from "../../shared/ui/garde-modifications";
 export class ParametresComponent {
   protected readonly pages = inject(PagesAffichees);
   protected readonly sections = [
-    { route: "societe", libelle: "Société" },
-    { route: "exercice", libelle: "Exercice" },
-    { route: "numerotation", libelle: "Numérotation" },
-    { route: "tva", libelle: "TVA" },
-    { route: "reglements", libelle: "Règlements" },
-    { route: "relances", libelle: "Relances" },
-    { route: "comptes", libelle: "Comptes par défaut" },
-    { route: "comptabilite", libelle: "Comptabilité" },
-    { route: "documents", libelle: "Documents commerciaux" },
-    { route: "email", libelle: "Email" },
-    { route: "pdp", libelle: "Facture électronique" },
-    { route: "assistant", libelle: "Assistant (Clippy)" },
+    { route: "societe", libelle: $localize`:société de l'utilisateur|Section des préférences:Société` },
+    { route: "exercice", libelle: $localize`:Section des préférences, exercice comptable:Exercice` },
+    { route: "numerotation", libelle: $localize`:Section des préférences:Numérotation` },
+    { route: "tva", libelle: $localize`:Section des préférences:TVA` },
+    { route: "reglements", libelle: $localize`:Section des préférences (conditions et moyens de paiement, banques):Règlements` },
+    { route: "relances", libelle: $localize`:Section des préférences:Relances` },
+    { route: "comptes", libelle: $localize`:Section des préférences:Comptes par défaut` },
+    { route: "comptabilite", libelle: $localize`:Section des préférences:Comptabilité` },
+    { route: "documents", libelle: $localize`:Section des préférences:Documents commerciaux` },
+    { route: "email", libelle: $localize`:Section des préférences:Email` },
+    { route: "pdp", libelle: $localize`:Section des préférences:Facture électronique` },
+    { route: "assistant", libelle: $localize`:Section des préférences:Assistant (Clippy)` },
     // Langue de l'interface : visible en développement jusqu'à la fin de la traduction (docs/i18n.md).
     ...(isDevMode() ? [{ route: "langue", libelle: $localize`:Section des préférences:Langue` }] : []),
   ];

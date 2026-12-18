@@ -50,20 +50,20 @@ export function saisieVersGrille(s: GrilleSaisie): { grille: GrilleDimensions; e
   const limites = (textes: string[], champ: string) =>
     textes.map((t, i) => {
       const n = nombreSaisi(t);
-      if (n === null) erreurs[`${champ}.${i}`] = t.trim() ? "Nombre attendu." : "Indiquez la limite.";
+      if (n === null) erreurs[`${champ}.${i}`] = t.trim() ? $localize`Nombre attendu.` : $localize`:Limite d'une bande du tableau de prix:Indiquez la limite.`;
       return n ?? 0;
     });
   const largeurs = limites(s.largeurs, "largeurs");
   const hauteurs = limites(s.hauteurs, "hauteurs");
   for (const [champ, valeurs] of [["largeurs", largeurs], ["hauteurs", hauteurs]] as const) {
     const i = bornesCroissantes(valeurs);
-    if (i !== null && !erreurs[`${champ}.${i}`]) erreurs[`${champ}.${i}`] = valeurs[i] <= 0 ? "Une limite est un nombre positif." : "Les limites vont en croissant.";
+    if (i !== null && !erreurs[`${champ}.${i}`]) erreurs[`${champ}.${i}`] = valeurs[i] <= 0 ? $localize`:Limite d'une bande du tableau de prix:Une limite est un nombre positif.` : $localize`:Limites des bandes du tableau de prix:Les limites vont en croissant.`;
   }
   const prix = s.prix.map((ligne, j) =>
     ligne.map((t, i) => {
       if (!t.trim()) return null;
       const v = versUnites(t, 4);
-      if (v === null || v < 0) erreurs[`prix.${j}.${i}`] = "Prix en euros attendu (0 ou plus).";
+      if (v === null || v < 0) erreurs[`prix.${j}.${i}`] = $localize`Prix en euros attendu (0 ou plus).`;
       return v;
     }),
   );
@@ -132,13 +132,19 @@ export function collerBloc(s: GrilleSaisie, ligne: number, colonne: number, text
  * inférieure) ; « = 800 » (valeurs exactes).
  */
 export function libelleBande(limites: string[], i: number, unite: string | null, lecture: LectureGrille = "superieure"): string {
+  // L'unité suit la dernière valeur de la bande : « de 800 à 1 200 mm ».
   const u = unite ? ` ${unite}` : "";
   const ici = limites[i]?.trim() || "?";
-  if (lecture === "exacte") return `= ${ici}${u}`;
+  const limite = `${ici}${u}`;
+  if (lecture === "exacte") return `= ${limite}`;
   if (lecture === "inferieure") {
-    return i === limites.length - 1 ? `à partir de ${ici}${u}` : `de ${ici} à moins de ${limites[i + 1]?.trim() || "?"}${u}`;
+    if (i === limites.length - 1) return $localize`:Bande du tableau de prix, lecture par la cote inférieure:à partir de ${limite}:limite:`;
+    const suivante = `${limites[i + 1]?.trim() || "?"}${u}`;
+    return $localize`:Bande du tableau de prix, lecture par la cote inférieure:de ${ici}:debut: à moins de ${suivante}:fin:`;
   }
-  return i === 0 ? `jusqu'à ${ici}${u}` : `de ${limites[i - 1]?.trim() || "?"} à ${ici}${u}`;
+  if (i === 0) return $localize`:Bande du tableau de prix, lecture par la cote supérieure:jusqu'à ${limite}:limite:`;
+  const precedente = limites[i - 1]?.trim() || "?";
+  return $localize`:Bande du tableau de prix, lecture par la cote supérieure:de ${precedente}:debut: à ${limite}:fin:`;
 }
 
 /** Symbole devant une limite dans l'en-tête du tableau. */

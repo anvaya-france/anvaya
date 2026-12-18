@@ -34,12 +34,12 @@ import { IconComponent } from "../icon.component";
               <span>{{ sousTitre() }}</span>
             }
             @if (archive()) {
-              <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" data-fiche="archive">Archivé</span>
+              <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" data-fiche="archive" i18n="Badge d'une fiche archivée">Archivé</span>
             }
             @if (bloque()) {
               <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700" data-fiche="bloque">
                 <app-icon name="lock" class="size-3" />
-                Bloqué
+                <ng-container i18n="Badge d'une fiche bloquée">Bloqué</ng-container>
               </span>
             }
           </div>

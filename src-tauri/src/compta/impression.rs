@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 use super::etats;
 use super::model::{CompteMouvemente, FiltreEtat, GenreEtat, MontantsBalance};
 use crate::error::Resultat;
+use crate::tr;
 use crate::impression::donnees::{emetteur_imprime, ligne_legale};
 use crate::impression::emetteur::{self, EmetteurFige};
 use crate::impression::fichiers;
@@ -25,8 +26,8 @@ fn montant(centimes: i64) -> String {
 fn solde(centimes: i64) -> String {
     match centimes.signum() {
         0 => "0,00".into(),
-        1 => format!("{} D", montant(centimes)),
-        _ => format!("{} C", montant(-centimes)),
+        1 => tr!("{montant} D", montant = montant(centimes)),
+        _ => tr!("{montant} C", montant = montant(-centimes)),
     }
 }
 
@@ -50,25 +51,26 @@ fn tableau(colonnes: Vec<Colonne>, lignes: Vec<(Option<&str>, Vec<String>)>, pie
 
 fn note_validees(f: &FiltreEtat) -> String {
     if f.validees {
-        "Écritures validées seulement.".into()
+        tr!("Écritures validées seulement.")
     } else {
-        "Écritures validées et provisoires : une écriture pas encore validée peut encore changer.".into()
+        tr!("Écritures validées et provisoires : une écriture pas encore validée peut encore changer.")
     }
 }
 
-const NOTE_REPORT: &str = "Report : solde au début de la période. Les comptes de charges et de produits (classes 6 et 7) \
-                           repartent de zéro au début de l'exercice.";
+fn note_report() -> String {
+    tr!("Report : solde au début de la période. Les comptes de charges et de produits (classes 6 et 7) repartent de zéro au début de l'exercice.")
+}
 
 fn donnees(e: &EmetteurFige, titre: &str, f: &FiltreEtat, jour: &str, tableau: Value, notes: Vec<String>) -> Value {
-    let periode = format!("Du {} au {}", date_fr(&f.du), date_fr(&f.au));
+    let (du, au) = (date_fr(&f.du), date_fr(&f.au));
     json!({
-        "rappel": format!("{titre} · {}", periode.to_lowercase()),
+        "rappel": tr!("{titre} · du {du} au {au}", titre = titre, du = du, au = au),
         "filigrane": Value::Null,
-        "ligneLegale": ligne_legale(e),
-        "emetteur": emetteur_imprime(e, None),
+        "ligneLegale": ligne_legale(crate::i18n::langue_interface(), e),
+        "emetteur": emetteur_imprime(crate::i18n::langue_interface(), e, None),
         "paysage": true,
         "titre": titre,
-        "sousTitre": format!("{periode} · établi le {}", date_fr(jour)),
+        "sousTitre": tr!("Du {du} au {au} · établi le {date}", du = du, au = au, date = date_fr(jour)),
         "tableau": tableau,
         "notes": notes,
     })
@@ -78,10 +80,10 @@ fn piece(conn: &Connection, titre: &str, f: &FiltreEtat, t: Value, notes: Vec<St
     let jour = aujourd_hui();
     let e = emetteur::actuel(conn)?;
     let d = donnees(&e, titre, f, &jour, t, notes);
-    let (octets, avertissements) = rendre(conn, "etat", d, &format!("anvaya/{ident}/{}/{}", f.du, f.au), &jour)?;
+    let (octets, avertissements) = rendre(conn, "etat", d, &format!("anvaya/{ident}/{}/{}", f.du, f.au), &jour, crate::i18n::langue_interface())?;
     Ok(PdfPiece {
         octets,
-        nom: fichiers::nom_propre(&format!("{titre} - {} au {}", f.du, f.au)),
+        nom: fichiers::nom_propre(&format!("{titre} - {} au {}", f.du, f.au)), // i18n-ignorer : nom de fichier (phase 4)
         fige: false,
         avertissements,
         annee: f.au.get(..4).unwrap_or("0000").to_string(),
@@ -89,16 +91,20 @@ fn piece(conn: &Connection, titre: &str, f: &FiltreEtat, t: Value, notes: Vec<St
 }
 
 fn colonnes_mouvements(avec_compte: bool) -> Vec<Colonne> {
-    let mut c = vec![colonne("Date", Some(19.0), false), colonne("Jnl", Some(11.0), false), colonne("Pièce", Some(28.0), false)];
+    let mut c = vec![
+        colonne(tr!("Date"), Some(19.0), false),
+        colonne(tr!(sens = "journal comptable"; "Jnl"), Some(11.0), false),
+        colonne(tr!("Pièce"), Some(28.0), false),
+    ];
     if avec_compte {
-        c.push(colonne("Compte", Some(20.0), false));
+        c.push(colonne(tr!("Compte"), Some(20.0), false));
     }
     c.extend([
-        colonne("Libellé", None, false),
-        colonne("Let.", Some(11.0), false),
-        colonne("Débit", Some(26.0), true),
-        colonne("Crédit", Some(26.0), true),
-        colonne("Solde", Some(29.0), true),
+        colonne(tr!("Libellé"), None, false),
+        colonne(tr!("Let."), Some(11.0), false),
+        colonne(tr!("Débit"), Some(26.0), true),
+        colonne(tr!("Crédit"), Some(26.0), true),
+        colonne(tr!(sens = "solde comptable"; "Solde"), Some(29.0), true),
     ]);
     c
 }
@@ -116,7 +122,7 @@ fn lignes_compte(c: &CompteMouvemente, f: &FiltreEtat, avec_compte: bool, titre:
     }
     let mut report = vec![date_fr(&f.du)];
     report.extend(vide(avant - 1));
-    report.extend([format!("Report au {}", date_fr(&f.du)), String::new(), montant(c.report.max(0)), montant((-c.report).max(0)), solde(c.report)]);
+    report.extend([tr!("Report au {date}", date = date_fr(&f.du)), String::new(), montant(c.report.max(0)), montant((-c.report).max(0)), solde(c.report)]);
     lignes.push((None, report));
     for m in &c.mouvements {
         let mut l = vec![date_fr(&m.date), m.journal.clone(), m.piece_ref.clone()];
@@ -131,7 +137,7 @@ fn lignes_compte(c: &CompteMouvemente, f: &FiltreEtat, avec_compte: bool, titre:
         lignes.push((None, l));
     }
     let mut total = vide(avant);
-    total.extend([format!("Total {}", c.numero), String::new(), montant(c.debit), montant(c.credit), solde(c.solde)]);
+    total.extend([tr!("Total {compte}", compte = c.numero), String::new(), montant(c.debit), montant(c.credit), solde(c.solde)]);
     lignes.push((Some("total"), total));
     lignes
 }
@@ -141,8 +147,8 @@ pub fn pdf_consultation(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPi
     // Un tiers sur tous ses comptes : la colonne du compte.
     let avec_compte = f.compte.as_deref().is_none_or(|x| x.trim().is_empty());
     let t = tableau(colonnes_mouvements(avec_compte), lignes_compte(&c, f, avec_compte, false), None);
-    let titre = format!("Compte {} · {}", c.numero, c.libelle);
-    piece(conn, &titre, f, t, vec![note_validees(f), NOTE_REPORT.into()], "consultation")
+    let titre = tr!("Compte {numero} · {libelle}", numero = c.numero, libelle = c.libelle);
+    piece(conn, &titre, f, t, vec![note_validees(f), note_report()], "consultation")
 }
 
 pub fn pdf_grand_livre(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece> {
@@ -151,29 +157,28 @@ pub fn pdf_grand_livre(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPie
     for c in &g.comptes {
         lignes.extend(lignes_compte(c, f, false, true));
     }
-    let pied = vec![String::new(), String::new(), String::new(), "Total général".into(), String::new(), montant(g.debit), montant(g.credit), String::new()];
+    let pied = vec![String::new(), String::new(), String::new(), tr!("Total général"), String::new(), montant(g.debit), montant(g.credit), String::new()];
     let t = tableau(colonnes_mouvements(false), lignes, Some(pied));
     let titre = match f.genre {
-        GenreEtat::Generale => "Grand livre",
-        GenreEtat::Clients => "Grand livre des clients",
-        GenreEtat::Fournisseurs => "Grand livre des fournisseurs",
+        GenreEtat::Generale => tr!("Grand livre"),
+        GenreEtat::Clients => tr!("Grand livre des clients"),
+        GenreEtat::Fournisseurs => tr!("Grand livre des fournisseurs"),
     };
-    let mut notes = vec![note_validees(f), NOTE_REPORT.into()];
+    let mut notes = vec![note_validees(f), note_report()];
     let borne = |b: &Option<String>| b.as_deref().map(str::trim).filter(|x| !x.is_empty()).map(String::from);
-    let (de, a) = (borne(&f.compte_de), borne(&f.compte_a));
-    if de.is_some() || a.is_some() {
-        notes.push(format!("Comptes {}.", plage(de.as_deref().unwrap_or(""), a.as_deref())));
+    if let Some(n) = note_plage(borne(&f.compte_de).as_deref(), borne(&f.compte_a).as_deref()) {
+        notes.push(n);
     }
-    piece(conn, titre, f, t, notes, "grand-livre")
+    piece(conn, &titre, f, t, notes, "grand-livre")
 }
 
-/// « de 4 à 5 », « à partir de 4 », « jusqu'à 5 ».
-fn plage(de: &str, a: Option<&str>) -> String {
-    match (de.is_empty(), a) {
-        (false, Some(a)) => format!("de {de} à {a}"),
-        (false, None) => format!("à partir de {de}"),
-        (true, Some(a)) => format!("jusqu'à {a}"),
-        (true, None) => String::new(),
+/// « Comptes de 4 à 5. », « Comptes à partir de 4. », « Comptes jusqu'à 5. »
+fn note_plage(de: Option<&str>, a: Option<&str>) -> Option<String> {
+    match (de, a) {
+        (Some(de), Some(a)) => Some(tr!("Comptes de {de} à {a}.", de = de, a = a)),
+        (Some(de), None) => Some(tr!("Comptes à partir de {de}.", de = de)),
+        (None, Some(a)) => Some(tr!("Comptes jusqu'à {a}.", a = a)),
+        (None, None) => None,
     }
 }
 
@@ -184,14 +189,14 @@ fn cellules_balance(m: &MontantsBalance) -> [String; 6] {
 pub fn pdf_balance(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece> {
     let b = etats::balance(conn, f)?;
     let colonnes = vec![
-        colonne(if f.genre == GenreEtat::Generale { "Compte" } else { "Code" }, Some(22.0), false),
-        colonne("Intitulé", None, false),
-        colonne("Ouverture débit", Some(25.0), true),
-        colonne("Ouverture crédit", Some(25.0), true),
-        colonne("Mouvements débit", Some(25.0), true),
-        colonne("Mouvements crédit", Some(25.0), true),
-        colonne("Solde débiteur", Some(25.0), true),
-        colonne("Solde créditeur", Some(25.0), true),
+        colonne(if f.genre == GenreEtat::Generale { tr!("Compte") } else { tr!("Code") }, Some(22.0), false),
+        colonne(tr!("Intitulé"), None, false),
+        colonne(tr!("Ouverture débit"), Some(25.0), true),
+        colonne(tr!("Ouverture crédit"), Some(25.0), true),
+        colonne(tr!("Mouvements débit"), Some(25.0), true),
+        colonne(tr!("Mouvements crédit"), Some(25.0), true),
+        colonne(tr!("Solde débiteur"), Some(25.0), true),
+        colonne(tr!("Solde créditeur"), Some(25.0), true),
     ];
     let mut lignes: Vec<(Option<&str>, Vec<String>)> = Vec::new();
     for (i, l) in b.lignes.iter().enumerate() {
@@ -202,20 +207,20 @@ pub fn pdf_balance(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece> 
         let classe = l.numero.get(..1).unwrap_or_default();
         let fin_classe = b.lignes.get(i + 1).is_none_or(|s| s.numero.get(..1).unwrap_or_default() != classe);
         if let Some(c) = b.classes.iter().find(|c| fin_classe && c.classe == classe) {
-            let mut cellules = vec![String::new(), format!("Total classe {} · {}", c.classe, c.libelle)];
+            let mut cellules = vec![String::new(), tr!("Total classe {classe} · {libelle}", classe = c.classe, libelle = c.libelle)];
             cellules.extend(cellules_balance(&c.montants));
             lignes.push((Some("total"), cellules));
         }
     }
-    let mut pied = vec![String::new(), "Total".into()];
+    let mut pied = vec![String::new(), tr!("Total")];
     pied.extend(cellules_balance(&b.total));
     let t = tableau(colonnes, lignes, Some(pied));
     let titre = match f.genre {
-        GenreEtat::Generale => "Balance générale",
-        GenreEtat::Clients => "Balance des clients",
-        GenreEtat::Fournisseurs => "Balance des fournisseurs",
+        GenreEtat::Generale => tr!(sens = "balance comptable"; "Balance générale"),
+        GenreEtat::Clients => tr!(sens = "balance comptable"; "Balance des clients"),
+        GenreEtat::Fournisseurs => tr!(sens = "balance comptable"; "Balance des fournisseurs"),
     };
-    piece(conn, titre, f, t, vec![note_validees(f), NOTE_REPORT.into()], "balance")
+    piece(conn, &titre, f, t, vec![note_validees(f), note_report()], "balance")
 }
 
 /// Journal centralisateur, ou le détail d'un journal quand le filtre en nomme un.
@@ -225,12 +230,12 @@ pub fn pdf_journaux(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece>
     }
     let c = etats::centralisateur(conn, f)?;
     let colonnes = vec![
-        colonne("Journal", Some(16.0), false),
-        colonne("Intitulé", None, false),
-        colonne("Mois", Some(30.0), false),
-        colonne("Écritures", Some(20.0), true),
-        colonne("Débit", Some(30.0), true),
-        colonne("Crédit", Some(30.0), true),
+        colonne(tr!(sens = "journal comptable"; "Journal"), Some(16.0), false),
+        colonne(tr!("Intitulé"), None, false),
+        colonne(tr!("Mois"), Some(30.0), false),
+        colonne(tr!(sens = "écriture comptable"; "Écritures"), Some(20.0), true),
+        colonne(tr!("Débit"), Some(30.0), true),
+        colonne(tr!("Crédit"), Some(30.0), true),
     ];
     let mut lignes: Vec<(Option<&str>, Vec<String>)> = Vec::new();
     for (i, l) in c.lignes.iter().enumerate() {
@@ -242,7 +247,7 @@ pub fn pdf_journaux(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece>
                 Some("total"),
                 vec![
                     String::new(),
-                    format!("Total {}", l.journal),
+                    tr!("Total {journal}", journal = l.journal),
                     String::new(),
                     du_journal.iter().map(|x| x.ecritures).sum::<i64>().to_string(),
                     montant(du_journal.iter().map(|x| x.debit).sum()),
@@ -251,21 +256,21 @@ pub fn pdf_journaux(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece>
             ));
         }
     }
-    let pied = vec![String::new(), "Total".into(), String::new(), c.ecritures.to_string(), montant(c.debit), montant(c.credit)];
+    let pied = vec![String::new(), tr!("Total"), String::new(), c.ecritures.to_string(), montant(c.debit), montant(c.credit)];
     let t = tableau(colonnes, lignes, Some(pied));
-    piece(conn, "Journal centralisateur", f, t, vec![note_validees(f)], "journaux")
+    piece(conn, &tr!(sens = "journal comptable"; "Journal centralisateur"), f, t, vec![note_validees(f)], "journaux")
 }
 
 fn pdf_journal(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece> {
     let j = etats::journal(conn, f)?;
     let colonnes = vec![
-        colonne("Date", Some(19.0), false),
-        colonne("Pièce", Some(28.0), false),
-        colonne("Compte", Some(20.0), false),
-        colonne("Tiers", Some(22.0), false),
-        colonne("Libellé", None, false),
-        colonne("Débit", Some(28.0), true),
-        colonne("Crédit", Some(28.0), true),
+        colonne(tr!("Date"), Some(19.0), false),
+        colonne(tr!("Pièce"), Some(28.0), false),
+        colonne(tr!("Compte"), Some(20.0), false),
+        colonne(tr!("Tiers"), Some(22.0), false),
+        colonne(tr!("Libellé"), None, false),
+        colonne(tr!("Débit"), Some(28.0), true),
+        colonne(tr!("Crédit"), Some(28.0), true),
     ];
     let lignes = j
         .lignes
@@ -285,19 +290,16 @@ fn pdf_journal(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece> {
             )
         })
         .collect();
-    let pied = vec![String::new(), String::new(), String::new(), String::new(), "Total".into(), montant(j.debit), montant(j.credit)];
+    let pied = vec![String::new(), String::new(), String::new(), String::new(), tr!("Total"), montant(j.debit), montant(j.credit)];
     let t = tableau(colonnes, lignes, Some(pied));
-    piece(conn, &format!("Journal {} · {}", j.journal, j.libelle), f, t, vec![note_validees(f)], "journal")
+    let titre = tr!(sens = "journal comptable"; "Journal {code} · {libelle}", code = j.journal, libelle = j.libelle);
+    piece(conn, &titre, f, t, vec![note_validees(f)], "journal")
 }
 
-const MOIS: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-
-/// « 2026-11 » → « novembre 2026 ».
+// Format de date des états : la phase 4 le rendra dépendant de la langue.
+/// « 2026-11 » → « novembre 2026 » : un état comptable est imprimé dans la langue de l'interface.
 fn mois_fr(mois: &str) -> String {
-    match (mois.get(..4), mois.get(5..7).and_then(|m| m.parse::<usize>().ok())) {
-        (Some(a), Some(m)) if (1..=12).contains(&m) => format!("{} {a}", MOIS[m - 1]),
-        _ => mois.to_string(),
-    }
+    crate::commun::format::mois(crate::i18n::langue_interface(), mois)
 }
 
 // ---------------------------------------------------------------------------
@@ -311,50 +313,60 @@ fn signe(centimes: i64) -> String {
 
 pub fn pdf_etat_rapprochement(conn: &mut Connection, banque_id: i64, au: Option<&str>) -> Resultat<PdfPiece> {
     let e = super::rapprochement::etat(conn, banque_id, au)?;
-    let colonnes = vec![colonne("Date", Some(20.0), false), colonne("Pièce", Some(34.0), false), colonne("Libellé", None, false), colonne("Montant", Some(32.0), true)];
+    let colonnes = vec![
+        colonne(tr!("Date"), Some(20.0), false),
+        colonne(tr!("Pièce"), Some(34.0), false),
+        colonne(tr!("Libellé"), None, false),
+        colonne(tr!("Montant"), Some(32.0), true),
+    ];
     let vide = String::new;
     let mut lignes: Vec<(Option<&str>, Vec<String>)> = vec![
         (
             Some("titre"),
-            vec![vide(), vide(), format!("Solde de la banque au {} d'après les relevés", date_fr(&e.au)), e.solde_releve.map(signe).unwrap_or_else(|| "inconnu".into())],
+            vec![
+                vide(),
+                vide(),
+                tr!("Solde de la banque au {date} d'après les relevés", date = date_fr(&e.au)),
+                e.solde_releve.map(signe).unwrap_or_else(|| tr!(sens = "accord avec « solde »"; "inconnu")),
+            ],
         ),
-        (None, vec![vide(), vide(), format!("Solde du compte {} au {}", e.compte, date_fr(&e.au)), signe(e.solde_comptable)]),
-        (Some("titre"), vec![vide(), vide(), "Écritures pas encore passées en banque (à retrancher)".into(), vide()]),
+        (None, vec![vide(), vide(), tr!("Solde du compte {compte} au {date}", compte = e.compte, date = date_fr(&e.au)), signe(e.solde_comptable)]),
+        (Some("titre"), vec![vide(), vide(), tr!("Écritures pas encore passées en banque (à retrancher)"), vide()]),
     ];
     for l in &e.ecritures {
         lignes.push((None, vec![date_fr(&l.date), l.piece_ref.clone(), l.libelle.clone(), signe(l.montant)]));
     }
-    lignes.push((Some("total"), vec![vide(), vide(), "Total".into(), signe(e.ecritures.iter().map(|l| l.montant).sum())]));
-    lignes.push((Some("titre"), vec![vide(), vide(), "Opérations du relevé pas encore comptabilisées (à ajouter)".into(), vide()]));
+    lignes.push((Some("total"), vec![vide(), vide(), tr!("Total"), signe(e.ecritures.iter().map(|l| l.montant).sum())]));
+    lignes.push((Some("titre"), vec![vide(), vide(), tr!("Opérations du relevé pas encore comptabilisées (à ajouter)"), vide()]));
     for l in &e.releve {
         lignes.push((None, vec![date_fr(&l.date), l.reference.clone().unwrap_or_default(), l.libelle.clone(), signe(l.montant)]));
     }
-    lignes.push((Some("total"), vec![vide(), vide(), "Total".into(), signe(e.releve.iter().map(|l| l.montant).sum())]));
-    lignes.push((Some("total"), vec![vide(), vide(), "Solde rapproché".into(), signe(e.solde_rapproche)]));
-    let pied = vec![vide(), vide(), "Écart avec la banque".into(), e.ecart.map(signe).unwrap_or_else(|| "—".into())];
+    lignes.push((Some("total"), vec![vide(), vide(), tr!("Total"), signe(e.releve.iter().map(|l| l.montant).sum())]));
+    lignes.push((Some("total"), vec![vide(), vide(), tr!("Solde rapproché"), signe(e.solde_rapproche)]));
+    let pied = vec![vide(), vide(), tr!("Écart avec la banque"), e.ecart.map(signe).unwrap_or_else(|| "—".into())];
     let t = tableau(colonnes, lignes, Some(pied));
-    let mut notes = vec!["Montants positifs : entrées d'argent ; négatifs : sorties.".to_string()];
+    let mut notes = vec![tr!("Montants positifs : entrées d'argent ; négatifs : sorties.")];
     if e.solde_releve.is_none() {
-        notes.push("Les relevés de cette banque ne donnent pas de solde (fichier CSV) : l'écart ne se calcule pas.".into());
+        notes.push(tr!("Les relevés de cette banque ne donnent pas de solde (fichier CSV) : l'écart ne se calcule pas."));
     }
     let jour = aujourd_hui();
     let em = emetteur::actuel(conn)?;
-    let titre = format!("État de rapprochement · {}", e.banque);
+    let titre = tr!("État de rapprochement · {banque}", banque = e.banque);
     let d = json!({
-        "rappel": format!("{titre} au {}", date_fr(&e.au)),
+        "rappel": tr!("État de rapprochement · {banque} au {date}", banque = e.banque, date = date_fr(&e.au)),
         "filigrane": Value::Null,
-        "ligneLegale": ligne_legale(&em),
-        "emetteur": emetteur_imprime(&em, None),
+        "ligneLegale": ligne_legale(crate::i18n::langue_interface(), &em),
+        "emetteur": emetteur_imprime(crate::i18n::langue_interface(), &em, None),
         "paysage": false,
         "titre": titre,
-        "sousTitre": format!("Au {} · établi le {}", date_fr(&e.au), date_fr(&jour)),
+        "sousTitre": tr!("Au {date} · établi le {jour}", date = date_fr(&e.au), jour = date_fr(&jour)),
         "tableau": t,
         "notes": notes,
     });
-    let (octets, avertissements) = rendre(conn, "etat", d, &format!("anvaya/rapprochement/{banque_id}/{}", e.au), &jour)?;
+    let (octets, avertissements) = rendre(conn, "etat", d, &format!("anvaya/rapprochement/{banque_id}/{}", e.au), &jour, crate::i18n::langue_interface())?;
     Ok(PdfPiece {
         octets,
-        nom: fichiers::nom_propre(&format!("État de rapprochement {} - {}", e.banque, e.au)),
+        nom: fichiers::nom_propre(&format!("État de rapprochement {} - {}", e.banque, e.au)), // i18n-ignorer : nom de fichier (phase 4)
         fige: false,
         avertissements,
         annee: e.au.get(..4).unwrap_or("0000").to_string(),

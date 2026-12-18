@@ -10,6 +10,7 @@ use super::comptes::verifier_compte;
 use super::{erreur, texte};
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 /// Délais maximaux entre professionnels (art. L441-10 du Code de commerce).
 pub const JOURS_MAX: i64 = 60;
@@ -100,7 +101,7 @@ pub fn modifier_moyen(conn: &Connection, code: &str, compte: Option<String>, act
         verifier_compte(conn, "compte", c)?;
     }
     if conn.execute("UPDATE moyens_paiement SET compte = ?1, actif = ?2 WHERE code = ?3", params![compte, actif, code])? == 0 {
-        return erreur("code", "Moyen de paiement inconnu.");
+        return erreur("code", tr!("Moyen de paiement inconnu."));
     }
     Ok(())
 }
@@ -131,23 +132,23 @@ pub fn lister_conditions(conn: &Connection) -> Resultat<Vec<ConditionPaiement>> 
 
 fn valider_condition(conn: &Connection, c: &ConditionPaiement) -> Resultat<()> {
     if c.libelle.trim().is_empty() {
-        return erreur("libelle", "Le libellé est obligatoire.");
+        return erreur("libelle", tr!("Le libellé est obligatoire."));
     }
     if !(0..=JOURS_MAX).contains(&c.jours) {
-        return erreur("jours", "Le délai est de 60 jours au plus (art. L441-10 du Code de commerce).");
+        return erreur("jours", tr!("Le délai est de 60 jours au plus (art. L441-10 du Code de commerce)."));
     }
     if c.fin_de_mois && c.jours > JOURS_MAX_FIN_DE_MOIS {
-        return erreur("jours", "En fin de mois, le délai est de 45 jours au plus (art. L441-10 du Code de commerce).");
+        return erreur("jours", tr!("En fin de mois, le délai est de 45 jours au plus (art. L441-10 du Code de commerce)."));
     }
     if let Some(jour) = c.jour_du_mois {
         if !(1..=31).contains(&jour) {
-            return erreur("jourDuMois", "Le jour du mois va de 1 à 31.");
+            return erreur("jourDuMois", tr!("Le jour du mois va de 1 à 31."));
         }
         if c.fin_de_mois {
-            return erreur("jourDuMois", "Choisissez « fin de mois » ou un jour du mois, pas les deux.");
+            return erreur("jourDuMois", tr!("Choisissez « fin de mois » ou un jour du mois, pas les deux."));
         }
         if c.jours > 30 {
-            return erreur("jours", "Avec un jour du mois, le délai est de 30 jours au plus (60 jours au total).");
+            return erreur("jours", tr!("Avec un jour du mois, le délai est de 30 jours au plus (60 jours au total)."));
         }
     }
     if let Some(moyen) = &c.moyen {
@@ -157,7 +158,7 @@ fn valider_condition(conn: &Connection, c: &ConditionPaiement) -> Resultat<()> {
             |r| r.get(0),
         )?;
         if !connu {
-            return erreur("moyen", "Moyen de paiement inconnu ou désactivé.");
+            return erreur("moyen", tr!("Moyen de paiement inconnu ou désactivé."));
         }
     }
     Ok(())
@@ -181,7 +182,7 @@ pub fn enregistrer_condition(conn: &Connection, c: ConditionPaiement) -> Resulta
                 avec_id.as_slice(),
             )?;
             if n == 0 {
-                return erreur("id", "Condition de paiement introuvable.");
+                return erreur("id", tr!("Condition de paiement introuvable."));
             }
             Ok(id)
         }
@@ -205,7 +206,7 @@ pub fn supprimer_condition(conn: &Connection, id: i64) -> Resultat<()> {
         |r| r.get(0),
     )?;
     if par_defaut {
-        return erreur("id", "Cette condition est utilisée par défaut : choisissez-en une autre d'abord.");
+        return erreur("id", tr!("Cette condition est utilisée par défaut : choisissez-en une autre d'abord."));
     }
     let tiers: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM clients WHERE condition_paiement_id = ?1)
@@ -214,12 +215,12 @@ pub fn supprimer_condition(conn: &Connection, id: i64) -> Resultat<()> {
         |r| r.get(0),
     )?;
     if tiers {
-        return erreur("id", "Cette condition est attribuée à des clients ou des fournisseurs : désactivez-la plutôt.");
+        return erreur("id", tr!("Cette condition est attribuée à des clients ou des fournisseurs : désactivez-la plutôt."));
     }
     let documents: bool =
         conn.query_row("SELECT EXISTS (SELECT 1 FROM documents_vente WHERE condition_paiement_id = ?1)", [id], |r| r.get(0))?;
     if documents {
-        return erreur("id", "Cette condition figure sur des documents de vente : désactivez-la plutôt.");
+        return erreur("id", tr!("Cette condition figure sur des documents de vente : désactivez-la plutôt."));
     }
     conn.execute("DELETE FROM conditions_paiement WHERE id = ?1", [id])?;
     Ok(())

@@ -23,7 +23,6 @@ import {
   LignePreparee,
   SaisieDocument,
   TypeDocument,
-  accorder,
 } from "../../core/ventes/ventes.model";
 import { VentesService } from "../../core/ventes/ventes.service";
 import { GrilleLignesComponent, IndicationLigne } from "../../shared/grille-lignes/grille-lignes.component";
@@ -39,14 +38,15 @@ import { NotificationService } from "../../shared/ui/notifications";
 import { ChoixClientComponent } from "../../shared/ventes/choix-client";
 import { TableauSituationComponent } from "../../shared/ventes/tableau-situation";
 import { euros as eurosDe } from "../../core/calcul/calcul";
-import { localeCourante } from "../../core/i18n/langue";
-import { versDecimaleLocale } from "../../core/i18n/nombres";
+import { LANGUES, LangueDocument } from "../../core/i18n/langue";
+import { formaterEuros, versDecimaleLocale } from "../../core/i18n/nombres";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 const LIBELLES_ADRESSE: Record<AdresseDocument["type"], string> = {
-  principale: "Adresse principale",
-  facturation: "Facturation",
-  livraison: "Livraison / chantier",
-  autre: "Autre adresse",
+  principale: $localize`:Type d'adresse:Adresse principale`,
+  facturation: $localize`:Type d'adresse:Facturation`,
+  livraison: $localize`:Type d'adresse:Livraison / chantier`,
+  autre: $localize`:Type d'adresse:Autre adresse`,
 };
 
 const texte = (v: string | null | undefined) => {
@@ -97,6 +97,15 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
   private readonly depuis = Number(this.route.snapshot.queryParamMap.get("depuis")) || null;
   protected readonly horsTauri = this.ventes.disponible ? null : MESSAGE_HORS_TAURI;
 
+  protected readonly textes = {
+    clientVerrouille: $localize`Document lié à d'autres documents : le client ne change plus.`,
+    montantHt: $localize`:Remise globale en montant:Montant HT (€)`,
+    pourcentage: $localize`:Remise globale en pourcentage:Pourcentage`,
+  };
+  protected readonly messagesClient = { required: $localize`Choisissez un client.` };
+  protected readonly descriptionDates =
+    this.type === "bon_livraison" ? $localize`Date de la livraison.` : $localize`Dates, paiement et acompte.`;
+
   protected readonly form = this.fb.group({
     clientId: new FormControl<number | null>(null, Validators.required),
     date: ["", Validators.required],
@@ -126,6 +135,8 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     introduction: [""],
     pied: [""],
     notesInternes: [""],
+    /** Langue du document : celle du client, modifiable tant que le document l'est. */
+    langue: this.fb.control<LangueDocument>("fr"),
     lignes: new FormArray<GroupeLigne>([]),
   });
 
@@ -182,7 +193,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
 
   /** Taux proposés : actifs, plus ceux déjà présents sur le document. */
   protected readonly optionsTva = computed<OptionTva[]>(() => {
-    if (this.infos()?.franchise) return [{ id: null, taux: 0, libelle: "TVA non applicable" }];
+    if (this.infos()?.franchise) return [{ id: null, taux: 0, libelle: $localize`TVA non applicable` }];
     const utilises = new Set(this.fiche()?.lignes.map((l) => l.tauxTvaId) ?? []);
     return this.parametres
       .tauxTva()
@@ -241,18 +252,25 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     const infos = this.infos();
     const liste: string[] = [];
     if (this.type === "devis") {
-      if (!v.dateValidite) liste.push("Date de validité du devis non précisée.");
+      if (!v.dateValidite) liste.push($localize`Date de validité du devis non précisée.`);
       // Mentions des devis de travaux : seulement pour les travaux du bâtiment (étape G2).
       if (this.vocabulaire().travaux) {
-        if (!v.dateDebutTravaux) liste.push("Date de début des travaux non précisée.");
-        if (infos && !infos.adresses.length) liste.push("Le client n'a pas d'adresse : le lieu des travaux ne figurera pas sur le devis.");
-        if (!(v.gestionDechets ?? "").trim()) liste.push("Gestion des déchets non précisée (modalités d'enlèvement, de tri et point de collecte).");
+        if (!v.dateDebutTravaux) liste.push($localize`Date de début des travaux non précisée.`);
+        if (infos && !infos.adresses.length) liste.push($localize`Le client n'a pas d'adresse : le lieu des travaux ne figurera pas sur le devis.`);
+        if (!(v.gestionDechets ?? "").trim()) liste.push($localize`Gestion des déchets non précisée (modalités d'enlèvement, de tri et point de collecte).`);
       }
     }
     return liste;
   });
 
   protected readonly estParticulier = computed(() => this.infos()?.type === "particulier");
+  /** Langues des documents (sans la pseudo-langue de développement). */
+  protected readonly langues = LANGUES;
+  /**
+   * Le choix de la langue ne s'affiche que s'il sert : document ou client dans une autre langue
+   * que le français. Tout en français, il chargerait l'écran pour rien.
+   */
+  protected readonly langueVisible = computed(() => (this.valeurs().langue ?? "fr") !== "fr" || (this.infos()?.langue ?? "fr") !== "fr");
 
   /** Vocabulaire de l'activité : chantier, livraison ou intervention (étape G2). */
   protected readonly vocabulaire = this.parametres.vocabulaire;
@@ -284,15 +302,26 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
   });
   protected readonly retenueSaisie = computed(() => versUnites(this.valeurs().retenue || "0", DECIMALES.pourcentage) ?? 0);
   protected readonly sousTitre = {
-    devis: "Les prix, la TVA et les mentions légales sont proposés à partir du client et de la bibliothèque.",
-    commande_client: "Les prix et la TVA sont proposés à partir du client et de la bibliothèque.",
-    bon_livraison: "Indiquez les quantités réellement livrées.",
-    facture: "Une facture reste modifiable jusqu'à son émission ; elle reçoit alors son numéro définitif.",
-    avoir: "Un avoir reprend des lignes de sa facture ; il reçoit son numéro à l'émission.",
+    devis: $localize`Les prix, la TVA et les mentions légales sont proposés à partir du client et de la bibliothèque.`,
+    commande_client: $localize`Les prix et la TVA sont proposés à partir du client et de la bibliothèque.`,
+    bon_livraison: $localize`Indiquez les quantités réellement livrées.`,
+    facture: $localize`Une facture reste modifiable jusqu'à son émission ; elle reçoit alors son numéro définitif.`,
+    avoir: $localize`:avoir (document)|Sous-titre de l'éditeur d'avoir:Un avoir reprend des lignes de sa facture ; il reçoit son numéro à l'émission.`,
   }[this.type];
-  protected readonly libelleDate = this.type === "bon_livraison" ? "Date de livraison" : "Date";
+  protected readonly libelleDate = this.type === "bon_livraison" ? $localize`Date de livraison` : $localize`:Date d'un document:Date`;
   protected readonly libelleLieu = computed(() =>
-    this.type === "bon_livraison" ? "Adresse de livraison" : this.vocabulaire().lieu,
+    this.type === "bon_livraison" ? $localize`Adresse de livraison` : this.vocabulaire().lieu,
+  );
+  protected readonly titreSectionClient = computed(() =>
+    this.type === "bon_livraison" ? $localize`Client et livraison` : this.vocabulaire().sectionClient,
+  );
+  /** Lien de retour : « Devis D-1 » en modification, « Devis » (la liste) sinon. */
+  protected readonly libelleRetour = computed(() =>
+    this.id ? $localize`:Lien de retour, type et numéro du document:${this.info.libelle}:document: ${this.fiche()?.numero ?? ""}:numero:` : this.info.pluriel,
+  );
+  /** « Modifier le devis D-1 », ou « Nouveau devis ». */
+  protected readonly titrePage = computed(() =>
+    this.id ? $localize`:Titre de page, action et numéro du document:${this.info.modifier}:action: ${this.fiche()?.numero ?? ""}:numero:` : this.info.nouveau,
   );
 
   /** Document lié à d'autres (devis d'origine, livraisons…) : le client ne change plus. */
@@ -310,10 +339,10 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       if (!ligne || ligne.rattachement === "eco_contribution") continue;
       const texte =
         d.type === "avoir" && s.reference === 0 && s.quantiteReference > 0
-          ? `Facturé ${qte(s.quantiteReference)} · déjà crédité ${qte(s.quantiteDeja)} · maximum ${qte(s.quantiteMax)}`
+          ? $localize`:Suivi d'une ligne d'avoir, en quantités:Facturé ${qte(s.quantiteReference)}:facture: · déjà crédité ${qte(s.quantiteDeja)}:credite: · maximum ${qte(s.quantiteMax)}:maximum:`
           : d.type === "avoir"
-            ? `Facturé ${this.eurosFr(s.reference)} · déjà crédité ${this.eurosFr(s.montantDeja)} · maximum ${this.eurosFr(s.montantMax)}`
-            : `Cdé ${qte(s.quantiteReference)} · facturé ${qte(s.quantiteDeja)} · maximum ${qte(s.quantiteMax)}`;
+            ? $localize`:Suivi d'une ligne d'avoir, en montants:Facturé ${this.eurosFr(s.reference)}:facture: · déjà crédité ${this.eurosFr(s.montantDeja)}:credite: · maximum ${this.eurosFr(s.montantMax)}:maximum:`
+            : $localize`:Suivi d'une ligne de facture, quantité commandée, facturée, maximum:Cdé ${qte(s.quantiteReference)}:commande: · facturé ${qte(s.quantiteDeja)}:facture: · maximum ${qte(s.quantiteMax)}:maximum:`;
       carte.set(s.ligneId, { texte, articleFige: true, suppressionInterdite: false });
     }
     for (const s of d.suivi) {
@@ -350,8 +379,13 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     return this.type !== "avoir" && !(id !== null && this.indications().get(id)?.articleFige);
   }
 
-  private eurosFr(centimes: number): string {
-    return eurosDe(centimes).toLocaleString(localeCourante(), { style: "currency", currency: "EUR" });
+  protected eurosFr(centimes: number): string {
+    return formaterEuros(eurosDe(centimes));
+  }
+
+  /** Nom d'un contact proposé, « (principal) » pour le contact principal. */
+  protected libelleContact(ct: { nom: string; principal: boolean }): string {
+    return ct.principal ? $localize`:Contact principal du client:${ct.nom}:nom: (principal)` : ct.nom;
   }
 
   constructor() {
@@ -428,6 +462,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       introduction: d.introduction ?? "",
       pied: d.pied ?? "",
       notesInternes: d.notesInternes ?? "",
+      langue: d.langue ?? "fr",
     });
     const lignes = this.form.controls.lignes;
     lignes.clear();
@@ -510,7 +545,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     const jeton = ++this.jeton;
     this.derniersRecalculs.set(m.cle, jeton);
     const v = this.form.getRawValue();
-    const appel = this.ventes.preparerLignes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null }, [
+    const appel = this.ventes.preparerLignes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null, langue: v.langue }, [
       { articleId: m.articleId, quantite: q, configuration: m.configuration?.saisie ?? null },
     ]);
     this.recalculs.add(appel);
@@ -535,7 +570,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       } else if (m.configuration && !depassee()) {
         // Modèle retiré ou désactivé : la ligne garde sa copie telle quelle (audit), sa
         // quantité change quand même.
-        this.notifications.info(`${ligne.controls.code.value} : ${erreur.message} La ligne garde sa configuration.`);
+        this.notifications.info($localize`${ligne.controls.code.value}:code: : ${erreur.message}:erreur: La ligne garde sa configuration.`);
       } else if (!depassee()) {
         this.notifications.erreur(erreur.message);
       }
@@ -574,10 +609,12 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     if (prixIntact) this.retenirPrixConfigure(ligne);
     const code = ligne.controls.code.value;
     if (p.surDemande) {
-      this.notifications.info(`${code} : prix sur demande pour cette quantité, indiquez le prix de la ligne.`);
+      this.notifications.info($localize`${code}:code: : prix sur demande pour cette quantité, indiquez le prix de la ligne.`);
     } else if (prixChange) {
       this.notifications.info(
-        prixIntact ? `${code} : prix recalculé pour cette quantité (${prix} € HT).` : `${code} : pour cette quantité, la configuration donne ${prix} € HT (prix de la ligne gardé).`,
+        prixIntact
+          ? $localize`${code}:code: : prix recalculé pour cette quantité (${prix}:prix: € HT).`
+          : $localize`${code}:code: : pour cette quantité, la configuration donne ${prix}:prix: € HT (prix de la ligne gardé).`,
       );
     }
     for (const a of p.avertissements ?? []) this.notifications.info(a);
@@ -617,7 +654,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       const fin = finDeGroupe(lignes.getRawValue(), lignes.controls.indexOf(ligne));
       const groupes = groupesPrepares(s, (x) => this.tvaPreparee(x), cle);
       groupes.forEach((g, k) => lignes.insert(fin + k, g));
-      this.notifications.info(`${ligne.controls.code.value} : ${s.ligne.designation} ajouté par la configuration.`);
+      this.notifications.info($localize`:accord avec « article »|Article ajouté par la configuration:${ligne.controls.code.value}:code: : ${s.ligne.designation}:designation: ajouté par la configuration.`);
     }
     quantitesDesLiens(lignes.controls, (g) => this.suitSaQuantite(g), new Set([cle]));
   }
@@ -644,7 +681,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
         });
       else {
         lignes.insert(i + 1, groupesPrepares(offertPrepare, (x) => this.tvaPreparee(x), cle)[0]);
-        this.notifications.info(`${ligne.controls.code.value} : ${offertPrepare.ligne.designation}.`);
+        this.notifications.info($localize`:Notification, code de la ligne et désignation des unités offertes:${ligne.controls.code.value}:code: : ${offertPrepare.ligne.designation}:designation:.`);
       }
     } else if (offert) {
       lignes.removeAt(lignes.controls.indexOf(offert));
@@ -667,7 +704,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     const v = this.form.getRawValue();
     try {
       const [p] = await this.ventes.preparerLignes(
-        { clientId: v.clientId, tarifId: v.tarifId, date: v.date || null },
+        { clientId: v.clientId, tarifId: v.tarifId, date: v.date || null, langue: v.langue },
         [{ articleId: a.articleId, quantite: Math.round((qParent * a.quantite) / 1000) }],
       );
       if (!p) return;
@@ -696,6 +733,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
         commercialId: infos.commercialId,
         tarifId: infos.tarifId,
         conditionPaiementId: infos.conditionPaiementId,
+        langue: infos.langue,
       });
       if (infos.type !== "particulier") this.form.controls.horsEtablissement.setValue(false);
       // Taux imposé (catégorie, franchise) ou taux du client : appliqué aux lignes déjà saisies.
@@ -703,7 +741,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       if (cible) {
         const aChanger = this.form.controls.lignes.controls.filter((l) => aUnMontant(l.controls.type.value) && !memeTva(l.controls.tva.value, cible));
         for (const l of aChanger) l.controls.tva.setValue(cible);
-        if (aChanger.length) this.notifications.info("La TVA des lignes a été ajustée au taux de ce client.");
+        if (aChanger.length) this.notifications.info($localize`La TVA des lignes a été ajustée au taux de ce client.`);
       }
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -721,7 +759,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     const v = this.form.getRawValue();
     try {
       const [preparee] = await this.ventes.preparerLignes(
-        { clientId: v.clientId, tarifId: v.tarifId, date: v.date || null },
+        { clientId: v.clientId, tarifId: v.tarifId, date: v.date || null, langue: v.langue },
         [{ articleId: evenement.article.id, quantite: versUnites(ligne.controls.quantite.value, DECIMALES.quantite) }],
       );
       if (!preparee || ligne.controls.meta.value.articleId !== evenement.article.id || !this.form.controls.lignes.controls.includes(ligne)) return;
@@ -744,8 +782,8 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
           preparee.suggestions?.length ? { cle: ligne.controls.meta.value.cle, designation: l.designation, liste: preparee.suggestions } : null,
         );
       }
-      if (preparee.surDemande) this.notifications.info(`${l.code} : prix sur demande, indiquez le prix de la ligne.`);
-      else if (preparee.originePrix !== "base") this.notifications.info(`${l.code} : ${preparee.libellePrix}.`);
+      if (preparee.surDemande) this.notifications.info($localize`${l.code}:code: : prix sur demande, indiquez le prix de la ligne.`);
+      else if (preparee.originePrix !== "base") this.notifications.info($localize`:Notification, code de l'article et origine de son prix:${l.code}:code: : ${preparee.libellePrix}:prix:.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -793,7 +831,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     this.collage.set({ ...c, envoi: true });
     const v = this.form.getRawValue();
     try {
-      const resultats = await this.ventes.preparerLignesCodes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null }, codes);
+      const resultats = await this.ventes.preparerLignesCodes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null, langue: v.langue }, codes);
       const lignes = this.form.controls.lignes;
       // Une dernière ligne vide (nouveau document) laisse sa place.
       const derniere = lignes.at(lignes.length - 1);
@@ -806,7 +844,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
         groupes.forEach((g, k) => lignes.push(g, { emitEvent: k === groupes.length - 1 }));
         if (groupes[0]) this.retenirPrixConfigure(groupes[0]);
         for (const a of r.ligne.avertissements ?? []) this.notifications.info(a);
-        if (r.ligne.surDemande) this.notifications.info(`${r.ligne.ligne.code} : prix sur demande, indiquez le prix de la ligne.`);
+        if (r.ligne.surDemande) this.notifications.info($localize`${r.ligne.ligne.code}:code: : prix sur demande, indiquez le prix de la ligne.`);
       }
       quantitesDesLiens(lignes.controls, (g) => this.suitSaQuantite(g));
       const ajoutees = resultats.filter((r) => r.ligne).length;
@@ -820,7 +858,14 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
         const texte = restants.map((x) => x.brut ?? (x.quantite !== null ? `${x.texte};${versDecimaleLocale(String(x.quantite / 1000))}` : x.texte)).join("\n");
         this.collage.set({ texte, refus, envoi: false });
       }
-      if (ajoutees) this.notifications.succes(ajoutees > 1 ? `${ajoutees} lignes configurées ajoutées.` : "1 ligne configurée ajoutée.");
+      if (ajoutees) {
+        this.notifications.succes(
+          selonNombre(ajoutees, {
+            one: $localize`${ajoutees}:nombre: ligne configurée ajoutée.`,
+            other: $localize`${ajoutees}:nombre: lignes configurées ajoutées.`,
+          }),
+        );
+      }
     } catch (e) {
       this.collage.update((x) => (x ? { ...x, envoi: false } : x));
       this.notifications.erreur(versErreurApp(e).message);
@@ -891,7 +936,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     if (!c || !ligne) return;
     const v = this.form.getRawValue();
     try {
-      const [p] = await this.ventes.preparerLignes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null }, [
+      const [p] = await this.ventes.preparerLignes({ clientId: v.clientId, tarifId: v.tarifId, date: v.date || null, langue: v.langue }, [
         { articleId: c.articleId, quantite: c.quantite, configuration: saisie },
       ]);
       // Fenêtre fermée (« Annuler ») pendant l'attente : la ligne reste comme « Annuler » l'a laissée.
@@ -921,8 +966,8 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
         this.suggestions.set(p.suggestions?.length ? { cle: c.cle, designation: l.designation, liste: p.suggestions } : null);
       }
       this.form.controls.lignes.markAsDirty();
-      if (p.surDemande) this.notifications.info(`${l.code} : prix sur demande, indiquez le prix de la ligne.`);
-      else if (p.originePrix !== "base") this.notifications.info(`${l.code} : ${p.libellePrix}.`);
+      if (p.surDemande) this.notifications.info($localize`${l.code}:code: : prix sur demande, indiquez le prix de la ligne.`);
+      else if (p.originePrix !== "base") this.notifications.info($localize`:Notification, code de l'article et origine de son prix:${l.code}:code: : ${p.libellePrix}:prix:.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -962,6 +1007,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       introduction: texte(v.introduction),
       pied: texte(v.pied),
       notesInternes: texte(v.notesInternes),
+      langue: v.langue,
       lignes: versSaisieLignes(this.form.controls.lignes.getRawValue()),
     };
   }
@@ -972,7 +1018,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     effacerErreursServeur(this.form);
     if (this.form.invalid) {
       if (this.form.controls.lignes.invalid) {
-        this.erreurGlobale.set("Certaines lignes contiennent un nombre invalide (cellules encadrées en rouge).");
+        this.erreurGlobale.set($localize`Certaines lignes contiennent un nombre invalide (cellules encadrées en rouge).`);
       }
       allerALaPremiereErreur(this.host.nativeElement, this.injector);
       return;
@@ -986,16 +1032,14 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
       const refusee = this.form.controls.lignes.controls.find((l) => !!l.controls.meta.value.configuration && this.configurationsRefusees.has(l.controls.meta.value.cle));
       if (refusee) {
         const motif = this.configurationsRefusees.get(refusee.controls.meta.value.cle);
-        this.erreurGlobale.set(`${motif} Reconfigurez la ligne « ${refusee.controls.code.value} » ou changez sa quantité.`);
+        this.erreurGlobale.set($localize`${motif}:motif: Reconfigurez la ligne « ${refusee.controls.code.value}:code: » ou changez sa quantité.`);
         return;
       }
       const saisie = this.construire();
       const d = this.id ? await this.ventes.modifier(this.id, saisie) : await this.ventes.creer(saisie);
       this.enregistre = true;
-      const numero = `${this.info.libelle} ${d.numero ?? ""}`;
-      this.notifications.succes(
-        this.id ? `${numero} ${accorder(this.type, "mis")} à jour.` : `${numero} ${accorder(this.type, "enregistré")}.`,
-      );
+      const numero = d.numero ?? "";
+      this.notifications.succes(this.id ? this.info.textes.misAJour(numero) : this.info.textes.enregistre(numero));
       await this.router.navigate([this.info.route, d.id]);
     } catch (e) {
       const erreur = e as ErreurApp;

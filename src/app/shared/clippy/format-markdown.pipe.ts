@@ -14,10 +14,11 @@ function echapperHtml(texte: string): string {
 
 /** Code en ligne ; une route d'anvaya (`/factures/nouveau`) devient un lien vers l'écran. */
 function codeOuLien(_: string, contenu: string): string {
+  // Balises HTML (classes CSS), pas du texte affiché.
   if (/^\/[a-z0-9/-]+$/.test(contenu) && routeConnue(contenu)) {
-    return `<button type="button" data-clippy-route="${contenu}" class="rounded bg-blue-50 px-1 py-0.5 font-mono text-[12px] text-blue-700 underline decoration-blue-300 underline-offset-2 hover:bg-blue-100">${contenu}</button>`;
+    return `<button type="button" data-clippy-route="${contenu}" class="rounded bg-blue-50 px-1 py-0.5 font-mono text-[12px] text-blue-700 underline decoration-blue-300 underline-offset-2 hover:bg-blue-100">${contenu}</button>`; // i18n-ignorer
   }
-  return `<code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[12px] text-blue-800">${contenu}</code>`;
+  return `<code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[12px] text-blue-800">${contenu}</code>`; // i18n-ignorer
 }
 
 function formaterInline(ligneEchappee: string): string {
@@ -39,7 +40,7 @@ export function formaterMarkdownSur(texte: string): string {
 
   const viderListe = () => {
     if (!itemsListe.length) return;
-    blocs.push(`<ul class="my-1.5 list-disc space-y-1 pl-4">${itemsListe.join("")}</ul>`);
+    blocs.push(`<ul class="my-1.5 list-disc space-y-1 pl-4">${itemsListe.join("")}</ul>`); // i18n-ignorer
     itemsListe = [];
   };
 
@@ -51,7 +52,7 @@ export function formaterMarkdownSur(texte: string): string {
     }
     viderListe();
     if (!ligne.trim()) {
-      blocs.push('<div class="h-1.5"></div>');
+      blocs.push('<div class="h-1.5"></div>'); // i18n-ignorer
     } else {
       blocs.push(`<p class="leading-relaxed">${formaterInline(ligne)}</p>`);
     }

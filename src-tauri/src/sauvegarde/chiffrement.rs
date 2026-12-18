@@ -25,11 +25,11 @@ pub fn est_nom_chiffre(nom: &str) -> bool {
 /// Vérifie la présence de l'en-tête magique `age` au début d'un fichier.
 pub fn est_fichier_chiffre(chemin: &Path) -> Resultat<bool> {
     let mut f = File::open(chemin)
-        .map_err(|e| AppError::base(format!("Lecture du fichier de sauvegarde impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Lecture du fichier de sauvegarde impossible : {erreur}", erreur = e)))?;
     let mut debut = [0u8; 22];
     let n = f
         .read(&mut debut)
-        .map_err(|e| AppError::base(format!("Lecture de l'en-tête du fichier impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Lecture de l'en-tête du fichier impossible : {erreur}", erreur = e)))?;
     Ok(n == ENTETE_AGE.len() && &debut == ENTETE_AGE)
 }
 
@@ -39,8 +39,9 @@ pub fn valider_phrase(phrase: &str) -> Resultat<String> {
     if propre.chars().count() < LONGUEUR_MIN_PHRASE {
         return Err(AppError::validation(
             "chiffrement",
-            format!(
-                "La phrase secrète doit contenir au moins {LONGUEUR_MIN_PHRASE} caractères (ou utilisez le bouton « Générer une clé »)."
+            crate::tr!(
+                "La phrase secrète doit contenir au moins {nombre} caractères (ou utilisez le bouton « Générer une clé »).",
+                nombre = LONGUEUR_MIN_PHRASE
             ),
         ));
     }
@@ -51,7 +52,7 @@ pub fn valider_phrase(phrase: &str) -> Resultat<String> {
 pub fn generer_cle_recuperation() -> Resultat<String> {
     let mut octets = [0u8; 24];
     getrandom::fill(&mut octets)
-        .map_err(|e| AppError::base(format!("Génération aléatoire impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Génération aléatoire impossible : {erreur}", erreur = e)))?;
     let mut blocs = Vec::with_capacity(6);
     for chunk in octets.chunks(4) {
         let mut bloc = String::with_capacity(4);
@@ -68,13 +69,13 @@ pub fn chiffrer_fichier(source: &Path, destination: &Path, phrase: &str) -> Resu
     let secret = valider_phrase(phrase)?;
     if let Some(parent) = destination.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| AppError::base(format!("Création du dossier temporaire impossible : {e}")))?;
+            .map_err(|e| AppError::base(crate::tr!("Création du dossier temporaire impossible : {erreur}", erreur = e)))?;
     }
 
     let entree = File::open(source)
-        .map_err(|e| AppError::base(format!("Ouverture de la copie locale à chiffrer impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Ouverture de la copie locale à chiffrer impossible : {erreur}", erreur = e)))?;
     let sortie = File::create(destination)
-        .map_err(|e| AppError::base(format!("Création du fichier chiffré impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Création du fichier chiffré impossible : {erreur}", erreur = e)))?;
 
     let mut lecteur = BufReader::new(entree);
     let mut ecrivain_fichier = BufWriter::new(sortie);
@@ -82,16 +83,16 @@ pub fn chiffrer_fichier(source: &Path, destination: &Path, phrase: &str) -> Resu
     let encryptor = age::Encryptor::with_user_passphrase(SecretString::from(secret));
     let mut flux = encryptor
         .wrap_output(&mut ecrivain_fichier)
-        .map_err(|e| AppError::base(format!("Initialisation du chiffrement impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Initialisation du chiffrement impossible : {erreur}", erreur = e)))?;
 
     io::copy(&mut lecteur, &mut flux)
-        .map_err(|e| AppError::base(format!("Erreur pendant le chiffrement de la sauvegarde : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Erreur pendant le chiffrement de la sauvegarde : {erreur}", erreur = e)))?;
 
     flux.finish()
-        .map_err(|e| AppError::base(format!("Finalisation du chiffrement impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Finalisation du chiffrement impossible : {erreur}", erreur = e)))?;
     ecrivain_fichier
         .flush()
-        .map_err(|e| AppError::base(format!("Écriture du fichier chiffré impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Écriture du fichier chiffré impossible : {erreur}", erreur = e)))?;
     Ok(())
 }
 
@@ -102,22 +103,22 @@ pub fn dechiffrer_fichier(source: &Path, destination: &Path, phrase: &str) -> Re
     if propre.is_empty() {
         return Err(AppError::validation(
             "chiffrement",
-            "Cette sauvegarde est chiffrée : saisissez votre phrase secrète ou clé de récupération pour la restaurer.",
+            crate::tr!("Cette sauvegarde est chiffrée : saisissez votre phrase secrète ou clé de récupération pour la restaurer."),
         ));
     }
     if let Some(parent) = destination.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| AppError::base(format!("Création du dossier temporaire impossible : {e}")))?;
+            .map_err(|e| AppError::base(crate::tr!("Création du dossier temporaire impossible : {erreur}", erreur = e)))?;
     }
 
     let entree = File::open(source)
-        .map_err(|e| AppError::base(format!("Ouverture de la sauvegarde chiffrée impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Ouverture de la sauvegarde chiffrée impossible : {erreur}", erreur = e)))?;
     let lecteur_buf = BufReader::new(entree);
 
     let decryptor = age::Decryptor::new(lecteur_buf).map_err(|_| {
         AppError::validation(
             "chiffrement",
-            "Ce fichier chiffré est invalide ou endommagé.",
+            crate::tr!("Ce fichier chiffré est invalide ou endommagé."),
         )
     })?;
 
@@ -127,24 +128,24 @@ pub fn dechiffrer_fichier(source: &Path, destination: &Path, phrase: &str) -> Re
         .map_err(|_| {
             AppError::validation(
                 "chiffrement",
-                "Phrase secrète incorrecte : impossible de déchiffrer cette sauvegarde.",
+                crate::tr!("Phrase secrète incorrecte : impossible de déchiffrer cette sauvegarde."),
             )
         })?;
 
     let sortie = File::create(destination)
-        .map_err(|e| AppError::base(format!("Création du fichier déchiffré impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Création du fichier déchiffré impossible : {erreur}", erreur = e)))?;
     let mut ecrivain = BufWriter::new(sortie);
 
     if let Err(_) = io::copy(&mut flux, &mut ecrivain) {
         let _ = fs::remove_file(destination);
         return Err(AppError::validation(
             "chiffrement",
-            "Impossible de déchiffrer la sauvegarde : fichier corrompu ou phrase secrète incorrecte.",
+            crate::tr!("Impossible de déchiffrer la sauvegarde : fichier corrompu ou phrase secrète incorrecte."),
         ));
     }
     ecrivain
         .flush()
-        .map_err(|e| AppError::base(format!("Écriture du fichier déchiffré impossible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Écriture du fichier déchiffré impossible : {erreur}", erreur = e)))?;
     Ok(())
 }
 

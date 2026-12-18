@@ -30,6 +30,7 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { OngletsComponent } from "../../shared/ui/onglets";
 import { DateAppPipe } from "../../core/i18n/dates";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 type Vue = "exporter" | "importer" | "historique";
 
@@ -46,8 +47,13 @@ const CLE_REGLAGES = "exports-comptables";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DateAppPipe, FormsModule, RouterLink, IconComponent, PageHeaderComponent, OngletsComponent],
   template: `
-    <app-page-header title="Exports et imports comptables" subtitle="Le FEC, les fichiers pour le logiciel de votre comptable, l'import d'écritures." />
-    <app-onglets class="mb-4" libelle="Échanges" parametre="vue" [onglets]="onglets" [actif]="vue()" (actifChange)="changerVue($any($event))" />
+    <app-page-header
+      title="Exports et imports comptables"
+      i18n-title
+      subtitle="Le FEC, les fichiers pour le logiciel de votre comptable, l'import d'écritures."
+      i18n-subtitle
+    />
+    <app-onglets class="mb-4" libelle="Échanges" i18n-libelle="Libellé accessible des onglets des échanges comptables" parametre="vue" [onglets]="onglets" [actif]="vue()" (actifChange)="changerVue($any($event))" />
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert" data-echanges="erreur">{{ message }}</div>
     }
@@ -55,7 +61,7 @@ const CLE_REGLAGES = "exports-comptables";
     @if (vue() === "exporter") {
       <section class="card mb-4 grid gap-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <label class="flex flex-col gap-1 text-zinc-600 lg:col-span-3">
-          Format
+          <ng-container i18n="Champ, format du fichier exporté">Format</ng-container>
           <select class="input" data-champ="format" [ngModel]="format()" (ngModelChange)="format.set($event); apercevoir()">
             @for (f of formats; track f.id) {
               <option [ngValue]="f.id">{{ f.libelle }}</option>
@@ -64,7 +70,7 @@ const CLE_REGLAGES = "exports-comptables";
         </label>
         @if (estFec()) {
           <label class="flex flex-col gap-1 text-zinc-600">
-            Exercice
+            <ng-container i18n="Champ, exercice comptable">Exercice</ng-container>
             <select class="input" data-champ="exercice" [ngModel]="exerciceId()" (ngModelChange)="exerciceId.set($event); apercevoir()">
               @for (x of exercices(); track x.id) {
                 <option [ngValue]="x.id">{{ periode(x) }}</option>
@@ -73,50 +79,61 @@ const CLE_REGLAGES = "exports-comptables";
           </label>
         } @else {
           <label class="flex flex-col gap-1 text-zinc-600">
-            Du
+            <ng-container i18n="Début d'une période">Du</ng-container>
             <input type="date" class="input" data-champ="du" [ngModel]="du()" (ngModelChange)="du.set($event); apercevoir()" />
           </label>
           <label class="flex flex-col gap-1 text-zinc-600">
-            Au
+            <ng-container i18n="Fin d'une période">Au</ng-container>
             <input type="date" class="input" data-champ="au" [ngModel]="au()" (ngModelChange)="au.set($event); apercevoir()" />
           </label>
           <label class="flex flex-col gap-1 text-zinc-600">
-            Journal
+            <ng-container i18n="journal comptable|Champ">Journal</ng-container>
             <select class="input" data-champ="journal" [ngModel]="journal()" (ngModelChange)="journal.set($event); apercevoir()">
-              <option [ngValue]="null">Tous</option>
+              <option [ngValue]="null" i18n="accord avec « journal »|Choix de tous les journaux">Tous</option>
               @for (j of journaux(); track j.code) {
                 <option [ngValue]="j.code">{{ j.code }} · {{ j.libelle }}</option>
               }
             </select>
           </label>
           <label class="flex flex-col gap-1 text-zinc-600">
-            Comptes des clients et fournisseurs
+            <ng-container i18n>Comptes des clients et fournisseurs</ng-container>
             <select class="input" data-champ="tiers" [ngModel]="tiers()" (ngModelChange)="tiers.set($event); retenir(); apercevoir()">
-              <option ngValue="collectif">Collectifs (411, 401)</option>
-              <option ngValue="auxiliaire">Auxiliaires (code du client ou du fournisseur)</option>
+              <option ngValue="collectif" i18n="Comptes de tiers collectifs">Collectifs (411, 401)</option>
+              <option ngValue="auxiliaire" i18n="Comptes de tiers auxiliaires">Auxiliaires (code du client ou du fournisseur)</option>
             </select>
           </label>
           <label class="flex items-center gap-2 pt-6 text-zinc-700">
             <input type="checkbox" class="size-4 accent-brand-600" data-champ="nouvelles" [ngModel]="nouvelles()" (ngModelChange)="nouvelles.set($event); apercevoir()" />
-            Nouvelles écritures seulement (pas encore exportées)
+            <ng-container i18n="écriture comptable|Case à cocher de l'export">Nouvelles écritures seulement (pas encore exportées)</ng-container>
           </label>
         }
       </section>
       @if (apercu(); as a) {
         <section class="card mb-4 p-5 text-sm" data-echanges="apercu">
-          <p class="text-zinc-900">
-            <span class="font-semibold" data-apercu-export="ecritures">{{ a.ecritures }}</span> écriture{{ a.ecritures > 1 ? "s" : "" }} ({{ a.lignes }} lignes) du
-            {{ a.du | dateApp: "courte" }} au {{ a.au | dateApp: "courte" }} · fichier <span class="font-mono">{{ a.nomFichier }}</span>
+          <p class="text-zinc-900" i18n="écriture comptable|Aperçu de l'export">
+            <span class="font-semibold" data-apercu-export="ecritures">{{ a.ecritures // i18n(ph="nombre") }}</span>
+            {a.ecritures, plural, one {écriture} other {écritures}} ({{ a.lignes // i18n(ph="lignes") }} lignes) du
+            {{ a.du | dateApp: "courte" // i18n(ph="du") }} au {{ a.au | dateApp: "courte" // i18n(ph="au") }} · fichier
+            <span class="font-mono">{{ a.nomFichier // i18n(ph="fichier") }}</span>
           </p>
           @if (a.nonValidees > 0 && format() !== "fec_provisoire") {
             <p class="mt-2 text-amber-800" data-echanges="non-validees">
-              {{ a.nonValidees }} écriture{{ a.nonValidees > 1 ? "s" : "" }} de la période ne {{ a.nonValidees > 1 ? "sont" : "est" }} pas encore validée{{ a.nonValidees > 1 ? "s" : "" }} :
-              {{ estFec() ? "le FEC définitif les attend" : "elles ne partent pas" }}.
-              <a routerLink="/validation-ecritures" class="font-medium underline">Valider les écritures</a>
+              @if (estFec()) {
+                <ng-container i18n="validation des écritures|Export du FEC, des écritures de la période ne sont pas validées">{a.nonValidees, plural,
+                  one {{{ a.nonValidees }} écriture de la période n'est pas encore validée : le FEC définitif l'attend.}
+                  other {{{ a.nonValidees }} écritures de la période ne sont pas encore validées : le FEC définitif les attend.}
+                }</ng-container>
+              } @else {
+                <ng-container i18n="validation des écritures|Export, des écritures de la période ne sont pas validées">{a.nonValidees, plural,
+                  one {{{ a.nonValidees }} écriture de la période n'est pas encore validée : elle ne part pas.}
+                  other {{{ a.nonValidees }} écritures de la période ne sont pas encore validées : elles ne partent pas.}
+                }</ng-container>
+              }
+              <a routerLink="/validation-ecritures" class="font-medium underline" i18n="validation des écritures|Lien vers l'écran de validation">Valider les écritures</a>
             </p>
           }
           @if (format() === "fec_provisoire") {
-            <p class="mt-2 text-zinc-600">FEC provisoire : les écritures pas encore validées y sont numérotées P000001… ; ce n'est pas le FEC à remettre à l'administration.</p>
+            <p class="mt-2 text-zinc-600" i18n="validation des écritures|Aide sur le FEC provisoire">FEC provisoire : les écritures pas encore validées y sont numérotées P000001… ; ce n'est pas le FEC à remettre à l'administration.</p>
           }
           @for (e of a.erreurs; track $index) {
             <p class="mt-1 text-rose-700" data-echanges="erreur-export">{{ e }}</p>
@@ -124,16 +141,19 @@ const CLE_REGLAGES = "exports-comptables";
           <div class="mt-4 flex justify-end">
             <button type="button" class="btn btn-primary" data-action="exporter-compta" [disabled]="envoi() || a.ecritures === 0 || a.erreurs.length > 0" (click)="exporter()">
               <app-icon name="download" class="size-4" />
-              Exporter…
+              <ng-container i18n="Bouton qui exporte les écritures">Exporter…</ng-container>
             </button>
           </div>
         </section>
       }
       @if (bilanExport(); as b) {
         <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="status" data-echanges="bilan-export">
-          {{ b.ecritures }} écriture{{ b.ecritures > 1 ? "s" : "" }} exportée{{ b.ecritures > 1 ? "s" : "" }} dans {{ b.fichier }}.
+          <ng-container i18n="écriture comptable|Bilan de l'export">{b.ecritures, plural,
+            one {{{ b.ecritures }} écriture exportée dans {{ b.fichier }}.}
+            other {{{ b.ecritures }} écritures exportées dans {{ b.fichier }}.}
+          }</ng-container>
           @if (chemin(); as c) {
-            <button type="button" class="ml-2 font-medium underline" (click)="afficher(c)">Afficher</button>
+            <button type="button" class="ml-2 font-medium underline" (click)="afficher(c)" i18n="Bouton qui montre le fichier exporté dans son dossier">Afficher</button>
           }
         </div>
       }
@@ -141,22 +161,35 @@ const CLE_REGLAGES = "exports-comptables";
 
     @if (vue() === "importer") {
       <section class="card mb-4 p-5 text-sm">
-        <p class="text-zinc-600">
+        <p class="text-zinc-600" i18n="solde comptable|Aide de l'import d'écritures">
           Un FEC (d'un autre logiciel, ou de l'exercice précédent pour reprendre ses soldes en à-nouveaux), ou un tableau CSV ou Excel aux colonnes
           Journal, Date, Pièce, Compte, Libellé, Débit, Crédit (Tiers et Échéance facultatives).
         </p>
         <button type="button" class="btn btn-secondary mt-3" data-action="choisir-import" [disabled]="envoi()" (click)="choisirImport()">
           <app-icon name="upload" class="size-4" />
-          Choisir un fichier…
+          <ng-container i18n>Choisir un fichier…</ng-container>
         </button>
       </section>
       @if (analyse(); as a) {
         <section class="card mb-4 p-5 text-sm" data-echanges="analyse">
-          <h2 class="font-semibold text-zinc-900">{{ a.fichier }} · {{ a.format === "fec" ? "FEC" : "tableau" }}</h2>
+          <h2 class="font-semibold text-zinc-900">
+            @if (a.format === "fec") {
+              <ng-container i18n="Fichier importé au format FEC">{{ a.fichier // i18n(ph="fichier") }} · FEC</ng-container>
+            } @else {
+              <ng-container i18n="Fichier importé, tableau CSV ou Excel">{{ a.fichier // i18n(ph="fichier") }} · tableau</ng-container>
+            }
+          </h2>
           <p class="mt-1 text-zinc-600" data-analyse="resume">
-            {{ a.ecritures }} écriture{{ a.ecritures > 1 ? "s" : "" }} ({{ a.lignes }} lignes)
             @if (a.du && a.au) {
-              du {{ a.du | dateApp: "courte" }} au {{ a.au | dateApp: "courte" }}
+              <ng-container i18n="écriture comptable|Analyse du fichier importé">{a.ecritures, plural,
+                one {{{ a.ecritures }} écriture ({{ a.lignes }} lignes) du {{ a.du | dateApp: "courte" }} au {{ a.au | dateApp: "courte" }}}
+                other {{{ a.ecritures }} écritures ({{ a.lignes }} lignes) du {{ a.du | dateApp: "courte" }} au {{ a.au | dateApp: "courte" }}}
+              }</ng-container>
+            } @else {
+              <ng-container i18n="écriture comptable|Analyse du fichier importé, sans dates">{a.ecritures, plural,
+                one {{{ a.ecritures }} écriture ({{ a.lignes }} lignes)}
+                other {{{ a.ecritures }} écritures ({{ a.lignes }} lignes)}
+              }</ng-container>
             }
           </p>
           @for (e of a.erreurs; track $index) {
@@ -164,26 +197,31 @@ const CLE_REGLAGES = "exports-comptables";
           }
           @if (!a.erreurs.length) {
             <fieldset class="mt-4">
-              <legend class="font-medium text-zinc-900">Importer</legend>
+              <legend class="font-medium text-zinc-900" i18n="Titre du choix de ce qu'on importe">Importer</legend>
               <label class="mt-2 flex items-center gap-2">
                 <input type="radio" name="mode" value="ecritures" data-mode="ecritures" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
-                Les écritures telles quelles
+                <ng-container i18n="écriture comptable|Choix de l'import">Les écritures telles quelles</ng-container>
                 @if (a.avantDebut > 0) {
-                  <span class="text-amber-800">({{ a.avantDebut }} datée{{ a.avantDebut > 1 ? "s" : "" }} d'avant le début de la comptabilité, le {{ a.debut | dateApp: "courte" }} : refusées)</span>
+                  <span class="text-amber-800" i18n="écriture comptable|Écritures refusées à l'import">{a.avantDebut, plural,
+                    one {({{ a.avantDebut }} datée d'avant le début de la comptabilité, le {{ a.debut | dateApp: "courte" }} : refusée)}
+                    other {({{ a.avantDebut }} datées d'avant le début de la comptabilité, le {{ a.debut | dateApp: "courte" }} : refusées)}
+                  }</span>
                 }
               </label>
               <label class="mt-1 flex items-center gap-2">
                 <input type="radio" name="mode" value="a_nouveaux" data-mode="a_nouveaux" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
-                Les soldes en à-nouveaux au {{ a.debut | dateApp: "courte" }} (FEC de l'exercice précédent)
+                <ng-container i18n="solde comptable|Choix de l'import"
+                  >Les soldes en à-nouveaux au {{ a.debut | dateApp: "courte" // i18n(ph="date") }} (FEC de l'exercice précédent)</ng-container
+                >
               </label>
             </fieldset>
             @if (mode() === "ecritures") {
               <table class="data-table mt-4">
                 <thead>
                   <tr>
-                    <th scope="col">Journal du fichier</th>
-                    <th scope="col" class="text-right">Écritures</th>
-                    <th scope="col">Journal d'anvaya</th>
+                    <th scope="col" i18n="journal comptable|Colonne">Journal du fichier</th>
+                    <th scope="col" class="text-right" i18n="écriture comptable|Colonne">Écritures</th>
+                    <th scope="col" i18n="journal comptable|Colonne">Journal d'anvaya</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -204,25 +242,28 @@ const CLE_REGLAGES = "exports-comptables";
               </table>
             }
             @if (a.comptesACreer.length) {
-              <p class="mt-3 text-zinc-600">Comptes créés : {{ comptes(a) }}.</p>
+              <p class="mt-3 text-zinc-600" i18n="Comptes créés par l'import, la liste suit">Comptes créés : {{ comptes(a) // i18n(ph="comptes") }}.</p>
             }
             @if (a.tiersInconnus.length) {
-              <p class="mt-1 text-amber-800">Clients ou fournisseurs inconnus (leurs lignes s'importent sans tiers) : {{ a.tiersInconnus.join(", ") }}.</p>
+              <p class="mt-1 text-amber-800" i18n="La liste des codes suit">Clients ou fournisseurs inconnus (leurs lignes s'importent sans tiers) : {{ a.tiersInconnus.join(", ") // i18n(ph="codes") }}.</p>
             }
             <div class="mt-4 flex justify-end gap-2">
-              <button type="button" class="btn btn-secondary" (click)="analyse.set(null)">Annuler</button>
-              <button type="button" class="btn btn-primary" data-action="importer-compta" [disabled]="envoi()" (click)="importer()">Importer</button>
+              <button type="button" class="btn btn-secondary" (click)="analyse.set(null)" i18n="bouton annuler|Bouton qui ferme l'analyse sans importer">Annuler</button>
+              <button type="button" class="btn btn-primary" data-action="importer-compta" [disabled]="envoi()" (click)="importer()" i18n="Bouton qui lance l'import">Importer</button>
             </div>
           }
         </section>
       }
       @if (bilanImport(); as b) {
         <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="status" data-echanges="bilan-import">
-          {{ b.ecritures }} écriture{{ b.ecritures > 1 ? "s" : "" }} importée{{ b.ecritures > 1 ? "s" : "" }} ({{ b.lignes }} lignes)
+          <ng-container i18n="écriture comptable|Bilan de l'import">{b.ecritures, plural,
+            one {{{ b.ecritures }} écriture importée ({{ b.lignes }} lignes)}
+            other {{{ b.ecritures }} écritures importées ({{ b.lignes }} lignes)}
+          }</ng-container>
           @if (b.comptesCrees) {
-            · {{ b.comptesCrees }} compte{{ b.comptesCrees > 1 ? "s" : "" }} créé{{ b.comptesCrees > 1 ? "s" : "" }}
+            · <ng-container i18n="Bilan de l'import">{b.comptesCrees, plural, one {{{ b.comptesCrees }} compte créé} other {{{ b.comptesCrees }} comptes créés}}</ng-container>
           }
-          · <a routerLink="/ecritures" class="font-medium underline">Voir les écritures</a>
+          · <a routerLink="/ecritures" class="font-medium underline" i18n="écriture comptable|Lien vers la liste des écritures">Voir les écritures</a>
         </div>
       }
     }
@@ -232,19 +273,25 @@ const CLE_REGLAGES = "exports-comptables";
         <table class="data-table">
           <thead>
             <tr>
-              <th scope="col">Le</th>
-              <th scope="col">Échange</th>
-              <th scope="col">Fichier</th>
-              <th scope="col">Période</th>
-              <th scope="col" class="text-right">Écritures</th>
-              <th scope="col"><span class="sr-only">Actions</span></th>
+              <th scope="col" i18n="Colonne, date et heure de l'échange">Le</th>
+              <th scope="col" i18n="Colonne, export ou import">Échange</th>
+              <th scope="col" i18n="Colonne">Fichier</th>
+              <th scope="col" i18n="Colonne">Période</th>
+              <th scope="col" class="text-right" i18n="écriture comptable|Colonne">Écritures</th>
+              <th scope="col"><span class="sr-only" i18n="Colonne des boutons d'action">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             @for (x of echanges(); track x.id) {
               <tr [attr.data-echange]="x.format" [class.text-zinc-400]="x.annuleLe">
                 <td class="text-sm">{{ x.creeLe | dateApp: "courteHeure" }}</td>
-                <td class="text-sm">{{ x.sens === "export" ? "Export" : "Import" }} · {{ libelle(x.format) }}</td>
+                <td class="text-sm">
+                  @if (x.sens === "export") {
+                    <ng-container i18n="Historique, export suivi de son format">Export · {{ libelle(x.format) // i18n(ph="format") }}</ng-container>
+                  } @else {
+                    <ng-container i18n="Historique, import suivi de son format">Import · {{ libelle(x.format) // i18n(ph="format") }}</ng-container>
+                  }
+                </td>
                 <td class="text-sm">{{ x.fichier }}</td>
                 <td class="text-sm">
                   @if (x.du && x.au) {
@@ -254,15 +301,15 @@ const CLE_REGLAGES = "exports-comptables";
                 <td class="text-right tabular-nums">{{ x.ecritures }}</td>
                 <td class="text-right text-sm">
                   @if (x.annuleLe) {
-                    Annulé
+                    <ng-container i18n="accord avec « échange »|État d'un import annulé">Annulé</ng-container>
                   } @else if (x.annulable) {
-                    <button type="button" class="text-brand-700 hover:underline" data-action="annuler-import" (click)="annuler(x)">Annuler l'import</button>
+                    <button type="button" class="text-brand-700 hover:underline" data-action="annuler-import" (click)="annuler(x)" i18n>Annuler l'import</button>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="py-8 text-center text-sm text-zinc-500">Aucun échange pour l'instant.</td>
+                <td colspan="6" class="py-8 text-center text-sm text-zinc-500" i18n>Aucun échange pour l'instant.</td>
               </tr>
             }
           </tbody>
@@ -279,9 +326,9 @@ export class EchangesComptablesComponent {
 
   protected readonly vue = signal<Vue>("exporter");
   protected readonly onglets = [
-    { id: "exporter", libelle: "Exporter" },
-    { id: "importer", libelle: "Importer" },
-    { id: "historique", libelle: "Historique" },
+    { id: "exporter", libelle: $localize`:Onglet des échanges comptables:Exporter` },
+    { id: "importer", libelle: $localize`:Onglet des échanges comptables:Importer` },
+    { id: "historique", libelle: $localize`:Onglet des échanges comptables:Historique` },
   ];
   protected readonly formats = FORMATS_EXPORT;
   protected readonly format = signal<FormatExportCompta>("fec");
@@ -306,7 +353,8 @@ export class EchangesComptablesComponent {
   protected readonly envoi = signal(false);
 
   protected readonly estFec = computed(() => this.formats.find((f) => f.id === this.format())?.fec ?? false);
-  protected readonly periode = (x: ExerciceCompta) => `Exercice ${texteExercice(`${x.dateDebut}|${x.dateFin}`)} (${x.validees}/${x.ecritures} validées)`;
+  protected readonly periode = (x: ExerciceCompta) =>
+    $localize`:validation des écritures|Exercice dans la liste de choix de l'export, avec ses écritures validées sur le total:Exercice ${texteExercice(`${x.dateDebut}|${x.dateFin}`)}:periode: (${x.validees}:validees:/${x.ecritures}:ecritures: validées)`;
   protected readonly libelle = libelleFormatEchange;
   protected readonly comptes = (a: AnalyseImport) => a.comptesACreer.map((c) => `${c.numero} ${c.libelle}`).join(", ");
 
@@ -377,13 +425,17 @@ export class EchangesComptablesComponent {
   protected async exporter(): Promise<void> {
     const a = this.apercu();
     if (!a) return;
-    const chemin = await choisirFichierAEnregistrer({ titre: "Exporter les écritures", nomParDefaut: a.nomFichier, filtres: [{ name: "Fichier texte", extensions: ["txt"] }] });
+    const chemin = await choisirFichierAEnregistrer({
+      titre: $localize`:Titre de la fenêtre d'enregistrement:Exporter les écritures`,
+      nomParDefaut: a.nomFichier,
+      filtres: [{ name: $localize`:Type de fichier dans la fenêtre d'enregistrement:Fichier texte`, extensions: ["txt"] }],
+    });
     if (!chemin) return;
     this.envoi.set(true);
     try {
       this.bilanExport.set(await this.service.exporter(this.demande(), chemin));
       this.chemin.set(chemin);
-      this.notifications.succes("Export enregistré.");
+      this.notifications.succes($localize`Export enregistré.`);
       this.apercu.set(await this.service.apercuExport(this.demande()));
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
@@ -397,7 +449,10 @@ export class EchangesComptablesComponent {
   }
 
   protected async choisirImport(): Promise<void> {
-    const chemin = await choisirFichierAOuvrir({ titre: "Importer des écritures", filtres: [{ name: "FEC, CSV ou Excel", extensions: ["txt", "csv", "xlsx", "xls"] }] });
+    const chemin = await choisirFichierAOuvrir({
+      titre: $localize`:Titre de la fenêtre d'ouverture:Importer des écritures`,
+      filtres: [{ name: $localize`:Type de fichier dans la fenêtre d'ouverture:FEC, CSV ou Excel`, extensions: ["txt", "csv", "xlsx", "xls"] }],
+    });
     if (!chemin) return;
     this.cheminImport = chemin;
     this.bilanImport.set(null);
@@ -424,7 +479,7 @@ export class EchangesComptablesComponent {
       this.bilanImport.set(await this.service.importer(this.cheminImport, this.mode(), this.correspondance()));
       this.analyse.set(null);
       this.erreur.set(null);
-      this.notifications.succes("Écritures importées.");
+      this.notifications.succes($localize`Écritures importées.`);
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);
     } finally {
@@ -442,15 +497,23 @@ export class EchangesComptablesComponent {
 
   protected async annuler(x: EchangeComptable): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Annuler cet import ?",
-      message: `Les ${x.ecritures} écritures importées de « ${x.fichier} » sont supprimées.`,
-      libelleConfirmer: "Annuler l'import",
+      titre: $localize`Annuler cet import ?`,
+      message: selonNombre(x.ecritures, {
+        one: $localize`:écriture comptable|Confirmation de l'annulation d'un import:L'écriture importée de « ${x.fichier}:fichier: » est supprimée.`,
+        other: $localize`:écriture comptable|Confirmation de l'annulation d'un import:Les ${x.ecritures}:nombre: écritures importées de « ${x.fichier}:fichier: » sont supprimées.`,
+      }),
+      libelleConfirmer: $localize`Annuler l'import`,
       danger: true,
     });
     if (!ok) return;
     try {
       const n = await this.service.annulerImport(x.id);
-      this.notifications.succes(`${n} écriture${n > 1 ? "s" : ""} supprimée${n > 1 ? "s" : ""}.`);
+      this.notifications.succes(
+        selonNombre(n, {
+          one: $localize`:écriture comptable|Après l'annulation d'un import:${n}:nombre: écriture supprimée.`,
+          other: $localize`:écriture comptable|Après l'annulation d'un import:${n}:nombre: écritures supprimées.`,
+        }),
+      );
       await this.chargerHistorique();
     } catch (e) {
       this.erreur.set(versErreurApp(e).message);

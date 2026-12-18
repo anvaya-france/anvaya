@@ -106,7 +106,7 @@ pub fn detecter_virgule(lignes: &[(usize, Vec<Cellule>)], colonnes: &[usize]) ->
 /// Intitulés et position de la ligne d'en-tête d'une feuille.
 pub fn entete(feuille: &Feuille, demandee: Option<usize>) -> Resultat<(usize, Vec<String>)> {
     let i = correspondance::ligne_entete(&feuille.lignes, demandee)
-        .ok_or_else(|| AppError::validation("ligneEntete", "Ligne d'en-tête introuvable : indiquez son numéro."))?;
+        .ok_or_else(|| AppError::validation("ligneEntete", crate::tr!("Ligne d'en-tête introuvable : indiquez son numéro.")))?;
     let largeur = feuille.lignes.iter().map(|(_, c)| c.len()).max().unwrap_or(0);
     Ok((i, correspondance::intitules(&feuille.lignes[i].1, largeur)))
 }
@@ -163,7 +163,7 @@ pub fn extraire(feuille: &Feuille, reglages: &ReglagesImport) -> Resultat<Fichie
         let reference = match valeurs::code(&cellule(Champ::Reference)) {
             Ok(Some(r)) => Some(r),
             Ok(None) => {
-                erreur(&mut erreurs, Champ::Reference, None, "Référence vide.".into(), true);
+                erreur(&mut erreurs, Champ::Reference, None, crate::tr!("Référence vide."), true);
                 None
             }
             Err(m) => {
@@ -174,29 +174,29 @@ pub fn extraire(feuille: &Feuille, reglages: &ReglagesImport) -> Resultat<Fichie
         let cle = reference.as_deref().map(|r| r.to_ascii_lowercase());
         if let Some(cle) = &cle {
             if let Some(&premiere) = vues.get(cle) {
-                erreur(&mut erreurs, Champ::Reference, reference.clone(), format!("Référence en double : déjà vue ligne {premiere}."), true);
+                erreur(&mut erreurs, Champ::Reference, reference.clone(), crate::tr!("Référence en double : déjà vue ligne {premiere}.", premiere = premiere), true);
             }
         }
         let designation = texte(Champ::Designation);
         if designation.is_none() {
-            erreur(&mut erreurs, Champ::Designation, None, "Désignation vide.".into(), true);
+            erreur(&mut erreurs, Champ::Designation, None, crate::tr!("Désignation vide."), true);
         }
         let brut_prix = cellule(Champ::Prix);
         let prix = match valeurs::decimal_cellule(&brut_prix, virgule) {
             None if brut_prix.est_vide() => None,
             None => {
-                erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), format!("Prix illisible : « {} ».", brut_prix.texte()), true);
+                erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), crate::tr!("Prix illisible : « {valeur} ».", valeur = brut_prix.texte()), true);
                 None
             }
             Some(p) if p.is_sign_negative() && !p.is_zero() => {
-                erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), "Prix négatif.".into(), true);
+                erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), crate::tr!("Prix négatif."), true);
                 None
             }
             Some(p) => match valeurs::en_unites(p, 4) {
                 Some(v) => Some(v),
                 // Trop grand pour être gardé : refusé sur sa ligne, pas importé « sans prix ».
                 None => {
-                    erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), "Prix trop grand.".into(), true);
+                    erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), crate::tr!("Prix trop grand."), true);
                     None
                 }
             },
@@ -208,7 +208,7 @@ pub fn extraire(feuille: &Feuille, reglages: &ReglagesImport) -> Resultat<Fichie
             match valeurs::decimal_cellule(&brut_qt, virgule).and_then(|q| valeurs::en_unites(q, 3)) {
                 Some(q) if q > 0 => Some(q),
                 _ => {
-                    erreur(&mut erreurs, Champ::QuantitePrix, Some(brut_qt.texte()), "Quantité de prix illisible ou nulle.".into(), true);
+                    erreur(&mut erreurs, Champ::QuantitePrix, Some(brut_qt.texte()), crate::tr!("Quantité de prix illisible ou nulle."), true);
                     None
                 }
             }
@@ -217,7 +217,7 @@ pub fn extraire(feuille: &Feuille, reglages: &ReglagesImport) -> Resultat<Fichie
         // refusé au lieu de déborder en un prix faux (audit).
         if let (Some(t), Some(q)) = (prix, quantite_prix) {
             if i64::try_from(diviser_arrondi(t as i128 * 1000, q as i128)).is_err() {
-                erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), "Prix trop grand pour sa quantité.".into(), true);
+                erreur(&mut erreurs, Champ::Prix, Some(brut_prix.texte()), crate::tr!("Prix trop grand pour sa quantité."), true);
             }
         }
         let ean = match valeurs::ean(&cellule(Champ::Ean)) {
@@ -230,12 +230,12 @@ pub fn extraire(feuille: &Feuille, reglages: &ReglagesImport) -> Resultat<Fichie
         let brut_tva = cellule(Champ::Tva);
         let tva = valeurs::taux_tva(&brut_tva, virgule);
         if tva.is_none() && !brut_tva.est_vide() {
-            erreur(&mut erreurs, Champ::Tva, Some(brut_tva.texte()), format!("Taux de TVA illisible : « {} » (ignoré).", brut_tva.texte()), false);
+            erreur(&mut erreurs, Champ::Tva, Some(brut_tva.texte()), crate::tr!("Taux de TVA illisible : « {valeur} » (ignoré).", valeur = brut_tva.texte()), false);
         }
         let brut_date = cellule(Champ::DatePrix);
         let date_prix = valeurs::date(&brut_date);
         if date_prix.is_none() && !brut_date.est_vide() {
-            erreur(&mut erreurs, Champ::DatePrix, Some(brut_date.texte()), format!("Date illisible : « {} » (ignorée).", brut_date.texte()), false);
+            erreur(&mut erreurs, Champ::DatePrix, Some(brut_date.texte()), crate::tr!("Date illisible : « {valeur} » (ignorée).", valeur = brut_date.texte()), false);
         }
         // Familles : chemin de codes « FAM1/FAM2/FAM3 », arrêté au premier niveau vide.
         let mut familles: Vec<(String, String)> = Vec::new();
@@ -544,15 +544,26 @@ pub struct Plan {
 impl Plan {
     /// Ce qui empêche l'import (unités ou taux à choisir, aucune ligne valide).
     pub fn blocage(&self) -> Option<String> {
-        let liste = |v: &[Inconnue]| v.iter().map(|i| format!("{} ({} ligne{})", i.valeur, i.lignes, if i.lignes > 1 { "s" } else { "" })).collect::<Vec<_>>().join(", ");
+        let liste = |v: &[Inconnue]| {
+            v.iter()
+                .map(|i| {
+                    if i.lignes > 1 {
+                        crate::tr!("{valeur} ({nombre} lignes)", valeur = i.valeur, nombre = i.lignes)
+                    } else {
+                        crate::tr!("{valeur} ({nombre} ligne)", valeur = i.valeur, nombre = i.lignes)
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         if !self.unites_inconnues.is_empty() {
-            return Some(format!("Unités inconnues : {}. Choisissez l'unité correspondante.", liste(&self.unites_inconnues)));
+            return Some(crate::tr!("Unités inconnues : {unites}. Choisissez l'unité correspondante.", unites = liste(&self.unites_inconnues)));
         }
         if !self.tva_inconnues.is_empty() {
-            return Some(format!("Taux de TVA inconnus : {}. Choisissez le taux correspondant ou « sans TVA ».", liste(&self.tva_inconnues)));
+            return Some(crate::tr!("Taux de TVA inconnus : {taux}. Choisissez le taux correspondant ou « sans TVA ».", taux = liste(&self.tva_inconnues)));
         }
         if self.lignes.is_empty() {
-            return Some("Ce fichier ne contient aucune ligne d'article valide : rien n'est importé.".into());
+            return Some(crate::tr!("Ce fichier ne contient aucune ligne d'article valide : rien n'est importé."));
         }
         None
     }

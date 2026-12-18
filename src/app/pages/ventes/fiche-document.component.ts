@@ -21,7 +21,6 @@ import {
   SuiviLigne,
   TypeDocument,
   ZoneMention,
-  accorder,
   badgeCircuit,
   libelleNature,
   rappelPlateforme,
@@ -54,6 +53,7 @@ import { EcheancierDocumentComponent } from "../../shared/ventes/echeancier-docu
 import { TotauxAffiches, TotauxDocumentComponent } from "../../shared/ventes/totaux-document";
 import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
 import { DateAppPipe } from "../../core/i18n/dates";
+import { infoLangue, Langue } from "../../core/i18n/langue";
 
 const ZONES: ZoneMention[] = ["entete", "totaux", "pied", "signature"];
 
@@ -102,7 +102,22 @@ export class FicheDocumentComponent {
   private readonly confirmation = inject(ConfirmationService);
   private readonly notifications = inject(NotificationService);
   /** Vocabulaire de l'activité : travaux, livraison ou intervention (étape G2). */
-  protected readonly vocabulaire = inject(ParametresService).vocabulaire;
+  private readonly parametres = inject(ParametresService);
+  protected readonly vocabulaire = this.parametres.vocabulaire;
+  /** Numéro d'un document pas encore numéroté. */
+  protected readonly libelleBrouillon = $localize`:Document sans numéro:Brouillon`;
+  /** Adresse absente : quelle phrase afficher (une par lieu, pour l'accord). */
+  protected readonly lieuManquant = computed<"livraison" | "intervention" | "lieuIntervention" | "travaux">(() => {
+    if (this.type === "bon_livraison") return "livraison";
+    switch (this.parametres.activite()) {
+      case "fabrication_vente":
+        return "livraison";
+      case "services":
+        return "intervention";
+      default:
+        return this.parametres.etat()?.intervention ? "lieuIntervention" : "travaux";
+    }
+  });
 
   protected readonly type = this.route.snapshot.data["type"] as TypeDocument;
   protected readonly info = INFO_TYPE_DOCUMENT[this.type];
@@ -160,9 +175,12 @@ export class FicheDocumentComponent {
     const q = (x: number, unite: string | null) => `${depuisUnites(x, DECIMALES.quantite)}${unite ? ` ${unite}` : ""}`;
     if (liste.length === 1 && liste[0].articleId === l.articleId) {
       const s = liste[0];
-      return `Fournisseur : commandé ${q(s.commande, s.unite)} · reçu ${q(s.recu, s.unite)}`;
+      return $localize`Fournisseur : commandé ${q(s.commande, s.unite)}:commande: · reçu ${q(s.recu, s.unite)}:recu:`;
     }
-    return `Fournitures : ${liste.map((s) => `${s.code ?? s.designation} commandé ${q(s.commande, s.unite)}, reçu ${q(s.recu, s.unite)}`).join(" · ")}`;
+    const composants = liste
+      .map((s) => $localize`:Commandes fournisseurs d'un composant d'ouvrage:${s.code ?? s.designation}:article: commandé ${q(s.commande, s.unite)}:commande:, reçu ${q(s.recu, s.unite)}:recu:`)
+      .join(" · ");
+    return $localize`Fournitures : ${composants}:composants:`;
   }
 
   /** Avancement des réceptions d'une commande fournisseur envoyée ou clôturée. */
@@ -228,22 +246,22 @@ export class FicheDocumentComponent {
   protected readonly libellesChamps = LIBELLES_CHAMPS_DOCUMENT;
   protected readonly libellesZone = LIBELLES_ZONE;
   protected readonly euros = euros;
+  protected readonly nomLangue = (code: Langue) => infoLangue(code).nom;
   protected readonly aujourdHui = aujourdHui();
 
   protected readonly infoLivraison = INFO_LIVRAISON;
   protected readonly badgeCircuit = badgeCircuit;
-  protected readonly accorder = accorder;
 
   protected readonly onglets = computed<Onglet[]>(() => {
     const d = this.doc();
     if (!d) return [];
     return [
       { id: "document", libelle: this.info.libelle, nombre: d.lignes.filter((l) => l.totalHt !== null && l.type !== "sous_total").length },
-      ...(this.info.mentions ? [{ id: "mentions", libelle: "Mentions légales", nombre: d.mentions.length }] : []),
-      ...(d.paiement || d.credit ? [{ id: "reglements", libelle: "Règlements", nombre: d.paiement?.affectations.length ?? d.credit?.imputations.length }] : []),
-      ...(d.type === "devis" || d.type === "commande_client" ? [{ id: "echeancier", libelle: "Échéancier" }] : []),
-      { id: "fichiers", libelle: "Fichiers" },
-      { id: "historique", libelle: "Historique" },
+      ...(this.info.mentions ? [{ id: "mentions", libelle: $localize`Mentions légales`, nombre: d.mentions.length }] : []),
+      ...(d.paiement || d.credit ? [{ id: "reglements", libelle: $localize`:règlement client|Onglet de la fiche d'un document:Règlements`, nombre: d.paiement?.affectations.length ?? d.credit?.imputations.length }] : []),
+      ...(d.type === "devis" || d.type === "commande_client" ? [{ id: "echeancier", libelle: $localize`:Onglet de la fiche d'un document:Échéancier` }] : []),
+      { id: "fichiers", libelle: $localize`:Onglet de la fiche d'un document:Fichiers` },
+      { id: "historique", libelle: $localize`:Onglet de la fiche d'un document:Historique` },
     ];
   });
 
@@ -353,11 +371,16 @@ export class FicheDocumentComponent {
   }
 
   protected remise(l: LigneVente): string {
-    return l.remise ? `${depuisUnites(l.remise, DECIMALES.pourcentage)} %` : "";
+    return l.remise ? this.pourcent(l.remise) : "";
   }
 
   protected taux(l: LigneVente): string {
-    return l.tauxTvaId === null ? "-" : `${depuisUnites(l.tauxTva, DECIMALES.pourcentage)} %`;
+    return l.tauxTvaId === null ? "-" : this.pourcent(l.tauxTva);
+  }
+
+  /** Centièmes de % → « 5,5 % » (place du signe selon la langue). */
+  protected pourcent(centiemes: number): string {
+    return $localize`:Pourcentage:${depuisUnites(centiemes, DECIMALES.pourcentage)}:valeur: %`;
   }
 
   protected lienDocument(type: TypeDocument, id: number): unknown[] {
@@ -387,28 +410,28 @@ export class FicheDocumentComponent {
     if (!d) return;
     // Règles de validation des devis (étape C7b) : un blocage empêche la finalisation.
     if (d.blocages?.length) {
-      this.notifications.erreur(`Le devis ne peut pas être finalisé : ${d.blocages.join(" ; ")}`);
+      this.notifications.erreur($localize`Le devis ne peut pas être finalisé : ${d.blocages.join(" ; ")}:blocages:`);
       return;
     }
-    const attention = d.avertissements.length ? ` Points d'attention : ${d.avertissements.join(" ; ")}` : "";
+    const attention = d.avertissements.join(" ; ");
     const ok = await this.confirmation.confirmer({
-      titre: `Finaliser le ${this.info.libelle.toLowerCase()} ${d.numero} ?`,
-      message:
-        "Les mentions légales et l'identité de votre entreprise sont figées sur le document, prêt à être envoyé au client. Il reste modifiable jusqu'à sa réponse." +
-        attention,
-      libelleConfirmer: "Finaliser",
+      titre: this.info.textes.finaliser(d.numero ?? ""),
+      message: attention
+        ? $localize`Les mentions légales et l'identité de votre entreprise sont figées sur le document, prêt à être envoyé au client. Il reste modifiable jusqu'à sa réponse. Points d'attention : ${attention}:avertissements:`
+        : $localize`Les mentions légales et l'identité de votre entreprise sont figées sur le document, prêt à être envoyé au client. Il reste modifiable jusqu'à sa réponse.`,
+      libelleConfirmer: $localize`:Bouton qui finalise un devis:Finaliser`,
     });
-    if (ok) await this.executer(() => this.service.changerEtat(d.id, "finaliser"), `${d.numero} est prêt à être envoyé.`);
+    if (ok) await this.executer(() => this.service.changerEtat(d.id, "finaliser"), $localize`:accord avec « devis »|:${d.numero}:numero: est prêt à être envoyé.`);
   }
 
   protected async accepter(): Promise<void> {
     const d = this.doc();
-    if (d) await this.executer(() => this.service.changerEtat(d.id, "accepter", { date: this.dateAcceptation }), `${d.numero} est accepté.`);
+    if (d) await this.executer(() => this.service.changerEtat(d.id, "accepter", { date: this.dateAcceptation }), $localize`:accord avec « devis »|:${d.numero}:numero: est accepté.`);
   }
 
   protected async refuser(): Promise<void> {
     const d = this.doc();
-    if (d) await this.executer(() => this.service.changerEtat(d.id, "refuser", { motif: this.motifRefus }), `${d.numero} est refusé.`);
+    if (d) await this.executer(() => this.service.changerEtat(d.id, "refuser", { motif: this.motifRefus }), $localize`:accord avec « devis »|:${d.numero}:numero: est refusé.`);
   }
 
   protected async reouvrir(): Promise<void> {
@@ -416,12 +439,20 @@ export class FicheDocumentComponent {
     if (!d) return;
     const message =
       d.type !== "devis"
-        ? "La commande repasse « En cours » : ses quantités restant à livrer sont de nouveau attendues."
+        ? $localize`La commande repasse « En cours » : ses quantités restant à livrer sont de nouveau attendues.`
         : d.etat === "en_attente"
-          ? "Le devis repasse « En cours » : ses mentions ne sont plus figées."
-          : "Le devis repasse « En attente » de la réponse du client.";
-    const ok = await this.confirmation.confirmer({ titre: `Rouvrir ${d.numero} ?`, message, libelleConfirmer: "Rouvrir" });
-    if (ok) await this.executer(() => this.service.changerEtat(d.id, "reouvrir"), `${d.numero} est rouvert.`);
+          ? $localize`Le devis repasse « En cours » : ses mentions ne sont plus figées.`
+          : $localize`Le devis repasse « En attente » de la réponse du client.`;
+    const ok = await this.confirmation.confirmer({
+      titre: $localize`Rouvrir ${d.numero}:numero: ?`,
+      message,
+      libelleConfirmer: $localize`:Bouton qui rouvre un document:Rouvrir`,
+    });
+    const succes =
+      d.type === "devis"
+        ? $localize`:accord avec « devis »|:${d.numero}:numero: est rouvert.`
+        : $localize`:accord avec « commande »|:${d.numero}:numero: est rouverte.`;
+    if (ok) await this.executer(() => this.service.changerEtat(d.id, "reouvrir"), succes);
   }
 
   /** Devis → commande (ouvre la commande), commande → bon de livraison (ouvre le bon à ajuster). */
@@ -432,18 +463,17 @@ export class FicheDocumentComponent {
     const ok = await this.confirmation.confirmer(
       versCommande
         ? {
-            titre: `Créer la commande du devis ${d.numero} ?`,
+            titre: $localize`Créer la commande du devis ${d.numero}:numero: ?`,
             message:
               d.etat === "en_attente"
-                ? "Le devis est accepté aujourd'hui et ses lignes sont reprises dans une nouvelle commande."
-                : "Les lignes du devis sont reprises dans une nouvelle commande.",
-            libelleConfirmer: "Créer la commande",
+                ? $localize`Le devis est accepté aujourd'hui et ses lignes sont reprises dans une nouvelle commande.`
+                : $localize`Les lignes du devis sont reprises dans une nouvelle commande.`,
+            libelleConfirmer: $localize`Créer la commande`,
           }
         : {
-            titre: `Créer un bon de livraison pour ${d.numero} ?`,
-            message:
-              "Les marchandises restant à livrer sont reprises dans un bon de livraison en préparation. Ajustez ensuite les quantités réellement livrées.",
-            libelleConfirmer: "Créer le bon de livraison",
+            titre: $localize`Créer un bon de livraison pour ${d.numero}:numero: ?`,
+            message: $localize`Les marchandises restant à livrer sont reprises dans un bon de livraison en préparation. Ajustez ensuite les quantités réellement livrées.`,
+            libelleConfirmer: $localize`Créer le bon de livraison`,
           },
     );
     if (!ok) return;
@@ -451,7 +481,7 @@ export class FicheDocumentComponent {
     try {
       const nouveau = await this.service.transformer(d.id, vers);
       const info = INFO_TYPE_DOCUMENT[vers];
-      this.notifications.succes(`${info.libelle} ${nouveau.numero} ${accorder(vers, "créé")} à partir de ${d.numero}.`);
+      this.notifications.succes(info.textes.creeDepuis(nouveau.numero ?? "", d.numero ?? ""));
       await this.router.navigate(versCommande ? [info.route, nouveau.id] : [info.route, nouveau.id, "modifier"]);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -466,28 +496,28 @@ export class FicheDocumentComponent {
     if (!d) return;
     const textes = {
       cloturer: {
-        titre: `Clôturer la commande ${d.numero} ?`,
-        message: "Les quantités restant à livrer sont abandonnées : elles disparaissent des éléments en attente de livraison. Vous pourrez rouvrir la commande.",
-        libelleConfirmer: "Clôturer",
-        succes: `${d.numero} est clôturée.`,
+        titre: $localize`:clôture d'une commande|:Clôturer la commande ${d.numero}:numero: ?`,
+        message: $localize`:clôture d'une commande|:Les quantités restant à livrer sont abandonnées : elles disparaissent des éléments en attente de livraison. Vous pourrez rouvrir la commande.`,
+        libelleConfirmer: $localize`:clôture d'une commande|Bouton:Clôturer`,
+        succes: $localize`:accord avec « commande »|clôture d'une commande:${d.numero}:numero: est clôturée.`,
       },
       annuler: {
-        titre: `Annuler la commande ${d.numero} ?`,
-        message: "Rien n'a été livré. La commande reste dans la liste, marquée « Annulée » ; son devis peut recevoir une nouvelle commande.",
-        libelleConfirmer: "Annuler la commande",
-        succes: `${d.numero} est annulée.`,
+        titre: $localize`:annuler un document|:Annuler la commande ${d.numero}:numero: ?`,
+        message: $localize`:annuler un document|:Rien n'a été livré. La commande reste dans la liste, marquée « Annulée » ; son devis peut recevoir une nouvelle commande.`,
+        libelleConfirmer: $localize`:annuler un document|:Annuler la commande`,
+        succes: $localize`:accord avec « commande »|annuler un document:${d.numero}:numero: est annulée.`,
       },
       valider: {
-        titre: `Valider la livraison ${d.numero} ?`,
-        message: "Les quantités de ce bon sont comptées comme livrées sur la commande. Il ne sera plus modifiable (vous pourrez le dévalider).",
-        libelleConfirmer: "Valider",
-        succes: `${d.numero} est validé.`,
+        titre: $localize`Valider la livraison ${d.numero}:numero: ?`,
+        message: $localize`Les quantités de ce bon sont comptées comme livrées sur la commande. Il ne sera plus modifiable (vous pourrez le dévalider).`,
+        libelleConfirmer: $localize`:Bouton qui valide un bon de livraison:Valider`,
+        succes: $localize`:accord avec « bon de livraison »|:${d.numero}:numero: est validé.`,
       },
       devalider: {
-        titre: `Dévalider ${d.numero} ?`,
-        message: "Le bon repasse en préparation : ses quantités ne sont plus comptées comme livrées, et il redevient modifiable.",
-        libelleConfirmer: "Dévalider",
-        succes: `${d.numero} est de nouveau en préparation.`,
+        titre: $localize`Dévalider ${d.numero}:numero: ?`,
+        message: $localize`Le bon repasse en préparation : ses quantités ne sont plus comptées comme livrées, et il redevient modifiable.`,
+        libelleConfirmer: $localize`:Bouton qui dévalide un bon de livraison:Dévalider`,
+        succes: $localize`:accord avec « bon de livraison »|:${d.numero}:numero: est de nouveau en préparation.`,
       },
     }[action];
     const ok = await this.confirmation.confirmer({ ...textes, danger: action === "annuler" });
@@ -518,7 +548,7 @@ export class FicheDocumentComponent {
     if (!d) return;
     await this.essayer(async () => {
       const f = d.type === "bon_livraison" ? await this.service.facturerBons([d.id]) : await this.service.facturer(d.id, { nature: "standard" });
-      await this.ouvrirFacture(f, d.type !== "bon_livraison", `Facture en brouillon créée pour ${d.numero}.`);
+      await this.ouvrirFacture(f, d.type !== "bon_livraison", $localize`Facture en brouillon créée pour ${d.numero}:numero:.`);
     });
   }
 
@@ -528,7 +558,7 @@ export class FicheDocumentComponent {
     const decimales = this.acompteMode === "montant" ? DECIMALES.montant : DECIMALES.pourcentage;
     const valeur = versUnites(this.acompteValeur, decimales);
     if (!valeur || valeur <= 0) {
-      this.notifications.erreur("Indiquez le montant ou le pourcentage de l'acompte.");
+      this.notifications.erreur($localize`Indiquez le montant ou le pourcentage de l'acompte.`);
       return;
     }
     await this.essayer(async () => {
@@ -537,7 +567,7 @@ export class FicheDocumentComponent {
         acomptePourcent: this.acompteMode === "pourcentage" ? valeur : null,
         acompteMontantTtc: this.acompteMode === "montant" ? valeur : null,
       });
-      await this.ouvrirFacture(f, false, `Facture d'acompte en brouillon créée pour ${d.numero}.`);
+      await this.ouvrirFacture(f, false, $localize`Facture d'acompte en brouillon créée pour ${d.numero}:numero:.`);
     });
   }
 
@@ -547,7 +577,7 @@ export class FicheDocumentComponent {
     const avancement = this.avancementGlobal.trim() ? versUnites(this.avancementGlobal, DECIMALES.pourcentage) : null;
     await this.essayer(async () => {
       const f = await this.service.facturer(d.id, { nature: "situation", avancement });
-      await this.ouvrirFacture(f, true, `Situation n° ${f.situationNumero} en brouillon : indiquez l'avancement de chaque ligne.`);
+      await this.ouvrirFacture(f, true, $localize`Situation n° ${f.situationNumero}:numero: en brouillon : indiquez l'avancement de chaque ligne.`);
     });
   }
 
@@ -555,14 +585,14 @@ export class FicheDocumentComponent {
     const d = this.doc();
     if (!d) return;
     const ok = await this.confirmation.confirmer({
-      titre: `Facturer le solde de ${d.numero} ?`,
-      message: "La facture de solde reprend tout ce qui reste à facturer et déduit les acomptes émis.",
-      libelleConfirmer: "Facturer le solde",
+      titre: $localize`:facture de solde|:Facturer le solde de ${d.numero}:numero: ?`,
+      message: $localize`:facture de solde|:La facture de solde reprend tout ce qui reste à facturer et déduit les acomptes émis.`,
+      libelleConfirmer: $localize`:facture de solde|:Facturer le solde`,
     });
     if (ok) {
       await this.essayer(async () => {
         const f = await this.service.facturer(d.id, { nature: "solde" });
-        await this.ouvrirFacture(f, false, `Facture de solde en brouillon créée pour ${d.numero}.`);
+        await this.ouvrirFacture(f, false, $localize`:facture de solde|:Facture de solde en brouillon créée pour ${d.numero}:numero:.`);
       });
     }
   }
@@ -570,14 +600,23 @@ export class FicheDocumentComponent {
   protected async emettre(): Promise<void> {
     const d = this.doc();
     if (!d) return;
-    await this.executer(() => this.service.emettre(d.id, this.dateEmission), `${this.info.libelle} émis${this.info.feminin ? "e" : ""}.`);
+    await this.executer(() => this.service.emettre(d.id, this.dateEmission), this.info.textes.emis);
     // Une facture à une entreprise ou à un organisme public : rappel de la transmission.
     const e = this.doc();
     if (e?.etat === "emis" && e.circuit && e.plateforme === "non_transmise") {
-      const quand = transmissionObligatoire(e.circuit, e.date) ? "" : " (obligatoire à partir du 1er septembre 2027)";
+      const obligatoire = transmissionObligatoire(e.circuit, e.date);
+      const numero = e.numero ?? "";
+      const texte =
+        e.type === "avoir"
+          ? obligatoire
+            ? $localize`:avoir (document)|:Avoir ${numero}:numero: à transmettre par la plateforme agréée.`
+            : $localize`:avoir (document)|:Avoir ${numero}:numero: à transmettre par la plateforme agréée (obligatoire à partir du 1er septembre 2027).`
+          : obligatoire
+            ? $localize`Facture ${numero}:numero: à transmettre par la plateforme agréée.`
+            : $localize`Facture ${numero}:numero: à transmettre par la plateforme agréée (obligatoire à partir du 1er septembre 2027).`;
       this.notifications.info(
-        `${this.info.libelle} ${e.numero ?? ""} à transmettre par la plateforme agréée${quand}.`,
-        e.actions.includes("envoyer_pdp") ? { libelle: "Envoyer via PDP", executer: () => this.envoiPdp.set(true) } : undefined,
+        texte,
+        e.actions.includes("envoyer_pdp") ? { libelle: $localize`Envoyer via PDP`, executer: () => this.envoiPdp.set(true) } : undefined,
       );
     }
   }
@@ -587,7 +626,7 @@ export class FicheDocumentComponent {
     if (!d) return;
     await this.essayer(async () => {
       const avoir = await this.service.crediter(d.id, this.natureAvoir);
-      await this.ouvrirFacture(avoir, this.natureAvoir === "partiel", `Avoir en brouillon créé sur ${d.numero}.`);
+      await this.ouvrirFacture(avoir, this.natureAvoir === "partiel", $localize`:avoir (document)|:Avoir en brouillon créé sur ${d.numero}:numero:.`);
     });
   }
 
@@ -596,7 +635,7 @@ export class FicheDocumentComponent {
     if (!d) return;
     try {
       const copie = await this.service.dupliquer(d.id);
-      this.notifications.succes(`${copie.numero} ${accorder(this.type, "créé")} à partir de ${d.numero}.`);
+      this.notifications.succes(this.info.textes.copieCreee(copie.numero ?? "", d.numero ?? ""));
       await this.router.navigate([this.info.route, copie.id]);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -607,15 +646,15 @@ export class FicheDocumentComponent {
     const d = this.doc();
     if (!d) return;
     const ok = await this.confirmation.confirmer({
-      titre: `Supprimer ${d.numero ?? "ce brouillon"} ?`,
-      message: `Le document de ${d.clientNom} sera supprimé définitivement. Son numéro ne sera pas réattribué.`,
-      libelleConfirmer: "Supprimer",
+      titre: d.numero ? $localize`Supprimer ${d.numero}:numero: ?` : $localize`Supprimer ce brouillon ?`,
+      message: $localize`Le document de ${d.clientNom}:client: sera supprimé définitivement. Son numéro ne sera pas réattribué.`,
+      libelleConfirmer: $localize`:Bouton qui supprime:Supprimer`,
       danger: true,
     });
     if (!ok) return;
     try {
       await this.service.supprimer(d.id);
-      this.notifications.succes(`${d.numero ?? "Le brouillon"} a été ${accorder(this.type, "supprimé")}.`);
+      this.notifications.succes(d.numero ? this.info.textes.supprime(d.numero) : $localize`Le brouillon a été supprimé.`);
       await this.router.navigateByUrl(this.info.route);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

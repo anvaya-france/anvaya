@@ -12,6 +12,7 @@ use super::coffre;
 use super::graph::{self, EtatMicrosoftGraph, MODE_MICROSOFT_GRAPH, MODE_SMTP};
 use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -126,36 +127,36 @@ pub fn enregistrer(conn: &Connection, chemin_base: &Path, saisie: ParametresEmai
     let repondre_a = texte(saisie.repondre_a);
     if mode_envoi == MODE_SMTP {
         if !matches!(saisie.securite.as_str(), "ssl" | "starttls" | "aucune") {
-            return erreur("securite", "Type de chiffrement inconnu.");
+            return erreur("securite", tr!("Type de chiffrement inconnu."));
         }
         if !(1..=65_535).contains(&saisie.port) {
-            return erreur("port", "Le port va de 1 à 65535 (465 pour SSL, 587 pour STARTTLS).");
+            return erreur("port", tr!("Le port va de 1 à 65535 (465 pour SSL, 587 pour STARTTLS)."));
         }
         if let Some(s) = &serveur {
             if s.contains(char::is_whitespace) || s.contains('/') {
-                return erreur("serveur", "Indiquez le nom du serveur seul (ex. smtp.gmail.com).");
+                return erreur("serveur", tr!("Indiquez le nom du serveur seul (ex. smtp.gmail.com)."));
             }
             if saisie.securite == "aucune" && !hote_local(s) {
-                return erreur("securite", "Un envoi sans chiffrement n'est possible que vers un serveur de ce poste : choisissez SSL ou STARTTLS.");
+                return erreur("securite", tr!("Un envoi sans chiffrement n'est possible que vers un serveur de ce poste : choisissez SSL ou STARTTLS."));
             }
             if expediteur_email.is_none() {
-                return erreur("expediteurEmail", "Indiquez l'adresse d'expédition.");
+                return erreur("expediteurEmail", tr!("Indiquez l'adresse d'expédition."));
             }
         }
     }
     if let Some(e) = &expediteur_email {
         if adresse(e).is_none() {
-            return erreur("expediteurEmail", "Adresse email invalide.");
+            return erreur("expediteurEmail", tr!("Adresse email invalide."));
         }
     }
     if let Some(r) = &repondre_a {
         if adresse(r).is_none() {
-            return erreur("repondreA", "Adresse email invalide.");
+            return erreur("repondreA", tr!("Adresse email invalide."));
         }
     }
     let nouveau_mdp = mot_de_passe.map(|m| m.trim_end_matches(['\r', '\n']).to_string());
     if mode_envoi == MODE_SMTP && nouveau_mdp.as_deref().is_some_and(|m| !m.is_empty()) && utilisateur.is_none() {
-        return erreur("utilisateur", "Indiquez l'identifiant qui accompagne ce mot de passe.");
+        return erreur("utilisateur", tr!("Indiquez l'identifiant qui accompagne ce mot de passe."));
     }
 
     // Mémoriser le mode d'envoi choisi (SMTP ou Microsoft Graph).

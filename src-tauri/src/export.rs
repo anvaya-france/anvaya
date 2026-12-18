@@ -1,7 +1,10 @@
-//! Export des listes en CSV (pour Excel en français) et en XLSX.
+//! Export des listes en CSV et en XLSX, dans la langue de l'interface.
 //!
 //! Le frontend envoie les colonnes visibles et les lignes filtrées ; les valeurs
 //! sont déjà « brutes » : texte, nombre (montants en euros) ou date ISO.
+//!
+//! Le CSV suit les réglages d'Excel de la langue : séparateur « ; » et virgule décimale en
+//! français et en espagnol, « , » et point décimal en anglais ; dates jj/mm/aaaa partout.
 
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -12,6 +15,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -51,10 +56,15 @@ pub struct DemandeExport {
 }
 
 pub fn exporter(demande: &DemandeExport) -> Resultat<()> {
+    exporter_dans(demande, crate::i18n::langue_interface())
+}
+
+/// Export dans une langue donnée (les tests la passent ici, sans changer la langue globale).
+fn exporter_dans(demande: &DemandeExport, langue: Langue) -> Resultat<()> {
     let chemin = Path::new(&demande.chemin);
     match demande.format {
-        FormatExport::Csv => ecrire_csv(chemin, demande),
-        FormatExport::Xlsx => ecrire_xlsx(chemin, demande),
+        FormatExport::Csv => ecrire_csv(chemin, demande, langue),
+        FormatExport::Xlsx => ecrire_xlsx(chemin, demande, langue),
     }
 }
 
@@ -64,7 +74,7 @@ pub async fn exporter_liste(demande: DemandeExport) -> Resultat<()> {
 }
 
 fn erreur_fichier(chemin: &Path, e: impl std::fmt::Display) -> AppError {
-    AppError::base(format!("Impossible d'écrire le fichier « {} » : {e}", chemin.display()))
+    AppError::base(tr!("Impossible d'écrire le fichier « {fichier} » : {erreur}", fichier = chemin.display(), erreur = e))
 }
 
 /// `2026-12-10` (ou `2026-12-10T…`) → (2026, 12, 10).
@@ -75,42 +85,64 @@ fn date_iso(valeur: &str) -> Option<(u16, u8, u8)> {
     Some((annee, mois, jour))
 }
 
-/// Nombre au format français, sans séparateur de milliers : `1234,5`.
-fn nombre_fr(n: f64, decimales: Option<usize>) -> String {
-    let texte = match decimales {
-        Some(d) => format!("{n:.d$}"),
-        None => n.to_string(),
-    };
-    texte.replace('.', ",")
+// ---------------------------------------------------------------------------
+// CSV : UTF-8 avec BOM, fins de ligne CRLF, séparateur et décimales comme les attend Excel
+// dans la langue de l'interface.
+// ---------------------------------------------------------------------------
+
+/// Réglages du CSV pour une langue.
+#[derive(Debug, Clone, Copy)]
+struct FormatCsv {
+    separateur: char,
+    virgule_decimale: bool,
 }
 
-// ---------------------------------------------------------------------------
-// CSV : UTF-8 avec BOM, séparateur « ; », fins de ligne CRLF, comme l'attend Excel en français.
-// ---------------------------------------------------------------------------
+impl FormatCsv {
+    fn pour(langue: Langue) -> Self {
+        match langue {
+            Langue::EnGb => FormatCsv { separateur: ',', virgule_decimale: false },
+            Langue::Fr | Langue::EsEs | Langue::Pseudo => FormatCsv { separateur: ';', virgule_decimale: true },
+        }
+    }
 
-/// Montant avec au moins 2 décimales et au plus `decimales` (zéros inutiles retirés).
-fn montant_fr(n: f64, decimales: u32) -> String {
+    /// Un nombre écrit avec un point décimal, dans la notation de la langue.
+    fn decimale(self, texte: String) -> String {
+        if self.virgule_decimale { texte.replace('.', ",") } else { texte }
+    }
+}
+
+/// Montant avec au moins 2 décimales et au plus `decimales` (zéros inutiles retirés), avec un
+/// point décimal.
+fn montant_point(n: f64, decimales: u32) -> String {
     let d = decimales.max(2) as usize;
     let mut texte = format!("{n:.d$}");
     while texte.len() > 3 && texte.ends_with('0') && texte.split('.').nth(1).is_some_and(|f| f.len() > 2) {
         texte.pop();
     }
-    texte.replace('.', ",")
+    texte
 }
 
-fn cellule_csv(valeur: &Value, colonne: &ColonneExport) -> String {
+fn cellule_csv(valeur: &Value, colonne: &ColonneExport, langue: Langue) -> String {
+    let format = FormatCsv::pour(langue);
     match (valeur, colonne.type_colonne) {
         (Value::Null, _) => String::new(),
-        (Value::Number(n), TypeColonne::Montant) => montant_fr(n.as_f64().unwrap_or(0.0), colonne.decimales.unwrap_or(2)),
-        (Value::Number(n), _) => nombre_fr(n.as_f64().unwrap_or(0.0), None),
+        (Value::Number(n), TypeColonne::Montant) => {
+            format.decimale(montant_point(n.as_f64().unwrap_or(0.0), colonne.decimales.unwrap_or(2)))
+        }
+        (Value::Number(n), _) => format.decimale(n.as_f64().unwrap_or(0.0).to_string()),
         (Value::String(s), TypeColonne::Date) => match date_iso(s) {
             Some((a, m, j)) => format!("{j:02}/{m:02}/{a:04}"),
             None => sans_formule(s),
         },
         (Value::String(s), _) => sans_formule(s),
-        (Value::Bool(b), _) => if *b { "Oui" } else { "Non" }.to_string(),
+        (Value::Bool(b), _) => oui_non(*b, langue),
         (autre, _) => autre.to_string(),
     }
+}
+
+/// Valeur d'une case à cocher exportée.
+fn oui_non(valeur: bool, langue: Langue) -> String {
+    if valeur { tr!(langue; "Oui") } else { tr!(langue; "Non") }
 }
 
 /// Un texte qui commence comme une formule de tableur (= + - @, tabulation) est précédé d'une
@@ -127,29 +159,31 @@ pub(crate) fn sans_formule(s: &str) -> String {
     }
 }
 
-fn echapper_csv(texte: &str) -> String {
-    if texte.contains([';', '"', '\n', '\r']) {
+fn echapper_csv(texte: &str, separateur: char) -> String {
+    if texte.contains([separateur, ';', '"', '\n', '\r']) {
         format!("\"{}\"", texte.replace('"', "\"\""))
     } else {
         texte.to_string()
     }
 }
 
-fn ecrire_csv(chemin: &Path, demande: &DemandeExport) -> Resultat<()> {
+fn ecrire_csv(chemin: &Path, demande: &DemandeExport, langue: Langue) -> Resultat<()> {
     let fichier = File::create(chemin).map_err(|e| erreur_fichier(chemin, e))?;
     let mut sortie = BufWriter::new(fichier);
+    let separateur = FormatCsv::pour(langue).separateur;
+    let joint = separateur.to_string();
     let mut contenu = String::from("\u{FEFF}");
-    let entetes: Vec<String> = demande.colonnes.iter().map(|c| echapper_csv(&c.libelle)).collect();
-    contenu.push_str(&entetes.join(";"));
+    let entetes: Vec<String> = demande.colonnes.iter().map(|c| echapper_csv(&c.libelle, separateur)).collect();
+    contenu.push_str(&entetes.join(&joint));
     contenu.push_str("\r\n");
     for ligne in &demande.lignes {
         let cellules: Vec<String> = demande
             .colonnes
             .iter()
             .enumerate()
-            .map(|(i, c)| echapper_csv(&cellule_csv(ligne.get(i).unwrap_or(&Value::Null), c)))
+            .map(|(i, c)| echapper_csv(&cellule_csv(ligne.get(i).unwrap_or(&Value::Null), c, langue), separateur))
             .collect();
-        contenu.push_str(&cellules.join(";"));
+        contenu.push_str(&cellules.join(&joint));
         contenu.push_str("\r\n");
     }
     sortie
@@ -163,21 +197,23 @@ fn ecrire_csv(chemin: &Path, demande: &DemandeExport) -> Resultat<()> {
 // ---------------------------------------------------------------------------
 
 /// Nom d'onglet valide pour Excel : 31 caractères, sans `[]:*?/\`.
-fn nom_onglet(titre: &str) -> String {
+fn nom_onglet(titre: &str, langue: Langue) -> String {
     let nom: String = titre
         .chars()
         .filter(|c| !"[]:*?/\\".contains(*c))
         .take(31)
         .collect();
-    if nom.trim().is_empty() { "Export".to_string() } else { nom }
+    if nom.trim().is_empty() { tr!(langue; "Export") } else { nom }
 }
 
-fn ecrire_xlsx(chemin: &Path, demande: &DemandeExport) -> Resultat<()> {
+fn ecrire_xlsx(chemin: &Path, demande: &DemandeExport, langue: Langue) -> Resultat<()> {
     let erreur = |e: rust_xlsxwriter::XlsxError| erreur_fichier(chemin, e);
     let entete = Format::new()
         .set_bold()
         .set_background_color(Color::RGB(0xF4F4F5))
         .set_border_bottom(FormatBorder::Thin);
+    // Le format monétaire et le format de date valent pour toutes les langues : Excel les
+    // affiche selon les réglages du poste.
     let euros = Format::new().set_num_format("#,##0.00\\ \"€\"");
     // Prix unitaires : jusqu'à 4 décimales (12,3456 €), sans zéros inutiles.
     let euros_precis = Format::new().set_num_format("#,##0.00##\\ \"€\"");
@@ -185,7 +221,7 @@ fn ecrire_xlsx(chemin: &Path, demande: &DemandeExport) -> Resultat<()> {
 
     let mut classeur = Workbook::new();
     let feuille = classeur.add_worksheet();
-    feuille.set_name(nom_onglet(&demande.titre)).map_err(erreur)?;
+    feuille.set_name(nom_onglet(&demande.titre, langue)).map_err(erreur)?;
 
     for (c, colonne) in demande.colonnes.iter().enumerate() {
         feuille.write_string_with_format(0, c as u16, &colonne.libelle, &entete).map_err(erreur)?;
@@ -217,7 +253,7 @@ fn ecrire_xlsx(chemin: &Path, demande: &DemandeExport) -> Resultat<()> {
                     feuille.write_string(rang, col, s).map_err(erreur)?;
                 }
                 (Value::Bool(b), _) => {
-                    feuille.write_string(rang, col, if *b { "Oui" } else { "Non" }).map_err(erreur)?;
+                    feuille.write_string(rang, col, oui_non(*b, langue)).map_err(erreur)?;
                 }
                 (autre, _) => {
                     feuille.write_string(rang, col, autre.to_string()).map_err(erreur)?;
@@ -298,6 +334,58 @@ mod tests {
         assert!(feuille.contains("<v>1234.5</v>"), "montant numérique");
         assert!(feuille.contains("<v>46366</v>"), "date Excel du 10/12/2026");
         assert!(feuille.contains("<autoFilter"));
+    }
+
+    /// Montant au format français : `1234,50`.
+    fn montant_fr(n: f64, decimales: u32) -> String {
+        FormatCsv::pour(Langue::Fr).decimale(montant_point(n, decimales))
+    }
+
+    fn lignes_csv(langue: Langue, nom: &str) -> Vec<String> {
+        let chemin = fichier_temp(nom);
+        exporter_dans(&demande(FormatExport::Csv, &chemin), langue).unwrap();
+        let octets = std::fs::read(&chemin).unwrap();
+        std::fs::remove_file(&chemin).ok();
+        assert!(octets.starts_with(&[0xEF, 0xBB, 0xBF]), "BOM UTF-8");
+        String::from_utf8(octets[3..].to_vec()).unwrap().split("\r\n").map(String::from).collect()
+    }
+
+    #[test]
+    fn csv_pour_excel_anglais() {
+        let lignes = lignes_csv(Langue::EnGb, "export-en.csv");
+        assert_eq!(lignes[0], "Nom,Ajouté le,Montant,Quantité");
+        assert_eq!(lignes[1], "Hôtel du Lac,10/12/2026,1234.50,3");
+        assert_eq!(lignes[2], "\"Dupont; \"\"Martin\"\"\",02/01/2026,,2.5");
+    }
+
+    #[test]
+    fn csv_anglais_protege_les_virgules() {
+        assert_eq!(echapper_csv("Martin, Dupont", ','), "\"Martin, Dupont\"");
+        assert_eq!(echapper_csv("Martin, Dupont", ';'), "Martin, Dupont");
+        let montant = ColonneExport { libelle: "Prix".into(), type_colonne: TypeColonne::Montant, decimales: Some(4) };
+        assert_eq!(cellule_csv(&json!(1234.5678), &montant, Langue::EnGb), "1234.5678");
+        assert_eq!(cellule_csv(&json!(1234.5678), &montant, Langue::EsEs), "1234,5678");
+    }
+
+    #[test]
+    fn csv_pour_excel_espagnol() {
+        let lignes = lignes_csv(Langue::EsEs, "export-es.csv");
+        assert_eq!(lignes[0], "Nom;Ajouté le;Montant;Quantité");
+        assert_eq!(lignes[1], "Hôtel du Lac;10/12/2026;1234,50;3");
+        assert_eq!(lignes[2], "\"Dupont; \"\"Martin\"\"\";02/01/2026;;2,5");
+    }
+
+    #[test]
+    fn xlsx_en_anglais() {
+        let chemin = fichier_temp("export-en.xlsx");
+        exporter_dans(&demande(FormatExport::Xlsx, &chemin), Langue::EnGb).unwrap();
+        let mut zip = zip::ZipArchive::new(File::open(&chemin).unwrap()).unwrap();
+        let mut feuille = String::new();
+        zip.by_name("xl/worksheets/sheet1.xml").unwrap().read_to_string(&mut feuille).unwrap();
+        drop(zip);
+        std::fs::remove_file(&chemin).ok();
+        assert!(feuille.contains("<v>1234.5</v>"), "montant numérique");
+        assert!(feuille.contains("<v>46366</v>"), "date Excel du 10/12/2026");
     }
 
     #[test]

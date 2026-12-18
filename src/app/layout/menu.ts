@@ -42,31 +42,31 @@ const e = (id: string, libelle: string, route?: string): MenuElement => ({ id, l
 export const CREATIONS: readonly MenuSection[] = [
   {
     elements: [
-      e("nouveau.devis", "Devis", "/devis/nouveau"),
-      e("nouveau.commande", "Commande", "/commandes/nouveau"),
-      e("nouveau.bon-livraison", "Bon de livraison", "/bons-livraison/nouveau"),
-      e("nouveau.facture", "Facture", "/factures/nouveau"),
-      e("nouveau.avoir", "Avoir", "/avoirs/nouveau"),
+      e("nouveau.devis", $localize`:forme au singulier|Entrée du menu, créer un devis:Devis`, "/devis/nouveau"),
+      e("nouveau.commande", $localize`:Entrée du menu:Commande`, "/commandes/nouveau"),
+      e("nouveau.bon-livraison", $localize`:Entrée du menu:Bon de livraison`, "/bons-livraison/nouveau"),
+      e("nouveau.facture", $localize`:Entrée du menu:Facture`, "/factures/nouveau"),
+      e("nouveau.avoir", $localize`:Entrée du menu:Avoir`, "/avoirs/nouveau"),
     ],
   },
   {
-    libelle: "Trésorerie",
+    libelle: $localize`:Groupe du menu:Trésorerie`,
     elements: [
-      e("nouveau.reglement", "Règlement reçu", "/encaissements/nouveau"),
-      e("nouveau.remise-cheques", "Remise de chèques", "/remises-cheques/nouvelle"),
-      e("nouveau.ecriture", "Écriture comptable", "/ecritures/nouvelle"),
+      e("nouveau.reglement", $localize`:Entrée du menu:Règlement reçu`, "/encaissements/nouveau"),
+      e("nouveau.remise-cheques", $localize`:Entrée du menu:Remise de chèques`, "/remises-cheques/nouvelle"),
+      e("nouveau.ecriture", $localize`:Entrée du menu:Écriture comptable`, "/ecritures/nouvelle"),
     ],
   },
   {
-    libelle: "Fiches",
+    libelle: $localize`:Groupe du menu:Fiches`,
     elements: [
-      e("nouveau.client", "Client", "/clients/nouveau"),
-      e("nouveau.fournisseur", "Fournisseur", "/fournisseurs/nouveau"),
-      e("nouveau.article", "Article", "/bibliotheque/nouveau"),
-      e("nouveau.commande-fournisseur", "Commande fournisseur", "/commandes-fournisseurs/nouveau"),
-      e("nouveau.facture-fournisseur", "Facture fournisseur", "/factures-fournisseurs/nouveau"),
-      e("nouveau.mouvement-stock", "Mouvement de stock"), // phase 8
-      e("nouveau.affaire", "Affaire"), // phase 9
+      e("nouveau.client", $localize`:Entrée du menu:Client`, "/clients/nouveau"),
+      e("nouveau.fournisseur", $localize`:Entrée du menu:Fournisseur`, "/fournisseurs/nouveau"),
+      e("nouveau.article", $localize`:Entrée du menu:Article`, "/bibliotheque/nouveau"),
+      e("nouveau.commande-fournisseur", $localize`:Entrée du menu:Commande fournisseur`, "/commandes-fournisseurs/nouveau"),
+      e("nouveau.facture-fournisseur", $localize`:Entrée du menu:Facture fournisseur`, "/factures-fournisseurs/nouveau"),
+      e("nouveau.mouvement-stock", $localize`:Entrée du menu:Mouvement de stock`), // phase 8
+      e("nouveau.affaire", $localize`:Entrée du menu:Affaire`), // phase 9
     ],
   },
 ];
@@ -80,278 +80,278 @@ export const MENU: readonly MenuGroupe[] = [
     sections: [
       {
         elements: [
-          e("ventes.devis", "Devis", "/devis"),
-          e("ventes.commandes", "Commandes", "/commandes"),
-          e("ventes.bons-livraison", "Bons de livraison", "/bons-livraison"),
-          e("ventes.factures", "Factures", "/factures"),
-          e("ventes.avoirs", "Avoirs", "/avoirs"),
-          e("ventes.abonnements", "Abonnements"), // phase 15
+          e("ventes.devis", $localize`:forme au pluriel|Entrée du menu, liste des devis:Devis`, "/devis"),
+          e("ventes.commandes", $localize`:Entrée du menu:Commandes`, "/commandes"),
+          e("ventes.bons-livraison", $localize`:Entrée du menu:Bons de livraison`, "/bons-livraison"),
+          e("ventes.factures", $localize`:Entrée du menu:Factures`, "/factures"),
+          e("ventes.avoirs", $localize`:Entrée du menu:Avoirs`, "/avoirs"),
+          e("ventes.abonnements", $localize`:Entrée du menu:Abonnements`), // phase 15
         ],
       },
       {
-        libelle: "Suivi",
+        libelle: $localize`:Groupe du menu:Suivi`,
         elements: [
-          e("ventes.a-livrer", "Éléments à livrer", "/elements-a-livrer"),
-          e("ventes.echeancier", "Échéancier de facturation", "/echeancier-commandes"),
-          e("ventes.previsionnelles", "Factures prévisionnelles", "/factures-previsionnelles"),
-          e("ventes.a-transmettre", "Factures à transmettre", "/factures-a-transmettre"),
+          e("ventes.a-livrer", $localize`:Entrée du menu:Éléments à livrer`, "/elements-a-livrer"),
+          e("ventes.echeancier", $localize`:Entrée du menu:Échéancier de facturation`, "/echeancier-commandes"),
+          e("ventes.previsionnelles", $localize`:Entrée du menu:Factures prévisionnelles`, "/factures-previsionnelles"),
+          e("ventes.a-transmettre", $localize`:Entrée du menu:Factures à transmettre`, "/factures-a-transmettre"),
         ],
       },
     ],
   },
   {
     id: "clients",
-    libelle: "Clients",
+    libelle: $localize`:Groupe du menu:Clients`,
     icone: "users",
     position: "haut",
     sections: [
       {
         elements: [
-          e("clients.liste", "Clients", "/clients"),
-          e("clients.contacts", "Contacts", "/contacts"),
-          e("clients.prospects", "Prospects"), // phase 15
-          e("clients.historique", "Historique"), // phase 13
+          e("clients.liste", $localize`:Entrée du menu:Clients`, "/clients"),
+          e("clients.contacts", $localize`:Entrée du menu:Contacts`, "/contacts"),
+          e("clients.prospects", $localize`:Entrée du menu:Prospects`), // phase 15
+          e("clients.historique", $localize`:Entrée du menu:Historique`), // phase 13
         ],
       },
     ],
   },
   {
     id: "tresorerie",
-    libelle: "Trésorerie",
+    libelle: $localize`:Groupe du menu:Trésorerie`,
     icone: "euro",
     position: "haut",
     sections: [
       {
-        libelle: "Clients",
+        libelle: $localize`:Groupe du menu:Clients`,
         elements: [
-          e("tresorerie.non-payees", "Factures non payées", "/factures-non-payees"),
-          e("tresorerie.encaissements", "Encaissements", "/encaissements"),
-          e("tresorerie.relances-a-faire", "Relances à faire", "/relances/a-faire"),
-          e("tresorerie.relances", "Relances envoyées", "/relances"),
-          e("tresorerie.debiteurs", "Débiteurs", "/debiteurs"),
-          e("tresorerie.releve", "Relevé de compte", "/releve-client"),
-          e("tresorerie.prelevements", "Prélèvements SEPA"), // phase 15
+          e("tresorerie.non-payees", $localize`:Entrée du menu:Factures non payées`, "/factures-non-payees"),
+          e("tresorerie.encaissements", $localize`:Entrée du menu:Encaissements`, "/encaissements"),
+          e("tresorerie.relances-a-faire", $localize`:Entrée du menu:Relances à faire`, "/relances/a-faire"),
+          e("tresorerie.relances", $localize`:Entrée du menu:Relances envoyées`, "/relances"),
+          e("tresorerie.debiteurs", $localize`:Entrée du menu:Débiteurs`, "/debiteurs"),
+          e("tresorerie.releve", $localize`:Entrée du menu:Relevé de compte`, "/releve-client"),
+          e("tresorerie.prelevements", $localize`:Entrée du menu:Prélèvements SEPA`), // phase 15
         ],
       },
       {
-        libelle: "Banque",
+        libelle: $localize`:Groupe du menu:Banque`,
         elements: [
-          e("tresorerie.cheques", "Chèques reçus", "/cheques"),
-          e("tresorerie.remises", "Remises de chèques", "/remises-cheques"),
-          e("tresorerie.remboursements", "Remboursements", "/remboursements"),
-          e("tresorerie.banques", "Banques", "/structure/banques"),
-          e("tresorerie.rapprochement", "Rapprochement bancaire", "/rapprochement"),
+          e("tresorerie.cheques", $localize`:Entrée du menu:Chèques reçus`, "/cheques"),
+          e("tresorerie.remises", $localize`:Entrée du menu:Remises de chèques`, "/remises-cheques"),
+          e("tresorerie.remboursements", $localize`:Entrée du menu:Remboursements`, "/remboursements"),
+          e("tresorerie.banques", $localize`:Entrée du menu:Banques`, "/structure/banques"),
+          e("tresorerie.rapprochement", $localize`:Entrée du menu:Rapprochement bancaire`, "/rapprochement"),
         ],
       },
       {
-        libelle: "Fournisseurs",
+        libelle: $localize`:Groupe du menu:Fournisseurs`,
         elements: [
-          e("tresorerie.fournisseurs-a-payer", "Factures fournisseurs à payer", "/factures-fournisseurs-a-payer"),
-          e("tresorerie.paiements-fournisseurs", "Paiements fournisseurs", "/paiements-fournisseurs"),
-          e("tresorerie.virements", "Virements SEPA", "/virements-sepa"),
+          e("tresorerie.fournisseurs-a-payer", $localize`:Entrée du menu:Factures fournisseurs à payer`, "/factures-fournisseurs-a-payer"),
+          e("tresorerie.paiements-fournisseurs", $localize`:Entrée du menu:Paiements fournisseurs`, "/paiements-fournisseurs"),
+          e("tresorerie.virements", $localize`:Entrée du menu:Virements SEPA`, "/virements-sepa"),
         ],
       },
     ],
   },
   {
     id: "achats",
-    libelle: "Achats",
+    libelle: $localize`:Groupe du menu:Achats`,
     icone: "truck",
     position: "haut",
     sections: [
       {
-        libelle: "Fournisseurs",
+        libelle: $localize`:Groupe du menu:Fournisseurs`,
         elements: [
-          e("achats.fournisseurs", "Fournisseurs", "/fournisseurs"),
-          e("achats.contacts", "Contacts fournisseurs", "/contacts-fournisseurs"),
+          e("achats.fournisseurs", $localize`:Entrée du menu:Fournisseurs`, "/fournisseurs"),
+          e("achats.contacts", $localize`:Entrée du menu:Contacts fournisseurs`, "/contacts-fournisseurs"),
         ],
       },
       {
-        libelle: "Documents",
+        libelle: $localize`:Groupe du menu:Documents`,
         elements: [
-          e("achats.demandes-prix", "Demandes de prix", "/demandes-prix"),
-          e("achats.commandes", "Commandes fournisseurs", "/commandes-fournisseurs"),
-          e("achats.receptions", "Réceptions", "/receptions"),
-          e("achats.factures", "Factures fournisseurs", "/factures-fournisseurs"),
-          e("achats.avoirs", "Avoirs fournisseurs", "/avoirs-fournisseurs"),
-          e("achats.factures-recues", "Factures reçues", "/factures-recues"),
-          e("achats.a-recevoir", "Éléments à recevoir", "/elements-a-recevoir"),
+          e("achats.demandes-prix", $localize`:Entrée du menu:Demandes de prix`, "/demandes-prix"),
+          e("achats.commandes", $localize`:Entrée du menu:Commandes fournisseurs`, "/commandes-fournisseurs"),
+          e("achats.receptions", $localize`:Entrée du menu:Réceptions`, "/receptions"),
+          e("achats.factures", $localize`:Entrée du menu:Factures fournisseurs`, "/factures-fournisseurs"),
+          e("achats.avoirs", $localize`:Entrée du menu:Avoirs fournisseurs`, "/avoirs-fournisseurs"),
+          e("achats.factures-recues", $localize`:Entrée du menu:Factures reçues`, "/factures-recues"),
+          e("achats.a-recevoir", $localize`:Entrée du menu:Éléments à recevoir`, "/elements-a-recevoir"),
         ],
       },
     ],
   },
   {
     id: "bibliotheque",
-    libelle: "Bibliothèque",
+    libelle: $localize`:Groupe du menu:Bibliothèque`,
     icone: "library",
     position: "haut",
     sections: [
       {
         elements: [
-          e("bibliotheque.articles", "Articles", "/bibliotheque"),
-          e("bibliotheque.tarifs-promotions", "Tarifs et promotions", "/tarifs-promotions"),
-          e("bibliotheque.operations-prix", "Opérations sur les prix", "/operations-prix"),
-          e("bibliotheque.catalogues-fournisseurs", "Catalogues fournisseurs", "/catalogues-fournisseurs"),
+          e("bibliotheque.articles", $localize`:Entrée du menu:Articles`, "/bibliotheque"),
+          e("bibliotheque.tarifs-promotions", $localize`:Entrée du menu:Tarifs et promotions`, "/tarifs-promotions"),
+          e("bibliotheque.operations-prix", $localize`:Entrée du menu:Opérations sur les prix`, "/operations-prix"),
+          e("bibliotheque.catalogues-fournisseurs", $localize`:Entrée du menu:Catalogues fournisseurs`, "/catalogues-fournisseurs"),
         ],
       },
       {
-        libelle: "Configurateur",
+        libelle: $localize`:Groupe du menu:Configurateur`,
         elements: [
-          e("bibliotheque.configurables", "Produits configurables", "/configurateur"),
-          e("bibliotheque.questions", "Questions", "/structure/questions"),
-          e("bibliotheque.variables", "Variables", "/structure/variables"),
+          e("bibliotheque.configurables", $localize`:Entrée du menu:Produits configurables`, "/configurateur"),
+          e("bibliotheque.questions", $localize`:Entrée du menu:Questions`, "/structure/questions"),
+          e("bibliotheque.variables", $localize`:Entrée du menu:Variables`, "/structure/variables"),
         ],
       },
       {
-        libelle: "Référentiel",
+        libelle: $localize`:Groupe du menu:Référentiel`,
         elements: [
-          e("bibliotheque.familles", "Familles d'articles", "/structure/familles-articles"),
-          e("bibliotheque.proprietes", "Propriétés des articles", "/structure/proprietes"),
-          e("bibliotheque.unites", "Unités de vente", "/structure/unites"),
-          e("bibliotheque.listes-tarifs", "Listes de tarifs", "/structure/tarifs"),
-          e("bibliotheque.regles-prix", "Règles de prix et de devis", "/structure/regles-prix"),
-          e("bibliotheque.eco-contribution", "Barème éco-contribution", "/structure/eco-contributions"),
+          e("bibliotheque.familles", $localize`:Entrée du menu:Familles d'articles`, "/structure/familles-articles"),
+          e("bibliotheque.proprietes", $localize`:Entrée du menu:Propriétés des articles`, "/structure/proprietes"),
+          e("bibliotheque.unites", $localize`:Entrée du menu:Unités de vente`, "/structure/unites"),
+          e("bibliotheque.listes-tarifs", $localize`:Entrée du menu:Listes de tarifs`, "/structure/tarifs"),
+          e("bibliotheque.regles-prix", $localize`:Entrée du menu:Règles de prix et de devis`, "/structure/regles-prix"),
+          e("bibliotheque.eco-contribution", $localize`:Entrée du menu:Barème éco-contribution`, "/structure/eco-contributions"),
         ],
       },
     ],
   },
   {
     id: "stock",
-    libelle: "Stock",
+    libelle: $localize`:Groupe du menu:Stock`,
     icone: "archive",
     position: "haut",
     sections: [
       {
         elements: [
-          e("stock.etat", "Stocks"), // phase 8
-          e("stock.mouvements", "Mouvements"), // phase 8
-          e("stock.inventaire", "Inventaire"), // phase 8
-          e("stock.depots", "Dépôts"), // phase 8
+          e("stock.etat", $localize`:Entrée du menu:Stocks`), // phase 8
+          e("stock.mouvements", $localize`:Entrée du menu:Mouvements`), // phase 8
+          e("stock.inventaire", $localize`:Entrée du menu:Inventaire`), // phase 8
+          e("stock.depots", $localize`:Entrée du menu:Dépôts`), // phase 8
         ],
       },
     ],
   },
   {
     id: "chantiers",
-    libelle: "Chantiers",
+    libelle: $localize`:Groupe du menu:Chantiers`,
     icone: "home",
     position: "haut",
     sections: [
       {
         elements: [
-          e("chantiers.affaires", "Affaires"), // phase 9
-          e("chantiers.interventions", "Interventions"), // phase 9
-          e("chantiers.temps", "Temps passé"), // phase 9
+          e("chantiers.affaires", $localize`:Entrée du menu:Affaires`), // phase 9
+          e("chantiers.interventions", $localize`:Entrée du menu:Interventions`), // phase 9
+          e("chantiers.temps", $localize`:Entrée du menu:Temps passé`), // phase 9
         ],
       },
     ],
   },
   {
     id: "comptabilite",
-    libelle: "Comptabilité",
+    libelle: $localize`:Groupe du menu:Comptabilité`,
     icone: "book-open",
     position: "haut",
     sections: [
       {
-        libelle: "Saisie",
+        libelle: $localize`:Groupe du menu:Saisie`,
         elements: [
-          e("comptabilite.ecriture", "Écriture comptable", "/ecritures/nouvelle"),
-          e("comptabilite.saisie-kilometre", "Saisie au kilomètre", "/ecritures/saisie"),
+          e("comptabilite.ecriture", $localize`:écriture comptable|Entrée du menu:Écriture comptable`, "/ecritures/nouvelle"),
+          e("comptabilite.saisie-kilometre", $localize`:Entrée du menu:Saisie au kilomètre`, "/ecritures/saisie"),
         ],
       },
       {
-        libelle: "Contrôle",
+        libelle: $localize`:Groupe du menu:Contrôle`,
         elements: [
-          e("comptabilite.lettrage", "Lettrage", "/lettrage"),
-          e("comptabilite.validation", "Validation", "/validation-ecritures"),
+          e("comptabilite.lettrage", $localize`:Entrée du menu:Lettrage`, "/lettrage"),
+          e("comptabilite.validation", $localize`:validation des écritures|Entrée du menu:Validation`, "/validation-ecritures"),
         ],
       },
       {
-        libelle: "Échanges",
-        elements: [e("comptabilite.echanges", "Exports et imports", "/exports-comptables")],
+        libelle: $localize`:Groupe du menu:Échanges`,
+        elements: [e("comptabilite.echanges", $localize`:Entrée du menu:Exports et imports`, "/exports-comptables")],
       },
       {
-        libelle: "États",
+        libelle: $localize`:Groupe du menu:États`,
         elements: [
-          e("comptabilite.balance-agee", "Balance âgée", "/balance-agee"),
-          e("comptabilite.e-reporting", "E-reporting", "/e-reporting"),
-          e("comptabilite.ecritures", "Écritures", "/ecritures"),
-          e("comptabilite.consultation", "Consultation de compte", "/consultation-compte"),
-          e("comptabilite.grand-livre", "Grand livre", "/grand-livre"),
-          e("comptabilite.balance", "Balance", "/balance"),
-          e("comptabilite.journaux-etat", "Journaux", "/journaux-comptables"),
-          e("comptabilite.tva", "Déclaration de TVA"), // phase 11
-          e("comptabilite.bilan", "Bilan et compte de résultat"), // phase 11
-          e("comptabilite.cloture", "Clôture"), // phase 11
+          e("comptabilite.balance-agee", $localize`:Entrée du menu:Balance âgée`, "/balance-agee"),
+          e("comptabilite.e-reporting", $localize`:Entrée du menu:E-reporting`, "/e-reporting"),
+          e("comptabilite.ecritures", $localize`:écriture comptable|Entrée du menu:Écritures`, "/ecritures"),
+          e("comptabilite.consultation", $localize`:Entrée du menu:Consultation de compte`, "/consultation-compte"),
+          e("comptabilite.grand-livre", $localize`:Entrée du menu:Grand livre`, "/grand-livre"),
+          e("comptabilite.balance", $localize`:balance comptable|Entrée du menu:Balance`, "/balance"),
+          e("comptabilite.journaux-etat", $localize`:journal comptable|Entrée du menu:Journaux`, "/journaux-comptables"),
+          e("comptabilite.tva", $localize`:Entrée du menu:Déclaration de TVA`), // phase 11
+          e("comptabilite.bilan", $localize`:Entrée du menu:Bilan et compte de résultat`), // phase 11
+          e("comptabilite.cloture", $localize`:clôture de l'exercice|Entrée du menu:Clôture`), // phase 11
         ],
       },
       {
-        libelle: "Paramétrage",
+        libelle: $localize`:Groupe du menu:Paramétrage`,
         elements: [
-          e("comptabilite.plan-comptable", "Plan comptable", "/structure/plan-comptable"),
-          e("comptabilite.journaux", "Journaux", "/structure/journaux"),
-          e("comptabilite.categories", "Catégories comptables", "/structure/categories-comptables"),
+          e("comptabilite.plan-comptable", $localize`:Entrée du menu:Plan comptable`, "/structure/plan-comptable"),
+          e("comptabilite.journaux", $localize`:journal comptable|Entrée du menu:Journaux`, "/structure/journaux"),
+          e("comptabilite.categories", $localize`:Entrée du menu:Catégories comptables`, "/structure/categories-comptables"),
         ],
       },
     ],
   },
   {
     id: "statistiques",
-    libelle: "Statistiques",
+    libelle: $localize`:Groupe du menu:Statistiques`,
     icone: "bar-chart",
     position: "haut",
     sections: [
       {
         elements: [
-          e("statistiques.ca", "Chiffre d'affaires"), // phase 13
-          e("statistiques.marges", "Marges"), // phase 13
-          e("statistiques.devis", "Devis transformés"), // phase 13
-          e("statistiques.articles", "Articles"), // phase 13
-          e("statistiques.commerciaux", "Commerciaux"), // phase 13
+          e("statistiques.ca", $localize`:Entrée du menu:Chiffre d'affaires`), // phase 13
+          e("statistiques.marges", $localize`:Entrée du menu:Marges`), // phase 13
+          e("statistiques.devis", $localize`:Entrée du menu:Devis transformés`), // phase 13
+          e("statistiques.articles", $localize`:Entrée du menu:Articles`), // phase 13
+          e("statistiques.commerciaux", $localize`:Entrée du menu:Commerciaux`), // phase 13
         ],
       },
     ],
   },
   {
     id: "test",
-    libelle: "En test",
+    libelle: $localize`:Groupe du menu:En test`,
     icone: "flask-conical",
     position: "haut",
     developpement: true,
-    sections: [{ elements: [e("test.grille", "Grille de lignes", "/dev/grille")] }],
+    sections: [{ elements: [e("test.grille", $localize`:Entrée du menu:Grille de lignes`, "/dev/grille")] }],
   },
   {
     id: "parametres",
-    libelle: "Paramètres",
+    libelle: $localize`:Groupe du menu:Paramètres`,
     icone: "settings",
     position: "bas",
     sections: [
       {
         elements: [
-          e("parametres.preferences", "Préférences", "/parametres"),
-          e("parametres.modeles-impression", "Modèles d'impression", "/structure/modeles-impression"),
-          e("parametres.modeles-email", "Modèles d'email", "/structure/modeles-email"),
-          e("parametres.commerciaux", "Commerciaux", "/structure/commerciaux"),
-          e("parametres.sauvegarde", "Sauvegarde", "/sauvegarde"),
-          e("parametres.utilisateurs", "Utilisateurs et droits"), // phase 14
-          e("parametres.modeles-courrier", "Modèles de courrier"), // phase 14
-          e("parametres.societes", "Sociétés", "/societes"),
-          e("parametres.devises", "Devises"), // phase 15
+          e("parametres.preferences", $localize`:Entrée du menu:Préférences`, "/parametres"),
+          e("parametres.modeles-impression", $localize`:Entrée du menu:Modèles d'impression`, "/structure/modeles-impression"),
+          e("parametres.modeles-email", $localize`:Entrée du menu:Modèles d'email`, "/structure/modeles-email"),
+          e("parametres.commerciaux", $localize`:Entrée du menu:Commerciaux`, "/structure/commerciaux"),
+          e("parametres.sauvegarde", $localize`:Entrée du menu:Sauvegarde`, "/sauvegarde"),
+          e("parametres.utilisateurs", $localize`:Entrée du menu:Utilisateurs et droits`), // phase 14
+          e("parametres.modeles-courrier", $localize`:Entrée du menu:Modèles de courrier`), // phase 14
+          e("parametres.societes", $localize`:Entrée du menu:Sociétés`, "/societes"),
+          e("parametres.devises", $localize`:Entrée du menu:Devises`), // phase 15
         ],
       },
     ],
   },
   {
     id: "aide",
-    libelle: "Aide",
+    libelle: $localize`:Groupe du menu:Aide`,
     icone: "info",
     position: "bas",
     sections: [
       {
         elements: [
-          e("aide.formules", "Formules de calcul", "/aide/formules"),
-          e("aide.support", "Support", "/aide/support"),
-          e("aide.a-propos", "Informations", "/a-propos"),
+          e("aide.formules", $localize`:Entrée du menu:Formules de calcul`, "/aide/formules"),
+          e("aide.support", $localize`:Entrée du menu:Support`, "/aide/support"),
+          e("aide.a-propos", $localize`:Entrée du menu:Informations`, "/a-propos"),
         ],
       },
     ],

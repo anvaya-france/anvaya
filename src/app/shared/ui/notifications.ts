@@ -75,6 +75,7 @@ const STYLES: Record<TypeNotification, { icone: IconName; couleur: string }> = {
             type="button"
             class="-m-1 rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
             aria-label="Fermer"
+            i18n-aria-label="Bouton qui ferme une notification"
             (click)="service.fermer(n.id)"
           >
             <app-icon name="x" class="size-4" />

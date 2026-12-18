@@ -7,6 +7,7 @@ use super::{NatureFacture, TypeDocument};
 use crate::commun::calcul::{RemiseGlobale, TypeLigne, CENT_POUR_CENT};
 use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 fn erreur<T>(champ: impl Into<String>, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
@@ -18,7 +19,7 @@ pub fn date_valide(texte: &str) -> bool {
 
 fn verifier_date(champ: &str, valeur: Option<&str>) -> Resultat<()> {
     match valeur {
-        Some(d) if !date_valide(d) => erreur(champ, "Date invalide."),
+        Some(d) if !date_valide(d) => erreur(champ, tr!("Date invalide.")),
         _ => Ok(()),
     }
 }
@@ -121,11 +122,12 @@ pub fn nettoyer(mut s: SaisieDocument) -> SaisieDocument {
 /// Contrôles de forme. Les références (client, articles, taux…) sont vérifiées par `repo`.
 pub fn valider(s: &SaisieDocument, type_document: TypeDocument) -> Resultat<()> {
     if s.client_id.is_none() {
-        return erreur("clientId", "Choisissez un client.");
+        return erreur("clientId", tr!("Choisissez un client."));
     }
     if !date_valide(&s.date) {
-        return erreur("date", "Date du document invalide.");
+        return erreur("date", tr!("Date du document invalide."));
     }
+    s.langue.verifier_pour_documents("langue")?;
     verifier_date("dateValidite", s.date_validite.as_deref())?;
     verifier_date("dateDebutTravaux", s.date_debut_travaux.as_deref())?;
     verifier_date("dateLivraison", s.date_livraison.as_deref())?;
@@ -133,69 +135,69 @@ pub fn valider(s: &SaisieDocument, type_document: TypeDocument) -> Resultat<()> 
     if let Some(l) = &s.date_livraison {
         // Une facture peut suivre la livraison ; une commande la précède.
         if type_document == TypeDocument::CommandeClient && l < &s.date {
-            return erreur("dateLivraison", "La livraison prévue ne peut pas précéder la date de la commande.");
+            return erreur("dateLivraison", tr!("La livraison prévue ne peut pas précéder la date de la commande."));
         }
     }
     if !(0..=500).contains(&s.retenue_pourcent) {
         return erreur(
             "retenuePourcent",
-            "La retenue de garantie est de 5 % au plus (loi n° 71-584 du 16 juillet 1971).",
+            tr!("La retenue de garantie est de 5 % au plus (loi n° 71-584 du 16 juillet 1971)."),
         );
     }
     if let Some(c) = &s.categorie_operation {
         if !matches!(c.as_str(), "biens" | "services" | "mixte") {
-            return erreur("categorieOperation", "Catégorie de l'opération inconnue.");
+            return erreur("categorieOperation", tr!("Catégorie de l'opération inconnue."));
         }
     }
     if s.acompte_montant_ttc.is_some_and(|m| m <= 0) {
-        return erreur("acompteMontantTtc", "Le montant de l'acompte doit être positif.");
+        return erreur("acompteMontantTtc", tr!("Le montant de l'acompte doit être positif."));
     }
     if let Some(v) = &s.date_validite {
         if v < &s.date {
-            return erreur("dateValidite", "La date de validité ne peut pas précéder la date du devis.");
+            return erreur("dateValidite", tr!("La date de validité ne peut pas précéder la date du devis."));
         }
     }
     if let Some(p) = s.acompte_pourcent {
         if !(0..=CENT_POUR_CENT).contains(&p) {
-            return erreur("acomptePourcent", "L'acompte va de 0 à 100 %.");
+            return erreur("acomptePourcent", tr!("L'acompte va de 0 à 100 %."));
         }
     }
     match s.remise_globale {
         RemiseGlobale::Pourcentage(p) if !(0..=CENT_POUR_CENT).contains(&p) => {
-            return erreur("remiseGlobale", "La remise va de 0 à 100 %.");
+            return erreur("remiseGlobale", tr!("La remise va de 0 à 100 %."));
         }
-        RemiseGlobale::Montant(m) if m < 0 => return erreur("remiseGlobale", "La remise ne peut pas être négative."),
+        RemiseGlobale::Montant(m) if m < 0 => return erreur("remiseGlobale", tr!("La remise ne peut pas être négative.")),
         _ => {}
     }
     if s.lignes.len() > 2000 {
-        return erreur("lignes", "Un document ne peut pas dépasser 2 000 lignes.");
+        return erreur("lignes", tr!("Un document ne peut pas dépasser 2 000 lignes."));
     }
     for (i, l) in s.lignes.iter().enumerate() {
         let champ = |nom: &str| format!("lignes.{i}.{nom}");
         match l.type_ligne {
             TypeLigne::Deduction if !matches!(type_document, TypeDocument::Facture | TypeDocument::Avoir) => {
-                return erreur(champ("type"), "Les déductions d'acompte ne figurent que sur les factures.");
+                return erreur(champ("type"), tr!("Les déductions d'acompte ne figurent que sur les factures."));
             }
             TypeLigne::Article if l.article_id.is_none() => {
-                return erreur(champ("code"), format!("Ligne {} : choisissez un article dans le catalogue.", i + 1));
+                return erreur(champ("code"), tr!("Ligne {numero} : choisissez un article dans le catalogue.", numero = i + 1));
             }
             TypeLigne::Titre | TypeLigne::Texte if l.designation.trim().is_empty() => {
-                return erreur(champ("designation"), format!("Ligne {} : le texte est vide.", i + 1));
+                return erreur(champ("designation"), tr!("Ligne {numero} : le texte est vide.", numero = i + 1));
             }
             _ => {}
         }
         if l.type_ligne.a_un_montant() {
             if l.designation.trim().is_empty() {
-                return erreur(champ("designation"), format!("Ligne {} : la désignation est obligatoire.", i + 1));
+                return erreur(champ("designation"), tr!("Ligne {numero} : la désignation est obligatoire.", numero = i + 1));
             }
             if !(0..=CENT_POUR_CENT).contains(&l.remise) {
-                return erreur(champ("remise"), format!("Ligne {} : la remise va de 0 à 100 %.", i + 1));
+                return erreur(champ("remise"), tr!("Ligne {numero} : la remise va de 0 à 100 %.", numero = i + 1));
             }
             if l.avancement.is_some_and(|a| !(0..=CENT_POUR_CENT).contains(&a)) {
-                return erreur(champ("avancement"), format!("Ligne {} : l'avancement va de 0 à 100 %.", i + 1));
+                return erreur(champ("avancement"), tr!("Ligne {numero} : l'avancement va de 0 à 100 %.", numero = i + 1));
             }
             if l.quantite.abs() > 1_000_000_000_000 || l.prix_unitaire.abs() > 100_000_000_000_000 {
-                return erreur(champ("quantite"), format!("Ligne {} : montant trop élevé.", i + 1));
+                return erreur(champ("quantite"), tr!("Ligne {numero} : montant trop élevé.", numero = i + 1));
             }
         }
     }

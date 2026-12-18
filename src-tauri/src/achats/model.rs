@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{ActionAchat, EtatAchat, LieuLivraison, TypeAchat};
 use crate::commun::calcul::TypeLigne;
+use crate::i18n::Langue;
 
 /// Ligne enregistrée.
 #[derive(Debug, Clone, Serialize)]
@@ -118,6 +119,10 @@ pub struct SaisieAchat {
     /// Facture : à payer le ; vide : calculée d'après les conditions du fournisseur.
     #[serde(default)]
     pub date_echeance: Option<String>,
+    /// Langue du document (PDF, e-mails). Absente : celle du fournisseur pour un nouveau document,
+    /// inchangée pour une modification.
+    #[serde(default)]
+    pub langue: Option<Langue>,
     #[serde(default)]
     pub lignes: Vec<SaisieLigneAchat>,
 }
@@ -319,6 +324,8 @@ pub struct DocumentAchat {
     pub introduction: Option<String>,
     pub notes: Option<String>,
     pub notes_internes: Option<String>,
+    /// Langue du document (PDF, e-mails), copiée du fournisseur à la création.
+    pub langue: Langue,
     pub total_ht: i64,
     pub total_tva: i64,
     pub total_ttc: i64,

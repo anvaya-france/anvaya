@@ -29,6 +29,7 @@ use crate::commun::calcul::vers_unites;
 use crate::error::{AppError, Resultat};
 use crate::expression::dictionnaire::{type_donnee, type_question, Question as QuestionDico};
 use crate::expression::{TypeExpr, Usage};
+use crate::tr;
 
 /// Les fichiers exportés avant le renommage (`ancien_nom::ANCIEN_FORMAT_CONFIGURATEUR`) se lisent aussi.
 pub const FORMAT: &str = "anvaya-configurateur";
@@ -591,7 +592,7 @@ fn refus(message: impl Into<String>) -> AppError {
 /// Erreur d'un élément importé : rien n'est importé, l'élément est nommé.
 fn dans(quoi: String) -> impl FnOnce(AppError) -> AppError {
     move |e| match e {
-        AppError::Validation { message, .. } | AppError::Doublon { message, .. } => refus(format!("Rien n'a été importé. {quoi} : {message}")),
+        AppError::Validation { message, .. } | AppError::Doublon { message, .. } => refus(tr!("Rien n'a été importé. {element} : {message}", element = quoi, message = message)),
         autre => autre,
     }
 }
@@ -602,7 +603,7 @@ fn euros_texte(v: i64) -> String {
 }
 
 fn euros(t: &str, quoi: &str) -> Resultat<i64> {
-    vers_unites(t, 4).filter(|v| *v >= 0).ok_or_else(|| refus(format!("Rien n'a été importé. {quoi} : prix « {t} » illisible.")))
+    vers_unites(t, 4).filter(|v| *v >= 0).ok_or_else(|| refus(tr!("Rien n'a été importé. {element} : prix « {prix} » illisible.", element = quoi, prix = t)))
 }
 
 fn euros_opt(t: &Option<String>, quoi: &str) -> Resultat<Option<i64>> {
@@ -619,7 +620,7 @@ fn milliemes_texte(v: i64) -> String {
 }
 
 fn milliemes(t: &str, quoi: &str) -> Resultat<i64> {
-    vers_unites(t, 3).filter(|v| *v > 0).ok_or_else(|| refus(format!("Rien n'a été importé. {quoi} : nombre « {t} » illisible.")))
+    vers_unites(t, 3).filter(|v| *v > 0).ok_or_else(|| refus(tr!("Rien n'a été importé. {element} : nombre « {nombre} » illisible.", element = quoi, nombre = t)))
 }
 
 /// Ce qui diffère entre une question reprise de la base et celle du fichier : réponses absentes,
@@ -628,14 +629,14 @@ fn differences_question(conn: &Connection, id: i64, q: &QuestionFichier) -> Resu
     let ici = questions::lire(conn, id)?.question;
     let mut d = Vec::new();
     let prix_lisible = |prix: Option<i64>, formule: Option<String>, article: bool| match (prix, formule, article) {
-        (_, _, true) => "le prix de l'article".to_string(),
-        (_, Some(f), _) => format!("la formule {f}"),
-        (Some(p), None, _) => format!("{} €", euros_texte(p)),
-        (None, None, _) => "aucun prix".to_string(),
+        (_, _, true) => tr!(sens = "prix d'une réponse, comparé entre la base et le fichier"; "le prix de l'article"),
+        (_, Some(f), _) => tr!(sens = "prix d'une réponse, comparé entre la base et le fichier"; "la formule {formule}", formule = f),
+        (Some(p), None, _) => tr!("{montant} €", montant = euros_texte(p)),
+        (None, None, _) => tr!(sens = "prix d'une réponse, comparé entre la base et le fichier"; "aucun prix"),
     };
     for rf in &q.reponses {
         let Some(r) = ici.reponses.iter().find(|r| r.code.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(&rf.code))) else {
-            d.push(format!("question « {} » : la réponse « {} » du fichier n'existe pas ici", q.code, rf.code));
+            d.push(tr!("question « {question} » : la réponse « {reponse} » du fichier n'existe pas ici", question = q.code, reponse = rf.code));
             continue;
         };
         let (prix_ici, formule_ici, article_ici) = match r.prix.mode {
@@ -646,23 +647,24 @@ fn differences_question(conn: &Connection, id: i64, q: &QuestionFichier) -> Resu
         };
         let prix_fichier = rf.prix.as_deref().and_then(|t| vers_unites(t, 4));
         if prix_ici != prix_fichier || formule_ici != texte(&rf.formule) || article_ici != rf.prix_article {
-            d.push(format!(
-                "question « {} », réponse « {} » : {} ici, {} dans le fichier",
-                q.code,
-                rf.code,
-                prix_lisible(prix_ici, formule_ici, article_ici),
-                prix_lisible(prix_fichier, texte(&rf.formule), rf.prix_article)
+            // Les deux prix : « le prix de l'article », « la formule … », « 12.5 € » ou « aucun prix ».
+            d.push(tr!(
+                "question « {question} », réponse « {reponse} » : {prix_ici} ici, {prix_fichier} dans le fichier",
+                question = q.code,
+                reponse = rf.code,
+                prix_ici = prix_lisible(prix_ici, formule_ici, article_ici),
+                prix_fichier = prix_lisible(prix_fichier, texte(&rf.formule), rf.prix_article)
             ));
         }
         if texte(&r.code_externe) != texte(&rf.code_externe) {
-            d.push(format!("question « {} », réponse « {} » : code externe différent", q.code, rf.code));
+            d.push(tr!("question « {question} », réponse « {reponse} » : code externe différent", question = q.code, reponse = rf.code));
         }
         if texte(&r.quantite) != texte(&rf.quantite) {
-            d.push(format!("question « {} », réponse « {} » : quantité différente", q.code, rf.code));
+            d.push(tr!("question « {question} », réponse « {reponse} » : quantité différente", question = q.code, reponse = rf.code));
         }
     }
     if ici.valeur_min != q.min || ici.valeur_max != q.max || texte(&ici.valeur_defaut) != texte(&q.defaut) {
-        d.push(format!("question « {} » : bornes ou valeur par défaut différentes", q.code));
+        d.push(tr!("question « {question} » : bornes ou valeur par défaut différentes", question = q.code));
     }
     Ok(d)
 }
@@ -786,10 +788,10 @@ fn ecrire_vente(tx: &Transaction<'_>, id: i64, v: &VenteFichier, quoi: &str, for
             "INSERT OR REPLACE INTO articles_eco_contributions (article_id, filiere, montant, expression_montant) VALUES (?1, ?2, ?3, ?4)",
             rusqlite::params![id, e.filiere, if formule.is_some() { None } else { montant }, formule],
         )
-        .map_err(|e2| refus(format!("Rien n'a été importé. {quoi} : éco-contribution « {} » refusée ({e2}).", e.filiere)))?;
+        .map_err(|e2| refus(tr!("Rien n'a été importé. {element} : éco-contribution « {filiere} » refusée ({erreur}).", element = quoi, filiere = e.filiere, erreur = e2)))?;
     }
     for (ordre, c) in v.composants.iter().enumerate() {
-        let article = article_par_code(tx, &c.article)?.ok_or_else(|| refus(format!("Rien n'a été importé. {quoi} : composant « {} » absent.", c.article)))?;
+        let article = article_par_code(tx, &c.article)?.ok_or_else(|| refus(tr!("Rien n'a été importé. {element} : composant « {composant} » absent.", element = quoi, composant = c.article)))?;
         tx.execute(
             "INSERT INTO articles_composants (ouvrage_id, article_id, quantite, expression_quantite, inclure_si, perte, facultatif, imprimer_devis, ordre)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
@@ -834,8 +836,8 @@ fn ecrire_vente(tx: &Transaction<'_>, id: i64, v: &VenteFichier, quoi: &str, for
         // Les contrôles de la fiche article (sixième audit : un fichier pouvait poser un prix qui
         // débordait dans les calculs, des dates illisibles…).
         crate::catalogue::validation::verifier_bareme(0, &saisie, crate::catalogue::Nature::Fourniture)
-            .map_err(dans(format!("{quoi}, barème « {} »", b.nom)))?;
-        let bareme = repo::inserer_bareme(tx, &saisie).map_err(dans(format!("{quoi}, barème « {} »", b.nom)))?;
+            .map_err(dans(tr!("{element}, barème « {bareme} »", element = quoi, bareme = b.nom)))?;
+        let bareme = repo::inserer_bareme(tx, &saisie).map_err(dans(tr!("{element}, barème « {bareme} »", element = quoi, bareme = b.nom)))?;
         tx.execute("INSERT INTO articles_baremes (article_id, bareme_id) VALUES (?1, ?2)", [id, bareme])?;
     }
     Ok(())
@@ -970,26 +972,26 @@ pub const REGLES_IMPORT_MAX: usize = 2000;
 
 /// Lit un fichier de modèle (format et version contrôlés).
 pub fn lire_json(t: &str) -> Resultat<FichierModele> {
-    let v: serde_json::Value = serde_json::from_str(t).map_err(|_| refus("Ce fichier n'est pas un fichier JSON lisible."))?;
+    let v: serde_json::Value = serde_json::from_str(t).map_err(|_| refus(tr!("Ce fichier n'est pas un fichier JSON lisible.")))?;
     let format = v.get("format").and_then(|f| f.as_str());
     if format != Some(FORMAT) && format != Some(crate::ancien_nom::ANCIEN_FORMAT_CONFIGURATEUR) {
-        return Err(refus(format!("Ce fichier n'est pas un modèle du configurateur {}.", crate::application::NOM)));
+        return Err(refus(tr!("Ce fichier n'est pas un modèle du configurateur {application}.", application = crate::application::NOM)));
     }
     if v.get("version").and_then(|x| x.as_i64()).unwrap_or(0) > VERSION {
-        return Err(refus(format!("Ce modèle vient d'une version plus récente de {} : mettez le logiciel à jour pour l'importer.", crate::application::NOM)));
+        return Err(refus(tr!("Ce modèle vient d'une version plus récente de {application} : mettez le logiciel à jour pour l'importer.", application = crate::application::NOM)));
     }
-    serde_json::from_value(v).map_err(|e| refus(format!("Modèle illisible : {e}.")))
+    serde_json::from_value(v).map_err(|e| refus(tr!("Modèle illisible : {erreur}.", erreur = e)))
 }
 
 // --- Import ---------------------------------------------------------------------------------
 
 /// Importe un fichier de modèle ; rien n'est créé en cas d'erreur.
 pub fn importer(conn: &mut Connection, chemin: &Path) -> Resultat<BilanImportModele> {
-    let taille = std::fs::metadata(chemin).map_err(|e| refus(format!("Fichier illisible : {e}")))?.len();
+    let taille = std::fs::metadata(chemin).map_err(|e| refus(tr!("Fichier illisible : {erreur}", erreur = e)))?.len();
     if taille > FICHIER_MAX {
-        return Err(refus("Ce fichier dépasse 64 Mo : ce n'est pas un modèle exporté par anvaya."));
+        return Err(refus(tr!("Ce fichier dépasse 64 Mo : ce n'est pas un modèle exporté par anvaya.")));
     }
-    let t = std::fs::read_to_string(chemin).map_err(|e| refus(format!("Fichier illisible : {e}")))?;
+    let t = std::fs::read_to_string(chemin).map_err(|e| refus(tr!("Fichier illisible : {erreur}", erreur = e)))?;
     let fichier = lire_json(&t)?;
     let tx = conn.transaction()?;
     let bilan = importer_dans(&tx, &fichier)?;
@@ -1001,33 +1003,33 @@ pub fn importer(conn: &mut Connection, chemin: &Path) -> Resultat<BilanImportMod
 fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     let mut c: Vec<String> = Vec::new();
     if !f.modeles.iter().any(|m| m.code == f.modele) {
-        c.push(format!("le modèle « {} » manque dans le fichier", f.modele));
+        c.push(tr!("le modèle « {modele} » manque dans le fichier", modele = f.modele));
     }
     if modele_par_code(tx, &f.modele)?.is_some() {
-        c.push(format!("le modèle « {} » existe déjà", f.modele));
+        c.push(tr!("le modèle « {modele} » existe déjà", modele = f.modele));
     }
     // Les composants des ouvrages : dans le fichier, ou déjà dans la base.
     let dans_le_fichier: HashSet<String> = f.articles.iter().map(|a| a.code.to_lowercase()).chain(f.produits.iter().map(|p| p.code.to_lowercase())).collect();
     for (code, vente) in f.articles.iter().map(|a| (&a.code, &a.vente)).chain(f.produits.iter().map(|p| (&p.code, &p.vente))) {
         for comp in &vente.composants {
             if !dans_le_fichier.contains(&comp.article.to_lowercase()) && article_par_code(tx, &comp.article)?.is_none() {
-                c.push(format!("le composant « {} » de « {code} » manque", comp.article));
+                c.push(tr!("le composant « {composant} » de « {article} » manque", composant = comp.article, article = code));
             }
         }
     }
     for m in f.modeles.iter().filter(|m| m.regles.len() > REGLES_IMPORT_MAX) {
-        c.push(format!("le modèle « {} » a {} règles (au plus {REGLES_IMPORT_MAX})", m.code, m.regles.len()));
+        c.push(tr!("le modèle « {modele} » a {nombre} règles (au plus {maximum})", modele = m.code, nombre = m.regles.len(), maximum = REGLES_IMPORT_MAX));
     }
     let mut produits_vus = HashSet::new();
     for p in &f.produits {
         if article_par_code(tx, &p.code)?.is_some() {
-            c.push(format!("l'article « {} » existe déjà", p.code));
+            c.push(tr!("l'article « {article} » existe déjà", article = p.code));
         }
         if !produits_vus.insert(p.code.to_lowercase()) {
-            c.push(format!("l'article « {} » est deux fois dans le fichier", p.code));
+            c.push(tr!("l'article « {article} » est deux fois dans le fichier", article = p.code));
         }
         if !f.modeles.iter().any(|m| m.code == p.modele) {
-            c.push(format!("le modèle « {} » de l'article « {} » manque dans le fichier", p.modele, p.code));
+            c.push(tr!("le modèle « {modele} » de l'article « {article} » manque dans le fichier", modele = p.modele, article = p.code));
         }
     }
 
@@ -1036,7 +1038,7 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     for x in &f.familles {
         if let Some(p) = &x.parent {
             if !familles_vues.contains(p.as_str()) && famille_par_code(tx, p)?.is_none() {
-                c.push(format!("famille {} : la famille parente « {p} » manque", x.code));
+                c.push(tr!("famille {famille} : la famille parente « {parente} » manque", famille = x.code, parente = p));
             }
         }
         familles_vues.insert(x.code.as_str());
@@ -1045,7 +1047,7 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     for q in &f.questions {
         if let Some(fam) = &q.famille {
             if !famille_connue(fam)? {
-                c.push(format!("{} : la famille « {fam} » manque", q.code));
+                c.push(tr!("{question} : la famille « {famille} » manque", question = q.code, famille = fam));
             }
         }
     }
@@ -1054,11 +1056,12 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     let proprietes_fichier: HashSet<&str> = f.proprietes.iter().map(|p| p.code.as_str()).collect();
     for p in &f.proprietes {
         if TypeDonnee::parse(&p.type_donnee).is_none() {
-            c.push(format!("propriété {} : type « {} » inconnu", p.code, p.type_donnee));
+            c.push(tr!("propriété {propriete} : type « {type_donnee} » inconnu", propriete = p.code, type_donnee = p.type_donnee));
         }
         if let Some((_, genre)) = propriete_par_code(tx, &p.code)? {
             if genre != p.type_donnee {
-                c.push(format!("propriété {} : type {genre} ici, {} dans le fichier", p.code, p.type_donnee));
+                // Les types sont les codes du fichier (« nombre », « liste »…).
+                c.push(tr!("propriété {propriete} : type {type_ici} ici, {type_fichier} dans le fichier", propriete = p.code, type_ici = genre, type_fichier = p.type_donnee));
             }
         }
     }
@@ -1066,7 +1069,7 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     for (article, valeurs) in valeurs_articles {
         for code in valeurs.keys() {
             if !proprietes_fichier.contains(code.as_str()) && propriete_par_code(tx, code)?.is_none() {
-                c.push(format!("article {article} : propriété « {code} » absente"));
+                c.push(tr!("article {article} : propriété « {propriete} » absente", article = article, propriete = code));
             }
         }
     }
@@ -1088,12 +1091,12 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     }
     for u in unites {
         if unite(tx, u)?.is_none() {
-            c.push(format!("l'unité « {u} » n'existe pas ici"));
+            c.push(tr!("l'unité « {unite} » n'existe pas ici", unite = u));
         }
     }
     for t in taux {
         if taux_tva(tx, t)?.is_none() {
-            c.push(format!("aucun taux de TVA actif à {t} %"));
+            c.push(tr!("aucun taux de TVA actif à {taux} %", taux = t));
         }
     }
 
@@ -1101,11 +1104,13 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
     let variables_fichier: HashSet<&str> = f.variables.iter().map(|v| v.code.as_str()).collect();
     for v in &f.variables {
         match variable_par_code(tx, &v.code)? {
-            Some((_, genre)) if genre != v.type_donnee => c.push(format!("variable {} : type {genre} ici, {} dans le fichier", v.code, v.type_donnee)),
+            Some((_, genre)) if genre != v.type_donnee => {
+                c.push(tr!("variable {variable} : type {type_ici} ici, {type_fichier} dans le fichier", variable = v.code, type_ici = genre, type_fichier = v.type_donnee))
+            }
             Some(_) => {}
             None => {
                 if question_par_code(tx, &v.code)?.is_some() {
-                    c.push(format!("« {} » est ici le code d'une question, une variable dans le fichier", v.code));
+                    c.push(tr!("« {code} » est ici le code d'une question, une variable dans le fichier", code = v.code));
                 }
             }
         }
@@ -1115,25 +1120,27 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
         let codes: Vec<String> = q.reponses.iter().map(|r| r.code.clone()).collect();
         questions_fichier.insert(q.code.as_str(), codes.iter().map(|x| x.to_lowercase()).collect());
         match question_par_code(tx, &q.code)? {
-            Some((_, genre, _)) if genre != q.type_question => c.push(format!("{} : type {genre} ici, {} dans le fichier", q.code, q.type_question)),
+            Some((_, genre, _)) if genre != q.type_question => {
+                c.push(tr!("{question} : type {type_ici} ici, {type_fichier} dans le fichier", question = q.code, type_ici = genre, type_fichier = q.type_question))
+            }
             Some((_, _, ici)) => {
                 for r in codes.iter().filter(|r| !ici.iter().any(|x| x.eq_ignore_ascii_case(r))) {
-                    c.push(format!("{} : réponse « {r} » absente ici", q.code));
+                    c.push(tr!("{question} : réponse « {reponse} » absente ici", question = q.code, reponse = r));
                 }
                 for r in ici.iter().filter(|r| !codes.iter().any(|x| x.eq_ignore_ascii_case(r))) {
-                    c.push(format!("{} : réponse « {r} » absente du fichier", q.code));
+                    c.push(tr!("{question} : réponse « {reponse} » absente du fichier", question = q.code, reponse = r));
                 }
             }
             None => {
                 if variable_par_code(tx, &q.code)?.is_some() {
-                    c.push(format!("« {} » est ici le code d'une variable, une question dans le fichier", q.code));
+                    c.push(tr!("« {code} » est ici le code d'une variable, une question dans le fichier", code = q.code));
                 }
             }
         }
         for r in &q.reponses {
             for code in r.variables.keys() {
                 if !variables_fichier.contains(code.as_str()) && variable_par_code(tx, code)?.is_none() {
-                    c.push(format!("{} : variable « {code} » absente", q.code));
+                    c.push(tr!("{question} : variable « {variable} » absente", question = q.code, variable = code));
                 }
             }
         }
@@ -1146,7 +1153,7 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
         for r in &q.reponses {
             if let Some(a) = &r.article {
                 if !article_connu(a)? {
-                    c.push(format!("{} : article « {a} » absent", q.code));
+                    c.push(tr!("{question} : article « {article} » absent", question = q.code, article = a));
                 }
             }
         }
@@ -1156,17 +1163,17 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
         for e in &m.etapes {
             for q in &e.questions {
                 if !questions_fichier.contains_key(q.as_str()) {
-                    c.push(format!("modèle {} : la question « {q} » manque dans le fichier", m.code));
+                    c.push(tr!("modèle {modele} : la question « {question} » manque dans le fichier", modele = m.code, question = q));
                 }
             }
         }
         for s in &m.sous_produits {
             if !modeles_vus.contains(s.modele.as_str()) {
-                c.push(format!("modèle {} : le sous-produit « {} » doit être plus haut dans le fichier", m.code, s.modele));
+                c.push(tr!("modèle {modele} : le sous-produit « {sous_produit} » doit être plus haut dans le fichier", modele = m.code, sous_produit = s.modele));
             }
             if let Some(a) = &s.article {
                 if !article_connu(a)? {
-                    c.push(format!("modèle {} : article « {a} » absent", m.code));
+                    c.push(tr!("modèle {modele} : article « {article} » absent", modele = m.code, article = a));
                 }
             }
         }
@@ -1174,7 +1181,7 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
             if ["ajouter_article", "retirer_article"].contains(&r.action.as_str()) {
                 if let Some(a) = texte(&r.cible) {
                     if !article_connu(&a)? {
-                        c.push(format!("règle « {} » : article « {a} » absent", r.nom));
+                        c.push(tr!("règle « {regle} » : article « {article} » absent", regle = r.nom, article = a));
                     }
                 }
             }
@@ -1185,17 +1192,17 @@ fn conflits(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<Vec<String>> {
         let r = &p.reglages;
         for x in r.questions.iter().map(|x| &x.question).chain(r.reponses.iter().map(|x| &x.question)) {
             if !questions_fichier.contains_key(x.as_str()) {
-                c.push(format!("article {} : la question « {x} » manque dans le fichier", p.code));
+                c.push(tr!("article {article} : la question « {question} » manque dans le fichier", article = p.code, question = x));
             }
         }
         for x in &r.reponses {
             if questions_fichier.get(x.question.as_str()).is_some_and(|codes| !codes.contains(&x.reponse.to_lowercase())) {
-                c.push(format!("article {} : la réponse « {} » manque à la question « {} »", p.code, x.reponse, x.question));
+                c.push(tr!("article {article} : la réponse « {reponse} » manque à la question « {question} »", article = p.code, reponse = x.reponse, question = x.question));
             }
         }
         for code in r.variables.keys() {
             if !variables_fichier.contains(code.as_str()) && variable_par_code(tx, code)?.is_none() {
-                c.push(format!("article {} : variable « {code} » absente", p.code));
+                c.push(tr!("article {article} : variable « {variable} » absente", article = p.code, variable = code));
             }
         }
     }
@@ -1215,7 +1222,8 @@ fn prix_reponse(prix: &Option<String>, formule: &Option<String>, quoi: &str) -> 
 pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanImportModele> {
     let c = conflits(tx, f)?;
     if !c.is_empty() {
-        return Err(refus(format!("Rien n'a été importé : {}.", c.join(" ; "))));
+        let liste = c.into_iter().reduce(|liste, suivant| tr!(sens = "liste de conflits d'import"; "{liste} ; {suivant}", liste = liste, suivant = suivant)).unwrap_or_default();
+        return Err(refus(tr!("Rien n'a été importé : {conflits}.", conflits = liste)));
     }
     let mut bilan = BilanImportModele::default();
     let catalogue = catalogue_propre(tx)?;
@@ -1233,18 +1241,18 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             Some(p) => famille_par_code(tx, p)?,
             None => None,
         };
-        let coefficient = x.coefficient.as_deref().map(|c| milliemes(c, &format!("Famille « {} »", x.nom))).transpose()?;
+        let coefficient = x.coefficient.as_deref().map(|c| milliemes(c, &tr!("Famille « {famille} »", famille = x.nom))).transpose()?;
         familles::enregistrer(
             tx,
             FamilleArticle { code: Some(x.code.clone()), parent_id, nom: x.nom.clone(), taux_tva_id, mode_prix: x.mode_prix, coefficient, actif: true, ..Default::default() },
         )
-            .map_err(dans(format!("Famille « {} »", x.nom)))?;
-        bilan.crees.push(format!("famille « {} »", x.nom));
+            .map_err(dans(tr!("Famille « {famille} »", famille = x.nom)))?;
+        bilan.crees.push(tr!("famille « {famille} »", famille = x.nom));
     }
     // Propriétés des articles : reprises par code, sinon créées avec leurs valeurs.
     for p in &f.proprietes {
         if propriete_par_code(tx, &p.code)?.is_some() {
-            bilan.repris.push(format!("propriété « {} »", p.code));
+            bilan.repris.push(tr!("propriété « {propriete} »", propriete = p.code));
             continue;
         }
         let unite_id = match &p.unite {
@@ -1263,8 +1271,8 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                 ..Default::default()
             },
         )
-        .map_err(dans(format!("Propriété « {} »", p.code)))?;
-        bilan.crees.push(format!("propriété « {} »", p.code));
+        .map_err(dans(tr!("Propriété « {propriete} »", propriete = p.code)))?;
+        bilan.crees.push(tr!("propriété « {propriete} »", propriete = p.code));
     }
     let famille_id = |code: &Option<String>| -> Resultat<Option<i64>> {
         match code {
@@ -1276,7 +1284,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
     let mut ventes: Vec<(i64, &VenteFichier, String)> = Vec::new();
     for a in &f.articles {
         if let Some(ici) = article_par_code(tx, &a.code)? {
-            bilan.repris.push(format!("article « {} »", a.code));
+            bilan.repris.push(tr!("article « {article} »", article = a.code));
             // Repris tel qu'il est ici : un prix ou un mode de vente différent est signalé.
             let (prix_vente, mode, coefficient): (Option<i64>, Option<String>, Option<i64>) =
                 tx.query_row(&format!("SELECT prix_vente, {}, coefficient FROM articles WHERE id = ?1", crate::catalogue::mode_prix_sql("")), [ici], |r| {
@@ -1286,11 +1294,11 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             let prix_fichier = a.prix_vente.as_deref().and_then(|t| vers_unites(t, 4));
             let coefficient_fichier = a.vente.coefficient.as_deref().and_then(|t| vers_unites(t, 3));
             if prix_vente != prix_fichier || (f.version >= 4 && (mode_ici != a.vente.mode_prix || coefficient != coefficient_fichier)) {
-                bilan.differences.push(format!("article « {} » : son prix ou son mode de vente diffère du fichier", a.code));
+                bilan.differences.push(tr!("article « {article} » : son prix ou son mode de vente diffère du fichier", article = a.code));
             }
             continue;
         }
-        let quoi = format!("Article « {} »", a.code);
+        let quoi = tr!("Article « {article} »", article = a.code);
         let taux_tva_id = match &a.tva {
             Some(t) => taux_tva(tx, t)?,
             None => None,
@@ -1314,7 +1322,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         )
         .map_err(dans(quoi.clone()))?;
         ventes.push((id, &a.vente, quoi));
-        bilan.crees.push(format!("article « {} »", a.code));
+        bilan.crees.push(tr!("article « {article} »", article = a.code));
         bilan.articles_crees += 1;
     }
 
@@ -1322,27 +1330,28 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
     let mut variables_creees: Vec<&VariableFichier> = Vec::new();
     for v in &f.variables {
         if variable_par_code(tx, &v.code)?.is_some() {
-            bilan.repris.push(format!("variable « {} »", v.code));
+            bilan.repris.push(tr!("variable « {variable} »", variable = v.code));
             let (genre, defaut, expression): (String, Option<String>, Option<String>) =
                 tx.query_row("SELECT type, valeur_defaut, expression FROM variables WHERE code = ?1", [&v.code], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
             if genre != v.type_donnee || texte(&defaut) != texte(&v.defaut) || texte(&expression) != texte(&v.expression) {
                 let decrire = |d: &Option<String>, e: &Option<String>| match (texte(e), texte(d)) {
-                    (Some(e), _) => format!("formule {e}"),
-                    (None, Some(d)) => format!("valeur {d}"),
-                    (None, None) => "vide".to_string(),
+                    (Some(e), _) => tr!(sens = "variable, comparée entre la base et le fichier"; "formule {formule}", formule = e),
+                    (None, Some(d)) => tr!(sens = "variable, comparée entre la base et le fichier"; "valeur {valeur}", valeur = d),
+                    (None, None) => tr!(sens = "variable, comparée entre la base et le fichier"; "vide"),
                 };
-                bilan.differences.push(format!(
-                    "variable « {} » : {} ici, {} dans le fichier",
-                    v.code,
-                    decrire(&defaut, &expression),
-                    decrire(&v.defaut, &v.expression)
+                // Les deux descriptions : « formule … », « valeur … » ou « vide ».
+                bilan.differences.push(tr!(
+                    "variable « {variable} » : {variable_ici} ici, {variable_fichier} dans le fichier",
+                    variable = v.code,
+                    variable_ici = decrire(&defaut, &expression),
+                    variable_fichier = decrire(&v.defaut, &v.expression)
                 ));
             }
             continue;
         }
-        controles::code_valide(&v.code, "code").map_err(dans(format!("Variable « {} »", v.code)))?;
+        controles::code_valide(&v.code, "code").map_err(dans(tr!("Variable « {variable} »", variable = v.code)))?;
         if !["nombre", "texte", "booleen", "date"].contains(&v.type_donnee.as_str()) {
-            return Err(refus(format!("Rien n'a été importé. Variable « {} » : type « {} » inconnu.", v.code, v.type_donnee)));
+            return Err(refus(tr!("Rien n'a été importé. Variable « {variable} » : type « {type_donnee} » inconnu.", variable = v.code, type_donnee = v.type_donnee)));
         }
         let unite_id = match &v.unite {
             Some(u) => unite(tx, u)?,
@@ -1351,7 +1360,13 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         // Valeur par défaut du bon type, comme dans l'éditeur (audit de l'assistant).
         if let Some(d) = texte(&v.defaut) {
             if super::etat::valeur_typee(&v.type_donnee, &d) == crate::expression::Valeur::Null {
-                return Err(refus(format!("Rien n'a été importé. Variable « {} » : valeur par défaut « {d} » ({} attendu).", v.code, v.type_donnee)));
+                // Le type est le code du fichier (« nombre », « date »…).
+                return Err(refus(tr!(
+                    "Rien n'a été importé. Variable « {variable} » : valeur par défaut « {valeur} » ({type_donnee} attendu).",
+                    variable = v.code,
+                    valeur = d,
+                    type_donnee = v.type_donnee
+                )));
             }
         }
         tx.execute(
@@ -1359,7 +1374,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
             rusqlite::params![catalogue, v.code, v.type_donnee, unite_id, texte(&v.defaut), texte(&v.expression), texte(&v.description)],
         )?;
         variables_creees.push(v);
-        bilan.crees.push(format!("variable « {} »", v.code));
+        bilan.crees.push(tr!("variable « {variable} »", variable = v.code));
     }
 
     // Questions : les formules peuvent nommer celles du fichier pas encore créées.
@@ -1380,27 +1395,27 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
     for q in &f.questions {
         if let Some((id, ..)) = question_par_code(tx, &q.code)? {
             questions_ids.insert(q.code.clone(), id);
-            bilan.repris.push(format!("question « {} »", q.code));
+            bilan.repris.push(tr!("question « {question} »", question = q.code));
             bilan.differences.extend(differences_question(tx, id, q)?);
             continue;
         }
-        let quoi = format!("Question « {} »", q.code);
+        let quoi = tr!("Question « {question} »", question = q.code);
         let mut reponses = Vec::new();
         for r in &q.reponses {
-            let quoi_r = format!("{quoi}, réponse « {} »", r.code);
+            let quoi_r = tr!("{element}, réponse « {reponse} »", element = quoi, reponse = r.code);
             let media_id = match &r.image {
                 None => None,
                 Some(img) => {
                     // Taille contrôlée avant de décoder (4 caractères base64 pour 3 octets).
                     if img.base64.trim().len() as u64 > medias::TAILLE_MAX / 3 * 4 + 8 {
-                        return Err(refus(format!("Rien n'a été importé. {quoi_r} : l'image dépasse 10 Mo.")));
+                        return Err(refus(tr!("Rien n'a été importé. {element} : l'image dépasse 10 Mo.", element = quoi_r)));
                     }
                     let octets = base64::engine::general_purpose::STANDARD
                         .decode(img.base64.trim())
-                        .map_err(|_| refus(format!("Rien n'a été importé. {quoi_r} : image illisible.")))?;
+                        .map_err(|_| refus(tr!("Rien n'a été importé. {element} : image illisible.", element = quoi_r)))?;
                     let fichier = medias::depuis_octets(&img.nom, octets).map_err(dans(quoi_r.clone()))?;
                     if fichier.type_media != "image" {
-                        return Err(refus(format!("Rien n'a été importé. {quoi_r} : « {} » n'est pas une image.", img.nom)));
+                        return Err(refus(tr!("Rien n'a été importé. {element} : « {fichier} » n'est pas une image.", element = quoi_r, fichier = img.nom)));
                     }
                     Some(medias::stocker(tx, &fichier)?)
                 }
@@ -1409,7 +1424,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                 r.variables.iter().filter(|(c, _)| DESSIN_PAR_CHAMPS.contains(&c.as_str())).map(|(c, v)| (c.clone(), v.clone())).collect();
             let mut variables = Vec::new();
             for (code, valeur) in r.variables.iter().filter(|(c, _)| !DESSIN_PAR_CHAMPS.contains(&c.as_str())) {
-                let (variable_id, _) = variable_par_code(tx, code)?.ok_or_else(|| refus(format!("Rien n'a été importé. {quoi_r} : variable « {code} » absente.")))?;
+                let (variable_id, _) = variable_par_code(tx, code)?.ok_or_else(|| refus(tr!("Rien n'a été importé. {element} : variable « {variable} » absente.", element = quoi_r, variable = code)))?;
                 variables.push(VariableReponse { variable_id, valeur: valeur.clone(), code: String::new() });
             }
             reponses.push(SaisieReponse {
@@ -1471,7 +1486,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         };
         let (id, _) = questions::enregistrer_dans_dico(tx, &saisie, &en_plus, Some(&mut dico_import)).map_err(dans(quoi))?;
         questions_ids.insert(q.code.clone(), id);
-        bilan.crees.push(format!("question « {} »", q.code));
+        bilan.crees.push(tr!("question « {question} »", question = q.code));
         bilan.questions_creees += 1;
     }
 
@@ -1482,29 +1497,26 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         if m.code != f.modele {
             if let Some(id) = modele_par_code(tx, &m.code)? {
                 modeles_ids.insert(m.code.clone(), id);
-                bilan.repris.push(format!("modèle « {} »", m.code));
+                bilan.repris.push(tr!("modèle « {modele} »", modele = m.code));
                 if let Some(ici) = exporter(tx, id)?.modeles.into_iter().find(|x| x.code.eq_ignore_ascii_case(&m.code)) {
-                    let mut parts = Vec::new();
+                    // Une phrase entière par partie qui diffère.
                     if ici.etapes != m.etapes {
-                        parts.push("ses étapes");
+                        bilan.differences.push(tr!("modèle « {modele} » : ses étapes diffèrent du fichier (celui d'ici est gardé)", modele = m.code));
                     }
                     if ici.sous_produits != m.sous_produits {
-                        parts.push("ses sous-produits");
+                        bilan.differences.push(tr!("modèle « {modele} » : ses sous-produits diffèrent du fichier (celui d'ici est gardé)", modele = m.code));
                     }
                     if ici.regles != m.regles {
-                        parts.push("ses règles");
+                        bilan.differences.push(tr!("modèle « {modele} » : ses règles diffèrent du fichier (celui d'ici est gardé)", modele = m.code));
                     }
                     if texte(&ici.texte_devis) != texte(&m.texte_devis) || texte(&ici.gabarit_code) != texte(&m.gabarit_code) {
-                        parts.push("son texte ou son code");
-                    }
-                    if !parts.is_empty() {
-                        bilan.differences.push(format!("modèle « {} » : {} diffèrent du fichier (celui d'ici est gardé)", m.code, parts.join(", ")));
+                        bilan.differences.push(tr!("modèle « {modele} » : son texte ou son code diffèrent du fichier (celui d'ici est gardé)", modele = m.code));
                     }
                 }
                 continue;
             }
         }
-        let quoi = format!("Modèle « {} »", m.code);
+        let quoi = tr!("Modèle « {modele} »", modele = m.code);
         let mut elements: Vec<(i64, u8, Element)> = Vec::new();
         for e in &m.etapes {
             elements.push((
@@ -1544,7 +1556,7 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         for r in &m.regles {
             let nom = nom_libre(&r.nom, &mut regles_prises);
             if nom != r.nom.trim() {
-                bilan.renommes.push(format!("règle « {} » → « {nom} »", r.nom.trim()));
+                bilan.renommes.push(tr!("règle « {ancien} » → « {nouveau} »", ancien = r.nom.trim(), nouveau = nom));
             }
             regles.push(SaisieRegle {
                 id: None,
@@ -1571,13 +1583,13 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
         };
         let id = modeles::enregistrer_dans(tx, &saisie).map_err(dans(quoi))?;
         modeles_ids.insert(m.code.clone(), id);
-        bilan.crees.push(format!("modèle « {} »", m.code));
+        bilan.crees.push(tr!("modèle « {modele} »", modele = m.code));
         bilan.modeles_crees += 1;
     }
 
     // Produits : l'article, son tableau de prix et son coût, ses réglages.
     for p in &f.produits {
-        let quoi = format!("Article « {} »", p.code);
+        let quoi = tr!("Article « {article} »", article = p.code);
         let modele = modeles_ids[&p.modele];
         let taux_tva_id = match &p.tva {
             Some(t) => taux_tva(tx, t)?,
@@ -1620,14 +1632,14 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                     .map(|ligne| ligne.iter().map(|c| euros_opt(c, &quoi)).collect::<Resultat<Vec<_>>>())
                     .collect::<Resultat<Vec<_>>>()?;
             }
-            grille::enregistrer_dans(tx, id, &g).map_err(dans(format!("{quoi}, tableau de prix")))?;
+            grille::enregistrer_dans(tx, id, &g).map_err(dans(tr!("{element}, tableau de prix", element = quoi)))?;
             if let (Some(x), Some(b)) = (&p.grille, grille::bareme_du_tableau(tx, id)?) {
                 let genre = serde_json::to_value(x.type_bareme).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| "public".into());
                 tx.execute(
                     "UPDATE baremes SET type = ?1, prix_pour = ?2, prix_min = ?3, debut = ?4, fin = ?5 WHERE id = ?6",
                     rusqlite::params![genre, x.prix_pour.unwrap_or(1000).max(1), euros_opt(&x.prix_min, &quoi)?, texte(&x.debut), texte(&x.fin), b],
                 )
-                .map_err(|e| refus(format!("Rien n'a été importé. {quoi}, tableau de prix : réglages refusés ({e}).")))?;
+                .map_err(|e| refus(tr!("Rien n'a été importé. {element}, tableau de prix : réglages refusés ({erreur}).", element = quoi, erreur = e)))?;
             }
         }
         if !p.reglages.est_vide() {
@@ -1639,9 +1651,9 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
                 let arbre: HashSet<i64> = reglages::questions_de_l_arbre(tx, m)?.into_iter().map(|q| q.0).collect();
                 r.questions.retain(|q| arbre.contains(&q.question_id));
             }
-            reglages::enregistrer_dans(tx, id, &r).map_err(dans(format!("{quoi}, réglages")))?;
+            reglages::enregistrer_dans(tx, id, &r).map_err(dans(tr!("{element}, réglages", element = quoi)))?;
         }
-        bilan.crees.push(format!("article « {} »", p.code));
+        bilan.crees.push(tr!("article « {article} »", article = p.code));
         bilan.articles_crees += 1;
         bilan.produit_ids.push(id);
         bilan.produits.push(p.designation.clone());
@@ -1654,14 +1666,18 @@ pub fn importer_dans(tx: &Transaction<'_>, f: &FichierModele) -> Resultat<BilanI
     // refusées comme dans la fiche article (audit : rien ne les contrôlait).
     crate::catalogue::evaluation::Catalogue::charger(tx)?
         .evaluer_tout()
-        .map_err(|e| refus(format!("Rien n'a été importé. {}", message_erreur(e))))?;
+        .map_err(|e| refus(tr!("Rien n'a été importé. {message}", message = message_erreur(e))))?;
 
     // Formules des variables créées : vérifiées maintenant que tout est là.
     let dico = controles::dictionnaire_large(tx)?;
     for v in variables_creees {
-        let genre = controles::formule(&dico, &v.expression, Usage::Valeur, "expression").map_err(dans(format!("Variable « {} »", v.code)))?;
+        let genre = controles::formule(&dico, &v.expression, Usage::Valeur, "expression").map_err(dans(tr!("Variable « {variable} »", variable = v.code)))?;
         if genre.is_some_and(|g| g != TypeExpr::Inconnu && g != type_donnee(&v.type_donnee)) {
-            return Err(refus(format!("Rien n'a été importé. Variable « {} » : la formule ne donne pas une valeur de type « {} ».", v.code, v.type_donnee)));
+            return Err(refus(tr!(
+                "Rien n'a été importé. Variable « {variable} » : la formule ne donne pas une valeur de type « {type_donnee} ».",
+                variable = v.code,
+                type_donnee = v.type_donnee
+            )));
         }
     }
     bilan.modele_id = modeles_ids[&f.modele];
@@ -1714,7 +1730,7 @@ fn reglages_depuis(tx: &Transaction<'_>, r: &ReglagesFichier, questions_ids: &Ha
     }
     let mut variables = Vec::new();
     for (code, valeur) in &r.variables {
-        let (variable_id, _) = variable_par_code(tx, code)?.ok_or_else(|| refus(format!("Rien n'a été importé. {quoi} : variable « {code} » absente.")))?;
+        let (variable_id, _) = variable_par_code(tx, code)?.ok_or_else(|| refus(tr!("Rien n'a été importé. {element} : variable « {variable} » absente.", element = quoi, variable = code)))?;
         variables.push(ValeurVariable { variable_id, valeur: Some(valeur.clone()), ..Default::default() });
     }
     Ok(ReglagesArticle { questions, variables, ..Default::default() })
@@ -2206,10 +2222,10 @@ pub fn exporter_vers(conn: &Connection, modele_id: i64, chemin: &Path) -> Result
     if json.len() as u64 > FICHIER_MAX {
         return Err(AppError::validation(
             "fichier",
-            format!("Le fichier dépasserait {} Mo (images comprises) : allégez les images des réponses, puis réessayez.", FICHIER_MAX / 1024 / 1024),
+            tr!("Le fichier dépasserait {taille} Mo (images comprises) : allégez les images des réponses, puis réessayez.", taille = FICHIER_MAX / 1024 / 1024),
         ));
     }
-    std::fs::write(chemin, json).map_err(|e| refus(format!("Écriture impossible : {e}")))?;
+    std::fs::write(chemin, json).map_err(|e| refus(tr!("Écriture impossible : {erreur}", erreur = e)))?;
     Ok(BilanExport {
         fichier: chemin.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
         modeles: f.modeles.len(),

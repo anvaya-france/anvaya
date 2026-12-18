@@ -19,7 +19,10 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
 import { DateAppPipe } from "../../core/i18n/dates";
 
-const ETATS = { prepare: "Préparé", exporte: "Exporté" } as const;
+const ETATS = {
+  prepare: $localize`:accord avec « virement »|État d'un virement SEPA:Préparé`,
+  exporte: $localize`:accord avec « virement »|État d'un virement SEPA:Exporté`,
+};
 
 /** Trésorerie › Fournisseurs › Virements SEPA (étape 7D) : les fichiers préparés pour la banque. */
 @Component({
@@ -27,15 +30,17 @@ const ETATS = { prepare: "Préparé", exporte: "Exporté" } as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, PageHeaderComponent, ListeComponent, CelluleDirective, ListeVideDirective],
   template: `
-    <app-page-header title="Virements SEPA" subtitle="Fichiers de virements à déposer sur l'espace de votre banque." />
+    <app-page-header title="Virements SEPA" i18n-title subtitle="Fichiers de virements à déposer sur l'espace de votre banque." i18n-subtitle />
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ message }}</div>
     }
     <app-liste
       cle="virements-sepa"
       titreExport="Virements SEPA"
+      i18n-titreExport
       colonneDate="dateExecution"
       placeholderRecherche="Numéro, banque…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="virements()"
       [cleLigne]="cle"
@@ -51,8 +56,8 @@ const ETATS = { prepare: "Préparé", exporte: "Exporté" } as const;
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="send" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Aucun virement SEPA</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">Dans « Factures fournisseurs à payer », cochez des factures puis « Virement SEPA… ».</p>
+          <p class="mt-4 font-medium text-zinc-900" i18n>Aucun virement SEPA</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>Dans « Factures fournisseurs à payer », cochez des factures puis « Virement SEPA… ».</p>
         </div>
       </ng-template>
     </app-liste>
@@ -67,13 +72,13 @@ export class VirementsSepaComponent {
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (v: VirementSepa) => v.id;
   protected readonly colonnes: ColonneListe<VirementSepa>[] = [
-    { id: "numero", libelle: "Numéro", valeur: (v) => v.numero, masquable: false, largeur: "w-36" },
-    { id: "dateExecution", libelle: "Exécution", type: "date", valeur: (v) => v.dateExecution, largeur: "w-28" },
-    { id: "banque", libelle: "Banque", valeur: (v) => v.banqueNom },
-    { id: "nombre", libelle: "Paiements", type: "nombre", valeur: (v) => v.nombre, largeur: "w-24" },
-    { id: "total", libelle: "Total", type: "montant", valeur: (v) => euros(v.total), total: true, largeur: "w-32" },
-    { id: "format", libelle: "Format", valeur: (v) => v.format, largeur: "w-36", visible: false },
-    { id: "etat", libelle: "État", type: "statut", valeur: (v) => v.etat, texte: (v) => ETATS[v.etat], largeur: "w-28" },
+    { id: "numero", libelle: $localize`:Colonne:Numéro`, valeur: (v) => v.numero, masquable: false, largeur: "w-36" },
+    { id: "dateExecution", libelle: $localize`:Colonne, date d'exécution du virement:Exécution`, type: "date", valeur: (v) => v.dateExecution, largeur: "w-28" },
+    { id: "banque", libelle: $localize`:Colonne:Banque`, valeur: (v) => v.banqueNom },
+    { id: "nombre", libelle: $localize`:règlement fournisseur|Colonne, nombre de paiements:Paiements`, type: "nombre", valeur: (v) => v.nombre, largeur: "w-24" },
+    { id: "total", libelle: $localize`:Colonne:Total`, type: "montant", valeur: (v) => euros(v.total), total: true, largeur: "w-32" },
+    { id: "format", libelle: $localize`:Colonne, format du fichier:Format`, valeur: (v) => v.format, largeur: "w-36", visible: false },
+    { id: "etat", libelle: $localize`:Colonne:État`, type: "statut", valeur: (v) => v.etat, texte: (v) => ETATS[v.etat], largeur: "w-28" },
   ];
 
   constructor() {
@@ -113,7 +118,7 @@ export class VirementsSepaComponent {
       <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-semibold tracking-tight text-zinc-900">Virement SEPA <span class="font-mono" data-virement="numero">{{ v.numero }}</span></h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-zinc-900" i18n="Titre, virement SEPA et son numéro">Virement SEPA <span class="font-mono" data-virement="numero">{{ v.numero // i18n(ph="numero") }}</span></h1>
             <span
               class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
               [class]="v.etat === 'exporte' ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/20' : 'bg-sky-50 text-sky-800 ring-sky-600/20'"
@@ -121,27 +126,29 @@ export class VirementsSepaComponent {
               >{{ etat() }}</span
             >
           </div>
-          <p class="mt-1 text-sm text-zinc-500">{{ v.banqueNom }} · exécution le {{ v.dateExecution | dateApp: "longue" }} · {{ v.format }}</p>
+          <p class="mt-1 text-sm text-zinc-500" i18n="Banque, date d'exécution et format du virement">
+            {{ v.banqueNom // i18n(ph="banque") }} · exécution le {{ v.dateExecution | dateApp: "longue" // i18n(ph="date") }} · {{ v.format // i18n(ph="format") }}
+          </p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn btn-primary" data-action="enregistrer_fichier" [disabled]="envoi()" (click)="enregistrerFichier()">
             <app-icon name="download" class="size-4" />
-            Enregistrer le fichier…
+            <ng-container i18n>Enregistrer le fichier…</ng-container>
           </button>
           @if (v.etat === "prepare") {
             <button type="button" class="btn btn-secondary" data-action="marquer_exporte" [disabled]="envoi()" (click)="marquerExporte()">
               <app-icon name="check" class="size-4" />
-              Marquer comme exporté
+              <ng-container i18n="accord avec « virement »|Bouton">Marquer comme exporté</ng-container>
             </button>
             <button type="button" class="btn btn-secondary text-rose-700" data-action="supprimer" (click)="supprimer()">
               <app-icon name="trash" class="size-4" />
-              Supprimer
+              <ng-container i18n="Bouton">Supprimer</ng-container>
             </button>
           }
         </div>
       </div>
       @if (v.etat === "prepare") {
-        <p class="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+        <p class="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900" i18n>
           Enregistrez le fichier, déposez-le sur l'espace de votre banque, puis « Marquer comme exporté » : le virement et ses paiements ne changeront plus.
         </p>
       }
@@ -149,9 +156,9 @@ export class VirementsSepaComponent {
         <table class="w-full text-sm" data-virement="paiements">
           <thead class="text-left text-xs text-zinc-500">
             <tr>
-              <th class="py-1 pr-2">Paiement</th>
-              <th class="py-1 pr-2">Fournisseur</th>
-              <th class="py-1 text-right">Montant</th>
+              <th class="py-1 pr-2" i18n="règlement fournisseur|Colonne">Paiement</th>
+              <th class="py-1 pr-2" i18n="Colonne">Fournisseur</th>
+              <th class="py-1 text-right" i18n="Colonne">Montant</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-100">
@@ -165,7 +172,7 @@ export class VirementsSepaComponent {
           </tbody>
           <tfoot>
             <tr class="font-semibold">
-              <td class="pt-2" colspan="2">{{ v.nombre }} paiement{{ v.nombre > 1 ? "s" : "" }}</td>
+              <td class="pt-2" colspan="2" i18n="règlement fournisseur|Nombre de paiements du virement">{v.nombre, plural, one {{{ v.nombre // i18n(ph="nombre") }} paiement} other {{{ v.nombre // i18n(ph="nombre") }} paiements}}</td>
               <td class="pt-2 text-right tabular-nums" data-virement="total">{{ euros(v.total) | currency: "EUR" }}</td>
             </tr>
           </tfoot>
@@ -205,15 +212,15 @@ export class FicheVirementSepaComponent {
     const v = this.v();
     if (!v) return;
     const chemin = await choisirFichierAEnregistrer({
-      titre: "Fichier de virement SEPA",
+      titre: $localize`:Titre de la fenêtre d'enregistrement:Fichier de virement SEPA`,
       nomParDefaut: v.nomFichier,
-      filtres: [{ name: "Virement SEPA (XML)", extensions: ["xml"] }],
+      filtres: [{ name: $localize`:Filtre de la fenêtre d'enregistrement:Virement SEPA (XML)`, extensions: ["xml"] }],
     });
     if (!chemin) return;
     this.envoi.set(true);
     try {
       await this.service.enregistrerFichierVirement(v.id, chemin);
-      this.notifications.succes(v.etat === "prepare" ? "Fichier enregistré : déposez-le à la banque, puis « Marquer comme exporté »." : "Fichier enregistré.");
+      this.notifications.succes(v.etat === "prepare" ? $localize`Fichier enregistré : déposez-le à la banque, puis « Marquer comme exporté ».` : $localize`Fichier enregistré.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {
@@ -225,7 +232,7 @@ export class FicheVirementSepaComponent {
     this.envoi.set(true);
     try {
       this.v.set(await this.service.marquerExporte(this.id()));
-      this.notifications.succes("Virement exporté : il ne change plus.");
+      this.notifications.succes($localize`Virement exporté : il ne change plus.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {
@@ -237,15 +244,15 @@ export class FicheVirementSepaComponent {
     const v = this.v();
     if (!v) return;
     const ok = await this.confirmation.confirmer({
-      titre: `Supprimer ${v.numero} ?`,
-      message: "Ses paiements sont supprimés avec lui : les factures redeviennent à payer.",
-      libelleConfirmer: "Supprimer",
+      titre: $localize`Supprimer ${v.numero}:numero: ?`,
+      message: $localize`Ses paiements sont supprimés avec lui : les factures redeviennent à payer.`,
+      libelleConfirmer: $localize`:Bouton:Supprimer`,
       danger: true,
     });
     if (!ok) return;
     try {
       await this.service.supprimerVirement(v.id);
-      this.notifications.succes(`${v.numero} supprimé.`);
+      this.notifications.succes($localize`:accord avec « virement »|Virement SEPA supprimé:${v.numero}:numero: supprimé.`);
       await this.router.navigateByUrl("/virements-sepa");
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

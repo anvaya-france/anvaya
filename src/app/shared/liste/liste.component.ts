@@ -83,7 +83,7 @@ export class ListeComponent<T> {
   readonly chargement = input(false);
   readonly selectionnable = input(false);
   readonly ouvrable = input(false);
-  readonly placeholderRecherche = input("Rechercher…");
+  readonly placeholderRecherche = input($localize`:Champ de recherche d'une liste:Rechercher…`);
   readonly ouvrir = output<T>();
   /** Lignes cochées (listes sélectionnables), parmi celles affichées par les filtres. */
   readonly selectionChange = output<T[]>();

@@ -35,7 +35,13 @@ impl AppError {
 
 impl From<rusqlite::Error> for AppError {
     fn from(e: rusqlite::Error) -> Self {
-        Self::base(format!("Erreur de base de données : {e}"))
+        // Le message d'un déclencheur (`RAISE(ABORT, '…')`) est traduit d'après son texte français ;
+        // les autres messages de SQLite restent tels quels.
+        let detail = match &e {
+            rusqlite::Error::SqliteFailure(_, Some(message)) => crate::i18n::traduire_texte(crate::i18n::langue_interface(), message),
+            _ => e.to_string(),
+        };
+        Self::base(crate::tr!("Erreur de base de données : {detail}", detail = detail))
     }
 }
 

@@ -14,6 +14,7 @@ use rusqlite::{named_params, Connection, OptionalExtension, Row, Transaction};
 use serde::{Deserialize, Serialize};
 
 use super::{Proprietaire, TypeTiers};
+use crate::tr;
 use crate::commun::saisie::{code_postal_valide, est_france, texte, texte_sql};
 use crate::error::{AppError, Resultat};
 
@@ -88,7 +89,7 @@ fn nettoyer(mut a: Adresse) -> Adresse {
     a.ligne1 = texte(a.ligne1);
     a.ligne2 = texte(a.ligne2);
     a.ville = texte(a.ville);
-    a.pays = Some(texte(a.pays).unwrap_or_else(|| "France".to_string()));
+    a.pays = Some(texte(a.pays).unwrap_or_else(|| "France".to_string())); // i18n-ignorer : donnée
     a.code_postal = texte(a.code_postal);
     if est_france(a.pays.as_deref()) {
         a.code_postal = a.code_postal.map(|cp| cp.replace(' ', ""));
@@ -142,7 +143,7 @@ pub fn nettoyer_autres(adresses: Vec<Adresse>) -> Vec<Adresse> {
 fn verifier_code_postal(champ: String, a: &Adresse) -> Resultat<()> {
     if let Some(cp) = &a.code_postal {
         if est_france(a.pays.as_deref()) && !code_postal_valide(cp) {
-            return Err(AppError::validation(champ, "Le code postal doit comporter 5 chiffres."));
+            return Err(AppError::validation(champ, tr!("Le code postal doit comporter 5 chiffres.")));
         }
     }
     Ok(())
@@ -155,10 +156,10 @@ pub fn valider(tiers: TypeTiers, principale: Option<&Adresse>, autres: &[Adresse
     }
     for (i, a) in autres.iter().enumerate() {
         if !a.type_adresse.autorise_pour(tiers) {
-            return Err(AppError::validation(format!("autresAdresses.{i}.type"), "Type d'adresse non prévu ici."));
+            return Err(AppError::validation(format!("autresAdresses.{i}.type"), tr!("Type d'adresse non prévu ici.")));
         }
         if a.ville.is_none() {
-            return Err(AppError::validation(format!("autresAdresses.{i}.ville"), "La ville est obligatoire."));
+            return Err(AppError::validation(format!("autresAdresses.{i}.ville"), tr!("La ville est obligatoire.")));
         }
         verifier_code_postal(format!("autresAdresses.{i}.codePostal"), a)?;
     }
@@ -269,7 +270,7 @@ pub fn enregistrer(
     for (i, a) in autres.iter().enumerate() {
         if let Some(id) = a.id {
             if !existantes.contains(&id) {
-                return Err(AppError::validation(format!("autresAdresses.{i}"), "Cette adresse n'appartient pas à cette fiche."));
+                return Err(AppError::validation(format!("autresAdresses.{i}"), tr!("Cette adresse n'appartient pas à cette fiche.")));
             }
         }
     }
@@ -294,7 +295,7 @@ fn ecrire(tx: &Transaction<'_>, col: &str, tiers: i64, id: Option<i64>, a: &Adre
         ":ligne2": a.ligne2,
         ":code_postal": a.code_postal,
         ":ville": a.ville,
-        ":pays": a.pays.as_deref().unwrap_or("France"),
+        ":pays": a.pays.as_deref().unwrap_or("France"), // i18n-ignorer : donnée
         ":par_defaut": a.par_defaut && a.type_adresse != TypeAdresse::Principale,
         ":ordre": ordre,
         ":tiers": tiers,

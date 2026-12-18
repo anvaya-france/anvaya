@@ -158,7 +158,7 @@ pub fn rechercher_avec_cache(
 
     let Ok(mut rep) = agent
         .get(&url)
-        .header("User-Agent", "anvaya/0.1 (Base Adresse Nationale)")
+        .header("User-Agent", "anvaya/0.1 (Base Adresse Nationale)") // i18n-ignorer : en-tête HTTP
         .call()
     else {
         return Vec::new();

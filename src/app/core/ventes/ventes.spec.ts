@@ -11,7 +11,6 @@ import {
   INFO_TYPE_DOCUMENT,
   LigneVente,
   SuiviLigne,
-  accorder,
   badgeCircuit,
   libelleEtat,
   libelleNature,
@@ -148,8 +147,12 @@ describe("lignes des documents de vente", () => {
   });
 
   it("accorde les libellés selon le type de document", () => {
-    expect(accorder("commande_client", "enregistré")).toBe("enregistrée");
-    expect(accorder("bon_livraison", "enregistré")).toBe("enregistré");
+    // Phrases entières, accordées au type (docs/i18n.md).
+    expect(INFO_TYPE_DOCUMENT.commande_client.textes.enregistre("C-1")).toBe("Commande C-1 enregistrée.");
+    expect(INFO_TYPE_DOCUMENT.bon_livraison.textes.enregistre("BL-1")).toBe("Bon de livraison BL-1 enregistré.");
+    expect(INFO_TYPE_DOCUMENT.facture.textes.copieCreee("F-2", "F-1")).toBe("F-2 créée à partir de F-1.");
+    expect(INFO_TYPE_DOCUMENT.devis.textes.creerPremier).toBe("Créer mon premier devis");
+    expect(INFO_TYPE_DOCUMENT.facture.textes.tous).toBe("Toutes");
     expect(INFO_TYPE_DOCUMENT.commande_client.modifier).toBe("Modifier la commande");
     expect(INFO_TYPE_DOCUMENT.commande_client.aucun).toBe("Aucune commande");
     expect(INFO_LIVRAISON.partielle.libelle).toBe("Livraison partielle");

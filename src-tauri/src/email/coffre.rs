@@ -13,7 +13,7 @@ use crate::impression::fichiers::empreinte;
 const SERVICE: &str = "anvaya";
 
 fn erreur(e: Error) -> AppError {
-    AppError::base(format!("Gestionnaire d'identifiants de Windows : {e}"))
+    AppError::base(crate::tr!("Gestionnaire d'identifiants de Windows : {e}", e = e))
 }
 
 /// Choisit le coffre une fois au démarrage : celui de Windows, ou un coffre en mémoire.

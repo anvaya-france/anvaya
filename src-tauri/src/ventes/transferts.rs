@@ -23,6 +23,7 @@ use super::{Action, Etat, NatureAvoir, NatureFacture, TypeDocument};
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::calcul::{RemiseGlobale, TypeLigne};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
@@ -35,7 +36,7 @@ pub fn transformer(conn: &mut Connection, id: i64, vers: TypeDocument) -> Result
     let action = match (source.type_document, vers) {
         (TypeDocument::Devis, TypeDocument::CommandeClient) => Action::CreerCommande,
         (TypeDocument::CommandeClient, TypeDocument::BonLivraison) => Action::CreerLivraison,
-        _ => return erreur("type", "Ce document ne peut pas être repris dans ce type de document."),
+        _ => return erreur("type", tr!("Ce document ne peut pas être repris dans ce type de document.")),
     };
     if !source.actions.contains(&action) {
         return erreur("action", message_refus(&source, action));
@@ -56,11 +57,11 @@ fn message_refus(source: &DocumentDetail, action: Action) -> String {
     let numero = source.numero.clone().unwrap_or_default();
     match action {
         Action::CreerCommande if source.liens.iter().any(|l| l.sens == "suite" && l.type_document == TypeDocument::CommandeClient) => {
-            format!("Le devis {numero} a déjà une commande.")
+            tr!("Le devis {numero} a déjà une commande.", numero = numero)
         }
-        Action::CreerCommande => format!("Le devis {numero} doit être finalisé (en attente) ou accepté pour devenir une commande."),
-        _ if source.etat != Etat::EnCours => format!("La commande {numero} n'est plus en cours."),
-        _ => format!("Il ne reste rien à livrer sur la commande {numero}."),
+        Action::CreerCommande => tr!("Le devis {numero} doit être finalisé (en attente) ou accepté pour devenir une commande.", numero = numero),
+        _ if source.etat != Etat::EnCours => tr!("La commande {numero} n'est plus en cours.", numero = numero),
+        _ => tr!("Il ne reste rien à livrer sur la commande {numero}.", numero = numero),
     }
 }
 
@@ -71,7 +72,7 @@ fn accepter_au_passage(tx: &rusqlite::Transaction<'_>, devis: &DocumentDetail) -
     }
     let date = aujourd_hui();
     if devis.date > date {
-        return erreur("date", "Ce devis est daté d'un jour à venir : il ne peut pas encore être accepté.");
+        return erreur("date", tr!("Ce devis est daté d'un jour à venir : il ne peut pas encore être accepté."));
     }
     tx.execute(
         "UPDATE documents_vente SET etat = 'accepte', date_acceptation = ?1,
@@ -118,7 +119,7 @@ fn pour_livraison(commande: &DocumentDetail) -> Resultat<super::model::SaisieDoc
         _ => None,
     });
     if !lignes.iter().any(|l| l.ligne_pilote_id.is_some() && l.rattachement != Some(Rattachement::EcoContribution)) {
-        return erreur("action", format!("Il ne reste rien à livrer sur la commande {}.", commande.numero.clone().unwrap_or_default()));
+        return erreur("action", tr!("Il ne reste rien à livrer sur la commande {numero}.", numero = commande.numero.clone().unwrap_or_default()));
     }
     s.lignes = lignes;
     Ok(s)
@@ -146,10 +147,10 @@ pub fn facturer_dans(tx: &Transaction<'_>, contrat_id: i64, demande: &DemandeFac
         NatureFacture::Solde => Action::FacturerSolde,
     };
     if !matches!(contrat.type_document, TypeDocument::Devis | TypeDocument::CommandeClient) {
-        return erreur("type", "Seuls un devis ou une commande se facturent ainsi.");
+        return erreur("type", tr!("Seuls un devis ou une commande se facturent ainsi."));
     }
     if !contrat.actions.contains(&action) {
-        return erreur("action", "Cette facture n'est pas possible sur ce document (déjà facturé, ou commande en cours pour ce devis).");
+        return erreur("action", tr!("Cette facture n'est pas possible sur ce document (déjà facturé, ou commande en cours pour ce devis)."));
     }
     if contrat.type_document == TypeDocument::Devis {
         accepter_au_passage(tx, &contrat)?;
@@ -173,7 +174,7 @@ pub fn facturer_dans(tx: &Transaction<'_>, contrat_id: i64, demande: &DemandeFac
             s.acompte_pourcent = demande.acompte_pourcent;
             s.acompte_montant_ttc = demande.acompte_montant_ttc;
             if s.acompte_pourcent.is_none() && s.acompte_montant_ttc.is_none() {
-                return erreur("acomptePourcent", "Indiquez le pourcentage ou le montant de l'acompte.");
+                return erreur("acomptePourcent", tr!("Indiquez le pourcentage ou le montant de l'acompte."));
             }
             s.retenue_pourcent = 0;
         }
@@ -205,7 +206,7 @@ pub fn facturer_dans(tx: &Transaction<'_>, contrat_id: i64, demande: &DemandeFac
                 _ => None,
             });
             if !lignes.iter().any(|l| l.ligne_pilote_id.is_some() && l.rattachement != Some(Rattachement::EcoContribution)) && demande.nature != NatureFacture::Solde {
-                return erreur("action", "Il ne reste rien à facturer sur ce document.");
+                return erreur("action", tr!("Il ne reste rien à facturer sur ce document."));
             }
         }
     }
@@ -216,20 +217,20 @@ pub fn facturer_dans(tx: &Transaction<'_>, contrat_id: i64, demande: &DemandeFac
 /// Une facture (brouillon) pour des bons de livraison validés du même client, non facturés.
 pub fn facturer_livraisons(conn: &mut Connection, bons: &[i64]) -> Resultat<DocumentDetail> {
     if bons.is_empty() {
-        return erreur("bons", "Choisissez au moins un bon de livraison.");
+        return erreur("bons", tr!("Choisissez au moins un bon de livraison."));
     }
     let tx = conn.transaction()?;
     let mut sources: Vec<DocumentDetail> = Vec::new();
     for id in bons {
         let b = repo::lire(&tx, *id)?;
         if b.type_document != TypeDocument::BonLivraison || b.etat != Etat::Valide {
-            return erreur("bons", format!("{} n'est pas un bon de livraison validé.", b.numero.clone().unwrap_or_default()));
+            return erreur("bons", tr!("{numero} n'est pas un bon de livraison validé.", numero = b.numero.clone().unwrap_or_default()));
         }
         if !b.actions.contains(&Action::Facturer) {
-            return erreur("bons", format!("Le bon de livraison {} est déjà facturé.", b.numero.clone().unwrap_or_default()));
+            return erreur("bons", tr!("Le bon de livraison {numero} est déjà facturé.", numero = b.numero.clone().unwrap_or_default()));
         }
         if sources.first().is_some_and(|p| p.client_id != b.client_id) {
-            return erreur("bons", "Les bons de livraison d'une facture doivent être du même client.");
+            return erreur("bons", tr!("Les bons de livraison d'une facture doivent être du même client."));
         }
         sources.push(b);
     }
@@ -244,7 +245,7 @@ pub fn facturer_livraisons(conn: &mut Connection, bons: &[i64]) -> Resultat<Docu
     }
     for c in &commandes {
         if facturation::du_contrat(&tx, *c, None)?.mode == ModeFacturation::Avancement {
-            return erreur("bons", "Cette commande est facturée à l'avancement (situations) : facturez-la depuis la commande.");
+            return erreur("bons", tr!("Cette commande est facturée à l'avancement (situations) : facturez-la depuis la commande."));
         }
     }
     let premiere = &sources[0];
@@ -293,7 +294,7 @@ pub fn crediter(conn: &mut Connection, facture_id: i64, nature: NatureAvoir) -> 
     let tx = conn.transaction()?;
     let f = repo::lire(&tx, facture_id)?;
     if f.type_document != TypeDocument::Facture || !f.actions.contains(&Action::CreerAvoir) {
-        return erreur("action", "Un avoir se crée depuis une facture émise et non annulée.");
+        return erreur("action", tr!("Un avoir se crée depuis une facture émise et non annulée."));
     }
     let credite = facturation::credite_par_ligne(&tx, facture_id, None)?;
     let mut s = copie(&f, Copie::Transfert);
@@ -310,7 +311,7 @@ pub fn crediter(conn: &mut Connection, facture_id: i64, nature: NatureAvoir) -> 
     match nature {
         NatureAvoir::Annulation => {
             if !credite.is_empty() {
-                return erreur("action", "Cette facture a déjà un avoir partiel : complétez-le par un autre avoir partiel.");
+                return erreur("action", tr!("Cette facture a déjà un avoir partiel : complétez-le par un autre avoir partiel."));
             }
             s.remise_globale = if f.totaux.remise_ht > 0 { RemiseGlobale::Montant(f.totaux.remise_ht) } else { RemiseGlobale::Aucune };
             s.lignes = rattachement::reprendre(&f.lignes, Titres::Tous, |l| {
@@ -326,7 +327,7 @@ pub fn crediter(conn: &mut Connection, facture_id: i64, nature: NatureAvoir) -> 
         }
         NatureAvoir::Partiel => {
             if f.nature == NatureFacture::Acompte {
-                return erreur("action", "Une facture d'acompte s'annule entièrement (puis un nouvel acompte s'émet si besoin).");
+                return erreur("action", tr!("Une facture d'acompte s'annule entièrement (puis un nouvel acompte s'émet si besoin)."));
             }
             s.remise_globale = match f.remise_globale {
                 RemiseGlobale::Pourcentage(p) => RemiseGlobale::Pourcentage(p),
@@ -361,7 +362,7 @@ pub fn crediter(conn: &mut Connection, facture_id: i64, nature: NatureAvoir) -> 
                 Some(ligne)
             });
             if !s.lignes.iter().any(|l| l.type_ligne.a_un_montant()) {
-                return erreur("action", "Tout est déjà crédité sur cette facture.");
+                return erreur("action", tr!("Tout est déjà crédité sur cette facture."));
             }
         }
     }

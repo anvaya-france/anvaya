@@ -11,6 +11,7 @@ import { ListeComponent } from "../../../shared/liste/liste.component";
 import { ActionsLigneDirective, CelluleDirective } from "../../../shared/liste/liste.directives";
 import { ColonneListe } from "../../../shared/liste/liste.types";
 import { ChampComponent } from "../../../shared/ui/champ";
+import { TexteMultilingueComponent } from "../../../shared/ui/texte-multilingue";
 import { ChoixCompteComponent } from "../../../shared/ui/choix-compte";
 import { ConfirmationService } from "../../../shared/ui/confirmation";
 import { appliquerErreurServeur, effacerErreursServeur } from "../../../shared/ui/erreurs";
@@ -33,41 +34,46 @@ import { versDecimaleLocale } from "../../../core/i18n/nombres";
     ActionsLigneDirective,
     ChampComponent,
     ChoixCompteComponent,
+    TexteMultilingueComponent,
   ],
   template: `
     <div class="mb-4 flex justify-end">
       <button type="button" class="btn btn-primary" data-tva="nouveau" (click)="nouveau()">
         <app-icon name="plus" class="size-4" />
-        Nouveau taux
+        <ng-container i18n>Nouveau taux</ng-container>
       </button>
     </div>
 
     @if (edition()) {
       <form class="card mb-6 grid gap-5 p-6 sm:grid-cols-6" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate data-tva="formulaire">
-        <app-champ class="sm:col-span-4" libelle="Libellé" requis>
-          <input id="tva-libelle" class="input" formControlName="libelle" />
+        <app-champ class="sm:col-span-4" libelle="Libellé" i18n-libelle="Libellé du taux de TVA" requis>
+          <app-texte-multilingue table="taux_tva" [ligneId]="enCours()" champ="libelle" [controle]="form.controls.libelle">
+            <input id="tva-libelle" class="input" formControlName="libelle" />
+          </app-texte-multilingue>
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Taux (%)" requis>
+        <app-champ class="sm:col-span-2" libelle="Taux (%)" i18n-libelle requis>
           <input id="tva-taux" class="input" inputmode="decimal" formControlName="taux" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Compte de TVA collectée">
+        <app-champ class="sm:col-span-3" libelle="Compte de TVA collectée" i18n-libelle>
           <app-choix-compte formControlName="compteCollecte" cle="tva-collecte" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Compte de TVA déductible">
+        <app-champ class="sm:col-span-3" libelle="Compte de TVA déductible" i18n-libelle>
           <app-choix-compte formControlName="compteDeductible" cle="tva-deductible" />
         </app-champ>
-        <app-champ class="sm:col-span-6" libelle="Mention sur les documents" aide="Ex. mention d'autoliquidation ou d'exonération.">
-          <input id="tva-mention" class="input" formControlName="mention" />
+        <app-champ class="sm:col-span-6" libelle="Mention sur les documents" i18n-libelle aide="Ex. mention d'autoliquidation ou d'exonération." i18n-aide>
+          <app-texte-multilingue table="taux_tva" [ligneId]="enCours()" champ="mention" [controle]="form.controls.mention">
+            <input id="tva-mention" class="input" formControlName="mention" />
+          </app-texte-multilingue>
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Catégorie (facture électronique)" aide="Vide : taux normal ou réduit si le taux est positif, exonération sinon.">
+        <app-champ class="sm:col-span-3" libelle="Catégorie (facture électronique)" i18n-libelle aide="Vide : taux normal ou réduit si le taux est positif, exonération sinon." i18n-aide>
           <select id="tva-categorie" class="input" formControlName="categorieTva">
-            <option value="">Selon le taux</option>
+            <option value="" i18n="Catégorie de TVA déduite du taux">Selon le taux</option>
             @for (c of categories; track c[0]) {
               <option [value]="c[0]">{{ c[0] }} - {{ c[1] }}</option>
             }
           </select>
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Motif d'exonération" aide="Code VATEX des taux à 0 %.">
+        <app-champ class="sm:col-span-3" libelle="Motif d'exonération" i18n-libelle aide="Code VATEX des taux à 0 %." i18n-aide>
           <input id="tva-motif" class="input uppercase" formControlName="codeExoneration" list="motifs-exoneration" autocomplete="off" />
           <datalist id="motifs-exoneration">
             @for (m of motifs; track m[0]) {
@@ -77,27 +83,27 @@ import { versDecimaleLocale } from "../../../core/i18n/nombres";
         </app-champ>
         <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-6">
           <input type="checkbox" class="size-4 accent-brand-600" formControlName="actif" />
-          Taux actif (proposé dans les documents)
+          <ng-container i18n>Taux actif (proposé dans les documents)</ng-container>
         </label>
         <div class="flex gap-2 sm:col-span-6">
-          <button type="submit" class="btn btn-primary">Enregistrer</button>
-          <button type="button" class="btn btn-secondary" (click)="edition.set(false)">Annuler</button>
+          <button type="submit" class="btn btn-primary" i18n>Enregistrer</button>
+          <button type="button" class="btn btn-secondary" (click)="edition.set(false)" i18n="bouton annuler|Ferme le formulaire sans enregistrer">Annuler</button>
         </div>
       </form>
     }
 
-    <app-liste cle="taux-tva" titreExport="Taux de TVA" [colonnes]="colonnes" [lignes]="service.tauxTva()" [cleLigne]="cle">
+    <app-liste cle="taux-tva" titreExport="Taux de TVA" i18n-titreExport [colonnes]="colonnes" [lignes]="service.tauxTva()" [cleLigne]="cle">
       <ng-template appCellule="libelle" let-t>
         <span class="font-medium text-zinc-900">{{ t.libelle }}</span>
         @if (t.parDefaut) {
-          <span class="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Par défaut</span>
+          <span class="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="Taux de TVA par défaut">Par défaut</span>
         }
         @if (!t.actif) {
-          <span class="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">Inactif</span>
+          <span class="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" i18n="accord avec « taux »|">Inactif</span>
         }
       </ng-template>
       <ng-template appActionsLigne let-t>
-        <button type="button" class="btn-icon" [attr.aria-label]="'Actions pour ' + t.libelle" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: t }">
+        <button type="button" class="btn-icon" [attr.aria-label]="aria.actionsPour(t.libelle)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: t }">
           <app-icon name="more-horizontal" class="size-5" />
         </button>
       </ng-template>
@@ -106,16 +112,16 @@ import { versDecimaleLocale } from "../../../core/i18n/nombres";
     <ng-template #menu let-t>
       <div cdkMenu class="menu">
         <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(t)">
-          <app-icon name="pencil" class="size-4 text-zinc-400" /> Modifier
+          <app-icon name="pencil" class="size-4 text-zinc-400" /> <ng-container i18n="Action sur un taux de TVA">Modifier</ng-container>
         </button>
         @if (!t.parDefaut && t.actif) {
           <button cdkMenuItem class="menu-item" data-action="defaut" (cdkMenuItemTriggered)="parDefaut(t)">
-            <app-icon name="check" class="size-4 text-zinc-400" /> Taux par défaut
+            <app-icon name="check" class="size-4 text-zinc-400" /> <ng-container i18n="Action, rendre ce taux de TVA par défaut">Taux par défaut</ng-container>
           </button>
         }
         @if (!t.parDefaut) {
           <button cdkMenuItem class="menu-item" data-action="supprimer" (cdkMenuItemTriggered)="supprimer(t)">
-            <app-icon name="trash" class="size-4 text-zinc-400" /> Supprimer
+            <app-icon name="trash" class="size-4 text-zinc-400" /> <ng-container i18n="Action sur un taux de TVA">Supprimer</ng-container>
           </button>
         }
       </div>
@@ -123,25 +129,29 @@ import { versDecimaleLocale } from "../../../core/i18n/nombres";
   `,
 })
 export class TvaComponent {
+  /** Libellés accessibles avec une valeur : `aria-label` interpolé et balisé n'est pas rendu par Angular (docs/i18n.md). */
+  protected readonly aria = {
+    actionsPour: (libelle: string | number) => $localize`:Menu des actions d'un taux de TVA:Actions pour ${libelle}:libelle:`,
+  };
   protected readonly service = inject(ParametresService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
 
   protected readonly cle = (t: TauxTva) => t.id;
   protected readonly colonnes: ColonneListe<TauxTva>[] = [
-    { id: "libelle", libelle: "Libellé", valeur: (t) => t.libelle, masquable: false },
-    { id: "taux", libelle: "Taux", type: "statut", valeur: (t) => t.taux, texte: (t) => libelleTaux(t.taux) },
-    { id: "collecte", libelle: "TVA collectée", valeur: (t) => t.compteCollecte },
-    { id: "deductible", libelle: "TVA déductible", valeur: (t) => t.compteDeductible },
-    { id: "mention", libelle: "Mention", valeur: (t) => t.mention, visible: false },
-    { id: "categorie", libelle: "Catégorie (facture électronique)", valeur: (t) => `${t.categorieTva} - ${CATEGORIES_TVA[t.categorieTva] ?? ""}` },
-    { id: "motif", libelle: "Motif d'exonération", valeur: (t) => t.codeExoneration ?? "", visible: false },
+    { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (t) => t.libelle, masquable: false },
+    { id: "taux", libelle: $localize`:Colonne, taux de TVA:Taux`, type: "statut", valeur: (t) => t.taux, texte: (t) => libelleTaux(t.taux) },
+    { id: "collecte", libelle: $localize`:Colonne:TVA collectée`, valeur: (t) => t.compteCollecte },
+    { id: "deductible", libelle: $localize`:Colonne:TVA déductible`, valeur: (t) => t.compteDeductible },
+    { id: "mention", libelle: $localize`:Colonne, mention imprimée sur les documents:Mention`, valeur: (t) => t.mention, visible: false },
+    { id: "categorie", libelle: $localize`:Colonne:Catégorie (facture électronique)`, valeur: (t) => `${t.categorieTva} - ${CATEGORIES_TVA[t.categorieTva] ?? ""}` },
+    { id: "motif", libelle: $localize`:Colonne:Motif d'exonération`, valeur: (t) => t.codeExoneration ?? "", visible: false },
   ];
   protected readonly categories = Object.entries(CATEGORIES_TVA);
   protected readonly motifs = MOTIFS_EXONERATION;
 
   protected readonly edition = signal(false);
-  private enCours: number | null = null;
+  protected readonly enCours = signal<number | null>(null);
   protected readonly form = new FormGroup({
     libelle: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
     taux: new FormControl("", { nonNullable: true, validators: [Validators.required, nombreValidator(2, 0, 100)] }),
@@ -158,13 +168,13 @@ export class TvaComponent {
   }
 
   protected nouveau(): void {
-    this.enCours = null;
+    this.enCours.set(null);
     this.form.reset({ libelle: "", taux: "", compteCollecte: "44571", compteDeductible: "44566", mention: "", categorieTva: "", codeExoneration: "", actif: true });
     this.edition.set(true);
   }
 
   protected modifier(t: TauxTva): void {
-    this.enCours = t.id;
+    this.enCours.set(t.id);
     this.form.reset({
       libelle: t.libelle,
       taux: versDecimaleLocale(String(t.taux / 100)),
@@ -185,7 +195,7 @@ export class TvaComponent {
     const v = this.form.getRawValue();
     try {
       await this.service.enregistrerTaux({
-        id: this.enCours,
+        id: this.enCours(),
         libelle: v.libelle,
         taux: versUnites(v.taux, 2) ?? 0,
         compteCollecte: v.compteCollecte,
@@ -196,7 +206,7 @@ export class TvaComponent {
         actif: v.actif,
       });
       this.edition.set(false);
-      this.notifications.succes(`Taux « ${v.libelle} » enregistré.`);
+      this.notifications.succes($localize`Taux « ${v.libelle}:libelle: » enregistré.`);
     } catch (e) {
       const erreur = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, erreur)) this.notifications.erreur(erreur.message);
@@ -206,7 +216,7 @@ export class TvaComponent {
   protected async parDefaut(t: TauxTva): Promise<void> {
     try {
       await this.service.definirTauxParDefaut(t.id);
-      this.notifications.succes(`« ${t.libelle} » est maintenant le taux par défaut.`);
+      this.notifications.succes($localize`« ${t.libelle}:libelle: » est maintenant le taux par défaut.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -214,15 +224,15 @@ export class TvaComponent {
 
   protected async supprimer(t: TauxTva): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Supprimer ce taux ?",
-      message: `Le taux « ${t.libelle} » sera supprimé. Un taux déjà utilisé ne peut être que désactivé.`,
-      libelleConfirmer: "Supprimer",
+      titre: $localize`Supprimer ce taux ?`,
+      message: $localize`Le taux « ${t.libelle}:libelle: » sera supprimé. Un taux déjà utilisé ne peut être que désactivé.`,
+      libelleConfirmer: $localize`:Bouton:Supprimer`,
       danger: true,
     });
     if (!ok) return;
     try {
       await this.service.supprimerTaux(t.id);
-      this.notifications.succes(`Taux « ${t.libelle} » supprimé.`);
+      this.notifications.succes($localize`Taux « ${t.libelle}:libelle: » supprimé.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }

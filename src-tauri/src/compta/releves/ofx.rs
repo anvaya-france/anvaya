@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use super::{date_compacte, montant_texte, OperationLue, ReleveLu};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 /// Texte d'un élément, entités XML remplacées.
 fn entites(t: &str) -> String {
@@ -80,7 +81,7 @@ pub fn lire(texte: &str) -> Resultat<Vec<ReleveLu>> {
     }
     releves.extend(releve.take());
     if releves.is_empty() {
-        return Err(AppError::validation("fichier", "Fichier OFX sans relevé (STMTRS)."));
+        return Err(AppError::validation("fichier", tr!("Fichier OFX sans relevé (STMTRS).")));
     }
     for r in &mut releves {
         // DTEND est souvent le lendemain de la dernière opération : les dates des opérations priment.
@@ -93,8 +94,8 @@ pub fn lire(texte: &str) -> Resultat<Vec<ReleveLu>> {
 }
 
 fn operation_de(o: &HashMap<String, String>) -> Resultat<OperationLue> {
-    let date = o.get("DTPOSTED").and_then(|d| date_compacte(d)).ok_or_else(|| AppError::validation("fichier", "Opération OFX sans date (DTPOSTED)."))?;
-    let montant = o.get("TRNAMT").and_then(|m| montant_texte(m)).ok_or_else(|| AppError::validation("fichier", "Opération OFX sans montant (TRNAMT)."))?;
+    let date = o.get("DTPOSTED").and_then(|d| date_compacte(d)).ok_or_else(|| AppError::validation("fichier", tr!("Opération OFX sans date (DTPOSTED).")))?;
+    let montant = o.get("TRNAMT").and_then(|m| montant_texte(m)).ok_or_else(|| AppError::validation("fichier", tr!("Opération OFX sans montant (TRNAMT).")))?;
     let nom = o.get("NAME").cloned().unwrap_or_default();
     let memo = o.get("MEMO").cloned().unwrap_or_default();
     let libelle = if memo.is_empty() || nom.contains(&memo) {
@@ -108,7 +109,7 @@ fn operation_de(o: &HashMap<String, String>) -> Resultat<OperationLue> {
         date,
         date_valeur: o.get("DTUSER").and_then(|d| date_compacte(d)),
         montant,
-        libelle: if libelle.is_empty() { o.get("TRNTYPE").cloned().unwrap_or_else(|| "Opération".into()) } else { libelle },
+        libelle: if libelle.is_empty() { o.get("TRNTYPE").cloned().unwrap_or_else(|| "Opération".into()) } else { libelle }, // i18n-ignorer : donnée
         reference: o.get("CHECKNUM").or_else(|| o.get("REFNUM")).cloned(),
         identifiant: o.get("FITID").cloned(),
     })

@@ -11,6 +11,7 @@ use super::validation::date_valide;
 use super::{Etat, NatureFacture, TypeDocument};
 use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 fn erreur<T>(champ: impl Into<String>, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
@@ -48,7 +49,7 @@ fn verifier_contrat(conn: &Connection, document_id: i64) -> Resultat<()> {
         conn.query_row("SELECT type, etat FROM documents_vente WHERE id = ?1", [document_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
     match (type_document, etat) {
         (TypeDocument::Devis, Etat::EnCours | Etat::EnAttente | Etat::Accepte) | (TypeDocument::CommandeClient, Etat::EnCours) => Ok(()),
-        _ => erreur("documentId", "Un échéancier se prépare sur un devis ou une commande en cours."),
+        _ => erreur("documentId", tr!("Un échéancier se prépare sur un devis ou une commande en cours.")),
     }
 }
 
@@ -65,33 +66,33 @@ pub fn enregistrer(conn: &mut Connection, document_id: i64, echeances: Vec<Echea
         }
         let champ = |nom: &str| format!("echeances.{i}.{nom}");
         if texte(Some(e.libelle.clone())).is_none() {
-            return erreur(champ("libelle"), format!("Échéance {} : le libellé est obligatoire.", i + 1));
+            return erreur(champ("libelle"), tr!("Échéance {numero} : le libellé est obligatoire.", numero = i + 1));
         }
         if !date_valide(&e.date_prevue) {
-            return erreur(champ("datePrevue"), format!("Échéance {} : date prévue invalide.", i + 1));
+            return erreur(champ("datePrevue"), tr!("Échéance {numero} : date prévue invalide.", numero = i + 1));
         }
         match e.nature {
             NatureFacture::Acompte if e.pourcent.is_some() == e.montant_ttc.is_some() => {
-                return erreur(champ("pourcent"), format!("Échéance {} : un acompte a un pourcentage ou un montant.", i + 1));
+                return erreur(champ("pourcent"), tr!("Échéance {numero} : un acompte a un pourcentage ou un montant.", numero = i + 1));
             }
             NatureFacture::Situation if e.pourcent.is_none() => {
-                return erreur(champ("pourcent"), format!("Échéance {} : indiquez l'avancement cumulé visé.", i + 1));
+                return erreur(champ("pourcent"), tr!("Échéance {numero} : indiquez l'avancement cumulé visé.", numero = i + 1));
             }
             NatureFacture::Standard => {
-                return erreur(champ("nature"), format!("Échéance {} : acompte, situation ou solde.", i + 1));
+                return erreur(champ("nature"), tr!("Échéance {numero} : acompte, situation ou solde.", numero = i + 1));
             }
             NatureFacture::Solde => solde += 1,
             _ => {}
         }
         if e.pourcent.is_some_and(|p| !(1..=10_000).contains(&p)) {
-            return erreur(champ("pourcent"), format!("Échéance {} : le pourcentage va de 0,01 à 100 %.", i + 1));
+            return erreur(champ("pourcent"), tr!("Échéance {numero} : le pourcentage va de 0,01 à 100 %.", numero = i + 1));
         }
         if e.montant_ttc.is_some_and(|m| m <= 0) {
-            return erreur(champ("montantTtc"), format!("Échéance {} : le montant doit être positif.", i + 1));
+            return erreur(champ("montantTtc"), tr!("Échéance {numero} : le montant doit être positif.", numero = i + 1));
         }
     }
     if solde > 1 {
-        return erreur("echeances", "Un échéancier n'a qu'une échéance de solde.");
+        return erreur("echeances", tr!("Un échéancier n'a qu'une échéance de solde."));
     }
     tx.execute("DELETE FROM echeances_facturation WHERE document_id = ?1 AND facture_id IS NULL", [document_id])?;
     for (ordre, e) in echeances.iter().enumerate() {
@@ -119,7 +120,7 @@ pub fn generer(conn: &mut Connection, document_id: i64) -> Resultat<Vec<Echeance
     let tx = conn.transaction()?;
     let a_facturer: Vec<Echeance> = lire(&tx, document_id)?.into_iter().filter(|e| e.facture_id.is_none()).collect();
     if a_facturer.is_empty() {
-        return erreur("echeances", "Toutes les échéances ont déjà leur facture.");
+        return erreur("echeances", tr!("Toutes les échéances ont déjà leur facture."));
     }
     for e in &a_facturer {
         let demande = DemandeFacture {
@@ -131,7 +132,7 @@ pub fn generer(conn: &mut Connection, document_id: i64) -> Resultat<Vec<Echeance
             condition_paiement_id: e.condition_paiement_id,
         };
         let facture = transferts::facturer_dans(&tx, document_id, &demande)
-            .map_err(|err| AppError::validation("echeances", format!("Échéance « {} » : {err}", e.libelle)))?;
+            .map_err(|err| AppError::validation("echeances", tr!("Échéance « {libelle} » : {erreur}", libelle = e.libelle, erreur = err)))?;
         tx.execute("UPDATE echeances_facturation SET facture_id = ?1 WHERE id = ?2", params![facture, e.id])?;
     }
     tx.commit()?;

@@ -1,3 +1,6 @@
+import { registerLocaleData } from "@angular/common";
+import localeFr from "@angular/common/locales/fr";
+
 import {
   LigneLettrage,
   libelleFormatEchange,
@@ -22,6 +25,9 @@ import {
   tiersSaisi,
   totauxSaisie,
 } from "./compta.model";
+
+// Les dates passent par les formats de la langue, comme dans app.config.ts.
+registerLocaleData(localeFr);
 
 describe("comptabilité", () => {
   it("dit l'état d'une écriture", () => {

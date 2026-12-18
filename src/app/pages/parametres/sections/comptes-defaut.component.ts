@@ -20,7 +20,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
   template: `
     <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8">
       @for (g of groupes; track g.titre) {
-        <app-section-formulaire [titre]="g.titre" description="Comptes utilisés par les écritures automatiques.">
+        <app-section-formulaire [titre]="g.titre" description="Comptes utilisés par les écritures automatiques." i18n-description>
           <div class="card grid gap-5 p-6">
             @for (c of g.comptes; track c.cle) {
               <app-champ [libelle]="c.libelle">
@@ -33,7 +33,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
       <app-barre-actions>
         <button type="submit" class="btn btn-primary">
           <app-icon name="check" class="size-4" />
-          Enregistrer
+          <ng-container i18n>Enregistrer</ng-container>
         </button>
       </app-barre-actions>
     </form>
@@ -72,7 +72,7 @@ export class ComptesDefautComponent implements AvecModificationsNonEnregistrees 
     try {
       await this.service.enregistrerComptesDefaut(defauts);
       this.form.markAsPristine();
-      this.notifications.succes("Comptes par défaut enregistrés.");
+      this.notifications.succes($localize`Comptes par défaut enregistrés.`);
     } catch (e) {
       const erreur = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, erreur)) this.notifications.erreur(erreur.message);

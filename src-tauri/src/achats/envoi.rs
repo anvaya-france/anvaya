@@ -14,13 +14,14 @@ use super::model::DocumentAchat;
 use super::repo;
 use super::EtatAchat;
 use crate::commun::audit::{self, ActionAudit};
+use crate::commun::{format, textes};
 use crate::email::envoi::{self as courriel, CanalEnvoi, Courriel, ModeleResume, PreparationEnvoi, SaisieEnvoi, Suggestion};
 use crate::email::modeles::{self, ModeleEmail};
 use crate::email::parametres as reglages_email;
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::impression::emetteur::{self, EmetteurFige};
 use crate::impression::fichiers::empreinte;
-use crate::ventes::mentions::{date_fr, euros_fr};
 
 /// Adresses proposées : les contacts du fournisseur (le principal d'abord), puis son email.
 fn suggestions(conn: &Connection, d: &DocumentAchat) -> Resultat<Vec<Suggestion>> {
@@ -53,52 +54,53 @@ fn destinataire(conn: &Connection, d: &DocumentAchat, suggestions: &[Suggestion]
     Ok(suggestions.first().map(|s| s.email.clone()))
 }
 
-/// « Bonjour Madame Roux, » pour un contact avec une civilité, sinon « Madame, Monsieur, ».
+/// « Bonjour Madame Roux, » pour un contact avec une civilité, sinon « Madame, Monsieur, » : dans
+/// la langue du document.
 fn formule(conn: &Connection, d: &DocumentAchat) -> Resultat<String> {
     if let Some(id) = d.contact_id {
         let contact: Option<(Option<String>, Option<String>)> =
             conn.query_row("SELECT civilite, nom FROM contacts WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
         if let Some((Some(civilite), Some(nom))) = contact {
-            let appel = match civilite.as_str() {
-                "M." => Some("Monsieur"),
-                "Mme" => Some("Madame"),
-                "M. et Mme" => Some("Monsieur et Madame"),
-                _ => None,
-            };
-            if let Some(a) = appel {
-                return Ok(format!("Bonjour {a} {nom},"));
+            if let Some(f) = courriel::formule_civilite(d.langue, &civilite, &nom) {
+                return Ok(f);
             }
         }
     }
-    Ok("Madame, Monsieur,".into())
+    Ok(courriel::formule_sans_nom(d.langue))
 }
 
 fn valeurs(conn: &Connection, d: &DocumentAchat, e: &EmetteurFige, signature: &str) -> Resultat<HashMap<&'static str, String>> {
     let s = &e.societe;
     let mut v: HashMap<&'static str, String> = HashMap::new();
-    v.insert("type_document", d.type_document.libelle().to_lowercase());
+    let langue = d.langue;
+    v.insert("type_document", d.type_document.libelle_minuscule(langue));
     v.insert("numero", d.numero.clone().unwrap_or_default());
-    v.insert("date", date_fr(&d.date));
+    v.insert("date", format::date(langue, &d.date));
     v.insert("objet", d.objet.clone().unwrap_or_default());
-    v.insert("total_ht", euros_fr(d.total_ht));
-    v.insert("total_ttc", euros_fr(d.total_ttc));
+    v.insert("total_ht", format::euros(langue, d.total_ht));
+    v.insert("total_ttc", format::euros(langue, d.total_ttc));
     v.insert("fournisseur", d.fournisseur_nom.clone());
     v.insert("notre_numero_client", d.notre_numero_client.clone().unwrap_or_default());
-    v.insert("livraison", d.date_livraison.as_deref().map(date_fr).unwrap_or_default());
+    v.insert("livraison", d.date_livraison.as_deref().map(|j| format::date(langue, j)).unwrap_or_default());
     v.insert("contact", d.contact.clone().unwrap_or_default());
     v.insert("formule", formule(conn, d)?);
     v.insert("entreprise", s.nom_commercial.clone().unwrap_or_else(|| e.nom_legal.clone()));
     v.insert("telephone", s.telephone.clone().unwrap_or_default());
     v.insert("email", s.email.clone().unwrap_or_default());
     v.insert("site_web", s.site_web.clone().unwrap_or_default());
-    let signature = modeles::resoudre(signature, &v);
+    let signature = modeles::resoudre(&textes::traduit(conn, "parametres_email", 1, "signature", langue, signature), &v);
     v.insert("signature", signature);
     Ok(v)
 }
 
 /// La boîte d'envoi d'un document d'achat, avec le modèle choisi (ou celui par défaut du type).
 pub fn preparer(conn: &Connection, chemin_base: &Path, id: i64, modele_id: Option<i64>) -> Resultat<PreparationEnvoi> {
-    let d = repo::lire(conn, id)?;
+    preparer_document(conn, chemin_base, &repo::lire(conn, id)?, modele_id)
+}
+
+/// La boîte d'envoi d'un document déjà lu : objet et corps par défaut, variables et nom du PDF
+/// dans la langue du document (les modèles d'e-mail et la signature dans leur traduction, sinon en français).
+pub(crate) fn preparer_document(conn: &Connection, chemin_base: &Path, d: &DocumentAchat, modele_id: Option<i64>) -> Resultat<PreparationEnvoi> {
     let p = reglages_email::lire(conn, chemin_base)?;
     let e = emetteur::actuel(conn)?;
     let modeles_du_type = modeles::du_type(conn, d.type_document.as_str())?;
@@ -106,21 +108,24 @@ pub fn preparer(conn: &Connection, chemin_base: &Path, id: i64, modele_id: Optio
         Some(m) => modeles::lire(conn, m)?,
         None => modeles_du_type.first().cloned(),
     };
-    let v = valeurs(conn, &d, &e, &p.signature)?;
+    let v = valeurs(conn, d, &e, &p.signature)?;
     let (objet, corps) = match &choisi {
-        Some(m) => (modeles::resoudre(&m.objet, &v), modeles::resoudre(&m.corps, &v)),
-        None => (format!("{} {}", d.type_document.libelle(), d.numero.clone().unwrap_or_default()), format!("{}\n\n{}", v["formule"], v["signature"])),
+        Some(m) => {
+            let texte = |champ: &str, francais: &str| textes::traduit(conn, "modeles_email", m.id.unwrap_or_default(), champ, d.langue, francais);
+            (modeles::resoudre(&texte("objet", &m.objet), &v), modeles::resoudre(&texte("corps", &m.corps), &v))
+        }
+        None => (format!("{} {}", d.type_document.libelle(d.langue), d.numero.clone().unwrap_or_default()), format!("{}\n\n{}", v["formule"], v["signature"])),
     };
-    let proposees = suggestions(conn, &d)?;
+    let proposees = suggestions(conn, d)?;
     Ok(PreparationEnvoi {
-        a: destinataire(conn, &d, &proposees)?.unwrap_or_default(),
+        a: destinataire(conn, d, &proposees)?.unwrap_or_default(),
         cc: String::new(),
         suggestions: proposees,
         modeles: modeles_du_type.iter().filter_map(|m| m.id.map(|id| ModeleResume { id, nom: m.nom.clone(), par_defaut: m.par_defaut })).collect(),
         modele_id: choisi.and_then(|m| m.id),
         objet,
         corps,
-        piece_jointe: courriel::nom_ascii(&impression::nom_fichier(&d)),
+        piece_jointe: courriel::nom_ascii(&impression::nom_fichier(d)),
         fige: false,
         configure: p.configure,
         expediteur: p.expediteur_email.clone(),
@@ -146,20 +151,20 @@ pub struct PretAchat {
 pub fn preparer_message(conn: &Connection, chemin_base: &Path, id: i64, saisie: &SaisieEnvoi) -> Resultat<PretAchat> {
     let d = repo::lire(conn, id)?;
     if !d.actions.contains(&super::ActionAchat::EnvoyerEmail) {
-        return Err(AppError::validation("action", "Ce document ne s'envoie plus au fournisseur."));
+        return Err(AppError::validation("action", tr!("Ce document ne s'envoie plus au fournisseur.")));
     }
     let p = reglages_email::lire(conn, chemin_base)?;
     if !p.configure {
-        return Err(AppError::validation("email", "L'envoi d'emails n'est pas réglé : Préférences › Email."));
+        return Err(AppError::validation("email", tr!("L'envoi d'emails n'est pas réglé : Préférences › Email.")));
     }
     let a = courriel::adresses(&saisie.a, "a")?;
     if a.is_empty() {
-        return Err(AppError::validation("a", "Indiquez au moins un destinataire."));
+        return Err(AppError::validation("a", tr!("Indiquez au moins un destinataire.")));
     }
     let cc = courriel::adresses(&saisie.cc, "cc")?;
     let objet = saisie.objet.trim().to_string();
     if objet.is_empty() {
-        return Err(AppError::validation("objet", "L'objet est obligatoire."));
+        return Err(AppError::validation("objet", tr!("L'objet est obligatoire.")));
     }
     let corps = saisie.corps.trim_end().to_string();
     let pdf = impression::pdf(conn, id)?;
@@ -243,5 +248,5 @@ pub(crate) fn archiver(tx: &rusqlite::Transaction<'_>, document_id: i64, origine
 pub fn fichier(conn: &Connection, fichier_id: i64) -> Resultat<(String, String, Vec<u8>)> {
     conn.query_row("SELECT nom_fichier, mime, contenu FROM documents_achat_fichiers WHERE id = ?1", [fichier_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Fichier introuvable."))
+        .ok_or_else(|| AppError::validation("id", tr!("Fichier introuvable.")))
 }

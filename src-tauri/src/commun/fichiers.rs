@@ -115,8 +115,14 @@ pub fn ouvrable(nom: &str) -> bool {
 /// Message quand un fichier ne s'ouvre pas depuis anvaya.
 pub fn refus_ouverture(nom: &str) -> String {
     let e = extension(nom);
-    let quoi = if e.is_empty() { "Un fichier sans extension".to_string() } else { format!("Un fichier .{e}") };
-    format!("{quoi} ne s'ouvre pas depuis anvaya (il pourrait lancer un programme) : utilisez « Enregistrer sous… » et ouvrez-le en connaissance de cause.")
+    if e.is_empty() {
+        crate::tr!("Un fichier sans extension ne s'ouvre pas depuis anvaya (il pourrait lancer un programme) : utilisez « Enregistrer sous… » et ouvrez-le en connaissance de cause.")
+    } else {
+        crate::tr!(
+            "Un fichier .{extension} ne s'ouvre pas depuis anvaya (il pourrait lancer un programme) : utilisez « Enregistrer sous… » et ouvrez-le en connaissance de cause.",
+            extension = e
+        )
+    }
 }
 
 /// Copie temporaire d'un fichier gardé, pour l'ouvrir : marquée « venant d'Internet » sous
@@ -152,9 +158,9 @@ pub fn meme_extension(nom: &str, chemin: &str) -> Result<(), String> {
     if attendue == choisie {
         Ok(())
     } else if attendue.is_empty() {
-        Err("Ce fichier n'a pas d'extension : enregistrez-le sans extension.".into())
+        Err(crate::tr!("Ce fichier n'a pas d'extension : enregistrez-le sans extension."))
     } else {
-        Err(format!("Gardez l'extension .{attendue} du fichier."))
+        Err(crate::tr!("Gardez l'extension .{extension} du fichier.", extension = attendue))
     }
 }
 
@@ -222,10 +228,15 @@ pub const IMAGE_PIXELS_MAX: u64 = 64_000_000;
 pub fn controler_image(octets: &[u8]) -> Result<(), String> {
     let Some((l, h)) = dimensions_image(octets) else { return Ok(()) };
     if l == 0 || h == 0 {
-        return Err("Image illisible (dimensions nulles).".into());
+        return Err(crate::tr!("Image illisible (dimensions nulles)."));
     }
     if l > IMAGE_COTE_MAX || h > IMAGE_COTE_MAX || l as u64 * h as u64 > IMAGE_PIXELS_MAX {
-        return Err(format!("Image trop grande ({l} × {h} pixels) : réduisez-la à moins de {IMAGE_COTE_MAX} pixels de côté et 64 millions de pixels."));
+        return Err(crate::tr!(
+            "Image trop grande ({largeur} × {hauteur} pixels) : réduisez-la à moins de {cote_max} pixels de côté et 64 millions de pixels.",
+            largeur = l,
+            hauteur = h,
+            cote_max = IMAGE_COTE_MAX
+        ));
     }
     Ok(())
 }

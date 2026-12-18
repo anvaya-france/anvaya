@@ -1,6 +1,7 @@
 <app-page-header
   title="Informations"
-  [subtitle]="'Identité, installation locale, licence libre et crédits de ' + nomApplication + '.'"
+  i18n-title="Titre de la page À propos"
+  [subtitle]="sousTitre"
 />
 
 <div class="grid max-w-4xl gap-6">
@@ -12,7 +13,7 @@
         <div
           class="flex size-20 shrink-0 items-center justify-center rounded-2xl border border-zinc-200/80 bg-gradient-to-br from-blue-50/70 to-zinc-50 p-3 shadow-xs"
         >
-          <img src="assets/logo-anvaya.png" alt="Logo ANVAYA" class="h-14 w-auto object-contain" />
+          <img src="assets/logo-anvaya.png" alt="Logo ANVAYA" i18n-alt class="h-14 w-auto object-contain" />
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2.5">
@@ -27,13 +28,13 @@
             <span
               class="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/70"
             >
-              GNU GPL v3
+              GNU GPL v3 <!-- i18n-ignorer : nom de licence -->
             </span>
           </div>
-          <p class="mt-2 text-sm text-zinc-600">
-            {{ slogan }} pour petites entreprises, micro-entrepreneurs et artisans - 100 % local, sans abonnement.
+          <p class="mt-2 text-sm text-zinc-600" i18n>
+            {{ slogan // i18n(ph="slogan") }} pour petites entreprises, micro-entrepreneurs et artisans - 100 % local, sans abonnement.
           </p>
-          <p class="mt-1 text-xs text-zinc-500">
+          <p class="mt-1 text-xs text-zinc-500" i18n>
             <span class="font-medium text-zinc-700">अन्वय (anvaya)</span> · « connexion » en sanskrit · Marque déposée
           </p>
         </div>
@@ -42,11 +43,11 @@
       <div class="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
         <a routerLink="/aide/support" class="btn btn-primary text-xs">
           <app-icon name="mail" class="size-4" />
-          Besoin d'aide ? Support
+          <ng-container i18n>Besoin d'aide ? Support</ng-container>
         </a>
         <button type="button" class="btn text-xs" (click)="ouvrir(lienGithub)">
           <app-icon name="external-link" class="size-4" />
-          Code source (GitHub)
+          <ng-container i18n>Code source (GitHub)</ng-container>
         </button>
       </div>
     </div>
@@ -56,38 +57,45 @@
   <section id="mises-a-jour" class="card scroll-mt-6 p-6" data-mise-a-jour>
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
-        <h2 class="text-base font-semibold text-zinc-900">Mises à jour</h2>
+        <h2 class="text-base font-semibold text-zinc-900" i18n>Mises à jour</h2>
         <p class="mt-1 text-sm text-zinc-500" data-mise-a-jour="etat">
           @switch (miseAJour.etat()) {
             @case ("recherche") {
-              Recherche d'une nouvelle version…
+              <ng-container i18n>Recherche d'une nouvelle version…</ng-container>
             }
             @case ("a-jour") {
               <span class="inline-flex items-center gap-1.5 text-emerald-700">
-                <app-icon name="check-circle" class="size-4" /> {{ nomApplication }} est à jour.
+                <app-icon name="check-circle" class="size-4" />
+                <ng-container i18n>{{ nomApplication // i18n(ph="application") }} est à jour.</ng-container>
               </span>
             }
             @case ("disponible") {
-              <span class="font-medium text-zinc-900">{{ nomApplication }} {{ miseAJour.nouvelle()?.version }} est disponible</span>
-              (vous avez la v{{ version() }}).
+              <ng-container i18n
+                ><span class="font-medium text-zinc-900"
+                  >{{ nomApplication // i18n(ph="application") }} {{ miseAJour.nouvelle()?.version // i18n(ph="nouvelle") }} est disponible</span
+                > (vous avez la v{{ version() // i18n(ph="version") }}).</ng-container
+              >
             }
             @case ("installation") {
-              Téléchargement et installation de la v{{ miseAJour.nouvelle()?.version }}… {{ nomApplication }} va redémarrer.
+              <ng-container i18n
+                >Téléchargement et installation de la v{{ miseAJour.nouvelle()?.version // i18n(ph="version") }}… {{ nomApplication // i18n(ph="application") }} va
+                redémarrer.</ng-container
+              >
             }
             @case ("erreur") {
               <span class="text-rose-700">{{ miseAJour.erreur() }}</span>
             }
             @default {
               @if (miseAJour.active) {
-                {{ nomApplication }} recherche une nouvelle version à chaque démarrage.
+                <ng-container i18n>{{ nomApplication // i18n(ph="application") }} recherche une nouvelle version à chaque démarrage.</ng-container>
               } @else {
-                Les mises à jour se font dans l'application installée (désactivées en développement).
+                <ng-container i18n>Les mises à jour se font dans l'application installée (désactivées en développement).</ng-container>
               }
             }
           }
         </p>
         @if (miseAJour.derniereVerification(); as d) {
-          <p class="mt-1 text-xs text-zinc-400">Dernière vérification : {{ d | dateApp: "longueHeure" }}</p>
+          <p class="mt-1 text-xs text-zinc-400" i18n>Dernière vérification : {{ d | dateApp: "longueHeure" // i18n(ph="date") }}</p>
         }
       </div>
 
@@ -101,7 +109,7 @@
             (click)="miseAJour.installer()"
           >
             <app-icon name="download" class="size-4" />
-            Installer la v{{ miseAJour.nouvelle()!.version }}
+            <ng-container i18n>Installer la v{{ miseAJour.nouvelle()!.version // i18n(ph="version") }}</ng-container>
           </button>
         }
         <button
@@ -112,13 +120,13 @@
           (click)="miseAJour.rechercher()"
         >
           <app-icon name="rotate-ccw" class="size-4" [class.animate-spin]="miseAJour.etat() === 'recherche'" />
-          Rechercher les mises à jour
+          <ng-container i18n>Rechercher les mises à jour</ng-container>
         </button>
       </div>
     </div>
 
     @if (miseAJour.etat() === "installation") {
-      <div class="mt-4 h-2 overflow-hidden rounded-full bg-zinc-100" role="progressbar" aria-label="Téléchargement de la mise à jour"
+      <div class="mt-4 h-2 overflow-hidden rounded-full bg-zinc-100" role="progressbar" aria-label="Téléchargement de la mise à jour" i18n-aria-label
         [attr.aria-valuenow]="miseAJour.progression() === null ? null : round(miseAJour.progression()! * 100)" aria-valuemin="0" aria-valuemax="100">
         <div
           class="h-full rounded-full bg-brand-600 transition-[width]"
@@ -130,12 +138,12 @@
 
     @if (miseAJour.nouvelle()?.notes; as notes) {
       <details class="mt-4 rounded-lg border border-zinc-200 bg-zinc-50/60 px-4 py-3 text-sm">
-        <summary class="cursor-pointer font-medium text-zinc-800">Nouveautés de la v{{ miseAJour.nouvelle()?.version }}</summary>
+        <summary class="cursor-pointer font-medium text-zinc-800" i18n>Nouveautés de la v{{ miseAJour.nouvelle()?.version // i18n(ph="version") }}</summary>
         <p class="mt-2 whitespace-pre-line text-zinc-600">{{ notes }}</p>
       </details>
     }
 
-    <p class="mt-4 text-xs text-zinc-400">
+    <p class="mt-4 text-xs text-zinc-400" i18n>
       La recherche interroge GitHub (anvaya-france/anvaya) : aucune donnée de votre entreprise n'est envoyée. Chaque mise à jour
       est signée et vérifiée avant installation ; vos données sont sauvegardées avant la mise à jour de la base.
     </p>
@@ -145,28 +153,32 @@
   <section class="card p-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 class="text-base font-semibold text-zinc-900">Votre installation locale</h2>
-        <p class="mt-1 text-sm text-zinc-500">
+        <h2 class="text-base font-semibold text-zinc-900" i18n>Votre installation locale</h2>
+        <p class="mt-1 text-sm text-zinc-500" i18n>
           Toutes vos données (clients, devis, factures, articles et archives) restent sur cet ordinateur.
         </p>
       </div>
       <button type="button" class="btn text-xs" (click)="copierResumeTechnique()">
         <app-icon name="copy" class="size-3.5" />
-        Copier le résumé technique
+        <ng-container i18n>Copier le résumé technique</ng-container>
       </button>
     </div>
 
     <dl class="mt-4 divide-y divide-zinc-100 text-sm">
       <div class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <dt class="text-zinc-500">Version installée</dt>
+        <dt class="text-zinc-500" i18n>Version installée</dt>
         <dd class="font-mono font-medium text-zinc-900 tabular-nums">
-          {{ version() ? "v" + version() : "Mode navigateur" }}
+          @if (version()) {
+            v{{ version() }}
+          } @else {
+            <ng-container i18n>Mode navigateur</ng-container>
+          }
         </dd>
       </div>
 
       @if (infosBase(); as infos) {
         <div class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <dt class="text-zinc-500">Base de données locale</dt>
+          <dt class="text-zinc-500" i18n>Base de données locale</dt>
           <dd class="flex flex-wrap items-center gap-2 sm:justify-end">
             <span class="font-mono text-xs text-zinc-700 break-all">{{ infos.cheminBase }}</span>
             <button
@@ -175,49 +187,51 @@
               (click)="afficherDossier(infos.cheminBase)"
             >
               <app-icon name="folder" class="size-3.5" />
-              Ouvrir
+              <ng-container i18n="Ouvrir le dossier">Ouvrir</ng-container>
             </button>
             <button
               type="button"
               class="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-              (click)="copierTexte(infos.cheminBase, 'Chemin de la base')"
+              (click)="copierTexte(infos.cheminBase, messageCheminCopie)"
             >
               <app-icon name="copy" class="size-3.5" />
-              Copier
+              <ng-container i18n>Copier</ng-container>
             </button>
           </dd>
         </div>
 
         <div class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <dt class="text-zinc-500">Taille &amp; schéma</dt>
+          <dt class="text-zinc-500" i18n>Taille &amp; schéma</dt>
           <dd class="font-mono text-xs font-medium text-zinc-800 tabular-nums">
-            {{ tailleLisible(infos.taille) }} · schéma v{{ infos.versionSchema }}
+            <ng-container i18n
+              >{{ tailleLisible(infos.taille) // i18n(ph="taille") }} · schéma v{{ infos.versionSchema // i18n(ph="version") }}</ng-container
+            >
           </dd>
         </div>
 
         <div class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <dt class="text-zinc-500">Sauvegardes automatiques</dt>
+          <dt class="text-zinc-500" i18n>Sauvegardes automatiques</dt>
           <dd class="flex flex-wrap items-center gap-2 sm:justify-end">
             <span class="font-mono text-xs text-zinc-700 break-all">{{ infos.dossierSauvegardes }}</span>
             <a
               routerLink="/sauvegarde"
               class="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-600"
             >
-              Gérer les sauvegardes
+              <ng-container i18n>Gérer les sauvegardes</ng-container>
               <app-icon name="arrow-right" class="size-3.5" />
             </a>
           </dd>
         </div>
       } @else {
         <div class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <dt class="text-zinc-500">Stockage des données</dt>
-          <dd class="text-zinc-700">100 % local sur votre poste (+ sauvegarde Google Drive optionnelle)</dd>
+          <dt class="text-zinc-500" i18n>Stockage des données</dt>
+          <dd class="text-zinc-700" i18n>100 % local sur votre poste (+ sauvegarde Google Drive optionnelle)</dd>
         </div>
       }
 
       <div class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <dt class="text-zinc-500">Confidentialité</dt>
-        <dd class="font-medium text-emerald-700">Zéro compte obligatoire · zéro télémétrie</dd>
+        <dt class="text-zinc-500" i18n>Confidentialité</dt>
+        <dd class="font-medium text-emerald-700" i18n>Zéro compte obligatoire · zéro télémétrie</dd>
       </div>
     </dl>
   </section>
@@ -227,16 +241,16 @@
     <section class="card flex flex-col justify-between p-6">
       <div>
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base font-semibold text-zinc-900">Licence libre (GPL v3)</h2>
-          <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono text-xs text-zinc-700">GPL-3.0-only</span>
+          <h2 class="text-base font-semibold text-zinc-900" i18n>Licence libre (GPL v3)</h2>
+          <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono text-xs text-zinc-700">GPL-3.0-only</span> <!-- i18n-ignorer : identifiant de licence -->
         </div>
-        <p class="mt-3 text-sm leading-relaxed text-zinc-700">
-          {{ nomApplication }} est un logiciel libre publié sous
+        <p class="mt-3 text-sm leading-relaxed text-zinc-700" i18n>
+          {{ nomApplication // i18n(ph="application") }} est un logiciel libre publié sous
           <strong>Licence publique générale GNU, version 3 uniquement</strong> (<code>GPL-3.0-only</code>) : vous
           pouvez l'utiliser gratuitement dans un cadre professionnel ou personnel, étudier son code, le modifier et le
           redistribuer sous la même licence.
         </p>
-        <p class="mt-2 text-xs leading-relaxed text-zinc-500">
+        <p class="mt-2 text-xs leading-relaxed text-zinc-500" i18n>
           Conformément aux articles 15 et 16 de la GPL v3, ce programme est distribué dans l'espoir qu'il sera utile,
           mais <strong>sans aucune garantie</strong>, sans même la garantie implicite de qualité marchande ou
           d'adéquation à un usage particulier.
@@ -248,7 +262,7 @@
           class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-600"
           (click)="ouvrir(lienLicenceGpl)"
         >
-          Texte officiel GPL v3
+          <ng-container i18n>Texte officiel GPL v3</ng-container>
           <app-icon name="arrow-right" class="size-4" />
         </button>
         <button
@@ -256,7 +270,7 @@
           class="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900"
           (click)="ouvrir(lienLicenceRepo)"
         >
-          Fichier LICENSE
+          <ng-container i18n>Fichier LICENSE</ng-container>
           <app-icon name="external-link" class="size-3.5" />
         </button>
       </div>
@@ -265,15 +279,15 @@
     <section class="card flex flex-col justify-between p-6">
       <div>
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base font-semibold text-zinc-900">Marque &amp; données</h2>
+          <h2 class="text-base font-semibold text-zinc-900" i18n>Marque &amp; données</h2>
           <span class="rounded bg-amber-50 px-2 py-0.5 font-mono text-xs text-amber-800">ANVAYA®</span>
         </div>
-        <p class="mt-3 text-sm leading-relaxed text-zinc-700">
+        <p class="mt-3 text-sm leading-relaxed text-zinc-700" i18n>
           La licence GPL v3 couvre le <strong>code source</strong>, pas la <strong>marque déposée ANVAYA®</strong> ni
           son logo officiel. Si vous redistribuez une version modifiée (fork), vous devez utiliser un autre nom et
           retirer le logo afin d'éviter toute confusion avec la version officielle.
         </p>
-        <p class="mt-2 text-sm leading-relaxed text-zinc-700">
+        <p class="mt-2 text-sm leading-relaxed text-zinc-700" i18n>
           Vos <strong>devis, factures PDF Factur-X et bases clients</strong> ne sont jamais soumis à la GPL v3 : ils
           restent 100 % votre propriété.
         </p>
@@ -283,7 +297,7 @@
           routerLink="/aide/support"
           class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-600"
         >
-          Une question sur la licence ou le projet ?
+          <ng-container i18n>Une question sur la licence ou le projet ?</ng-container>
           <app-icon name="arrow-right" class="size-4" />
         </a>
       </div>
@@ -292,13 +306,13 @@
 
   <!-- Crédits OpenConcerto -->
   <section class="card p-6">
-    <h2 class="text-base font-semibold text-zinc-900">Crédits &amp; filiation</h2>
-    <p class="mt-2 text-sm leading-relaxed text-zinc-700">
-      {{ nomApplication }} s'inspire et dérive en partie d'<strong>OpenConcerto</strong>, logiciel de gestion libre
+    <h2 class="text-base font-semibold text-zinc-900" i18n>Crédits &amp; filiation</h2>
+    <p class="mt-2 text-sm leading-relaxed text-zinc-700" i18n>
+      {{ nomApplication // i18n(ph="application") }} s'inspire et dérive en partie d'<strong>OpenConcerto</strong>, logiciel de gestion libre
       © ILM Informatique, également distribué sous licence GNU GPL v3. Ses écrans, ses règles de gestion commerciale et
       ses modèles de documents servent de référence fonctionnelle.
     </p>
-    <p class="mt-2 text-xs leading-relaxed text-zinc-500">
+    <p class="mt-2 text-xs leading-relaxed text-zinc-500" i18n>
       Tout fichier repris ou adapté d'OpenConcerto conserve son en-tête de droit d'auteur d'origine accompagné de la
       mention <code>Modifié pour anvaya</code>.
     </p>
@@ -308,7 +322,7 @@
         class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-600"
         (click)="ouvrir(lienOpenConcerto)"
       >
-        Site d'OpenConcerto
+        <ng-container i18n>Site d'OpenConcerto</ng-container>
         <app-icon name="arrow-right" class="size-4" />
       </button>
       <button
@@ -316,7 +330,7 @@
         class="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900"
         (click)="ouvrir(lienGithub)"
       >
-        Dépôt open source d'anvaya
+        <ng-container i18n>Dépôt open source d'anvaya</ng-container>
         <app-icon name="external-link" class="size-3.5" />
       </button>
     </div>

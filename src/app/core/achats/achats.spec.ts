@@ -1,5 +1,5 @@
 import { creerLigne } from "../../shared/grille-lignes/lignes";
-import { INFO_TYPE_ACHAT, LigneAchat, SuiviLigneAchat, arrondirAuConditionnement, libelleEtatAchat, repartirPaiement, texteSuiviAchat } from "./achats.model";
+import { INFO_TYPE_ACHAT, LigneAchat, SuiviLigneAchat, arrondirAuConditionnement, libelleEtatAchat, repartirPaiement, texteLienAchat, texteSuiviAchat } from "./achats.model";
 import { versGroupesAchat, versSaisieLignesAchat } from "./lignes-achat";
 
 const tva = { id: 2, taux: 2000 };
@@ -105,6 +105,16 @@ describe("achats", () => {
     expect(libelleEtatAchat("envoyee", "demande_prix")).toBe("Envoyée");
     expect(libelleEtatAchat("enregistree", "avoir_fournisseur")).toBe("Enregistré");
     expect(libelleEtatAchat("valide", "bon_reception")).toBe("Validé");
+    expect(libelleEtatAchat("envoyee", "commande_fournisseur")).toBe("Envoyée");
+    expect(libelleEtatAchat("brouillon", "avoir_fournisseur")).toBe("Brouillon");
     expect(INFO_TYPE_ACHAT.commande_fournisseur.route).toBe("/commandes-fournisseurs");
+  });
+
+  it("accorde les liens au document affiché", () => {
+    expect(texteLienAchat("bon_reception", "source", "commande_fournisseur")).toBe("Issu de commande fournisseur");
+    expect(texteLienAchat("facture_fournisseur", "source", "bon_reception")).toBe("Issue de réception");
+    expect(texteLienAchat("commande_fournisseur", "suite", "bon_reception")).toBe("Suite : réception");
+    expect(INFO_TYPE_ACHAT.avoir_fournisseur.textes.supprime("AF-1")).toBe("AF-1 supprimé.");
+    expect(INFO_TYPE_ACHAT.demande_prix.textes.rouvert).toBe("Rouverte : elle se modifie de nouveau.");
   });
 });

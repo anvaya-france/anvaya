@@ -28,10 +28,12 @@ pub(crate) fn recevable_sql(a: &str) -> String {
 }
 
 /// Reçu (réceptions validées) et en préparation (brouillons) sur les lignes pilotées par `c`.
+// i18n-ignorer : SQL
 const SOMMES: &str = "coalesce(sum(CASE WHEN b.etat = 'valide' THEN x.quantite END), 0),
                       coalesce(sum(CASE WHEN b.etat = 'brouillon' THEN x.quantite END), 0)";
 
 /// Lignes de réception d'une ligne de commande `c` (les factures, en 7C, ne comptent pas).
+// i18n-ignorer : SQL
 const RECEPTIONS: &str = "LEFT JOIN documents_achat_lignes x ON x.ligne_pilote_id = c.id
            LEFT JOIN documents_achat b ON b.id = x.document_id AND b.type = 'bon_reception'";
 

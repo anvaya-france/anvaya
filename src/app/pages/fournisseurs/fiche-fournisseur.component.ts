@@ -23,6 +23,8 @@ import { Onglet, OngletsComponent } from "../../shared/ui/onglets";
 import { ibanLisible } from "../structure/banques.component";
 import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-modele";
 import { DateAppPipe } from "../../core/i18n/dates";
+import { infoLangue, Langue } from "../../core/i18n/langue";
+import { libelleFormeJuridique } from "../../core/clients/client.model";
 
 /** Fiche d'un fournisseur (`/fournisseurs/:id`). */
 @Component({
@@ -46,7 +48,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
   template: `
     @if (erreur(); as message) {
       <a routerLink="/fournisseurs" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
-        <app-icon name="arrow-left" class="size-4" /> Fournisseurs
+        <app-icon name="arrow-left" class="size-4" /> <ng-container i18n="Retour à la liste des fournisseurs">Fournisseurs</ng-container>
       </a>
       <div class="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
         <app-icon name="alert-circle" class="size-5 text-amber-600" />
@@ -58,7 +60,8 @@ import { DateAppPipe } from "../../core/i18n/dates";
       <app-entete-fiche
         retour="/fournisseurs"
         libelleRetour="Fournisseurs"
-        avatar="bg-amber-100 text-amber-800"
+        i18n-libelleRetour="Retour à la liste des fournisseurs"
+        [avatar]="couleurAvatar"
         [titre]="f.raisonSociale"
         [code]="f.code"
         [initiales]="initiales(f.raisonSociale)"
@@ -68,30 +71,30 @@ import { DateAppPipe } from "../../core/i18n/dates";
         <ng-container actions>
           @if (f.archive) {
             <button type="button" class="btn btn-secondary" data-fiche="restaurer" (click)="restaurer()">
-              <app-icon name="rotate-ccw" class="size-4" /> Restaurer
+              <app-icon name="rotate-ccw" class="size-4" /> <ng-container i18n="Bouton qui sort une fiche des archives">Restaurer</ng-container>
             </button>
           } @else {
             <button type="button" class="btn btn-secondary" data-fiche="archiver" (click)="archiver()">
-              <app-icon name="archive" class="size-4" /> Archiver
+              <app-icon name="archive" class="size-4" /> <ng-container i18n="Bouton">Archiver</ng-container>
             </button>
           }
           <a [routerLink]="['/fournisseurs', f.id, 'modifier']" class="btn btn-primary" data-fiche="modifier">
-            <app-icon name="pencil" class="size-4" /> Modifier
+            <app-icon name="pencil" class="size-4" /> <ng-container i18n="Bouton">Modifier</ng-container>
           </a>
         </ng-container>
       </app-entete-fiche>
 
       <dl class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="card p-4">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Compte fournisseur</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Compte comptable du fournisseur">Compte fournisseur</dt>
           <dd class="mt-1 font-mono text-sm text-zinc-900" data-fiche="compte">{{ f.compteCollectif }} · {{ f.code }}</dd>
         </div>
         <div class="card p-4">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Paiement</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Conditions de paiement du fournisseur">Paiement</dt>
           <dd class="mt-1 text-sm text-zinc-900">{{ f.libelles.conditionPaiement ?? "-" }}</dd>
         </div>
         <div class="card p-4">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Compte de charge</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Compte de charge</dt>
           <dd class="mt-1 text-sm text-zinc-900">
             @if (f.compteCharge) {
               <span class="font-mono">{{ f.compteCharge }}</span> {{ f.libelles.compteCharge }}
@@ -101,7 +104,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
           </dd>
         </div>
         <div class="card p-4">
-          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Fournisseur depuis</dt>
+          <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Fournisseur depuis</dt>
           <dd class="mt-1 text-sm text-zinc-900">{{ f.creeLe | dateApp: "longue" }}</dd>
         </div>
       </dl>
@@ -112,17 +115,17 @@ import { DateAppPipe } from "../../core/i18n/dates";
         @case ("informations") {
           <div role="tabpanel" id="panneau-informations" aria-labelledby="onglet-informations" class="grid gap-6 lg:grid-cols-2">
             <section class="card p-6">
-              <h2 class="mb-4 text-base font-semibold text-zinc-900">Identité et coordonnées</h2>
+              <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n>Identité et coordonnées</h2>
               <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
                 @if (f.siret) {
-                  <dt class="text-zinc-500">SIRET</dt>
+                  <dt class="text-zinc-500" i18n>SIRET</dt>
                   <dd class="font-mono text-zinc-900">{{ f.siret }}</dd>
                 }
                 @if (f.tvaIntracom) {
-                  <dt class="text-zinc-500">N° de TVA</dt>
+                  <dt class="text-zinc-500" i18n>N° de TVA</dt>
                   <dd class="font-mono text-zinc-900">{{ f.tvaIntracom }}</dd>
                 }
-                <dt class="text-zinc-500">Email</dt>
+                <dt class="text-zinc-500" i18n>Email</dt>
                 <dd>
                   @if (f.email) {
                     <app-lien-contact type="email" [valeur]="f.email" />
@@ -130,7 +133,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
                     <span class="text-zinc-400">-</span>
                   }
                 </dd>
-                <dt class="text-zinc-500">Téléphone</dt>
+                <dt class="text-zinc-500" i18n>Téléphone</dt>
                 <dd>
                   @if (f.telephone) {
                     <app-lien-contact type="tel" [valeur]="f.telephone" />
@@ -139,24 +142,28 @@ import { DateAppPipe } from "../../core/i18n/dates";
                   }
                 </dd>
                 @if (f.siteWeb) {
-                  <dt class="text-zinc-500">Site web</dt>
+                  <dt class="text-zinc-500" i18n>Site web</dt>
                   <dd class="text-zinc-900">{{ f.siteWeb }}</dd>
                 }
               </dl>
             </section>
             <section class="card p-6">
-              <h2 class="mb-4 text-base font-semibold text-zinc-900">Achats et comptabilité</h2>
+              <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n>Achats et comptabilité</h2>
               <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
-                <dt class="text-zinc-500">Catégorie comptable</dt>
-                <dd class="text-zinc-900">{{ f.libelles.categorieComptable ?? "TVA française" }}</dd>
-                <dt class="text-zinc-500">Notre n° client</dt>
+                <dt class="text-zinc-500" i18n>Catégorie comptable</dt>
+                <dd class="text-zinc-900">{{ f.libelles.categorieComptable ?? tvaFrancaise }}</dd>
+                <dt class="text-zinc-500" i18n="Notre numéro de client chez le fournisseur">Notre n° client</dt>
                 <dd class="text-zinc-900" data-fiche="notre-numero">{{ f.notreNumeroClient ?? "-" }}</dd>
-                <dt class="text-zinc-500">Conditions de port</dt>
+                <dt class="text-zinc-500" i18n>Conditions de port</dt>
                 <dd class="text-zinc-900">{{ f.conditionsPort ?? "-" }}</dd>
-                <dt class="text-zinc-500">Compte collectif</dt>
+                @if (f.langue !== "fr") {
+                  <dt class="text-zinc-500" i18n>Langue des documents</dt>
+                  <dd class="text-zinc-900" data-fiche="langue">{{ nomLangue(f.langue) }}</dd>
+                }
+                <dt class="text-zinc-500" i18n>Compte collectif</dt>
                 <dd class="text-zinc-900"><span class="font-mono">{{ f.compteCollectif }}</span> {{ f.libelles.compteCollectif }}</dd>
                 @if (f.iban) {
-                  <dt class="text-zinc-500">IBAN</dt>
+                  <dt class="text-zinc-500" i18n>IBAN</dt>
                   <dd class="font-mono text-zinc-900">{{ ibanLisible(f.iban) }}</dd>
                 }
               </dl>
@@ -164,7 +171,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
             </section>
             @if (f.notes) {
               <section class="card p-6 lg:col-span-2">
-                <h2 class="mb-2 text-base font-semibold text-zinc-900">Notes internes</h2>
+                <h2 class="mb-2 text-base font-semibold text-zinc-900" i18n>Notes internes</h2>
                 <p class="text-sm whitespace-pre-line text-zinc-700">{{ f.notes }}</p>
               </section>
             }
@@ -175,12 +182,12 @@ import { DateAppPipe } from "../../core/i18n/dates";
             @if (f.adresse; as principale) {
               <app-carte-adresse [adresse]="principale" />
             } @else {
-              <div class="card p-5 text-sm text-zinc-500">Aucune adresse principale.</div>
+              <div class="card p-5 text-sm text-zinc-500" i18n>Aucune adresse principale.</div>
             }
             @for (a of enlevement(); track a.id) {
               <app-carte-adresse [adresse]="a" />
             } @empty {
-              <div class="card flex items-center p-5 text-sm text-zinc-500" data-fiche="enlevement-identique">
+              <div class="card flex items-center p-5 text-sm text-zinc-500" data-fiche="enlevement-identique" i18n>
                 Enlèvement : identique à l'adresse principale.
               </div>
             }
@@ -197,26 +204,28 @@ import { DateAppPipe } from "../../core/i18n/dates";
         @case ("articles") {
           <div role="tabpanel" id="panneau-articles" aria-labelledby="onglet-articles">
             <div class="card mb-4 flex flex-wrap items-center gap-3 p-4 text-sm" data-fiche="catalogues">
-              <span class="font-medium text-zinc-900">Catalogues</span>
+              <span class="font-medium text-zinc-900" i18n="Catalogues de tarifs du fournisseur">Catalogues</span>
               @for (c of catalogues(); track c.id) {
                 <a [routerLink]="['/catalogues-fournisseurs', c.id]" class="rounded-full bg-brand-50 px-3 py-1 text-brand-800 hover:bg-brand-100">
-                  {{ c.nom }} · {{ c.articles | number }} articles
+                  <ng-container i18n="Catalogue de tarifs et son nombre d'articles"
+                    >{c.articles, plural, one {{{ c.nom // i18n(ph="catalogue") }} · {{ c.articles | number // i18n(ph="nombre") }} article} other {{{ c.nom // i18n(ph="catalogue") }} · {{ c.articles | number // i18n(ph="nombre") }} articles}}</ng-container
+                  >
                 </a>
               } @empty {
-                <span class="text-zinc-500">Aucun catalogue de tarifs importé.</span>
+                <span class="text-zinc-500" i18n>Aucun catalogue de tarifs importé.</span>
               }
-              <a routerLink="/catalogues-fournisseurs" [queryParams]="{ fournisseur: f.id }" class="ml-auto font-medium text-brand-700 hover:underline">Nouveau catalogue…</a>
+              <a routerLink="/catalogues-fournisseurs" [queryParams]="{ fournisseur: f.id }" class="ml-auto font-medium text-brand-700 hover:underline" i18n>Nouveau catalogue…</a>
             </div>
             @if (articles().length) {
               <div class="card overflow-x-auto">
                 <table class="data-table" data-fiche="articles">
                   <thead>
                     <tr>
-                      <th>Article</th>
-                      <th>Référence</th>
-                      <th class="text-right">Prix catalogue</th>
-                      <th class="text-right">Prix net</th>
-                      <th>Date du prix</th>
+                      <th i18n="Colonne">Article</th>
+                      <th i18n="Colonne, référence chez le fournisseur">Référence</th>
+                      <th class="text-right" i18n="Colonne">Prix catalogue</th>
+                      <th class="text-right" i18n="Colonne">Prix net</th>
+                      <th i18n="Colonne">Date du prix</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -226,7 +235,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
                           <a [routerLink]="['/bibliotheque', a.articleId]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ a.designation }}</a>
                           <span class="ml-1 font-mono text-xs text-zinc-400">{{ a.code }}</span>
                           @if (a.principal) {
-                            <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Principal</span>
+                            <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="accord avec « fournisseur »|Fournisseur principal de l'article">Principal</span>
                           }
                         </td>
                         <td class="font-mono text-xs">{{ a.reference ?? "-" }}</td>
@@ -239,7 +248,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
                 </table>
               </div>
             } @else {
-              <p class="card p-5 text-sm text-zinc-500">Aucun article. Les prix d'un fournisseur se saisissent dans la fiche de chaque article.</p>
+              <p class="card p-5 text-sm text-zinc-500" i18n>Aucun article. Les prix d'un fournisseur se saisissent dans la fiche de chaque article.</p>
             }
           </div>
         }
@@ -265,12 +274,15 @@ export class FicheFournisseurComponent {
 
   protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => Number(p.get("id")))), { requireSync: true });
   protected readonly fiche = signal<FournisseurDetail | null>(null);
+  protected readonly nomLangue = (code: Langue) => infoLangue(code).nom;
   protected readonly erreur = signal<string | null>(null);
   protected readonly onglet = signal("informations");
   protected readonly version = signal(0);
   protected readonly initiales = initiales;
   protected readonly ibanLisible = ibanLisible;
   protected readonly enEuros = enEuros;
+  protected readonly couleurAvatar = "bg-amber-100 text-amber-800";
+  protected readonly tvaFrancaise = $localize`:Catégorie comptable par défaut:TVA française`;
   private readonly catalogue = inject(CatalogueService);
   protected readonly articles = signal<ArticleDuFournisseur[]>([]);
   private readonly cataloguesFournisseurs = inject(CataloguesFournisseursService);
@@ -280,17 +292,17 @@ export class FicheFournisseurComponent {
     const f = this.fiche();
     if (!f) return [];
     return [
-      { id: "informations", libelle: "Informations" },
-      { id: "adresses", libelle: "Adresses", nombre: (f.adresse ? 1 : 0) + f.autresAdresses.length },
-      { id: "contacts", libelle: "Contacts", nombre: f.contacts.length },
-      { id: "articles", libelle: "Articles", nombre: this.articles().length },
-      { id: "compte", libelle: "Compte" },
-      { id: "historique", libelle: "Historique" },
+      { id: "informations", libelle: $localize`:Onglet d'une fiche:Informations` },
+      { id: "adresses", libelle: $localize`:Onglet d'une fiche:Adresses`, nombre: (f.adresse ? 1 : 0) + f.autresAdresses.length },
+      { id: "contacts", libelle: $localize`:Onglet d'une fiche:Contacts`, nombre: f.contacts.length },
+      { id: "articles", libelle: $localize`:Onglet d'une fiche:Articles`, nombre: this.articles().length },
+      { id: "compte", libelle: $localize`:Onglet d'une fiche fournisseur, son compte:Compte` },
+      { id: "historique", libelle: $localize`:Onglet d'une fiche:Historique` },
     ];
   });
   protected readonly sousTitre = computed(() => {
     const f = this.fiche();
-    return [f?.formeJuridique, f?.adresse?.ville].filter(Boolean).join(" · ") || null;
+    return [f?.formeJuridique ? libelleFormeJuridique(f.formeJuridique) : null, f?.adresse?.ville].filter(Boolean).join(" · ") || null;
   });
   protected readonly enlevement = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "enlevement") ?? []);
   protected readonly autres = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "autre") ?? []);
@@ -317,16 +329,16 @@ export class FicheFournisseurComponent {
     const f = this.fiche();
     if (!f) return;
     const ok = await this.confirmation.confirmer({
-      titre: "Archiver ce fournisseur ?",
-      message: `« ${f.raisonSociale} » n'apparaîtra plus dans la liste. Ses informations sont conservées.`,
-      libelleConfirmer: "Archiver",
+      titre: $localize`Archiver ce fournisseur ?`,
+      message: $localize`« ${f.raisonSociale}:nom: » n'apparaîtra plus dans la liste. Ses informations sont conservées.`,
+      libelleConfirmer: $localize`:Bouton:Archiver`,
     });
-    if (ok) await this.changerArchive(() => this.service.archiver(f.id), `« ${f.raisonSociale} » a été archivé.`);
+    if (ok) await this.changerArchive(() => this.service.archiver(f.id), $localize`:accord avec « fournisseur »|Fournisseur archivé:« ${f.raisonSociale}:nom: » a été archivé.`);
   }
 
   protected async restaurer(): Promise<void> {
     const f = this.fiche();
-    if (f) await this.changerArchive(() => this.service.restaurer(f.id), `« ${f.raisonSociale} » est de nouveau actif.`);
+    if (f) await this.changerArchive(() => this.service.restaurer(f.id), $localize`:accord avec « fournisseur »|Fournisseur restauré:« ${f.raisonSociale}:nom: » est de nouveau actif.`);
   }
 
   private async changerArchive(action: () => Promise<void>, message: string): Promise<void> {

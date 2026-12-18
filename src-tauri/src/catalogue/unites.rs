@@ -4,6 +4,7 @@ use rusqlite::{named_params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
+use crate::tr;
 use crate::commun::saisie::texte;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
@@ -65,18 +66,18 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<Unite>> {
 pub fn enregistrer(conn: &Connection, saisie: Unite) -> Resultat<i64> {
     let code = saisie.code.trim().to_string();
     let Some(libelle) = texte(Some(saisie.libelle)) else {
-        return erreur("libelle", "Le libellé est obligatoire.");
+        return erreur("libelle", tr!("Le libellé est obligatoire."));
     };
     if code.is_empty() {
-        return erreur("code", "Le code est obligatoire (ex. m², ml, h).");
+        return erreur("code", tr!("Le code est obligatoire (ex. m², ml, h)."));
     }
     if !GRANDEURS.contains(&saisie.grandeur.as_str()) {
-        return erreur("grandeur", "Grandeur inconnue.");
+        return erreur("grandeur", tr!("Grandeur inconnue."));
     }
     let code_cefact = texte(saisie.code_cefact).map(|c| c.to_uppercase());
     if let Some(c) = &code_cefact {
         if !crate::impression::facturx::unite_valide(c) {
-            return erreur("codeCefact", "Code d'unité UN/ECE inconnu (ex. C62 unité, HUR heure, MTK mètre carré).");
+            return erreur("codeCefact", tr!("Code d'unité UN/ECE inconnu (ex. C62 unité, HUR heure, MTK mètre carré)."));
         }
     }
     let existe: bool = conn.query_row(
@@ -85,7 +86,7 @@ pub fn enregistrer(conn: &Connection, saisie: Unite) -> Resultat<i64> {
         |r| r.get(0),
     )?;
     if existe {
-        return erreur("code", "Une unité porte déjà ce code.");
+        return erreur("code", tr!("Une unité porte déjà ce code."));
     }
     let valeurs = named_params! { ":code": code, ":libelle": libelle, ":grandeur": saisie.grandeur, ":actif": saisie.actif, ":code_cefact": code_cefact };
     match saisie.id {
@@ -97,7 +98,7 @@ pub fn enregistrer(conn: &Connection, saisie: Unite) -> Resultat<i64> {
                 avec_id.as_slice(),
             )?;
             if n == 0 {
-                return erreur("id", "Unité introuvable.");
+                return erreur("id", tr!("Unité introuvable."));
             }
             Ok(id)
         }
@@ -117,8 +118,8 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
         .query_row("SELECT (SELECT count(*) FROM articles WHERE unite_id = ?1) FROM unites WHERE id = ?1", [id], |r| r.get(0))
         .optional()?;
     match articles {
-        None => erreur("id", "Unité introuvable."),
-        Some(n) if n > 0 => erreur("id", format!("Cette unité est utilisée par {n} article(s) : désactivez-la plutôt.")),
+        None => erreur("id", tr!("Unité introuvable.")),
+        Some(n) if n > 0 => erreur("id", tr!("Cette unité est utilisée par {n} article(s) : désactivez-la plutôt.", n = n)),
         Some(_) => {
             conn.execute("DELETE FROM unites WHERE id = ?1", [id])?;
             Ok(())

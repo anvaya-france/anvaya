@@ -59,7 +59,7 @@ fn changer_archive(tx: &Transaction<'_>, table: TableArchivable, id: i64, archiv
         .query_row(&format!("SELECT {est_archive} FROM {nom_table} WHERE id = ?1"), [id], |r| r.get(0))
         .optional()?;
     match actuel {
-        None => Err(AppError::base("Cet élément n'existe pas ou plus.")),
+        None => Err(AppError::base(crate::tr!("Cet élément n'existe pas ou plus."))),
         Some(a) if a == archive => Ok(()), // déjà dans l'état demandé
         Some(_) => {
             tx.execute(

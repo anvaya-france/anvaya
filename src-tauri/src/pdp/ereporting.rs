@@ -85,7 +85,7 @@ pub fn enregistrer_regime(conn: &Connection, regime: Regime) -> Resultat<()> {
         _ => {
             return Err(AppError::validation(
                 "regime",
-                "La franchise en base de TVA se règle dans Préférences › Société (régime de TVA) ; le calendrier de l'e-reporting en découle.",
+                crate::tr!("La franchise en base de TVA se règle dans Préférences › Société (régime de TVA) ; le calendrier de l'e-reporting en découle."),
             ))
         }
     };
@@ -791,12 +791,12 @@ impl<'a> Calcul<'a> {
         let doc = &doc.d;
         let date_paiement = p.date_paiement.clone().unwrap_or_else(|| p.date_reglement.clone());
         let attente = if p.date_paiement.is_none() {
-            Some("Chèque pas encore remis en banque : il se déclare à sa remise.".to_string())
+            Some(crate::tr!("Chèque pas encore remis en banque : il se déclare à sa remise."))
         } else if nature == NatureDeclaration::Encaissee && (facture_pdp.is_none() || etat_facture.refusee_ou_rejetee()) {
             Some(if etat_facture.refusee_ou_rejetee() {
-                "Facture refusée ou rejetée par la plateforme : pas de statut « Encaissée ».".to_string()
+                crate::tr!("Facture refusée ou rejetée par la plateforme : pas de statut « Encaissée ».")
             } else {
-                "Transmettez d'abord la facture par la plateforme.".to_string()
+                crate::tr!("Transmettez d'abord la facture par la plateforme.")
             })
         } else {
             None
@@ -844,9 +844,9 @@ impl<'a> Calcul<'a> {
             r.reglement = Some(p.reglement.clone());
             if nature == NatureDeclaration::Encaissee {
                 r.etat = EtatDeclaration::ARegulariser;
-                r.motif = Some(format!(
-                    "Règlement {} rejeté après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable.",
-                    p.reglement
+                r.motif = Some(crate::tr!(
+                    "Règlement {reglement} rejeté après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable.",
+                    reglement = p.reglement
                 ));
             }
             elements.push(r);
@@ -900,6 +900,7 @@ pub fn elements(conn: &Connection, environnement: &str, portee: Portee<'_>) -> R
         elements.extend(achats(&mut calcul, portee, &valeurs)?);
     }
     let (filtre_documents, filtre_paiements) = match portee {
+        // i18n-ignorer : SQL
         Portee::Periode(..) => ("d.date BETWEEN ?1 AND ?2", "(coalesce(CASE WHEN r.moyen = 'cheque' THEN rc.date END, r.date) BETWEEN ?1 AND ?2 OR a.annulee_le BETWEEN ?1 AND ?2)"),
         Portee::Document(_) => ("d.id = ?1", "e.document_id = ?1"),
         Portee::DocumentAchat(_) => return Ok(elements),
@@ -956,6 +957,7 @@ pub fn elements(conn: &Connection, environnement: &str, portee: Portee<'_>) -> R
 fn achats(calcul: &mut Calcul<'_>, portee: Portee<'_>, valeurs: &[rusqlite::types::Value]) -> Resultat<Vec<ElementEreporting>> {
     let conn = calcul.conn;
     let (filtre_documents, filtre_paiements) = match portee {
+        // i18n-ignorer : SQL
         Portee::Periode(..) => ("d.date BETWEEN ?1 AND ?2", "p.date BETWEEN ?1 AND ?2"),
         _ => ("d.id = ?1", "e.document_id = ?1"),
     };
@@ -1042,7 +1044,7 @@ pub fn a_envoyer(conn: &Connection, environnement: &str, cles: &[String]) -> Res
     for cle in cles {
         let mut parties = cle.split(':');
         let (nature, id) = (parties.next().unwrap_or_default(), parties.next().and_then(|x| x.parse::<i64>().ok()));
-        let Some(id) = id else { return Err(AppError::validation("cles", format!("Élément inconnu : « {cle} »."))) };
+        let Some(id) = id else { return Err(AppError::validation("cles", crate::tr!("Élément inconnu : « {cle} ».", cle = cle))) };
         match nature {
             "b2c_transaction" | "b2bint_facture" => {
                 documents.insert(id);
@@ -1066,7 +1068,7 @@ pub fn a_envoyer(conn: &Connection, environnement: &str, cles: &[String]) -> Res
                     .optional()?;
                 documents.extend(doc);
             }
-            _ => return Err(AppError::validation("cles", format!("Élément inconnu : « {cle} »."))),
+            _ => return Err(AppError::validation("cles", crate::tr!("Élément inconnu : « {cle} ».", cle = cle))),
         }
     }
     let mut envois = Vec::new();

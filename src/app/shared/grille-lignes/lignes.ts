@@ -13,6 +13,7 @@ import {
   versUnites,
 } from "../../core/calcul/calcul";
 import { ConfigurationLigne } from "../../core/configurateur/configurateur.model";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 /**
  * Sous-ligne (étape C4b) : éco-contribution, unités offertes, article obligatoire ; article
@@ -123,11 +124,16 @@ export function nombreValidator(decimales: number, min?: number, max?: number): 
     if (!texte) return null;
     const unites = versUnites(texte, decimales);
     if (unites === null) {
-      return { nombre: `Nombre invalide (${decimales} décimale${decimales > 1 ? "s" : ""} au plus).` };
+      return {
+        nombre: selonNombre(decimales, {
+          one: $localize`Nombre invalide (${decimales}:decimales: décimale au plus).`,
+          other: $localize`Nombre invalide (${decimales}:decimales: décimales au plus).`,
+        }),
+      };
     }
     const valeur = unites / 10 ** decimales;
     if ((min !== undefined && valeur < min) || (max !== undefined && valeur > max)) {
-      return { nombre: `Valeur attendue entre ${min} et ${max}.` };
+      return { nombre: $localize`Valeur attendue entre ${min}:minimum: et ${max}:maximum:.` };
     }
     return null;
   };

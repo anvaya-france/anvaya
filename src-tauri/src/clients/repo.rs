@@ -3,6 +3,7 @@ use serde_json::json;
 
 use super::model::{nom_affiche, ClientDetail, ClientResume, SaisieClient, TypeClient};
 use super::validation;
+use crate::tr;
 use crate::catalogue::remises;
 use crate::commun::archive::{self, TableArchivable};
 use crate::commun::audit::{self, ActionAudit};
@@ -48,12 +49,12 @@ pub fn creer(conn: &mut Connection, saisie: SaisieClient) -> Resultat<ClientResu
             code, type, civilite, nom, prenom, raison_sociale, forme_juridique, siret, tva_intracom,
             rna, code_service, immatriculation_copro, syndic, email, telephone, mobile, site_web,
             taux_tva_id, condition_paiement_id, categorie_comptable_id, tarif_id, commercial_id,
-            encours_max, compte_collectif, iban, bic, bloque, motif_blocage, alerte, notes
+            encours_max, compte_collectif, iban, bic, bloque, motif_blocage, alerte, notes, langue
         ) VALUES (
             :code, :type, :civilite, :nom, :prenom, :raison_sociale, :forme_juridique, :siret, :tva_intracom,
             :rna, :code_service, :immatriculation_copro, :syndic, :email, :telephone, :mobile, :site_web,
             :taux_tva_id, :condition_paiement_id, :categorie_comptable_id, :tarif_id, :commercial_id,
-            :encours_max, :compte_collectif, :iban, :bic, :bloque, :motif_blocage, :alerte, :notes
+            :encours_max, :compte_collectif, :iban, :bic, :bloque, :motif_blocage, :alerte, :notes, :langue
         )",
         named_params! {
             ":code": code,
@@ -86,6 +87,7 @@ pub fn creer(conn: &mut Connection, saisie: SaisieClient) -> Resultat<ClientResu
             ":motif_blocage": c.motif_blocage,
             ":alerte": c.alerte,
             ":notes": c.notes,
+            ":langue": c.langue,
         },
     )?;
     let id = tx.last_insert_rowid();
@@ -128,7 +130,7 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieClient) -> Resulta
             taux_tva_id = :taux_tva_id, condition_paiement_id = :condition_paiement_id,
             categorie_comptable_id = :categorie_comptable_id, tarif_id = :tarif_id, commercial_id = :commercial_id,
             encours_max = :encours_max, compte_collectif = :compte_collectif, iban = :iban, bic = :bic,
-            bloque = :bloque, motif_blocage = :motif_blocage, alerte = :alerte, notes = :notes
+            bloque = :bloque, motif_blocage = :motif_blocage, alerte = :alerte, notes = :notes, langue = :langue
           WHERE id = :id",
         named_params! {
             ":id": id,
@@ -161,6 +163,7 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieClient) -> Resulta
             ":motif_blocage": c.motif_blocage,
             ":alerte": c.alerte,
             ":notes": c.notes,
+            ":langue": c.langue,
         },
     )?;
     adresses::enregistrer(&tx, Proprietaire::Client(id), c.adresse.as_ref(), &c.autres_adresses)?;
@@ -209,7 +212,7 @@ fn verifier(tx: &Transaction<'_>, c: &SaisieClient, avant: Option<&ClientDetail>
         if c.type_client == TypeClient::Particulier && tiers::categorie_professionnelle(tx, categorie)? {
             return Err(AppError::validation(
                 "categorieComptableId",
-                "Cette catégorie comptable est réservée aux clients professionnels.",
+                tr!("Cette catégorie comptable est réservée aux clients professionnels."),
             ));
         }
     }
@@ -227,7 +230,7 @@ fn verifier(tx: &Transaction<'_>, c: &SaisieClient, avant: Option<&ClientDetail>
         if let Some(nom) = existant {
             return Err(AppError::Doublon {
                 champ: "siret".into(),
-                message: format!("Ce SIRET est déjà utilisé par le client « {nom} »."),
+                message: tr!("Ce SIRET est déjà utilisé par le client « {nom} ».", nom = nom),
             });
         }
     }
@@ -244,7 +247,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ClientDetail> {
                     c.taux_tva_id, c.condition_paiement_id, c.categorie_comptable_id, c.tarif_id, c.commercial_id,
                     c.encours_max, c.compte_collectif, c.iban, c.bic, c.bloque, c.motif_blocage, c.alerte, c.notes,
                     c.archive, c.cree_le, c.modifie_le,
-                    t.libelle, cp.libelle, k.nom, tf.nom, trim(coalesce(m.prenom || ' ', '') || m.nom), co.libelle
+                    t.libelle, cp.libelle, k.nom, tf.nom, trim(coalesce(m.prenom || ' ', '') || m.nom), co.libelle,
+                    c.langue
                FROM clients c
                LEFT JOIN taux_tva t ON t.id = c.taux_tva_id
                LEFT JOIN conditions_paiement cp ON cp.id = c.condition_paiement_id
@@ -257,7 +261,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ClientDetail> {
             ligne_detail,
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Ce client n'existe pas ou plus."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Ce client n'existe pas ou plus.")))?;
     let (principale, autres) = adresses::lire(conn, Proprietaire::Client(id))?;
     client.adresse = principale;
     client.autres_adresses = autres;
@@ -298,6 +302,7 @@ fn ligne_detail(r: &Row<'_>) -> rusqlite::Result<ClientDetail> {
         tarif_id: r.get(21)?,
         commercial_id: r.get(22)?,
         encours_max: r.get(23)?,
+        langue: r.get(40)?,
         compte_collectif: r.get(24)?,
         iban: r.get(25)?,
         bic: r.get(26)?,
@@ -331,7 +336,7 @@ fn lire_resume(conn: &Connection, id: i64) -> Resultat<ClientResume> {
 /// Clients, les plus récents d'abord ; les archivés seulement si demandé.
 pub fn lister(conn: &Connection, inclure_archives: bool) -> Resultat<Vec<ClientResume>> {
     let filtre = if inclure_archives { "" } else { "WHERE c.archive = 0" };
-    let mut stmt = conn.prepare(&format!("{SELECT_RESUME} {filtre} ORDER BY c.id DESC"))?;
+    let mut stmt = conn.prepare(&format!("{SELECT_RESUME} {filtre} ORDER BY c.id DESC"))?; // i18n-ignorer : SQL
     let clients = stmt
         .query_map([], ligne_resume)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -436,6 +441,7 @@ mod tests {
             tarif_id: d.tarif_id,
             commercial_id: d.commercial_id,
             encours_max: d.encours_max,
+            langue: d.langue,
             compte_collectif: Some(d.compte_collectif.clone()),
             bloque: d.bloque,
             motif_blocage: d.motif_blocage.clone(),
@@ -663,5 +669,24 @@ mod tests {
         };
         assert!(matches!(creer(&mut conn, invalide), Err(AppError::Validation { .. })));
         assert!(lister(&conn, false).unwrap().is_empty());
+    }
+
+    #[test]
+    fn langue_des_documents() {
+        use crate::i18n::Langue;
+        let mut conn = ouvrir_en_memoire();
+        let id = creer(&mut conn, SaisieClient { nom: s("Smith"), ..Default::default() }).unwrap().id;
+        assert_eq!(lire(&conn, id).unwrap().langue, Langue::Fr, "français par défaut");
+        let fiche = lire(&conn, id).unwrap();
+        let anglais = modifier(&mut conn, id, SaisieClient { langue: Langue::EnGb, ..saisie_de(&fiche) }).unwrap();
+        assert_eq!(anglais.langue, Langue::EnGb);
+        let historique = audit::historique(&conn, ENTITE, id).unwrap();
+        assert_eq!(historique.last().unwrap().details.as_ref().unwrap()["champs"], json!(["langue"]), "modification tracée");
+        // La pseudo-langue de développement n'est pas une langue de documents.
+        let pseudo = SaisieClient { langue: Langue::Pseudo, ..saisie_de(&anglais) };
+        assert_eq!(champ_en_erreur(modifier(&mut conn, id, pseudo)), "langue");
+        // Une saisie sans langue (ancien écran, Clippy) vaut le français.
+        let saisie: SaisieClient = serde_json::from_value(json!({ "type": "particulier", "nom": "Martin" })).unwrap();
+        assert_eq!(saisie.langue, Langue::Fr);
     }
 }

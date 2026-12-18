@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use super::calcul::{prix_net, CENT_POUR_CENT, COEFFICIENT_UN};
 use super::prix::OriginePrix;
+use crate::tr;
 use crate::commun::calcul::diviser_arrondi;
 use crate::commun::saisie::texte_sql;
 use crate::error::Resultat;
@@ -319,7 +320,7 @@ impl Contexte for AvecPrixBase<'_> {
 }
 
 fn decimal(texte: &str) -> Option<Decimal> {
-    Decimal::from_str(&texte.trim().replace(',', ".")).ok()
+    Decimal::from_str(&crate::commun::saisie::point_decimal(texte.trim())).ok()
 }
 
 /// Valeur d'une condition (texte en unités courantes) comparée à la valeur lue.
@@ -424,8 +425,8 @@ pub fn erreur_formule(b: &Bareme, ctx: &ContexteTarif) -> Option<String> {
     match e.nombre(&AvecPrixBase(ctx, l.prix_base)) {
         Err(x) => Some(x.message),
         Ok(euros) => match unites::vers_prix(euros) {
-            None => Some("le prix est trop grand".into()),
-            Some(p) if p < 0 => Some(format!("le prix calculé est négatif ({} €)", euros.round_dp(2))),
+            None => Some(tr!("le prix est trop grand")),
+            Some(p) if p < 0 => Some(tr!("le prix calculé est négatif ({montant} €)", montant = euros.round_dp(2))),
             Some(_) => None,
         },
     }

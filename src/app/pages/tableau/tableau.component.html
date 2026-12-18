@@ -1,7 +1,7 @@
-<app-page-header title="Mon Tableau" [subtitle]="sousTitre">
+<app-page-header title="Mon Tableau" i18n-title="Entrée du menu" [subtitle]="sousTitre">
   <a routerLink="/devis/nouveau" class="btn btn-primary">
     <app-icon name="plus" class="size-4" />
-    Nouveau devis
+    <ng-container i18n>Nouveau devis</ng-container>
   </a>
 </app-page-header>
 
@@ -9,10 +9,10 @@
   <div class="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-tableau="mentions">
     <span class="flex items-center gap-2 font-medium">
       <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4"/><path d="M12 16h.01"/><path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0"/></svg>
-      Mentions obligatoires manquantes :
+      <ng-container i18n>Mentions obligatoires manquantes :</ng-container>
     </span>
     <span class="flex-1">{{ mentionsManquantes().join(", ") }}.</span>
-    <a routerLink="/parametres/societe" class="btn btn-secondary px-3 py-1.5 text-xs">Compléter</a>
+    <a routerLink="/parametres/societe" class="btn btn-secondary px-3 py-1.5 text-xs" i18n="Bouton qui ouvre la fiche entreprise pour ajouter les mentions manquantes">Compléter</a>
   </div>
 }
 
@@ -22,7 +22,7 @@
 
 @if (donnees()) {
   <!-- Indicateurs clés -->
-  <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicateurs clés">
+  <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicateurs clés" i18n-aria-label>
     @for (kpi of kpis(); track kpi.id) {
       <div class="card p-5" [attr.data-kpi]="kpi.id">
         <div class="flex items-start justify-between gap-3">
@@ -51,10 +51,10 @@
     <!-- Devis récents -->
     <section class="card overflow-hidden lg:col-span-2" data-tableau="devis-recents">
       <div class="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
-        <h2 class="text-base font-semibold text-zinc-900">Devis récents</h2>
+        <h2 class="text-base font-semibold text-zinc-900" i18n>Devis récents</h2>
         @if (devisRecents().length) {
           <a routerLink="/devis" class="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-600">
-            Voir tous les devis
+            <ng-container i18n>Voir tous les devis</ng-container>
             <app-icon name="arrow-right" class="size-4" />
           </a>
         }
@@ -64,18 +64,24 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Client</th>
-                <th scope="col">Date</th>
-                <th scope="col" class="text-right">Montant TTC</th>
-                <th scope="col">État</th>
+                <th scope="col" i18n="Colonne, numéro abrégé">N°</th>
+                <th scope="col" i18n="Colonne">Client</th>
+                <th scope="col" i18n="Colonne">Date</th>
+                <th scope="col" class="text-right" i18n="Colonne">Montant TTC</th>
+                <th scope="col" i18n="Colonne">État</th>
               </tr>
             </thead>
             <tbody>
               @for (d of devisRecents(); track d.id) {
                 <tr [attr.data-devis]="d.id">
                   <td class="font-medium text-zinc-900">
-                    <a [routerLink]="['/devis', d.id]" class="hover:text-brand-700 hover:underline">{{ d.numero ?? "Sans numéro" }}</a>
+                    <a [routerLink]="['/devis', d.id]" class="hover:text-brand-700 hover:underline">
+                      @if (d.numero) {
+                        {{ d.numero }}
+                      } @else {
+                        <ng-container i18n="Devis sans numéro">Sans numéro</ng-container>
+                      }
+                    </a>
                   </td>
                   <td>
                     <p class="font-medium text-zinc-900">{{ d.clientNom }}</p>
@@ -98,13 +104,13 @@
           <span class="flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-700">
             <app-icon name="file-text" class="size-5" />
           </span>
-          <p class="mt-4 text-sm font-semibold text-zinc-900">Aucun devis pour l'instant</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">
+          <p class="mt-4 text-sm font-semibold text-zinc-900" i18n>Aucun devis pour l'instant</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>
             Vos devis apparaîtront ici avec leur état, et les indicateurs se rempliront au fil de vos ventes.
           </p>
           <a routerLink="/devis/nouveau" class="btn btn-primary mt-5">
             <app-icon name="plus" class="size-4" />
-            Créer un devis
+            <ng-container i18n>Créer un devis</ng-container>
           </a>
         </div>
       }
@@ -113,7 +119,7 @@
     <!-- Activité récente -->
     <section class="card" data-tableau="activite">
       <div class="border-b border-zinc-200 px-5 py-4">
-        <h2 class="text-base font-semibold text-zinc-900">Activité récente</h2>
+        <h2 class="text-base font-semibold text-zinc-900" i18n>Activité récente</h2>
       </div>
       @if (activites().length) {
         <ul class="divide-y divide-zinc-100 px-5">
@@ -139,10 +145,10 @@
           }
         </ul>
       } @else {
-        <p class="px-5 py-12 text-center text-sm text-zinc-500" data-tableau="activite-vide">Aucune activité pour l'instant.</p>
+        <p class="px-5 py-12 text-center text-sm text-zinc-500" data-tableau="activite-vide" i18n>Aucune activité pour l'instant.</p>
       }
     </section>
   </div>
 } @else if (chargement()) {
-  <p class="text-sm text-zinc-500" data-tableau="chargement">Chargement du tableau de bord…</p>
+  <p class="text-sm text-zinc-500" data-tableau="chargement" i18n>Chargement du tableau de bord…</p>
 }

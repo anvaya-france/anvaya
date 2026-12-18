@@ -14,6 +14,7 @@ use crate::commun::identifiants::{ape_valide, compacter, email_valide, ics_valid
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
 use crate::ventes::validation::date_valide;
+use crate::tr;
 
 pub const FORMES_JURIDIQUES: [&str; 11] =
     ["EI", "micro", "EIRL", "EURL", "SARL", "SASU", "SAS", "SA", "SNC", "SCOP", "autre"];
@@ -144,7 +145,7 @@ impl Default for Societe {
 #[serde(rename_all = "camelCase")]
 pub struct MentionManquante {
     pub champ: &'static str,
-    pub libelle: &'static str,
+    pub libelle: String,
 }
 
 pub fn lire(conn: &Connection) -> Resultat<Societe> {
@@ -225,7 +226,7 @@ fn nettoyer(mut s: Societe) -> Societe {
     s.adresse_ligne2 = texte(s.adresse_ligne2);
     s.code_postal = texte(s.code_postal).map(|cp| cp.replace(' ', ""));
     s.ville = texte(s.ville);
-    s.pays = Some(texte(s.pays).unwrap_or_else(|| "France".into()));
+    s.pays = Some(texte(s.pays).unwrap_or_else(|| "France".into())); // i18n-ignorer : donnée
     s.telephone = texte(s.telephone);
     s.email = texte(s.email).map(|e| e.to_lowercase());
     s.site_web = texte(s.site_web);
@@ -266,17 +267,17 @@ fn nettoyer(mut s: Societe) -> Societe {
 
 fn valider(s: &Societe) -> Resultat<()> {
     if !FORMES_JURIDIQUES.contains(&s.forme_juridique.as_str()) {
-        return erreur("formeJuridique", "Forme juridique inconnue.");
+        return erreur("formeJuridique", tr!("Forme juridique inconnue."));
     }
     if s.raison_sociale.is_empty() {
-        return erreur("raisonSociale", "Le nom de l'entreprise est obligatoire.");
+        return erreur("raisonSociale", tr!("Le nom de l'entreprise est obligatoire."));
     }
     if let Some(siret) = &s.siret {
         if siret.len() != 14 || !siret.bytes().all(|b| b.is_ascii_digit()) {
-            return erreur("siret", "Le SIRET doit comporter 14 chiffres.");
+            return erreur("siret", tr!("Le SIRET doit comporter 14 chiffres."));
         }
         if !siret_valide(siret) {
-            return erreur("siret", "Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte).");
+            return erreur("siret", tr!("Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte)."));
         }
     }
     if let Some(tva) = &s.tva_intracom {
@@ -286,46 +287,46 @@ fn valider(s: &Societe) -> Resultat<()> {
     }
     if let Some(ape) = &s.code_ape {
         if !ape_valide(ape) {
-            return erreur("codeApe", "Le code APE comporte 4 chiffres et une lettre (ex. 16.23Z).");
+            return erreur("codeApe", tr!("Le code APE comporte 4 chiffres et une lettre (ex. 16.23Z)."));
         }
     }
     if s.capital.is_some_and(|c| c < 0) {
-        return erreur("capital", "Le capital ne peut pas être négatif.");
+        return erreur("capital", tr!("Le capital ne peut pas être négatif."));
     }
     let en_france = s.pays.as_deref().is_none_or(|p| p.eq_ignore_ascii_case("france"));
     if let Some(cp) = &s.code_postal {
         if en_france && (cp.len() != 5 || !cp.bytes().all(|b| b.is_ascii_digit())) {
-            return erreur("codePostal", "Le code postal doit comporter 5 chiffres.");
+            return erreur("codePostal", tr!("Le code postal doit comporter 5 chiffres."));
         }
     }
     if let Some(email) = &s.email {
         if !email_valide(email) {
-            return erreur("email", "Adresse email invalide.");
+            return erreur("email", tr!("Adresse email invalide."));
         }
     }
     if !matches!(s.regime_tva.as_str(), "normal" | "franchise") {
-        return erreur("regimeTva", "Régime de TVA inconnu.");
+        return erreur("regimeTva", tr!("Régime de TVA inconnu."));
     }
     if !ACTIVITES.contains(&s.activite.as_str()) {
-        return erreur("activite", "Activité inconnue.");
+        return erreur("activite", tr!("Activité inconnue."));
     }
     if s.metier.as_deref().is_some_and(|m| metier_de(m).is_none()) {
-        return erreur("metier", "Métier inconnu.");
+        return erreur("metier", tr!("Métier inconnu."));
     }
     if let Some(code) = s.autres_metiers.iter().find(|m| metier_de(m).is_none()) {
-        return erreur("autresMetiers", format!("Métier inconnu : {code}."));
+        return erreur("autresMetiers", tr!("Métier inconnu : {code}.", code = code));
     }
     for q in &s.qualifications {
         if q.nom.is_empty() {
-            return erreur("qualifications", "Chaque qualification a un nom (ex. RGE Qualibat).");
+            return erreur("qualifications", tr!("Chaque qualification a un nom (ex. RGE Qualibat)."));
         }
         if q.valide_jusqu_au.as_deref().is_some_and(|d| !date_valide(d)) {
-            return erreur("qualifications", format!("Date de validité invalide pour la qualification « {} ».", q.nom));
+            return erreur("qualifications", tr!("Date de validité invalide pour la qualification « {qualification} ».", qualification = q.nom));
         }
     }
     if let Some(ics) = &s.ics {
         if !ics_valide(ics) {
-            return erreur("ics", "L'identifiant créancier SEPA a la forme FR12ZZZ123456.");
+            return erreur("ics", tr!("L'identifiant créancier SEPA a la forme FR12ZZZ123456."));
         }
     }
     Ok(())
@@ -334,36 +335,36 @@ fn valider(s: &Societe) -> Resultat<()> {
 /// Mentions obligatoires sur les devis et factures encore absentes de la fiche.
 pub fn mentions_manquantes(s: &Societe) -> Vec<MentionManquante> {
     let mut manquantes = Vec::new();
-    let mut manque = |absent: bool, champ: &'static str, libelle: &'static str| {
+    let mut manque = |absent: bool, champ: &'static str, libelle: String| {
         if absent {
             manquantes.push(MentionManquante { champ, libelle });
         }
     };
-    manque(s.raison_sociale.trim().is_empty(), "raisonSociale", "Nom de l'entreprise");
+    manque(s.raison_sociale.trim().is_empty(), "raisonSociale", tr!("Nom de l'entreprise"));
     manque(
         s.adresse_ligne1.is_none() || s.code_postal.is_none() || s.ville.is_none(),
         "adresseLigne1",
-        "Adresse du siège",
+        tr!("Adresse du siège"),
     );
-    manque(s.siret.is_none(), "siret", "Numéro SIRET");
-    manque(s.immatriculation.is_none(), "immatriculation", "Immatriculation (RCS ou RM)");
+    manque(s.siret.is_none(), "siret", tr!("Numéro SIRET"));
+    manque(s.immatriculation.is_none(), "immatriculation", tr!("Immatriculation (RCS ou RM)"));
     manque(
         s.regime_tva == "normal" && s.tva_intracom.is_none(),
         "tvaIntracom",
-        "Numéro de TVA intracommunautaire",
+        tr!("Numéro de TVA intracommunautaire"),
     );
     manque(
         FORMES_AVEC_CAPITAL.contains(&s.forme_juridique.as_str()) && s.capital.is_none(),
         "capital",
-        "Capital social",
+        tr!("Capital social"),
     );
     // Travaux du bâtiment : l'assurance décennale figure sur les devis et factures.
     manque(
         s.travaux() && (s.assurance_nom.is_none() || s.assurance_police.is_none()),
         "assuranceNom",
-        "Assurance professionnelle (décennale)",
+        tr!("Assurance professionnelle (décennale)"),
     );
-    manque(s.mediateur_nom.is_none(), "mediateurNom", "Médiateur de la consommation");
+    manque(s.mediateur_nom.is_none(), "mediateurNom", tr!("Médiateur de la consommation"));
     manquantes
 }
 
@@ -438,14 +439,14 @@ pub fn enregistrer(conn: &mut Connection, saisie: Societe) -> Resultat<Societe> 
 
 pub fn definir_logo(conn: &Connection, chemin: &std::path::Path) -> Resultat<()> {
     let taille = std::fs::metadata(chemin)
-        .map_err(|e| AppError::validation("logo", format!("Fichier illisible : {e}")))?
+        .map_err(|e| AppError::validation("logo", tr!("Fichier illisible : {e}", e = e)))?
         .len();
     if taille > TAILLE_MAX_LOGO {
-        return erreur("logo", "Le logo ne doit pas dépasser 1 Mo.");
+        return erreur("logo", tr!("Le logo ne doit pas dépasser 1 Mo."));
     }
-    let octets = std::fs::read(chemin).map_err(|e| AppError::validation("logo", format!("Fichier illisible : {e}")))?;
+    let octets = std::fs::read(chemin).map_err(|e| AppError::validation("logo", tr!("Fichier illisible : {e}", e = e)))?;
     let Some(mime) = type_image(&octets) else {
-        return erreur("logo", "Le logo doit être une image PNG, JPEG ou WebP.");
+        return erreur("logo", tr!("Le logo doit être une image PNG, JPEG ou WebP."));
     };
     conn.execute("UPDATE societe SET logo = ?1, logo_type = ?2 WHERE id = 1", rusqlite::params![octets, mime])?;
     Ok(())

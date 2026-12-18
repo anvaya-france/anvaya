@@ -38,11 +38,11 @@ const DELAI_DEMARRAGE = 5_000;
 /** Message lisible d'une erreur du plugin (réseau, release sans latest.json, signature…). */
 export function messageErreurMiseAJour(e: unknown): string {
   const brut = String((e as { message?: string })?.message ?? e ?? "");
-  if (/signature/i.test(brut)) return "La mise à jour téléchargée n'a pas une signature valide : elle n'a pas été installée.";
-  if (/404|not found|valid release JSON/i.test(brut)) return "Aucune mise à jour n'est publiée pour l'instant.";
+  if (/signature/i.test(brut)) return $localize`La mise à jour téléchargée n'a pas une signature valide : elle n'a pas été installée.`;
+  if (/404|not found|valid release JSON/i.test(brut)) return $localize`Aucune mise à jour n'est publiée pour l'instant.`;
   if (/dns|connect|network|timed? ?out|request|offline|resolve/i.test(brut))
-    return "Impossible de joindre le serveur des mises à jour : vérifiez la connexion à Internet.";
-  return brut ? `La recherche de mise à jour a échoué : ${brut}` : "La recherche de mise à jour a échoué.";
+    return $localize`Impossible de joindre le serveur des mises à jour : vérifiez la connexion à Internet.`;
+  return brut ? $localize`La recherche de mise à jour a échoué : ${brut}:erreur:` : $localize`La recherche de mise à jour a échoué.`;
 }
 
 @Injectable({ providedIn: "root" })
@@ -76,8 +76,8 @@ export class MiseAJourService {
     setTimeout(async () => {
       if (!(await this.rechercher(true))) return;
       const v = this.nouvelle()!.version;
-      this.notifications.info(`anvaya ${v} est disponible.`, {
-        libelle: "Voir",
+      this.notifications.info($localize`anvaya ${v}:version: est disponible.`, {
+        libelle: $localize`Voir`,
         executer: () => void this.router.navigate(["/a-propos"], { fragment: "mises-a-jour" }),
       });
     }, DELAI_DEMARRAGE);
@@ -114,11 +114,11 @@ export class MiseAJourService {
     const v = this.nouvelle();
     if (!mise || !v || this.occupe()) return;
     const ok = await this.confirmation.confirmer({
-      titre: `Installer anvaya ${v.version} ?`,
-      message:
-        (this.pages.modifiees() ? "Une saisie de cette page n'est pas enregistrée : elle sera perdue. " : "") +
-        "anvaya va se fermer pendant l'installation puis redémarrer. Vos données sont sauvegardées automatiquement avant la mise à jour de la base.",
-      libelleConfirmer: "Installer et redémarrer",
+      titre: $localize`Installer anvaya ${v.version}:version: ?`,
+      message: this.pages.modifiees()
+        ? $localize`Une saisie de cette page n'est pas enregistrée : elle sera perdue. anvaya va se fermer pendant l'installation puis redémarrer. Vos données sont sauvegardées automatiquement avant la mise à jour de la base.`
+        : $localize`anvaya va se fermer pendant l'installation puis redémarrer. Vos données sont sauvegardées automatiquement avant la mise à jour de la base.`,
+      libelleConfirmer: $localize`Installer et redémarrer`,
       danger: this.pages.modifiees(),
     });
     if (!ok) return;

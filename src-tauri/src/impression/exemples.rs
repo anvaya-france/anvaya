@@ -6,14 +6,15 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::donnees::{
-    emetteur_imprime, euros, ligne_legale, prix_fr, Colonnes, Destinataire, DonneesImpression, LigneImprimee, MentionsImprimees,
-    Reference, Signature, Total,
+    emetteur_imprime, ligne_legale, Colonnes, Destinataire, DonneesImpression, LigneImprimee, MentionsImprimees, Reference, Signature, Total,
 };
+use super::libelles::{langue_typst, libelles};
 use super::modeles::{self, Habillage, ReglagesModele, SaisieCharte};
 use super::{emetteur, rendre_document_habille};
+use crate::commun::format;
 use crate::error::{AppError, Resultat};
-use crate::ventes::mentions::pourcent_fr;
-use crate::ventes::suivi::quantite_lisible;
+use crate::i18n::langue_interface;
+use crate::tr;
 
 /// Ce sur quoi l'aperçu s'affiche : un document enregistré, ou l'exemple d'un type de document.
 #[derive(Debug, Clone, Deserialize)]
@@ -40,8 +41,12 @@ fn titre(texte: &str) -> LigneImprimee {
     LigneImprimee { type_ligne: "titre", designation: vec![texte.into()], ..Default::default() }
 }
 
-/// Données d'un document d'exemple du type donné, au nom de l'entreprise.
+/// Données d'un document d'exemple du type donné, au nom de l'entreprise. C'est un aperçu à
+/// l'écran : ses libellés sont dans la langue de l'interface (les données d'exemple restent).
 pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpression> {
+    let langue = langue_interface();
+    let euros = |centimes: i64| format::euros_imprime(langue, centimes);
+    let pourcent = |centiemes: i64| format::pourcent(langue, centiemes);
     let e = emetteur::actuel(conn)?;
     let achat = !VENTES.contains(&type_document);
     let avec_prix = !matches!(type_document, "bon_livraison" | "demande_prix" | "bon_reception");
@@ -53,7 +58,7 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
         if i == 2 {
             lignes.push(LigneImprimee {
                 type_ligne: "sous_total",
-                designation: vec!["Sous-total".into()],
+                designation: vec![tr!(langue; "Sous-total")],
                 total: if avec_prix { euros(sous_total) } else { String::new() },
                 ..Default::default()
             });
@@ -70,11 +75,11 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
             code: l.0.into(),
             designation: vec![l.1.into()],
             description: l.2.map(|d| vec![d.into()]),
-            quantite: quantite_lisible(l.3),
+            quantite: format::quantite(langue, l.3),
             unite: l.4.into(),
-            prix: if avec_prix { prix_fr(l.5 * 100) } else { String::new() },
-            remise: if avec_prix && l.6 > 0 { pourcent_fr(l.6) } else { String::new() },
-            tva: if avec_prix { pourcent_fr(l.7) } else { String::new() },
+            prix: if avec_prix { format::prix_imprime(langue, l.5 * 100) } else { String::new() },
+            remise: if avec_prix && l.6 > 0 { pourcent(l.6) } else { String::new() },
+            tva: if avec_prix { pourcent(l.7) } else { String::new() },
             total: if avec_prix { euros(total) } else { String::new() },
             ..Default::default()
         });
@@ -82,25 +87,25 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
     let total_ht: i64 = bases.iter().map(|(_, b)| b).sum();
     let mut totaux = Vec::new();
     if avec_prix {
-        totaux.push(Total { libelle: "Total HT".into(), montant: euros(total_ht), fort: false });
+        totaux.push(Total { libelle: tr!(langue; "Total HT"), montant: euros(total_ht), fort: false });
         let mut tva_totale = 0;
         for (taux, base) in &bases {
             let tva = (base * taux + 5_000) / 10_000;
             tva_totale += tva;
-            totaux.push(Total { libelle: format!("TVA {} sur {}", pourcent_fr(*taux), euros(*base)), montant: euros(tva), fort: false });
+            totaux.push(Total { libelle: tr!(langue; "TVA {taux} sur {base}", taux = pourcent(*taux), base = euros(*base)), montant: euros(tva), fort: false });
         }
-        totaux.push(Total { libelle: "Total TTC".into(), montant: euros(total_ht + tva_totale), fort: true });
+        totaux.push(Total { libelle: tr!(langue; "Total TTC"), montant: euros(total_ht + tva_totale), fort: true });
     }
     let (titre_doc, numero) = match type_document {
-        "devis" => ("Devis", "D2026-0042"),
-        "commande_client" => ("Commande", "C2026-0042"),
-        "bon_livraison" => ("Bon de livraison", "BL2026-0042"),
-        "facture" => ("Facture", "F2026-0042"),
-        "avoir" => ("Avoir", "AV2026-0042"),
-        "demande_prix" => ("Demande de prix", "DP2026-0042"),
-        "commande_fournisseur" => ("Commande fournisseur", "CF2026-0042"),
-        "bon_reception" => ("Bon de réception", "BR2026-0042"),
-        _ => return Err(AppError::validation("typeDocument", "Type de document inconnu.")),
+        "devis" => (tr!(langue, sens = "titre d'un document imprimé"; "Devis"), "D2026-0042"),
+        "commande_client" => (tr!(langue, sens = "titre d'un document d'exemple"; "Commande"), "C2026-0042"),
+        "bon_livraison" => (tr!(langue, sens = "titre d'un document imprimé"; "Bon de livraison"), "BL2026-0042"),
+        "facture" => (tr!(langue, sens = "titre d'un document imprimé"; "Facture"), "F2026-0042"),
+        "avoir" => (tr!(langue, sens = "avoir (document)"; "Avoir"), "AV2026-0042"),
+        "demande_prix" => (tr!(langue, sens = "titre d'un document d'exemple"; "Demande de prix"), "DP2026-0042"),
+        "commande_fournisseur" => (tr!(langue, sens = "titre d'un document d'exemple"; "Commande fournisseur"), "CF2026-0042"),
+        "bon_reception" => (tr!(langue, sens = "titre d'un document d'exemple"; "Bon de réception"), "BR2026-0042"),
+        _ => return Err(AppError::validation("typeDocument", tr!("Type de document inconnu."))),
     };
     let modele = match type_document {
         "devis" => "devis",
@@ -109,9 +114,10 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
         "avoir" => "avoir",
         _ => "commande",
     };
-    let mut references = vec![Reference { libelle: if achat { "Notre n° client".into() } else { "Client".into() }, valeur: "C0007".into() }];
+    let client = if achat { tr!(langue; "Notre n° client") } else { tr!(langue, sens = "référence d'un document imprimé, code du client"; "Client") };
+    let mut references = vec![Reference { libelle: client, valeur: "C0007".into() }];
     if type_document == "devis" {
-        references.push(Reference { libelle: "Validité".into(), valeur: "30 jours".into() });
+        references.push(Reference { libelle: tr!(langue, sens = "référence d'un devis d'exemple"; "Validité"), valeur: "30 jours".into() });
     }
     let destinataire = if achat {
         Destinataire { nom: "Scierie du Jura".into(), lignes: vec!["4 route des Sapins".into(), "39300 Champagnole".into()], attention: None }
@@ -126,8 +132,8 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
         ];
     }
     let signature = match type_document {
-        "devis" => Some(Signature { textes: Vec::new(), cadre: Some("Date, signature et mention « Bon pour accord »".into()) }),
-        "bon_livraison" => Some(Signature { textes: Vec::new(), cadre: Some("Reçu par le client : date, nom et signature".into()) }),
+        "devis" => Some(Signature { textes: Vec::new(), cadre: Some(tr!(langue; "Date, signature et mention « Bon pour accord »")) }),
+        "bon_livraison" => Some(Signature { textes: Vec::new(), cadre: Some(tr!(langue; "Reçu par le client : date, nom et signature")) }),
         _ => None,
     };
     let reglement = if matches!(type_document, "facture" | "commande_fournisseur") {
@@ -138,15 +144,14 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
     let colonnes = Colonnes { code: true, prix: avec_prix, pu: true, unite: true, remise: avec_prix, tva: avec_prix, situation: false, livraison: false };
     Ok(DonneesImpression {
         modele,
-        titre: titre_doc.into(),
         numero: Some(numero.into()),
-        date: crate::ventes::mentions::date_fr(&crate::ventes::repo::aujourd_hui()),
-        filigrane: Some("EXEMPLE"),
+        date: format::date(langue, &crate::ventes::repo::aujourd_hui()),
+        filigrane: Some(tr!(langue, sens = "filigrane d'un document d'exemple"; "EXEMPLE")),
         references,
-        emetteur: emetteur_imprime(&e, None),
+        emetteur: emetteur_imprime(langue, &e, None),
         destinataire,
         chantier: None,
-        libelle_lieu: "Lieu d'exécution des travaux",
+        libelle_lieu: tr!(langue; "Lieu d'exécution des travaux"),
         objet: Some(if achat { "Approvisionnement du chantier Dupont".into() } else { "Rénovation des portes intérieures".into() }),
         introduction: None,
         pied: None,
@@ -157,9 +162,12 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
         signature,
         reglement,
         cgv: None,
-        ligne_legale: ligne_legale(&e),
+        ligne_legale: ligne_legale(langue, &e),
         rappel: format!("{titre_doc} {numero}"),
+        titre: titre_doc,
         style: Default::default(),
+        langue: langue_typst(langue),
+        libelles: libelles(langue),
     })
 }
 
@@ -171,7 +179,7 @@ fn rendre_exemple(conn: &Connection, type_document: &str, habillage: &Habillage)
     d.style = habillage.style.clone();
     let json: Value = serde_json::to_value(&d).map_err(|e| AppError::base(e.to_string()))?;
     let ident = format!("anvaya/exemple/{type_document}");
-    crate::reglements::impression::rendre(conn, "document", json, &ident, &crate::ventes::repo::aujourd_hui())
+    crate::reglements::impression::rendre(conn, "document", json, &ident, &crate::ventes::repo::aujourd_hui(), langue_interface())
 }
 
 /// Aperçu d'un modèle en cours d'édition : (PDF, nom, avertissements). Rien n'est enregistré ;
@@ -179,7 +187,7 @@ fn rendre_exemple(conn: &Connection, type_document: &str, habillage: &Habillage)
 pub fn apercu(conn: &Connection, reglages: ReglagesModele, charte: &SaisieCharte, exemple: &ExempleApercu) -> Resultat<(Vec<u8>, String, Vec<String>)> {
     let reglages = modeles::valider_reglages(reglages)?;
     let charte = modeles::valider_charte(charte.clone())?;
-    let habillage = modeles::habillage(conn, &reglages, Some(&charte))?;
+    let habillage = modeles::habillage(conn, &reglages, Some(&charte), langue_interface())?;
     let type_document = exemple.type_document.as_str();
     match exemple.document_id {
         Some(id) if VENTES.contains(&type_document) => {
@@ -195,7 +203,7 @@ pub fn apercu(conn: &Connection, reglages: ReglagesModele, charte: &SaisieCharte
         }
         None => {
             let (pdf, avertissements) = rendre_exemple(conn, type_document, &habillage)?;
-            Ok((pdf, format!("Exemple - {type_document}.pdf"), avertissements))
+            Ok((pdf, tr!("Exemple - {type_document}.pdf", type_document = type_document), avertissements))
         }
     }
 }
@@ -203,11 +211,12 @@ pub fn apercu(conn: &Connection, reglages: ReglagesModele, charte: &SaisieCharte
 /// Documents proposés pour l'aperçu : les 10 derniers du type donné (identifiant, libellé).
 pub fn documents(conn: &Connection, type_document: &str) -> Resultat<Vec<(i64, String)>> {
     let sql = if VENTES.contains(&type_document) {
-        "SELECT id, coalesce(numero, 'Sans numéro') || ' - ' || client_nom FROM documents_vente WHERE type = ?1 ORDER BY date DESC, id DESC LIMIT 10"
+        "SELECT id, coalesce(numero, ?2) || ' - ' || client_nom FROM documents_vente WHERE type = ?1 ORDER BY date DESC, id DESC LIMIT 10"
     } else {
-        "SELECT id, coalesce(numero, 'Sans numéro') || ' - ' || fournisseur_nom FROM documents_achat WHERE type = ?1 ORDER BY date DESC, id DESC LIMIT 10"
+        "SELECT id, coalesce(numero, ?2) || ' - ' || fournisseur_nom FROM documents_achat WHERE type = ?1 ORDER BY date DESC, id DESC LIMIT 10"
     };
+    let sans_numero = tr!("Sans numéro");
     let mut stmt = conn.prepare(sql)?;
-    let liste = stmt.query_map([type_document], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let liste = stmt.query_map([type_document, sans_numero.as_str()], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(liste)
 }

@@ -4,6 +4,7 @@ import { AjoutConfiguration, ConfigurationLigne, SousProduitCopie } from "../../
 import { delaiLisible, ecartLisible, montant, nombreLisible, tailleLisible } from "../../core/configurateur/configurateur.logique";
 import { ConfigurateurService } from "../../core/configurateur/configurateur.service";
 import { versErreurApp } from "../../core/commande";
+import { formaterDate } from "../../core/i18n/dates";
 import { NotificationService } from "../ui/notifications";
 import { Vue } from "../../core/configurateur/dessin";
 import { DessinMenuiserieComponent } from "./dessin-menuiserie";
@@ -36,9 +37,15 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
         <div>
           <p class="text-base font-medium text-zinc-900" data-recapitulatif="texte">{{ c.texte }}</p>
           @if (c.code) {
-            <p class="mt-1 text-sm text-zinc-700" data-recapitulatif="code">Code : <span class="font-mono font-medium text-zinc-900">{{ c.code }}</span></p>
+            <p class="mt-1 text-sm text-zinc-700" data-recapitulatif="code" i18n="Code de configuration d'une ligne">Code : <span class="font-mono font-medium text-zinc-900">{{ c.code // i18n(ph="code") }}</span></p>
           }
-          <p class="mt-1 text-xs text-zinc-500">Modèle « {{ c.modele.nom }} »{{ c.modele.version ? ", version " + c.modele.version.numero : "" }}, configuré le {{ dateLisible() }} ; cette copie ne change plus.</p>
+          <p class="mt-1 text-xs text-zinc-500">
+            @if (c.modele.version; as version) {
+              <ng-container i18n="Origine d'une configuration relue">Modèle « {{ c.modele.nom // i18n(ph="modele") }} », version {{ version.numero // i18n(ph="version") }}, configuré le {{ dateLisible() // i18n(ph="date") }} ; cette copie ne change plus.</ng-container>
+            } @else {
+              <ng-container i18n="Origine d'une configuration relue">Modèle « {{ c.modele.nom // i18n(ph="modele") }} », configuré le {{ dateLisible() // i18n(ph="date") }} ; cette copie ne change plus.</ng-container>
+            }
+          </p>
         </div>
         <dl class="space-y-1 text-sm" data-recapitulatif="reponses">
           @for (r of c.reponses; track r.question) {
@@ -57,7 +64,7 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
           }
         </dl>
         <div>
-          <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">Prix catalogue (pour une unité)</h3>
+          <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Prix catalogue (pour une unité)</h3>
           <dl class="space-y-1 text-sm" data-recapitulatif="prix">
             @for (o of c.options; track $index) {
               <div class="flex justify-between gap-3">
@@ -66,12 +73,18 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
               </div>
             }
             <div class="flex justify-between gap-3 border-t border-zinc-100 pt-1 font-medium">
-              <dt>Prix du produit HT</dt>
-              <dd class="tabular-nums" data-recapitulatif="prix-unitaire">{{ c.surDemande ? "Sur demande" : montant(c.prixUnitaire) }}</dd>
+              <dt i18n="Prix d'un produit configuré, hors articles ajoutés en lignes séparées">Prix du produit HT</dt>
+              <dd class="tabular-nums" data-recapitulatif="prix-unitaire">
+                @if (c.surDemande) {
+                  <ng-container i18n="Prix d'un produit configuré sans prix catalogue">Sur demande</ng-container>
+                } @else {
+                  {{ montant(c.prixUnitaire) }}
+                }
+              </dd>
             </div>
             @if (c.ecoContribution) {
               <div class="flex justify-between gap-3 text-zinc-600">
-                <dt>dont éco-contribution</dt>
+                <dt i18n>dont éco-contribution</dt>
                 <dd class="tabular-nums">{{ montant(c.ecoContribution) }}</dd>
               </div>
             }
@@ -79,7 +92,7 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
         </div>
         @if (c.ajouts.length) {
           <div>
-            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">Ajouté en lignes séparées</h3>
+            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Articles qu'une configuration ajoute au document">Ajouté en lignes séparées</h3>
             <ul class="space-y-0.5 text-sm text-zinc-700">
               @for (a of c.ajouts; track a.articleId) {
                 <li [attr.data-recapitulatif-ajout]="a.code">{{ libelleAjout(a) }}</li>
@@ -89,29 +102,29 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
         }
         @if (c.fichiers?.length) {
           <div>
-            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">Fichiers joints</h3>
+            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Fichiers joints</h3>
             <ul class="space-y-1 text-sm" data-recapitulatif="fichiers">
               @for (f of c.fichiers; track f.question) {
                 <li class="flex flex-wrap items-baseline gap-x-3" [attr.data-recapitulatif-fichier]="f.question">
-                  <span class="text-zinc-600">{{ f.libelle }} :</span>
+                  <span class="text-zinc-600" i18n="Question d'un fichier joint, suivie du nom du fichier">{{ f.libelle // i18n(ph="question") }} :</span>
                   <span class="text-zinc-900">{{ f.nom }}</span>
                   <span class="text-xs text-zinc-500">{{ tailleLisible(f.taille) }}</span>
-                  <button type="button" class="text-xs font-medium text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="f.question" (click)="ouvrir(f.fichier)">Ouvrir</button>
-                  <button type="button" class="text-xs font-medium text-brand-700 hover:underline" [attr.data-enregistrer-fichier]="f.question" (click)="enregistrer(f.fichier, f.nom)">Enregistrer sous…</button>
+                  <button type="button" class="text-xs font-medium text-brand-700 hover:underline" [attr.data-ouvrir-fichier]="f.question" (click)="ouvrir(f.fichier)" i18n="Bouton qui ouvre un fichier joint">Ouvrir</button>
+                  <button type="button" class="text-xs font-medium text-brand-700 hover:underline" [attr.data-enregistrer-fichier]="f.question" (click)="enregistrer(f.fichier, f.nom)" i18n="Bouton qui enregistre une copie d'un fichier joint">Enregistrer sous…</button>
                 </li>
               }
             </ul>
           </div>
         }
-        <p class="text-sm text-zinc-700" data-recapitulatif="delai">Délai : {{ delaiLisible(c.delaiJours) }}</p>
+        <p class="text-sm text-zinc-700" data-recapitulatif="delai" i18n="Délai de fabrication d'un produit configuré">Délai : {{ delaiLisible(c.delaiJours) // i18n(ph="delai") }}</p>
         @if (c.variantes?.length) {
           <div>
-            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">Variantes proposées (hors du total, écart par unité)</h3>
+            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Variantes proposées (hors du total, écart par unité)</h3>
             <ul class="space-y-1 text-sm" data-recapitulatif="variantes">
               @for (v of c.variantes; track $index) {
                 <li [attr.data-recapitulatif-variante]="$index">
                   <span class="font-medium text-zinc-900">{{ v.nom }}</span>
-                  <span class="text-zinc-600"> : {{ v.changements.join(", ") }}</span>
+                  <span class="text-zinc-600" i18n="Ce qui change dans une variante, après son nom"> : {{ v.changements.join(", ") // i18n(ph="changements") }}</span>
                   @if (v.possible) {
                     <span class="tabular-nums text-zinc-900">, {{ ecartTexte(v.ecartClient ?? v.ecartCatalogue ?? null) }}</span>
                   } @else {
@@ -124,7 +137,7 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
         }
         @if (!modeClient() && c.nomenclature.length) {
           <div>
-            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">Articles (pour une unité)</h3>
+            <h3 class="mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n="Nomenclature d'un produit configuré">Articles (pour une unité)</h3>
             <table class="data-table" data-recapitulatif="nomenclature">
               <tbody>
                 @for (l of c.nomenclature; track $index) {
@@ -143,9 +156,9 @@ function lignesSousProduits(liste: SousProduitCopie[], prefixe = ""): { libelle:
       @if (c.dessin; as d) {
         <div class="card p-4" data-recapitulatif="dessin">
           <div class="mb-2 flex justify-end">
-            <div class="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium" role="group" aria-label="Vue">
-              <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'interieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" (click)="vue.set('interieur')">Intérieur</button>
-              <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'exterieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" (click)="vue.set('exterieur')">Extérieur</button>
+            <div class="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium" role="group" aria-label="Vue" i18n-aria-label="Choix de la vue du dessin d'une fenêtre">
+              <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'interieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" (click)="vue.set('interieur')" i18n="Vue du dessin d'une fenêtre, depuis l'intérieur">Intérieur</button>
+              <button type="button" class="rounded-md px-2.5 py-1" [class]="vue() === 'exterieur' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'" (click)="vue.set('exterieur')" i18n="Vue du dessin d'une fenêtre, depuis l'extérieur">Extérieur</button>
             </div>
           </div>
           <app-dessin-menuiserie [dessin]="d" [vue]="vue()" />
@@ -169,16 +182,18 @@ export class RecapitulatifConfigurationComponent {
   protected readonly vue = signal<Vue>("interieur");
   protected readonly sousProduits = computed(() => lignesSousProduits(this.configuration().sousProduits ?? []));
   protected readonly dateLisible = computed(() => {
-    const [a, m, j] = (this.configuration().date ?? "").split("-");
-    return a && m && j ? `${j}/${m}/${a}` : "-";
+    const date = this.configuration().date ?? "";
+    return /^\d{4}-\d{2}-\d{2}/.test(date) ? formaterDate(date.slice(0, 10), "courte") : "-";
   });
 
   protected readonly montant = montant;
   protected readonly delaiLisible = delaiLisible;
   /** Écart d'une variante pour une unité, au prix du client de la copie. */
   protected ecartTexte(ecart: number | null): string {
-    if (ecart === null) return "prix sur demande";
-    return ecart === 0 ? "même prix" : `${ecartLisible(ecart)} HT`;
+    if (ecart === null) return $localize`:Écart de prix d'une variante sans prix catalogue:prix sur demande`;
+    if (ecart === 0) return $localize`:Écart de prix nul entre une variante et la configuration retenue:même prix`;
+    const texte = ecartLisible(ecart);
+    return $localize`:Écart de prix d'une variante, hors taxes:${texte}:ecart: HT`;
   }
   protected readonly nombreLisible = nombreLisible;
   protected readonly abs = Math.abs;
@@ -194,13 +209,14 @@ export class RecapitulatifConfigurationComponent {
 
   protected async enregistrer(fichier: number, nom: string): Promise<void> {
     try {
-      if (await this.service.enregistrerFichierSous(fichier, nom)) this.notifications.succes("Fichier enregistré.");
+      if (await this.service.enregistrerFichierSous(fichier, nom)) this.notifications.succes($localize`:Copie d'un fichier joint enregistrée:Fichier enregistré.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
   }
 
   protected libelleAjout(a: AjoutConfiguration): string {
-    return `${a.designation} : ${nombreLisible(a.quantite / 1000)} ${a.unite} par unité`;
+    const quantite = nombreLisible(a.quantite / 1000);
+    return $localize`:Article ajouté par une configuration, quantité pour une unité du produit:${a.designation}:designation: : ${quantite}:quantite: ${a.unite}:unite: par unité`;
   }
 }

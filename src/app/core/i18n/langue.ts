@@ -6,6 +6,12 @@
  */
 export type Langue = "fr" | "en-GB" | "es-ES" | "qps";
 
+/**
+ * Langue d'un document (devis, facture, relance, e-mail), d'un client ou d'un fournisseur : la
+ * pseudo-langue est réservée à l'interface de développement. Les choix sont `LANGUES`.
+ */
+export type LangueDocument = Exclude<Langue, "qps">;
+
 export interface InfoLangue {
   code: Langue;
   /** Nom de la langue dans cette langue (jamais traduit). */
@@ -14,7 +20,7 @@ export interface InfoLangue {
   locale: string;
 }
 
-export const LANGUES: readonly InfoLangue[] = [
+export const LANGUES: readonly (InfoLangue & { code: LangueDocument })[] = [
   { code: "fr", nom: "Français", locale: "fr-FR" },
   { code: "en-GB", nom: "English (United Kingdom)", locale: "en-GB" },
   { code: "es-ES", nom: "Español (España)", locale: "es-ES" },

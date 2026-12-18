@@ -62,9 +62,9 @@ export class ConfigurateurService {
   async enregistrerFichierSous(fichier: number, nom: string): Promise<string | null> {
     const extension = nom.includes(".") ? nom.split(".").pop()! : "";
     const chemin = await choisirFichierAEnregistrer({
-      titre: "Enregistrer le fichier joint",
+      titre: $localize`:Titre de la fenêtre « Enregistrer sous »:Enregistrer le fichier joint`,
       nomParDefaut: nom,
-      filtres: extension ? [{ name: `Fichier .${extension}`, extensions: [extension] }] : [],
+      filtres: extension ? [{ name: $localize`:Filtre de la fenêtre « Enregistrer sous »:Fichier .${extension}:extension:`, extensions: [extension] }] : [],
     });
     if (!chemin) return null;
     await appeler<void>("enregistrer_fichier_configuration", { fichier, chemin });

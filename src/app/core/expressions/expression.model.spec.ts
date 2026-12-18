@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decouperErreur, formaterValeur, nombreFrancais } from "./expression.model";
+import { decouperErreur, formaterValeur, nombreExact } from "./expression.model";
 
 describe("formules : affichage", () => {
   it("découpe la formule autour de la partie fautive (caractères, accents compris)", () => {
@@ -12,11 +12,11 @@ describe("formules : affichage", () => {
     expect(decouperErreur("ab", 5, 9)).toEqual({ avant: "ab", faute: " ", apres: "" });
   });
 
-  it("écrit les nombres exacts à la française", () => {
-    expect(nombreFrancais("137.7")).toBe("137,70");
-    expect(nombreFrancais("1600")).toBe("1\u202f600");
-    expect(nombreFrancais("0.3333")).toBe("0,3333");
-    expect(nombreFrancais("-1234567.5")).toBe("-1\u202f234\u202f567,50");
+  it("écrit les nombres exacts dans la langue de l'interface (français par défaut)", () => {
+    expect(nombreExact("137.7")).toBe("137,70");
+    expect(nombreExact("1600")).toBe("1\u202f600");
+    expect(nombreExact("0.3333")).toBe("0,3333");
+    expect(nombreExact("-1234567.5")).toBe("-1\u202f234\u202f567,50");
   });
 
   it("formate chaque type de résultat", () => {

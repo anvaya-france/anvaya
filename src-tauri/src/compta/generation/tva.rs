@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 
 use chrono::{Datelike, NaiveDate};
 use rusqlite::{params, Connection};
+use crate::tr;
 
 use super::ventes::{groupes_tva, lire};
 use super::{prorata, Contexte, Sortie};
@@ -36,6 +37,7 @@ fn fin_du_mois(mois: &str) -> Option<String> {
     Some(NaiveDate::from_ymd_opt(a, m, 1)?.pred_opt()?.to_string())
 }
 
+// i18n-ignorer : FEC
 const MOIS: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 /// Part de la TVA en attente qui passe au compte définitif, mouvement par mouvement d'un
@@ -77,7 +79,7 @@ pub fn encaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
     if fin < ctx.debut {
         return Ok(Ok(Vec::new()));
     }
-    let attente = match ctx.defaut("tva_collectee_attente", "TVA collectée en attente") {
+    let attente = match ctx.defaut("tva_collectee_attente", || tr!("TVA collectée en attente")) {
         Ok(c) => c,
         Err(e) => return Ok(Err(e)),
     };
@@ -154,7 +156,7 @@ pub fn encaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
     }
 
     let nom_mois = NaiveDate::parse_from_str(&debut, "%Y-%m-%d").map(|d| format!("{} {}", MOIS[d.month0() as usize], d.year())).unwrap_or_default();
-    let libelle = format!("TVA sur encaissements de {nom_mois}");
+    let libelle = format!("TVA sur encaissements de {nom_mois}"); // i18n-ignorer : FEC
     let mut m = Mouvements::default();
     for (compte, montant) in &par_compte {
         m.debit(&attente, Tiers::AUCUN, None, &libelle, *montant);
@@ -194,7 +196,7 @@ pub fn decaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
     if fin < ctx.debut {
         return Ok(Ok(Vec::new()));
     }
-    let attente = match ctx.defaut("tva_deductible_attente", "TVA déductible en attente") {
+    let attente = match ctx.defaut("tva_deductible_attente", || tr!("TVA déductible en attente")) {
         Ok(c) => c,
         Err(e) => return Ok(Err(e)),
     };
@@ -234,7 +236,7 @@ pub fn decaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
         cumuler(&groupes, &evenements, d.total_ttc, (&debut, &fin), if avoir { -1 } else { 1 }, &mut par_compte);
     }
     let nom_mois = NaiveDate::parse_from_str(&debut, "%Y-%m-%d").map(|d| format!("{} {}", MOIS[d.month0() as usize], d.year())).unwrap_or_default();
-    let libelle = format!("TVA sur décaissements de {nom_mois}");
+    let libelle = format!("TVA sur décaissements de {nom_mois}"); // i18n-ignorer : FEC
     let mut m = Mouvements::default();
     for (compte, montant) in &par_compte {
         m.debit(compte, Tiers::AUCUN, None, &libelle, *montant);

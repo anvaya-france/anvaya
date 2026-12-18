@@ -23,6 +23,8 @@ mod tests;
 use serde::{Deserialize, Serialize};
 
 use crate::commun::saisie::texte_sql;
+use crate::i18n::Langue;
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -57,24 +59,28 @@ impl TypeAchat {
         })
     }
 
-    /// « Demande de prix », « Commande fournisseur »…
-    pub fn libelle(self) -> &'static str {
+    /// « Demande de prix », « Commande fournisseur »… dans `langue` : titre du PDF, nom du fichier
+    /// et objet de l'e-mail d'un document envoyé au fournisseur (langue du document), ou
+    /// `langue_interface()` à l'écran.
+    pub fn libelle(self, langue: Langue) -> String {
         match self {
-            Self::DemandePrix => "Demande de prix",
-            Self::CommandeFournisseur => "Commande fournisseur",
-            Self::BonReception => "Bon de réception",
-            Self::FactureFournisseur => "Facture fournisseur",
-            Self::AvoirFournisseur => "Avoir fournisseur",
+            Self::DemandePrix => tr!(langue; "Demande de prix"),
+            Self::CommandeFournisseur => tr!(langue; "Commande fournisseur"),
+            Self::BonReception => tr!(langue; "Bon de réception"),
+            Self::FactureFournisseur => tr!(langue; "Facture fournisseur"),
+            Self::AvoirFournisseur => tr!(langue, sens = "avoir (document)"; "Avoir fournisseur"),
         }
     }
 
-    pub fn avec_article(self) -> &'static str {
+    /// Le même libellé au milieu d'une phrase (variable `{type_document}` des modèles d'e-mail :
+    /// « notre commande fournisseur »).
+    pub fn libelle_minuscule(self, langue: Langue) -> String {
         match self {
-            Self::DemandePrix => "cette demande de prix",
-            Self::CommandeFournisseur => "cette commande",
-            Self::BonReception => "ce bon de réception",
-            Self::FactureFournisseur => "cette facture",
-            Self::AvoirFournisseur => "cet avoir",
+            Self::DemandePrix => tr!(langue; "demande de prix"),
+            Self::CommandeFournisseur => tr!(langue; "commande fournisseur"),
+            Self::BonReception => tr!(langue; "bon de réception"),
+            Self::FactureFournisseur => tr!(langue; "facture fournisseur"),
+            Self::AvoirFournisseur => tr!(langue, sens = "avoir (document)"; "avoir fournisseur"),
         }
     }
 

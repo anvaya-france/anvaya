@@ -10,6 +10,18 @@
 #let filet = rgb("#e4e4e7")
 
 // Style d'impression d'un document, chaque valeur absente remplacée par celle de « Standard ».
+// Textes fixes des gabarits, dans la langue du document : `d.libelles`, préparé par
+// src-tauri/src/impression/libelles.rs. Un document préparé sans eux reste en français.
+#let libelles-fr = (
+  suite: "(suite)", page: "Page", numero: "N°", numeroEmission: "Numéro attribué à l'émission",
+  date: "Date :", sousTotal: "Sous-total", cgv: "Conditions générales de vente", objet: "Objet :",
+  code: "Code", designation: "Désignation", marche: "Marché HT", avancement: "Avanc.", cumul: "Cumul HT",
+  deja: "Déjà facturé", tva: "TVA", montant: "Montant HT", commande: "Commandé", livre: "Livré",
+  quantite: "Qté", unite: "Unité", reste: "Reste", prix: "PU HT", remise: "Rem.", total: "Total HT",
+  deuxPoints: " : ",
+)
+#let libelle(s, cle) = s.libelles.at(cle, default: libelles-fr.at(cle))
+
 #let style(d) = {
   let s = d.at("style", default: none)
   if s == none { s = (:) }
@@ -32,6 +44,7 @@
     titres: s.at("titres", default: (:)),
     textePied: s.at("textePied", default: none),
     labels: s.at("labels", default: ()),
+    libelles: d.at("libelles", default: (:)),
   )
 }
 
@@ -54,7 +67,9 @@
 #let page-document(d, corps) = {
   let s = style(d)
   set document(title: d.rappel, author: d.emetteur.nom)
-  set text(font: "Inter", size: s.taille, lang: "fr", region: "FR", fill: encre, number-width: "tabular", hyphenate: false)
+  // Langue du document (césure, guillemets) : `d.langue`, sinon le français.
+  let langue = d.at("langue", default: (lang: "fr", region: "FR"))
+  set text(font: "Inter", size: s.taille, lang: langue.lang, region: langue.region, fill: encre, number-width: "tabular", hyphenate: false)
   set par(leading: 0.55em, spacing: 0.9em)
   set page(
     paper: "a4",
@@ -63,7 +78,7 @@
     header: context {
       if here().page() > 1 {
         set text(size: 7.5pt, fill: gris)
-        grid(columns: (1fr, auto), d.emetteur.nom, d.rappel + " (suite)")
+        grid(columns: (1fr, auto), d.emetteur.nom, d.rappel + " " + libelle(s, "suite"))
       }
     },
     footer: context {
@@ -81,7 +96,7 @@
         columns: (1fr, auto),
         column-gutter: 8mm,
         d.ligneLegale,
-        if d.at("sansPagination", default: false) or not s.pagination { "" } else { "Page " + counter(page).display("1 / 1", both: true) },
+        if d.at("sansPagination", default: false) or not s.pagination { "" } else { libelle(s, "page") + " " + counter(page).display("1 / 1", both: true) },
       )
     },
     background: if d.filigrane != none {
@@ -163,12 +178,12 @@
       text(size: if d.titre.len() > 24 { 12pt } else { 15pt }, weight: "bold", fill: if s.titreAccent { s.accent } else { encre }, upper(d.titre))
       linebreak()
       if d.numero != none {
-        text(size: 10pt, weight: "semibold", "N° " + d.numero)
+        text(size: 10pt, weight: "semibold", libelle(s, "numero") + " " + d.numero)
       } else {
-        text(size: 9pt, fill: gris, d.at("sansNumero", default: "Numéro attribué à l'émission"))
+        text(size: 9pt, fill: gris, d.at("sansNumero", default: libelle(s, "numeroEmission")))
       }
       linebreak()
-      text(fill: gris, "Date : " + d.date)
+      text(fill: gris, libelle(s, "date") + " " + d.date)
     })))
     if s.adresseGauche {
       place(top + right, dy: 18mm, block(width: 85mm, align(left, bloc-emetteur(d, s, avec-logo: false))))
@@ -197,26 +212,26 @@
 #let colonnes(c, s) = {
   let k = s.taille / 8.5pt
   let cols = ()
-  if c.code { cols.push((titre-colonne(s, "code", "Code"), 22mm * k, left, "code")) }
-  cols.push((titre-colonne(s, "designation", "Désignation"), 1fr, left, "designation"))
+  if c.code { cols.push((titre-colonne(s, "code", libelle(s, "code")), 22mm * k, left, "code")) }
+  cols.push((titre-colonne(s, "designation", libelle(s, "designation")), 1fr, left, "designation"))
   if c.situation {
     cols += (
-      ("Marché HT", 21mm * k, right, "marche"),
-      ("Avanc.", 13mm * k, right, "avancement"),
-      ("Cumul HT", 21mm * k, right, "cumul"),
-      ("Déjà facturé", 21mm * k, right, "deja"),
-      (titre-colonne(s, "tva", "TVA"), 11mm * k, right, "tva"),
-      ("Montant HT", 22mm * k, right, "total"),
+      (libelle(s, "marche"), 21mm * k, right, "marche"),
+      (libelle(s, "avancement"), 13mm * k, right, "avancement"),
+      (libelle(s, "cumul"), 21mm * k, right, "cumul"),
+      (libelle(s, "deja"), 21mm * k, right, "deja"),
+      (titre-colonne(s, "tva", libelle(s, "tva")), 11mm * k, right, "tva"),
+      (libelle(s, "montant"), 22mm * k, right, "total"),
     )
   } else {
-    if c.livraison { cols.push(("Commandé", 17mm * k, right, "commande")) }
-    cols.push((if c.livraison { "Livré" } else { titre-colonne(s, "quantite", "Qté") }, 13mm * k, right, "quantite"))
-    if c.at("unite", default: true) { cols.push((titre-colonne(s, "unite", "Unité"), 13mm * k, left, "unite")) }
-    if c.livraison { cols.push(("Reste", 13mm * k, right, "reste")) }
-    if c.prix and c.at("pu", default: true) { cols.push((titre-colonne(s, "prix", "PU HT"), 21mm * k, right, "prix")) }
-    if c.remise { cols.push((titre-colonne(s, "remise", "Rem."), 11mm * k, right, "remise")) }
-    if c.tva { cols.push((titre-colonne(s, "tva", "TVA"), 11mm * k, right, "tva")) }
-    if c.prix { cols.push((titre-colonne(s, "total", "Total HT"), 23mm * k, right, "total")) }
+    if c.livraison { cols.push((libelle(s, "commande"), 17mm * k, right, "commande")) }
+    cols.push((if c.livraison { libelle(s, "livre") } else { titre-colonne(s, "quantite", libelle(s, "quantite")) }, 13mm * k, right, "quantite"))
+    if c.at("unite", default: true) { cols.push((titre-colonne(s, "unite", libelle(s, "unite")), 13mm * k, left, "unite")) }
+    if c.livraison { cols.push((libelle(s, "reste"), 13mm * k, right, "reste")) }
+    if c.prix and c.at("pu", default: true) { cols.push((titre-colonne(s, "prix", libelle(s, "prix")), 21mm * k, right, "prix")) }
+    if c.remise { cols.push((titre-colonne(s, "remise", libelle(s, "remise")), 11mm * k, right, "remise")) }
+    if c.tva { cols.push((titre-colonne(s, "tva", libelle(s, "tva")), 11mm * k, right, "tva")) }
+    if c.prix { cols.push((titre-colonne(s, "total", libelle(s, "total")), 23mm * k, right, "total")) }
   }
   cols
 }
@@ -286,7 +301,7 @@
     } else if l.type == "texte" {
       cellules.push(table.cell(colspan: n, text(style: "italic", fill: gris, multi(l.designation))))
     } else if l.type == "sous_total" {
-      cellules.push(table.cell(colspan: n - 1, align: right, text(weight: "semibold", "Sous-total")))
+      cellules.push(table.cell(colspan: n - 1, align: right, text(weight: "semibold", libelle(s, "sousTotal"))))
       cellules.push(text(weight: "semibold", l.total))
     } else {
       // Sous-ligne (éco-contribution, unités offertes, article obligatoire) : en retrait, grisée.
@@ -363,7 +378,7 @@
 
 #let page-cgv(cgv, s: style((:))) = if cgv != none {
   pagebreak()
-  text(size: 10pt, weight: "bold", fill: s.accent, "Conditions générales de vente")
+  text(size: 10pt, weight: "bold", fill: s.accent, libelle(s, "cgv"))
   v(3mm)
   set text(size: 6.8pt)
   set par(justify: true)

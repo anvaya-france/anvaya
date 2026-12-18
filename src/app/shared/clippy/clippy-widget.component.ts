@@ -3,6 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 
 import { ClippyService } from "../../core/clippy/clippy.service";
+import { selonNombre } from "../../core/i18n/pluriel";
 import { modaleActive } from "../../core/clippy/observateur";
 import { ClippySimulationService } from "../../core/clippy/simulation.service";
 import { ClippyAvatarComponent, HumeurClippy } from "./clippy-avatar.component";
@@ -50,6 +51,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
           <section
             class="clippy-panel flex h-[36rem] w-[min(26.5rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22),0_0_0_1px_rgba(15,23,42,0.03)]"
             aria-label="Assistant Clippy"
+            i18n-aria-label
             data-clippy="panneau"
           >
             <!-- Liseré supérieur signature ANVAYA® (indigo → bleu → cyan) -->
@@ -83,15 +85,19 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                         : 'bg-sky-50 text-sky-700 ring-sky-200/70'
                     "
                   >
-                    {{ clippy.parametres().cleEnregistree ? "Agent IA" : "Hors-ligne" }}
+                    @if (clippy.parametres().cleEnregistree) {
+                      <ng-container i18n>Agent IA</ng-container>
+                    } @else {
+                      <ng-container i18n>Hors-ligne</ng-container>
+                    }
                   </span>
                 </div>
                 <p class="mt-0.5 truncate text-[11.5px] text-zinc-500">
-                  {{
-                    clippy.parametres().cleEnregistree
-                      ? clippy.parametres().modele + " · Écran en direct"
-                      : "Aide locale active · Gemini optionnel"
-                  }}
+                  @if (clippy.parametres().cleEnregistree) {
+                    <ng-container i18n>{{ clippy.parametres().modele // i18n(ph="modele") }} · Écran en direct</ng-container>
+                  } @else {
+                    <ng-container i18n>Aide locale active · Gemini optionnel</ng-container>
+                  }
                 </p>
               </div>
 
@@ -101,7 +107,9 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   (click)="clippy.fermer()"
                   class="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
                   title="Réglages de Clippy (clé API Gemini)"
+                  i18n-title
                   aria-label="Réglages de Clippy"
+                  i18n-aria-label
                 >
                   <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="3" />
@@ -113,7 +121,9 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   class="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
                   (click)="clippy.reinitialiserConversation()"
                   title="Nouvelle conversation"
+                  i18n-title
                   aria-label="Nouvelle conversation"
+                  i18n-aria-label
                 >
                   <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -125,7 +135,9 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   class="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
                   (click)="clippy.fermer()"
                   title="Fermer (Échap)"
+                  i18n-title
                   aria-label="Fermer Clippy"
+                  i18n-aria-label
                 >
                   <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M18 6 6 18M6 6l12 12" />
@@ -141,12 +153,13 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
               role="log"
               aria-live="polite"
               aria-label="Conversation avec Clippy"
+              i18n-aria-label
               (click)="clicFil($event)"
             >
               @if (!clippy.parametres().cleEnregistree) {
                 <div class="rounded-xl border border-sky-200/90 bg-sky-50/75 p-3 text-xs text-sky-950 shadow-2xs">
-                  <p class="font-semibold">Mode hors-ligne actif</p>
-                  <p class="mt-0.5 leading-relaxed text-sky-800">
+                  <p class="font-semibold" i18n>Mode hors-ligne actif</p>
+                  <p class="mt-0.5 leading-relaxed text-sky-800" i18n>
                     Vous pouvez déjà poser vos questions ou utiliser les suggestions ci-dessous. Pour le guidage interactif complet, ajoutez une clé Gemini dans
                     <a routerLink="/parametres/assistant" (click)="clippy.fermer()" class="font-semibold text-sky-950 underline decoration-sky-400 underline-offset-2 hover:text-blue-700">
                       Préférences › Assistant
@@ -168,8 +181,8 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                         <path d="M12 8v4M12 16h.01" />
                       </svg>
                     </span>
-                    <p class="font-medium">
-                      {{ clippy.erreursEcran().length }} alerte{{ clippy.erreursEcran().length > 1 ? "s" : "" }} sur cet écran
+                    <p class="font-medium" i18n>
+                      {clippy.erreursEcran().length, plural, one {{{ clippy.erreursEcran().length // i18n(ph="nombre") }} alerte sur cet écran} other {{{ clippy.erreursEcran().length // i18n(ph="nombre") }} alertes sur cet écran}}
                     </p>
                   </div>
                   <button
@@ -177,6 +190,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                     class="shrink-0 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11.5px] font-semibold text-white shadow-2xs transition-colors hover:bg-rose-700 disabled:opacity-50"
                     [disabled]="clippy.chargement()"
                     (click)="clippy.diagnostiquerErreurs()"
+                    i18n
                   >
                     Pourquoi ça bloque ?
                   </button>
@@ -215,7 +229,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                             <svg viewBox="0 0 24 24" class="size-3.5 fill-current" aria-hidden="true">
                               <path d="M8 5.14v14l11-7-11-7Z" />
                             </svg>
-                            Rejouer : {{ plan.titre }}
+                            <ng-container i18n>Rejouer : {{ plan.titre // i18n(ph="titre") }}</ng-container>
                           </button>
                         }
                         @if (m.id !== "bienvenue" && !m.erreur) {
@@ -223,13 +237,17 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                             type="button"
                             class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-zinc-400 opacity-0 transition-opacity group-hover/msg:opacity-100 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:opacity-100"
                             (click)="copier(m.id, m.texte)"
-                            [attr.aria-label]="copieId() === m.id ? 'Copié' : 'Copier la réponse'"
+                            [attr.aria-label]="copieId() === m.id ? textes.copie : textes.copierReponse"
                           >
-                            {{ copieId() === m.id ? "Copié ✓" : "Copier" }}
+                            @if (copieId() === m.id) {
+                              <ng-container i18n>Copié ✓</ng-container>
+                            } @else {
+                              <ng-container i18n>Copier</ng-container>
+                            }
                           </button>
                         }
                         @if (m.horsLigne) {
-                          <span class="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">Aide locale</span>
+                          <span class="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700" i18n>Aide locale</span>
                         }
                       </div>
                     </div>
@@ -248,12 +266,13 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                       <span class="size-1.5 animate-bounce rounded-full bg-blue-500 [animation-delay:-0.1s]"></span>
                       <span class="size-1.5 animate-bounce rounded-full bg-blue-500"></span>
                     </span>
-                    <span>Clippy observe l'écran…</span>
+                    <span i18n>Clippy observe l'écran…</span>
                     <button
                       type="button"
                       class="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 hover:bg-rose-50 hover:text-rose-700"
                       (click)="clippy.annulerRequete()"
                       data-clippy="annuler"
+                      i18n
                     >
                       Arrêter
                     </button>
@@ -264,7 +283,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
               <!-- Suggestions contextuelles selon l'écran ouvert -->
               @if (clippy.messages().length <= 1) {
                 <div class="pt-1" data-clippy="suggestions">
-                  <p class="mb-2 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase">Suggestions pour cet écran</p>
+                  <p class="mb-2 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase" i18n>Suggestions pour cet écran</p>
                   <div class="grid gap-1.5">
                     @for (q of clippy.suggestions(); track q) {
                       <button
@@ -293,6 +312,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   name="question"
                   [(ngModel)]="saisie"
                   placeholder="Demandez une démonstration ou de l'aide…"
+                  i18n-placeholder
                   [disabled]="clippy.chargement()"
                   autocomplete="off"
                   data-clippy="saisie"
@@ -303,6 +323,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-xs transition-all hover:from-blue-500 hover:to-indigo-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
                   [disabled]="clippy.chargement() || !saisie().trim()"
                   aria-label="Envoyer"
+                  i18n-aria-label
                   data-clippy="envoyer"
                 >
                   <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -311,7 +332,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   </svg>
                 </button>
               </div>
-              <p class="mt-1.5 text-center text-[10.5px] text-zinc-400">
+              <p class="mt-1.5 text-center text-[10.5px] text-zinc-400" i18n>
                 Entrée envoyer · Maj+Entrée ligne · <kbd class="font-mono">F1</kbd> ouvrir / fermer
               </p>
             </form>
@@ -323,15 +344,20 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
           class="group relative flex h-24 w-20 cursor-pointer items-center justify-center rounded-2xl bg-transparent p-0 transition-transform duration-200 hover:-translate-y-1 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
           (click)="clippy.basculer()"
           [attr.aria-expanded]="clippy.ouvert()"
-          [attr.aria-label]="clippy.ouvert() ? 'Fermer Clippy' : 'Ouvrir Clippy (F1 ou Ctrl+Shift+C)'"
+          [attr.aria-label]="clippy.ouvert() ? textes.fermer : textes.ouvrir"
           title="Clippy - Besoin d'aide ? (F1 ou Ctrl+Shift+C)"
+          i18n-title
           data-clippy="bouton"
         >
           <!-- Petite bulle moderne au survol / focus -->
           <span
             class="pointer-events-none absolute right-full bottom-5 mr-2 translate-x-1 whitespace-nowrap rounded-xl border border-blue-200/80 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 opacity-0 shadow-lg transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:opacity-100"
           >
-            {{ clippy.ouvert() ? "Fermer Clippy" : "Besoin d'aide ?" }}
+            @if (clippy.ouvert()) {
+              <ng-container i18n>Fermer Clippy</ng-container>
+            } @else {
+              <ng-container i18n>Besoin d'aide ?</ng-container>
+            }
             <kbd class="ml-1 rounded border border-zinc-200 bg-zinc-50 px-1 py-0.5 font-mono text-[10px] text-zinc-500">F1</kbd>
           </span>
 
@@ -342,7 +368,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
           @if (clippy.erreursEcran().length > 0 && !clippy.ouvert()) {
             <span
               class="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white shadow ring-2 ring-white"
-              [attr.aria-label]="clippy.erreursEcran().length + ' alerte(s) sur cet écran'"
+              [attr.aria-label]="libelleAlertes(clippy.erreursEcran().length)"
             >
               {{ clippy.erreursEcran().length }}
             </span>
@@ -359,6 +385,20 @@ export class ClippyWidgetComponent {
   protected readonly saisie = signal("");
   protected readonly copieId = signal<string | null>(null);
   private readonly fil = viewChild<ElementRef<HTMLElement>>("fil");
+
+  protected readonly textes = {
+    copie: $localize`Copié`,
+    copierReponse: $localize`Copier la réponse`,
+    fermer: $localize`Fermer Clippy`,
+    ouvrir: $localize`Ouvrir Clippy (F1 ou Ctrl+Shift+C)`,
+  };
+
+  protected libelleAlertes(n: number): string {
+    return selonNombre(n, {
+      one: $localize`${n}:nombre: alerte sur cet écran`,
+      other: $localize`${n}:nombre: alertes sur cet écran`,
+    });
+  }
 
   protected readonly humeur = computed<HumeurClippy>(() => {
     if (this.clippy.chargement()) return "thinking";

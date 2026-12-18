@@ -1,8 +1,7 @@
 /** Modèles TypeScript pour l'intégration PDP / Plateforme Agréée (Super PDP). */
 
-import { CircuitFacture, EtatPlateforme, INFO_ETAT_PLATEFORME, TypeDocument } from "../ventes/ventes.model";
-import { localeCourante } from "../i18n/langue";
-import { versDecimaleLocale } from "../i18n/nombres";
+import { CircuitFacture, EtatPlateforme, TypeDocument } from "../ventes/ventes.model";
+import { formaterEuros, formaterNombre, versDecimaleLocale } from "../i18n/nombres";
 
 export type CategorieStatutPdp = "en_cours" | "succes" | "avertissement" | "erreur";
 
@@ -169,21 +168,53 @@ export interface ActualisationPdp {
 
 /** Notification d'un changement d'état reçu de la plateforme. */
 export function messageChangement(c: ChangementPdp): { type: "succes" | "erreur" | "info"; message: string } {
-  const avoir = c.type === "avoir";
-  const doc = `${avoir ? "Avoir" : "Facture"} ${c.numero ?? ""}`.trim();
-  const e = avoir ? "" : "e";
-  const motif = c.motif ? ` : ${c.motif}` : "";
+  const numero = c.numero ?? "";
+  const motif = c.motif ?? "";
+  // Sans numéro, le placeholder vide laisse deux espaces : on les ramène à une.
+  const selon = (facture: string, avoir: string) => (c.type === "avoir" ? avoir : facture).replace(/ {2,}/g, " ").trim();
   switch (c.apres) {
     case "refusee":
-      return { type: "erreur", message: `${doc} refusé${e} par le client${motif}.` };
+      return {
+        type: "erreur",
+        message: motif
+          ? selon(
+              $localize`Facture ${numero}:numero: refusée par le client : ${motif}:motif:.`,
+              $localize`Avoir ${numero}:numero: refusé par le client : ${motif}:motif:.`,
+            )
+          : selon($localize`Facture ${numero}:numero: refusée par le client.`, $localize`Avoir ${numero}:numero: refusé par le client.`),
+      };
     case "rejetee":
-      return { type: "erreur", message: `${doc} rejeté${e} par la plateforme${motif}.` };
+      return {
+        type: "erreur",
+        message: motif
+          ? selon(
+              $localize`Facture ${numero}:numero: rejetée par la plateforme : ${motif}:motif:.`,
+              $localize`Avoir ${numero}:numero: rejeté par la plateforme : ${motif}:motif:.`,
+            )
+          : selon($localize`Facture ${numero}:numero: rejetée par la plateforme.`, $localize`Avoir ${numero}:numero: rejeté par la plateforme.`),
+      };
     case "acceptee":
-      return { type: "succes", message: `${doc} accepté${e} par la plateforme.` };
+      return {
+        type: "succes",
+        message: selon($localize`Facture ${numero}:numero: acceptée par la plateforme.`, $localize`Avoir ${numero}:numero: accepté par la plateforme.`),
+      };
     case "encaissee":
-      return { type: "succes", message: `${doc} : encaissement déclaré.` };
-    default:
-      return { type: "info", message: `${doc} : ${INFO_ETAT_PLATEFORME[c.apres].libelle.toLowerCase()}.` };
+      return {
+        type: "succes",
+        message: selon($localize`Facture ${numero}:numero: : encaissement déclaré.`, $localize`Avoir ${numero}:numero: : encaissement déclaré.`),
+      };
+    case "non_transmise":
+      return {
+        type: "info",
+        message: selon($localize`Facture ${numero}:numero: : à transmettre.`, $localize`Avoir ${numero}:numero: : à transmettre.`),
+      };
+    case "en_cours":
+      return { type: "info", message: selon($localize`Facture ${numero}:numero: : en cours.`, $localize`Avoir ${numero}:numero: : en cours.`) };
+    case "avoir_interne":
+      return {
+        type: "info",
+        message: selon($localize`Facture ${numero}:numero: : avoir interne.`, $localize`Avoir ${numero}:numero: : avoir interne.`),
+      };
   }
 }
 
@@ -195,10 +226,10 @@ export function messageChangement(c: ChangementPdp): { type: "succes" | "erreur"
 export type RegimeDeclaration = "reel_mensuel" | "reel_trimestriel" | "simplifie" | "franchise";
 
 export const LIBELLES_REGIME: Record<RegimeDeclaration, string> = {
-  reel_mensuel: "Réel normal, déclaration mensuelle",
-  reel_trimestriel: "Réel normal, déclaration trimestrielle",
-  simplifie: "Réel simplifié",
-  franchise: "Franchise en base de TVA",
+  reel_mensuel: $localize`:Régime de TVA:Réel normal, déclaration mensuelle`,
+  reel_trimestriel: $localize`:Régime de TVA:Réel normal, déclaration trimestrielle`,
+  simplifie: $localize`:Régime de TVA:Réel simplifié`,
+  franchise: $localize`:Régime de TVA:Franchise en base de TVA`,
 };
 
 export type NatureDeclaration =
@@ -211,31 +242,31 @@ export type NatureDeclaration =
   | "b2bint_paiement_achat";
 
 export const LIBELLES_NATURE_DECLARATION: Record<NatureDeclaration, string> = {
-  encaissee: "Statut « Encaissée »",
-  b2c_transaction: "Vente à un particulier",
-  b2c_paiement: "Paiement d'un particulier",
-  b2bint_facture: "Facture internationale",
-  b2bint_paiement: "Paiement international",
-  b2bint_facture_achat: "Achat à l'étranger",
-  b2bint_paiement_achat: "Paiement d'un achat à l'étranger",
+  encaissee: $localize`:Nature d'une déclaration d'e-reporting:Statut « Encaissée »`,
+  b2c_transaction: $localize`:Nature d'une déclaration d'e-reporting:Vente à un particulier`,
+  b2c_paiement: $localize`:Nature d'une déclaration d'e-reporting:Paiement d'un particulier`,
+  b2bint_facture: $localize`:Nature d'une déclaration d'e-reporting:Facture internationale`,
+  b2bint_paiement: $localize`:Nature d'une déclaration d'e-reporting:Paiement international`,
+  b2bint_facture_achat: $localize`:Nature d'une déclaration d'e-reporting:Achat à l'étranger`,
+  b2bint_paiement_achat: $localize`:Nature d'une déclaration d'e-reporting:Paiement d'un achat à l'étranger`,
 };
 
 export type EtatDeclaration = "a_transmettre" | "en_attente" | "transmise" | "erreur" | "a_regulariser";
 
 export const INFO_ETAT_DECLARATION: Record<EtatDeclaration, { libelle: string; badge: string }> = {
-  a_transmettre: { libelle: "À transmettre", badge: "bg-amber-50 text-amber-900 ring-amber-200" },
-  en_attente: { libelle: "En attente", badge: "bg-zinc-100 text-zinc-700 ring-zinc-200" },
-  transmise: { libelle: "Transmise", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  erreur: { libelle: "Refusée, à renvoyer", badge: "bg-rose-50 text-rose-800 ring-rose-200" },
-  a_regulariser: { libelle: "À régulariser", badge: "bg-rose-50 text-rose-800 ring-rose-200" },
+  a_transmettre: { libelle: $localize`:État d'une déclaration d'e-reporting:À transmettre`, badge: "bg-amber-50 text-amber-900 ring-amber-200" },
+  en_attente: { libelle: $localize`:État d'une déclaration d'e-reporting:En attente`, badge: "bg-zinc-100 text-zinc-700 ring-zinc-200" },
+  transmise: { libelle: $localize`:accord avec « déclaration »|État d'une déclaration d'e-reporting:Transmise`, badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  erreur: { libelle: $localize`:accord avec « déclaration »|État d'une déclaration d'e-reporting:Refusée, à renvoyer`, badge: "bg-rose-50 text-rose-800 ring-rose-200" },
+  a_regulariser: { libelle: $localize`:État d'une déclaration d'e-reporting:À régulariser`, badge: "bg-rose-50 text-rose-800 ring-rose-200" },
 };
 
 /** Catégories des ventes aux particuliers (spécifications DGFiP, règle G1.68). */
 export const LIBELLES_CATEGORIE_TRANSACTION: Record<string, string> = {
-  TLB1: "Biens",
-  TPS1: "Services",
-  TNT1: "Non soumis à la TVA en France",
-  TMA1: "Régime de la marge",
+  TLB1: $localize`:Catégorie de vente à un particulier:Biens`,
+  TPS1: $localize`:Catégorie de vente à un particulier:Services`,
+  TNT1: $localize`:Catégorie de vente à un particulier:Non soumis à la TVA en France`,
+  TMA1: $localize`:Catégorie de vente à un particulier:Régime de la marge`,
 };
 
 export interface PeriodeDeclaration {
@@ -300,24 +331,28 @@ export interface ResultatRegime {
 export type OngletEreporting = "encaissee" | "b2c_transactions" | "b2c_paiements" | "international" | "achats_etranger";
 
 export const ONGLETS_EREPORTING: { id: OngletEreporting; libelle: string; natures: NatureDeclaration[] }[] = [
-  { id: "encaissee", libelle: "Encaissements (212)", natures: ["encaissee"] },
-  { id: "b2c_transactions", libelle: "Ventes aux particuliers", natures: ["b2c_transaction"] },
-  { id: "b2c_paiements", libelle: "Paiements de particuliers", natures: ["b2c_paiement"] },
-  { id: "international", libelle: "International", natures: ["b2bint_facture", "b2bint_paiement"] },
-  { id: "achats_etranger", libelle: "Achats à l'étranger", natures: ["b2bint_facture_achat", "b2bint_paiement_achat"] },
+  { id: "encaissee", libelle: $localize`:Onglet de l'e-reporting:Encaissements (212)`, natures: ["encaissee"] },
+  { id: "b2c_transactions", libelle: $localize`:Onglet de l'e-reporting:Ventes aux particuliers`, natures: ["b2c_transaction"] },
+  { id: "b2c_paiements", libelle: $localize`:Onglet de l'e-reporting:Paiements de particuliers`, natures: ["b2c_paiement"] },
+  { id: "international", libelle: $localize`:Onglet de l'e-reporting:International`, natures: ["b2bint_facture", "b2bint_paiement"] },
+  { id: "achats_etranger", libelle: $localize`:Onglet de l'e-reporting:Achats à l'étranger`, natures: ["b2bint_facture_achat", "b2bint_paiement_achat"] },
 ];
 
 /** Peut partir : jamais transmis, ou après un refus de la plateforme. */
 export const transmissible = (e: ElementEreporting) => e.etat === "a_transmettre" || e.etat === "erreur";
 
-const euroFr = new Intl.NumberFormat(localeCourante(), { style: "currency", currency: "EUR" });
-
-/** Taux en pourcent (« 20 % », « 5,5 % »). */
-export const tauxFr = (centiemes: number) => `${(centiemes / 100).toLocaleString(localeCourante(), { maximumFractionDigits: 2 })} %`;
+/** Taux en pourcent (« 20 % », « 5,5 % ») selon la langue de l'interface. */
+export const tauxFr = (centiemes: number) => formaterNombre(centiemes / 10000, { style: "percent", maximumFractionDigits: 2 });
 
 /** Montants par taux en une ligne : « 10 % : 330,00 € · 20 % : 600,00 € ». */
 export function texteMontants(montants: MontantTaux[], champ: "ttc" | "baseHt" = "ttc"): string {
-  return montants.map((m) => `${tauxFr(m.taux)} : ${euroFr.format(m[champ] / 100)}`).join(" · ");
+  return montants
+    .map((m) => {
+      const taux = tauxFr(m.taux);
+      const montant = formaterEuros(m[champ] / 100);
+      return $localize`:Montant pour un taux de TVA:${taux}:taux: : ${montant}:montant:`;
+    })
+    .join(" · ");
 }
 
 /** À transmettre, en retard (date limite passée), prochaine date limite, transmis. */
@@ -349,7 +384,9 @@ export function classesBadgeStatutPdp(categorie: string): string {
 
 /** Libellé lisible de l'environnement Super PDP. */
 export function libelleEnvironnementPdp(env: string | null | undefined): string {
-  return env === "production" ? "Production" : "Bac à sable";
+  return env === "production"
+    ? $localize`:Environnement de la plateforme:Production`
+    : $localize`:Environnement de test de la plateforme:Bac à sable`;
 }
 
 /** Classes Tailwind du badge d'environnement Super PDP. */
@@ -361,7 +398,11 @@ export function classesBadgeEnvironnementPdp(env: string | null | undefined): st
 
 /** Taille de fichier formatée lisiblement. */
 export function tailleFichier(octets: number): string {
-  if (octets < 1024) return `${octets} o`;
-  if (octets < 1024 * 1024) return `${versDecimaleLocale((octets / 1024).toFixed(1))} Ko`;
-  return `${versDecimaleLocale((octets / (1024 * 1024)).toFixed(2))} Mo`;
+  if (octets < 1024) return $localize`:Taille en octets:${octets}:taille: o`;
+  if (octets < 1024 * 1024) {
+    const taille = versDecimaleLocale((octets / 1024).toFixed(1));
+    return $localize`:Taille en kilo-octets:${taille}:taille: Ko`;
+  }
+  const taille = versDecimaleLocale((octets / (1024 * 1024)).toFixed(2));
+  return $localize`:Taille en mégaoctets:${taille}:taille: Mo`;
 }

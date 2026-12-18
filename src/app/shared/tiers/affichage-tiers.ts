@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from "@an
 
 import { ouvrirLien } from "../../core/externe";
 import { ParametresService } from "../../core/parametres/parametres.service";
-import { Adresse, Contact, libelleTypeAdresse, lignesAdresse } from "../../core/tiers/tiers.model";
+import { Adresse, Contact, libelleCivilite, libelleTypeAdresse, lignesAdresse } from "../../core/tiers/tiers.model";
 import { IconComponent } from "../icon.component";
 
 /** Lien email / téléphone ouvert par le système (le navigateur intégré ne doit pas quitter l'application). */
@@ -43,7 +43,7 @@ export class LienContactComponent {
         <app-icon name="map-pin" class="size-4 text-zinc-400" />
         <p class="text-sm font-semibold text-zinc-900">{{ titre() }}</p>
         @if (adresse().parDefaut) {
-          <span class="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Par défaut</span>
+          <span class="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="accord avec « adresse »|">Par défaut</span>
         }
       </div>
       @if (adresse().libelle && adresse().type !== "principale") {
@@ -80,7 +80,7 @@ export class CarteAdresseComponent {
                 }
               </div>
               @if (c.principal) {
-                <span class="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Principal</span>
+                <span class="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="Badge du contact principal">Principal</span>
               }
             </div>
             <div class="mt-3 flex flex-col items-start gap-1">
@@ -100,13 +100,13 @@ export class CarteAdresseComponent {
     } @else {
       <div class="card flex flex-col items-center px-6 py-10 text-center">
         <app-icon name="users" class="size-6 text-zinc-400" />
-        <p class="mt-2 text-sm text-zinc-500">Aucun contact. Ajoutez-en depuis « Modifier ».</p>
+        <p class="mt-2 text-sm text-zinc-500" i18n>Aucun contact. Ajoutez-en depuis « Modifier ».</p>
       </div>
     }
   `,
 })
 export class CartesContactsComponent {
   readonly contacts = input.required<readonly Contact[]>();
-  protected readonly nom = (c: Contact) => [c.civilite, c.prenom, c.nom].filter(Boolean).join(" ");
+  protected readonly nom = (c: Contact) => [libelleCivilite(c.civilite), c.prenom, c.nom].filter(Boolean).join(" ");
   protected readonly poste = (c: Contact) => [c.fonction, c.service].filter(Boolean).join(" · ");
 }

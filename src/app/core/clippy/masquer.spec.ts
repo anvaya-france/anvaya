@@ -24,6 +24,12 @@ describe("masquage de ce qui part chez Gemini", () => {
   it("remplace montants, emails, téléphones, IBAN et numéros longs", () => {
     expect(masquerTexte("Total 1 234,56 € TTC")).toBe("Total [montant] TTC");
     expect(masquerTexte("-50,00 €")).toBe("[montant]");
+    // Montants anglais (en-GB) et espagnols (es-ES), formatés par Intl.
+    expect(masquerTexte("Total €1,234.56 inc. VAT")).toBe("Total [montant] inc. VAT");
+    expect(masquerTexte("-€50.00")).toBe("[montant]");
+    expect(masquerTexte("€12345.00, 3 lines")).toBe("[montant], 3 lines");
+    expect(masquerTexte("Total 1234,56 € IVA incl.")).toBe("Total [montant] IVA incl.");
+    expect(masquerTexte("12.345,67 €")).toBe("[montant]");
     expect(masquerTexte("Écrire à compta@hotel-du-lac.fr")).toBe("Écrire à [email]");
     expect(masquerTexte("Tél. 04 78 00 00 00 ou +33 6 12 34 56 78")).toBe("Tél. [téléphone] ou [téléphone]");
     expect(masquerTexte("IBAN FR76 3000 6000 0112 3456 7890 189")).toBe("IBAN [IBAN]");

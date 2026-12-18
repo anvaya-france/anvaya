@@ -27,50 +27,51 @@ import { ContactForm, creerContact } from "./saisie-tiers";
                   [formControl]="principal()"
                   [value]="i"
                 />
-                Contact principal
+                <ng-container i18n>Contact principal</ng-container>
               </label>
               <button
                 type="button"
                 class="btn-icon -my-1"
-                [attr.aria-label]="'Retirer le contact ' + (i + 1)"
+                [attr.aria-label]="libelleRetirer(i + 1)"
                 (click)="retirer(i)"
               >
                 <app-icon name="trash" class="size-4" />
               </button>
             </div>
             <div class="grid gap-4 sm:grid-cols-6">
-              <app-champ class="sm:col-span-1" libelle="Civilité">
+              <app-champ class="sm:col-span-1" libelle="Civilité" i18n-libelle>
                 <select [id]="'ct-civ-' + i" class="input px-2" formControlName="civilite">
                   <option value="">-</option>
-                  <option value="M.">M.</option>
-                  <option value="Mme">Mme</option>
+                  <option value="M." i18n="Civilité, monsieur">M.</option>
+                  <option value="Mme" i18n="Civilité, madame">Mme</option>
                 </select>
               </app-champ>
-              <app-champ class="sm:col-span-2" libelle="Prénom">
+              <app-champ class="sm:col-span-2" libelle="Prénom" i18n-libelle>
                 <input [id]="'ct-prenom-' + i" class="input" formControlName="prenom" autocomplete="off" />
               </app-champ>
-              <app-champ class="sm:col-span-3" libelle="Nom" requis [controleSupplementaire]="contact">
+              <app-champ class="sm:col-span-3" libelle="Nom" i18n-libelle requis [controleSupplementaire]="contact">
                 <input [id]="'ct-nom-' + i" class="input" formControlName="nom" autocomplete="off" />
               </app-champ>
-              <app-champ class="sm:col-span-3" libelle="Fonction">
+              <app-champ class="sm:col-span-3" libelle="Fonction" i18n-libelle>
                 <input
                   [id]="'ct-fonction-' + i"
                   class="input"
                   formControlName="fonction"
                   placeholder="Gérant, gestionnaire…"
+                  i18n-placeholder
                   autocomplete="off"
                 />
               </app-champ>
-              <app-champ class="sm:col-span-3" libelle="Service">
-                <input [id]="'ct-service-' + i" class="input" formControlName="service" placeholder="Achats, travaux…" autocomplete="off" />
+              <app-champ class="sm:col-span-3" libelle="Service" i18n-libelle>
+                <input [id]="'ct-service-' + i" class="input" formControlName="service" placeholder="Achats, travaux…" i18n-placeholder autocomplete="off" />
               </app-champ>
-              <app-champ class="sm:col-span-2" libelle="Email">
+              <app-champ class="sm:col-span-2" libelle="Email" i18n-libelle>
                 <input [id]="'ct-email-' + i" type="email" class="input" formControlName="email" autocomplete="off" />
               </app-champ>
-              <app-champ class="sm:col-span-2" libelle="Téléphone">
+              <app-champ class="sm:col-span-2" libelle="Téléphone" i18n-libelle>
                 <input [id]="'ct-tel-' + i" type="tel" class="input" formControlName="telephone" autocomplete="off" />
               </app-champ>
-              <app-champ class="sm:col-span-2" libelle="Mobile">
+              <app-champ class="sm:col-span-2" libelle="Mobile" i18n-libelle>
                 <input [id]="'ct-mobile-' + i" type="tel" class="input" formControlName="mobile" autocomplete="off" />
               </app-champ>
             </div>
@@ -79,7 +80,7 @@ import { ContactForm, creerContact } from "./saisie-tiers";
       </div>
       <button type="button" class="btn btn-secondary" data-contacts="ajouter" (click)="ajouter()">
         <app-icon name="plus" class="size-4" />
-        Ajouter un contact
+        <ng-container i18n>Ajouter un contact</ng-container>
       </button>
     </div>
   `,
@@ -90,6 +91,8 @@ export class EditeurContactsComponent {
   readonly principal = input.required<FormControl<number>>();
   /** Nom du tableau dans le formulaire parent. */
   readonly nomTableau = input("contacts");
+
+  protected readonly libelleRetirer = (n: number) => $localize`Retirer le contact ${n}:numero:`;
 
   protected ajouter(): void {
     this.contacts().push(creerContact());

@@ -23,6 +23,7 @@ import { AvecModificationsNonEnregistrees } from "../../../shared/ui/garde-modif
 import { BarreActionsComponent, SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
 import { DateAppPipe } from "../../../core/i18n/dates";
+import { selonNombre } from "../../../core/i18n/pluriel";
 
 /**
  * Préférences › Facture électronique (PDP) : connexion OAuth 2.1 `client_credentials` vers
@@ -45,7 +46,9 @@ import { DateAppPipe } from "../../../core/i18n/dates";
     <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-pdp="formulaire">
       <app-section-formulaire
         titre="Plateforme Agréée (Super PDP)"
+        i18n-titre
         description="Transmettez directement vos factures et avoirs Factur-X EN 16931 sur le réseau de facturation électronique français et Peppol."
+        i18n-description="avoir (document)|"
       >
         <div class="card divide-y divide-zinc-100">
           <!-- En-tête fournisseur & statut -->
@@ -55,8 +58,8 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                 <app-icon name="cloud-upload" class="size-4" />
               </span>
               <div>
-                <p class="text-sm font-semibold text-zinc-900">Super PDP (API v1.beta)</p>
-                <p class="text-xs text-zinc-500">Authentification OAuth 2.1 · Client Credentials</p>
+                <p class="text-sm font-semibold text-zinc-900" i18n="Nom de la plateforme et version de son API">Super PDP (API v1.beta)</p>
+                <p class="text-xs text-zinc-500" i18n="Client Credentials est le nom d'un flux OAuth">Authentification OAuth 2.1 · Client Credentials</p>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -78,35 +81,40 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                 "
                 data-pdp="statut"
               >
-                {{ etat()?.configure ? "Configuré" : "Non configuré" }}
+                @if (etat()?.configure) {
+                  <ng-container i18n="Statut de la connexion à la plateforme">Configuré</ng-container>
+                } @else {
+                  <ng-container i18n="Statut de la connexion à la plateforme">Non configuré</ng-container>
+                }
               </span>
             </div>
           </div>
 
           <!-- Guide rapide Super PDP -->
           <div class="bg-sky-50/50 px-6 py-4 text-xs text-zinc-700">
-            <p class="font-semibold text-zinc-900">Démarrage rapide (Bac à sable ou Production)</p>
+            <p class="font-semibold text-zinc-900" i18n="Bac à sable et Production sont les environnements de la plateforme">Démarrage rapide (Bac à sable ou Production)</p>
             <ol class="mt-1.5 list-decimal space-y-1 pl-4 text-zinc-600">
-              <li>Connectez-vous à votre espace Super PDP (<strong>superpdp.tech</strong>), puis ouvrez <strong>Applications › Nouvelle application</strong>.</li>
-              <li>Choisissez l'entreprise concernée (bac à sable ou production) et copiez le <code>client_id</code> et le <code>client_secret</code> affichés une seule fois.</li>
-              <li>Enregistrez-les ci-dessous puis cliquez sur <strong>Tester la connexion</strong> : anvaya détecte automatiquement s'il s'agit du bac à sable ou de la production.</li>
+              <li i18n="Applications › Nouvelle application est un chemin du portail Super PDP">Connectez-vous à votre espace Super PDP (<strong>superpdp.tech</strong>), puis ouvrez <strong>Applications › Nouvelle application</strong>.</li>
+              <li i18n="client_id et client_secret sont des noms techniques, à garder">Choisissez l'entreprise concernée (bac à sable ou production) et copiez le <code>client_id</code> et le <code>client_secret</code> affichés une seule fois.</li>
+              <li i18n="Cite le bouton « Tester la connexion »">Enregistrez-les ci-dessous puis cliquez sur <strong>Tester la connexion</strong> : anvaya détecte automatiquement s'il s'agit du bac à sable ou de la production.</li>
             </ol>
           </div>
 
           <!-- Identifiants -->
           <div class="grid gap-5 p-6 sm:grid-cols-6">
-            <app-champ class="sm:col-span-6" libelle="Client ID Super PDP">
+            <app-champ class="sm:col-span-6" libelle="Client ID Super PDP" i18n-libelle>
               <input
                 id="pdp-client-id"
                 class="input font-mono text-sm"
                 formControlName="clientId"
                 autocomplete="off"
                 placeholder="ex. 4b9c1f2e-..."
+                i18n-placeholder="Exemple d'identifiant client"
                 data-pdp="client-id"
               />
             </app-champ>
 
-            <app-champ class="sm:col-span-6" libelle="Client Secret Super PDP">
+            <app-champ class="sm:col-span-6" libelle="Client Secret Super PDP" i18n-libelle>
               <div class="flex flex-wrap gap-2">
                 <input
                   id="pdp-client-secret"
@@ -114,11 +122,7 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                   class="input min-w-0 flex-1 font-mono text-sm"
                   formControlName="clientSecret"
                   autocomplete="new-password"
-                  [placeholder]="
-                    etat()?.secretEnregistre
-                      ? '•••••••••••• (enregistré dans le coffre Windows - laisser vide pour conserver)'
-                      : 'Collez votre Client Secret'
-                  "
+                  [placeholder]="etat()?.secretEnregistre ? textes.secretEnregistre : textes.collerSecret"
                   data-pdp="client-secret"
                 />
                 @if (etat()?.secretEnregistre) {
@@ -130,13 +134,13 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                     (click)="effacerSecret()"
                   >
                     <app-icon name="trash" class="size-4" />
-                    Effacer
+                    <ng-container i18n="Bouton, efface le secret enregistré">Effacer</ng-container>
                   </button>
                 }
               </div>
               <p class="mt-1.5 flex items-center gap-1.5 text-xs text-zinc-500">
                 <app-icon name="lock" class="size-3.5 text-zinc-400" />
-                Stocké uniquement dans le Gestionnaire d'identifiants de Windows, jamais dans la base ni les sauvegardes.
+                <ng-container i18n="accord avec « secret »|">Stocké uniquement dans le Gestionnaire d'identifiants de Windows, jamais dans la base ni les sauvegardes.</ng-container>
               </p>
             </app-champ>
 
@@ -149,8 +153,8 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                   data-pdp="desactiver-precontrole"
                 />
                 <span>
-                  <span class="font-medium text-zinc-900">Désactiver le pré-contrôle annuaire synchrone à l'envoi</span>
-                  <span class="block text-xs text-zinc-500">
+                  <span class="font-medium text-zinc-900" i18n>Désactiver le pré-contrôle annuaire synchrone à l'envoi</span>
+                  <span class="block text-xs text-zinc-500" i18n>
                     Décoché par défaut (recommandé). Cocher uniquement pour certains essais en bac à sable lorsque l'adresse du destinataire n'est pas encore inscrite dans l'annuaire Peppol.
                   </span>
                 </span>
@@ -169,13 +173,13 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                     <span class="text-zinc-500">({{ s.nomCommercial }})</span>
                   }
                 </div>
-                <span class="text-xs text-zinc-500">Vérifié le {{ s.verifieLe | dateApp: "moyenneHeure" }}</span>
+                <span class="text-xs text-zinc-500" i18n="Date de la dernière vérification par la plateforme">Vérifié le {{ s.verifieLe | dateApp: "moyenneHeure" // i18n(ph="date") }}</span>
               </div>
               <p class="text-xs text-zinc-600">
-                SIREN Super PDP : <span class="font-mono font-medium text-zinc-900">{{ s.siren }}</span>
-                · Environnement : <strong class="text-zinc-900">{{ libelleEnv(s.environnement) }}</strong>
+                <ng-container i18n>SIREN Super PDP : <span class="font-mono font-medium text-zinc-900">{{ s.siren // i18n(ph="siren") }}</span></ng-container>
+                · <ng-container i18n="Environnement de la plateforme">Environnement : <strong class="text-zinc-900">{{ libelleEnv(s.environnement) // i18n(ph="environnement") }}</strong></ng-container>
                 @if (etat()?.sirenLocal; as local) {
-                  · SIREN anvaya : <span class="font-mono font-medium text-zinc-900">{{ local }}</span>
+                  · <ng-container i18n>SIREN anvaya : <span class="font-mono font-medium text-zinc-900">{{ local // i18n(ph="siren") }}</span></ng-container>
                 }
               </p>
               @if (avertissementSiren(); as av) {
@@ -191,13 +195,15 @@ import { DateAppPipe } from "../../../core/i18n/dates";
 
       <app-section-formulaire
         titre="La réforme pour votre entreprise"
+        i18n-titre="Réforme française de la facturation électronique"
         description="Dates, calendrier de l'e-reporting et adresse où vos fournisseurs vous envoient leurs factures."
+        i18n-description
       >
         <div class="card divide-y divide-zinc-100">
           <div class="px-6 py-4 text-sm text-zinc-700" data-pdp="calendrier">
             <ul class="list-disc space-y-1 pl-5">
-              <li><strong>1er septembre 2026</strong> : réception des factures électroniques et nouvelles mentions sur les factures.</li>
-              <li>
+              <li i18n="Calendrier de la réforme"><strong>1er septembre 2026</strong> : réception des factures électroniques et nouvelles mentions sur les factures.</li>
+              <li i18n="Calendrier de la réforme">
                 <strong>1er septembre 2027</strong> : vos factures aux entreprises françaises passent par la plateforme ; ventes aux particuliers, opérations
                 internationales et encaissements se déclarent (e-reporting).
               </li>
@@ -206,12 +212,12 @@ import { DateAppPipe } from "../../../core/i18n/dates";
           </div>
 
           <div class="grid gap-3 px-6 py-4 sm:grid-cols-6" data-pdp="regime">
-            <app-champ class="sm:col-span-4" libelle="Régime de TVA (calendrier de l'e-reporting)">
+            <app-champ class="sm:col-span-4" libelle="Régime de TVA (calendrier de l'e-reporting)" i18n-libelle>
               @if (regime()?.regime === "franchise") {
-                <p class="py-2 text-sm text-zinc-900">{{ libellesRegime.franchise }} <span class="text-zinc-500">(Préférences › Société)</span></p>
+                <p class="py-2 text-sm text-zinc-900">{{ libellesRegime.franchise }} <span class="text-zinc-500" i18n="Chemin du menu, reprend les libellés traduits">(Préférences › Société)</span></p>
               } @else {
                 <select id="pdp-regime" class="input" [formControl]="regimeChoisi" data-pdp="regime-choix">
-                  <option [ngValue]="null" disabled>Choisir…</option>
+                  <option [ngValue]="null" disabled i18n="Choix d'une liste, aucun choix fait">Choisir…</option>
                   @for (r of regimesChoisissables; track r) {
                     <option [ngValue]="r">{{ libellesRegime[r] }}</option>
                   }
@@ -226,20 +232,27 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                 [disabled]="enregistrementRegime() || (regime()?.regime !== 'franchise' && !regimeChoisi.value)"
                 (click)="enregistrerRegime()"
               >
-                {{ etat()?.configure ? "Enregistrer et transmettre" : "Enregistrer" }}
+                @if (etat()?.configure) {
+                  <ng-container i18n="Bouton, enregistre le régime de TVA et le transmet à la plateforme">Enregistrer et transmettre</ng-container>
+                } @else {
+                  <ng-container i18n>Enregistrer</ng-container>
+                }
               </button>
             </div>
             <p class="text-xs text-zinc-500 sm:col-span-6">
-              Super PDP regroupe vos données d'e-reporting et les envoie à l'administration selon ce calendrier ; anvaya lui transmet
-              {{ regime()?.tvaSurDebits ? "le régime et votre option pour la TVA sur les débits" : "le régime" }}.
+              @if (regime()?.tvaSurDebits) {
+                <ng-container i18n>Super PDP regroupe vos données d'e-reporting et les envoie à l'administration selon ce calendrier ; anvaya lui transmet le régime et votre option pour la TVA sur les débits.</ng-container>
+              } @else {
+                <ng-container i18n>Super PDP regroupe vos données d'e-reporting et les envoie à l'administration selon ce calendrier ; anvaya lui transmet le régime.</ng-container>
+              }
             </p>
           </div>
 
           <div class="space-y-2 px-6 py-4 text-sm" data-pdp="reception">
             <div class="flex flex-wrap items-center gap-3">
-              <p class="flex-1 text-zinc-700">
+              <p class="flex-1 text-zinc-700" i18n="L'adresse 0225 suivie du SIREN est un identifiant technique">
                 Vos fournisseurs vous envoient leurs factures à
-                <span class="font-mono font-medium text-zinc-900">0225:{{ etat()?.sirenLocal ?? "SIREN" }}</span>.
+                <span class="font-mono font-medium text-zinc-900">0225:{{ etat()?.sirenLocal ?? "SIREN" // i18n(ph="siren") }}</span>.
               </p>
               <button
                 type="button"
@@ -249,22 +262,22 @@ import { DateAppPipe } from "../../../core/i18n/dates";
                 (click)="verifierReception()"
               >
                 <app-icon name="search" class="size-4" />
-                Vérifier mon adresse de réception
+                <ng-container i18n>Vérifier mon adresse de réception</ng-container>
               </button>
             </div>
             @if (reception(); as r) {
               <p class="flex items-center gap-2" [class]="r.trouve && r.actif ? 'text-emerald-800' : 'text-amber-900'" data-pdp="reception-resultat">
                 <app-icon [name]="r.trouve && r.actif ? 'check-circle' : 'alert-circle'" class="size-4" />
-                {{
-                  r.trouve
-                    ? r.actif
-                      ? "Inscrite et active à l'annuaire : vos fournisseurs peuvent vous envoyer leurs factures."
-                      : "Inscrite à l'annuaire, mais inactive."
-                    : "Pas encore inscrite à l'annuaire : inscrivez-la sur le portail Super PDP."
-                }}
+                @if (!r.trouve) {
+                  <ng-container i18n="accord avec « adresse »|">Pas encore inscrite à l'annuaire : inscrivez-la sur le portail Super PDP.</ng-container>
+                } @else if (r.actif) {
+                  <ng-container i18n="accord avec « adresse »|">Inscrite et active à l'annuaire : vos fournisseurs peuvent vous envoyer leurs factures.</ng-container>
+                } @else {
+                  <ng-container i18n="accord avec « adresse »|">Inscrite à l'annuaire, mais inactive.</ng-container>
+                }
               </p>
             }
-            <p class="text-xs text-zinc-500">
+            <p class="text-xs text-zinc-500" i18n="Le lien reprend le chemin du menu">
               Les factures de vos fournisseurs arrivent dans
               <a routerLink="/factures-recues" class="font-medium text-brand-700 hover:underline" data-pdp="factures-recues">Achats › Factures reçues</a> ;
               elles restent aussi sur le
@@ -283,10 +296,18 @@ import { DateAppPipe } from "../../../core/i18n/dates";
           (click)="tester()"
         >
           <app-icon name="check-circle" class="size-4" />
-          {{ testEnCours() ? "Test en cours…" : "Tester la connexion" }}
+          @if (testEnCours()) {
+            <ng-container i18n>Test en cours…</ng-container>
+          } @else {
+            <ng-container i18n>Tester la connexion</ng-container>
+          }
         </button>
         <button type="submit" class="btn btn-primary" [disabled]="envoi()" data-pdp="enregistrer">
-          {{ envoi() ? "Enregistrement…" : "Enregistrer" }}
+          @if (envoi()) {
+            <ng-container i18n>Enregistrement…</ng-container>
+          } @else {
+            <ng-container i18n>Enregistrer</ng-container>
+          }
         </button>
       </app-barre-actions>
     </form>
@@ -313,8 +334,16 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
   protected readonly verificationReception = signal(false);
   protected readonly echeance = computed(() => {
     const jours = Math.ceil((new Date(`${OBLIGATION_EMISSION_PDP}T00:00:00`).getTime() - Date.now()) / 86_400_000);
-    return jours > 0 ? `Plus que ${jours} jours avant l'émission obligatoire.` : "L'émission par la plateforme est obligatoire.";
+    if (jours <= 0) return $localize`L'émission par la plateforme est obligatoire.`;
+    return selonNombre(jours, {
+      one: $localize`Plus que ${jours}:jours: jour avant l'émission obligatoire.`,
+      other: $localize`Plus que ${jours}:jours: jours avant l'émission obligatoire.`,
+    });
   });
+  protected readonly textes = {
+    secretEnregistre: $localize`:Exemple de champ, secret masqué:•••••••••••• (enregistré dans le coffre Windows - laisser vide pour conserver)`,
+    collerSecret: $localize`Collez votre Client Secret`,
+  };
   protected readonly classesEnv = classesBadgeEnvironnementPdp;
 
   protected readonly form = new FormGroup({
@@ -337,10 +366,10 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
     const e = this.etat();
     if (!e?.societe) return null;
     if (!e.sirenLocal) {
-      return "Votre SIRET n'est pas encore renseigné dans Préférences › Société.";
+      return $localize`Votre SIRET n'est pas encore renseigné dans Préférences › Société.`;
     }
     if (e.sirenLocal !== e.societe.siren) {
-      return `Le SIREN Super PDP (${e.societe.siren}) diffère du SIREN de votre société (${e.sirenLocal}). Normal en bac à sable avec une société fictive ; vérifiez avant la production.`;
+      return $localize`Le SIREN Super PDP (${e.societe.siren}:sirenPdp:) diffère du SIREN de votre société (${e.sirenLocal}:sirenSociete:). Normal en bac à sable avec une société fictive ; vérifiez avant la production.`;
     }
     return null;
   }
@@ -372,8 +401,8 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
       const franchise = this.regime()?.regime === "franchise";
       const r = await this.service.enregistrerRegime(franchise ? null : this.regimeChoisi.value);
       this.regime.update((x) => ({ regime: r.regime, tvaSurDebits: x?.tvaSurDebits ?? false }));
-      if (r.message) this.notifications.erreur(`Régime enregistré, mais pas transmis à Super PDP : ${r.message}`);
-      else this.notifications.succes(r.synchronise ? "Régime de TVA enregistré et transmis à Super PDP." : "Régime de TVA enregistré.");
+      if (r.message) this.notifications.erreur($localize`Régime enregistré, mais pas transmis à Super PDP : ${r.message}:message:`);
+      else this.notifications.succes(r.synchronise ? $localize`Régime de TVA enregistré et transmis à Super PDP.` : $localize`Régime de TVA enregistré.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {
@@ -408,7 +437,7 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
       });
       this.dernierTest.set(null);
       this.appliquer(res);
-      this.notifications.succes("Réglages Super PDP enregistrés.");
+      this.notifications.succes($localize`Réglages Super PDP enregistrés.`);
     } catch (e) {
       const err = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, err)) {
@@ -430,7 +459,7 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
       this.dernierTest.set(res);
       this.appliquer(await this.service.lireParametres());
       this.notifications.succes(
-        `Connexion Super PDP réussie (${res.societe.nomLegal} · ${libelleEnvironnementPdp(res.societe.environnement)}).`,
+        $localize`Connexion Super PDP réussie (${res.societe.nomLegal}:societe: · ${libelleEnvironnementPdp(res.societe.environnement)}:environnement:).`,
       );
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -441,9 +470,9 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
 
   protected async effacerSecret(): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Effacer le Client Secret Super PDP ?",
-      message: "Le secret sera supprimé du Gestionnaire d'identifiants de Windows. Vous devrez en saisir un nouveau pour transmettre des factures.",
-      libelleConfirmer: "Effacer le secret",
+      titre: $localize`Effacer le Client Secret Super PDP ?`,
+      message: $localize`Le secret sera supprimé du Gestionnaire d'identifiants de Windows. Vous devrez en saisir un nouveau pour transmettre des factures.`,
+      libelleConfirmer: $localize`Effacer le secret`,
       danger: true,
     });
     if (!ok) return;
@@ -451,7 +480,7 @@ export class PdpParamComponent implements AvecModificationsNonEnregistrees {
     try {
       this.dernierTest.set(null);
       this.appliquer(await this.service.effacerSecret());
-      this.notifications.succes("Client Secret supprimé du coffre Windows.");
+      this.notifications.succes($localize`Client Secret supprimé du coffre Windows.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {

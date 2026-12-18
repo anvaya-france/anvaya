@@ -3,16 +3,16 @@
     <table class="w-full min-w-[56rem] text-sm">
       <thead>
         <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
-          <th class="w-8"><span class="sr-only">Déplacer</span></th>
-          <th class="w-28 px-2 py-2.5">Code</th>
-          <th class="px-2 py-2.5">Désignation</th>
-          <th class="w-20 px-2 py-2.5 text-right">Qté</th>
-          <th class="w-20 px-2 py-2.5">Unité</th>
-          <th class="w-28 px-2 py-2.5 text-right">PU HT</th>
-          <th class="w-20 px-2 py-2.5 text-right">Rem. %</th>
-          <th class="w-32 px-2 py-2.5">TVA</th>
-          <th class="w-32 px-3 py-2.5 text-right">Total HT</th>
-          <th class="w-10"><span class="sr-only">Actions</span></th>
+          <th class="w-8"><span class="sr-only" i18n="Colonne de la poignée qui déplace une ligne">Déplacer</span></th>
+          <th class="w-28 px-2 py-2.5" i18n="Colonne, code d'article">Code</th>
+          <th class="px-2 py-2.5" i18n="Colonne">Désignation</th>
+          <th class="w-20 px-2 py-2.5 text-right" i18n="Colonne, quantité abrégée">Qté</th>
+          <th class="w-20 px-2 py-2.5" i18n="Colonne">Unité</th>
+          <th class="w-28 px-2 py-2.5 text-right" i18n="Colonne, prix unitaire hors taxes">PU HT</th>
+          <th class="w-20 px-2 py-2.5 text-right" i18n="remise de prix|Colonne, remise abrégée en pourcentage">Rem. %</th>
+          <th class="w-32 px-2 py-2.5" i18n="Colonne, taux de TVA">TVA</th>
+          <th class="w-32 px-3 py-2.5 text-right" i18n="Colonne">Total HT</th>
+          <th class="w-10"><span class="sr-only" i18n="Colonne">Actions</span></th>
         </tr>
       </thead>
       <tbody cdkDropList (cdkDropListDropped)="deposer($event)" (keydown)="clavier($event)">
@@ -35,7 +35,7 @@
                   type="button"
                   cdkDragHandle
                   class="cursor-grab rounded p-1 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-500"
-                  [attr.aria-label]="'Déplacer la ligne ' + (i + 1)"
+                  [attr.aria-label]="textes.deplacer(i + 1)"
                 >
                   <app-icon name="grip-vertical" class="size-4" />
                 </button>
@@ -48,7 +48,9 @@
                     class="cellule text-base font-semibold text-zinc-900"
                     formControlName="designation"
                     placeholder="Titre de section"
+                    i18n-placeholder
                     aria-label="Titre de section"
+                    i18n-aria-label
                     [attr.data-ligne]="i"
                     data-col="designation"
                   />
@@ -62,7 +64,9 @@
                     class="cellule resize-none text-zinc-600 italic [field-sizing:content]"
                     formControlName="designation"
                     placeholder="Texte libre"
+                    i18n-placeholder
                     aria-label="Texte libre"
+                    i18n-aria-label
                     [attr.data-ligne]="i"
                     data-col="designation"
                   ></textarea>
@@ -70,7 +74,7 @@
                 <td></td>
               }
               @case ("sous_total") {
-                <td colspan="7" class="px-3 py-2.5 text-right font-medium text-zinc-600">Sous-total</td>
+                <td colspan="7" class="px-3 py-2.5 text-right font-medium text-zinc-600" i18n>Sous-total</td>
                 <td class="px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums" data-total>
                   {{ totalLigne(i) | currency }}
                 </td>
@@ -88,14 +92,15 @@
                     class="cellule font-mono text-xs"
                     formControlName="code"
                     aria-label="Code"
+                    i18n-aria-label="Colonne, code d'article"
                     autocomplete="off"
                     [readOnly]="!!indication(ligne)?.articleFige || !!sous || !!ligne.controls.meta.value.configuration"
-                    [attr.title]="ligne.controls.meta.value.configuration ? 'Produit configuré : reconfigurez-le, ou supprimez la ligne pour changer d\'article.' : null"
+                    [attr.title]="ligne.controls.meta.value.configuration ? textes.produitConfigure : null"
                     cdkOverlayOrigin
                     #origine="cdkOverlayOrigin"
                     [attr.role]="articles() ? 'combobox' : null"
                     [attr.aria-expanded]="articles() ? recherche()?.index === i && (resultats().length > 0 || codeLisible()) : null"
-                    [attr.placeholder]="articles() && !sous ? 'Chercher…' : null"
+                    [attr.placeholder]="articles() && !sous ? textes.chercher : null"
                     [attr.data-ligne]="i"
                     data-col="code"
                     (input)="rechercher(i, $any($event.target).value)"
@@ -130,9 +135,9 @@
                           <span class="flex-1 text-zinc-900">{{ o.article.designation }}</span>
                           <span class="text-xs text-zinc-400 tabular-nums">
                             @if (o.article.configurable) {
-                              <span class="rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700" data-option-configurable>Configurable</span>
+                              <span class="rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700" data-option-configurable i18n="Article configurable">Configurable</span>
                             } @else if (o.article.surDemande) {
-                              sur demande
+                              <ng-container i18n="Prix d'un article, sur demande">sur demande</ng-container>
                             } @else {
                               {{ euros(o.article.prixVente / 100) | currency }}
                             }
@@ -148,8 +153,8 @@
                           data-option-code
                           (mousedown)="$event.preventDefault(); lireCode(i)"
                         >
-                          <span class="flex-1 text-zinc-900">Lire « {{ recherche()?.texte?.trim() }} » comme code de configuration</span>
-                          <span class="text-xs text-zinc-400">Entrée</span>
+                          <span class="flex-1 text-zinc-900" i18n>Lire « {{ recherche()?.texte?.trim() // i18n(ph="code") }} » comme code de configuration</span>
+                          <span class="text-xs text-zinc-400" i18n="Touche du clavier">Entrée</span>
                         </li>
                       }
                     </ul>
@@ -165,7 +170,9 @@
                     class="cellule resize-none [field-sizing:content]"
                     formControlName="designation"
                     placeholder="Désignation"
+                    i18n-placeholder="Colonne"
                     aria-label="Désignation"
+                    i18n-aria-label="Colonne"
                     [readOnly]="fixe"
                     [attr.data-ligne]="i"
                     data-col="designation"
@@ -177,6 +184,7 @@
                       class="cellule resize-none text-xs text-zinc-500 [field-sizing:content]"
                       formControlName="description"
                       aria-label="Description"
+                      i18n-aria-label="Description d'une ligne de document"
                       [attr.data-ligne]="i"
                       data-col="description"
                     ></textarea>
@@ -186,9 +194,9 @@
                   }
                   @if (!sous && ligne.controls.meta.value.configuration) {
                     <p class="px-2 pb-1" [attr.data-ligne-configuree]="i">
-                      <span class="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700">Configuré</span>
+                      <span class="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700" i18n="accord avec « produit »|Produit configuré">Configuré</span>
                       @if (ligne.controls.meta.value.configuration.variantes?.length; as n) {
-                        <span class="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700" [attr.data-ligne-variantes]="i">{{ n }} {{ n > 1 ? "variantes" : "variante" }}</span>
+                        <span class="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700" [attr.data-ligne-variantes]="i" i18n>{n, plural, one {{{ n }} variante} other {{{ n }} variantes}}</span>
                       }
                     </p>
                   }
@@ -199,6 +207,7 @@
                     inputmode="decimal"
                     formControlName="quantite"
                     aria-label="Quantité"
+                    i18n-aria-label
                     [readOnly]="quantiteFigee(ligne)"
                     [attr.aria-invalid]="ligne.controls.quantite.invalid || null"
                     [attr.data-ligne]="i"
@@ -210,7 +219,9 @@
                     class="cellule"
                     formControlName="unite"
                     placeholder="u"
+                    i18n-placeholder="Unité par défaut, abréviation de « unité »"
                     aria-label="Unité"
+                    i18n-aria-label="Colonne"
                     [readOnly]="!!indication(ligne)?.articleFige || !!sous"
                     [attr.data-ligne]="i"
                     data-col="unite"
@@ -222,6 +233,7 @@
                     inputmode="decimal"
                     formControlName="prixUnitaire"
                     aria-label="Prix unitaire HT"
+                    i18n-aria-label
                     [readOnly]="fixe"
                     [attr.aria-invalid]="ligne.controls.prixUnitaire.invalid || null"
                     [attr.data-ligne]="i"
@@ -235,6 +247,7 @@
                     formControlName="remise"
                     placeholder="0"
                     aria-label="Remise en pourcentage"
+                    i18n-aria-label="remise de prix|"
                     [readOnly]="fixe"
                     [attr.aria-invalid]="ligne.controls.remise.invalid || null"
                     [attr.data-ligne]="i"
@@ -243,7 +256,7 @@
                 </td>
                 <td class="px-1 py-1">
                   @if (tvaVerrouillee() || fixe) {
-                    <span class="flex items-center gap-1 px-2 py-1.5 text-xs text-zinc-600" data-col-verrouillee="tauxTva" title="Taux imposé">
+                    <span class="flex items-center gap-1 px-2 py-1.5 text-xs text-zinc-600" data-col-verrouillee="tauxTva" title="Taux imposé" i18n-title="Taux de TVA imposé">
                       <app-icon name="lock" class="size-3 shrink-0 text-zinc-400" />
                       <span class="truncate">{{ libelleTva(ligne) }}</span>
                     </span>
@@ -252,6 +265,7 @@
                       class="cellule"
                       formControlName="tva"
                       aria-label="Taux de TVA"
+                      i18n-aria-label
                       [compareWith]="memeTva"
                       [attr.data-ligne]="i"
                       data-col="tauxTva"
@@ -275,7 +289,8 @@
                     class="btn-icon p-1.5"
                     tabindex="-1"
                     title="Configurer"
-                    [attr.aria-label]="'Configurer la ligne ' + (i + 1)"
+                    i18n-title="Bouton qui configure un produit configurable"
+                    [attr.aria-label]="textes.configurer(i + 1)"
                     [attr.data-configurer]="i"
                     (click)="configurer.emit({ index: i, lectureSeule: false })"
                   >
@@ -288,7 +303,8 @@
                     class="btn-icon p-1.5"
                     tabindex="-1"
                     title="Voir la configuration"
-                    [attr.aria-label]="'Voir la configuration de la ligne ' + (i + 1)"
+                    i18n-title
+                    [attr.aria-label]="textes.voirConfiguration(i + 1)"
                     [attr.data-voir-configuration]="i"
                     (click)="configurer.emit({ index: i, lectureSeule: true })"
                   >
@@ -301,7 +317,7 @@
                   type="button"
                   class="btn-icon p-1.5"
                   tabindex="-1"
-                  [attr.aria-label]="'Supprimer la ligne ' + (i + 1)"
+                  [attr.aria-label]="textes.supprimer(i + 1)"
                   (click)="supprimer(i)"
                 >
                   <app-icon name="trash" class="size-4" />
@@ -311,7 +327,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="10" class="px-4 py-10 text-center text-sm text-zinc-500">
+            <td colspan="10" class="px-4 py-10 text-center text-sm text-zinc-500" i18n>
               Aucune ligne. Ajoutez une ligne, un titre ou un texte ci-dessous.
             </td>
           </tr>
@@ -324,11 +340,11 @@
     <div class="flex flex-wrap gap-2" data-grille="ajouter">
       <button type="button" class="btn btn-secondary" (click)="ajouter('libre')">
         <app-icon name="plus" class="size-4" />
-        Ligne
+        <ng-container i18n="Bouton qui ajoute une ligne de document">Ligne</ng-container>
       </button>
-      <button type="button" class="btn btn-secondary" (click)="ajouter('titre')">Titre</button>
-      <button type="button" class="btn btn-secondary" (click)="ajouter('sous_total')">Sous-total</button>
-      <button type="button" class="btn btn-secondary" (click)="ajouter('texte')">Texte</button>
+      <button type="button" class="btn btn-secondary" (click)="ajouter('titre')" i18n="Bouton qui ajoute un titre de section">Titre</button>
+      <button type="button" class="btn btn-secondary" (click)="ajouter('sous_total')" i18n>Sous-total</button>
+      <button type="button" class="btn btn-secondary" (click)="ajouter('texte')" i18n="Bouton qui ajoute une ligne de texte libre">Texte</button>
     </div>
 
     <app-totaux-document [totaux]="totaux()" />

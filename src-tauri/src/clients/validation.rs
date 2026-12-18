@@ -4,6 +4,7 @@
 //! (camelCase ; `adresse.codePostal`, `autresAdresses.<i>.ville`, `contacts.<i>.nom`).
 
 use super::model::{SaisieClient, TypeClient};
+use crate::tr;
 use crate::commun::identifiants::{bic_valide, email_valide, iban_valide, rna_valide, siret_valide, verifier_tva};
 use crate::commun::saisie::{compact, email, texte};
 use crate::error::{AppError, Resultat};
@@ -65,7 +66,7 @@ fn nettoyer(mut c: SaisieClient) -> SaisieClient {
 // Validation
 // ---------------------------------------------------------------------------
 
-fn erreur<T>(champ: impl Into<String>, message: &str) -> Resultat<T> {
+fn erreur<T>(champ: impl Into<String>, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
 }
 
@@ -73,14 +74,14 @@ fn valider(c: &SaisieClient) -> Resultat<()> {
     use TypeClient::*;
 
     match c.type_client {
-        Particulier if c.nom.is_none() => return erreur("nom", "Le nom est obligatoire."),
+        Particulier if c.nom.is_none() => return erreur("nom", tr!("Le nom est obligatoire.")),
         Particulier => {}
         t if c.raison_sociale.is_none() => {
             let message = match t {
-                Entreprise => "La raison sociale est obligatoire.",
-                Collectivite => "Le nom de la collectivité est obligatoire.",
-                Association => "Le nom de l'association est obligatoire.",
-                _ => "Le nom de la copropriété est obligatoire.",
+                Entreprise => tr!("La raison sociale est obligatoire."),
+                Collectivite => tr!("Le nom de la collectivité est obligatoire."),
+                Association => tr!("Le nom de l'association est obligatoire."),
+                _ => tr!("Le nom de la copropriété est obligatoire."),
             };
             return erreur("raisonSociale", message);
         }
@@ -89,31 +90,32 @@ fn valider(c: &SaisieClient) -> Resultat<()> {
 
     if let Some(siret) = &c.siret {
         if siret.len() != 14 || !siret.bytes().all(|b| b.is_ascii_digit()) {
-            return erreur("siret", "Le SIRET doit comporter 14 chiffres.");
+            return erreur("siret", tr!("Le SIRET doit comporter 14 chiffres."));
         }
         if !siret_valide(siret) {
-            return erreur("siret", "Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte).");
+            return erreur("siret", tr!("Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte)."));
         }
     }
 
     if let Some(tva) = &c.tva_intracom {
         if let Err(message) = verifier_tva(tva, c.siret.as_deref()) {
-            return erreur("tvaIntracom", message);
+            return erreur("tvaIntracom", &message);
         }
     }
 
     if let Some(rna) = &c.rna {
         if !rna_valide(rna) {
-            return erreur("rna", "Le numéro RNA commence par W suivi de 9 caractères (ex. W751234567).");
+            return erreur("rna", tr!("Le numéro RNA commence par W suivi de 9 caractères (ex. W751234567)."));
         }
     }
 
     if let Some(e) = &c.email {
         if !email_valide(e) {
-            return erreur("email", "Adresse email invalide.");
+            return erreur("email", tr!("Adresse email invalide."));
         }
     }
 
+    c.langue.verifier_pour_documents("langue")?;
     adresses::valider(TypeTiers::Client, c.adresse.as_ref(), &c.autres_adresses)?;
     contacts::valider(&c.contacts)?;
     if let Some(remises) = &c.remises {
@@ -121,16 +123,16 @@ fn valider(c: &SaisieClient) -> Resultat<()> {
     }
 
     if c.encours_max.is_some_and(|m| m < 0) {
-        return erreur("encoursMax", "Le plafond d'encours ne peut pas être négatif.");
+        return erreur("encoursMax", tr!("Le plafond d'encours ne peut pas être négatif."));
     }
     if let Some(iban) = &c.iban {
         if !iban_valide(iban) {
-            return erreur("iban", "Cet IBAN n'est pas valide (vérifiez les caractères et la clé).");
+            return erreur("iban", tr!("Cet IBAN n'est pas valide (vérifiez les caractères et la clé)."));
         }
     }
     if let Some(bic) = &c.bic {
         if !bic_valide(bic) {
-            return erreur("bic", "Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882).");
+            return erreur("bic", tr!("Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882)."));
         }
     }
     Ok(())

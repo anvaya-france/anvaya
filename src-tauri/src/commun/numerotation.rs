@@ -13,6 +13,7 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::Serialize;
 
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RemiseAZero {
@@ -35,7 +36,7 @@ impl RemiseAZero {
             "jamais" => Ok(Self::Jamais),
             "annuelle" => Ok(Self::Annuelle),
             "mensuelle" => Ok(Self::Mensuelle),
-            autre => Err(AppError::base(format!("Remise à zéro inconnue : {autre}"))),
+            autre => Err(AppError::base(tr!("Remise à zéro inconnue : {valeur}", valeur = autre))),
         }
     }
 
@@ -56,19 +57,42 @@ fn annee_mois(date_iso: &str) -> Resultat<(u32, u32)> {
     let mois = date_iso.get(5..7).and_then(|s| s.parse::<u32>().ok());
     match (annee, mois, date_iso.as_bytes().get(4)) {
         (Some(a), Some(m), Some(b'-')) if (1..=12).contains(&m) => Ok((a, m)),
-        _ => Err(AppError::validation("date", format!("Date invalide : « {date_iso} »."))),
+        _ => Err(AppError::validation("date", tr!("Date invalide : « {date} ».", date = date_iso))),
     }
 }
 
-fn format_invalide(format: &str, raison: &str) -> AppError {
-    AppError::validation("format", format!("Format de numérotation « {format} » invalide : {raison}."))
+/// Ce qui rend un format de numérotation inutilisable.
+enum DefautFormat<'a> {
+    Compteurs,
+    Accolade,
+    Largeur,
+    Jeton(&'a str),
+}
+
+fn format_invalide(format: &str, defaut: DefautFormat<'_>) -> AppError {
+    let message = match defaut {
+        DefautFormat::Compteurs => {
+            tr!("Format de numérotation « {format} » invalide : il doit contenir un seul compteur {N} ou {N:5}.", format = format)
+        }
+        DefautFormat::Accolade => tr!("Format de numérotation « {format} » invalide : accolade non fermée.", format = format),
+        DefautFormat::Largeur => tr!(
+            "Format de numérotation « {format} » invalide : la largeur du compteur doit aller de 1 à 12.",
+            format = format
+        ),
+        DefautFormat::Jeton(jeton) => tr!(
+            "Format de numérotation « {format} » invalide : jeton {jeton} inconnu.",
+            format = format,
+            jeton = format!("{{{jeton}}}")
+        ),
+    };
+    AppError::validation("format", message)
 }
 
 /// Vérifie qu'un format est utilisable : jetons connus et exactement un compteur.
 pub fn valider_format(format: &str) -> Resultat<()> {
     let compteurs = format.matches("{N").count();
     if compteurs != 1 {
-        return Err(format_invalide(format, "il doit contenir un seul compteur {N} ou {N:5}"));
+        return Err(format_invalide(format, DefautFormat::Compteurs));
     }
     formater(format, 1, "2000-01-01").map(|_| ())
 }
@@ -83,7 +107,7 @@ pub fn formater(format: &str, n: i64, date_iso: &str) -> Resultat<String> {
         let fin = reste[debut..]
             .find('}')
             .map(|i| i + debut)
-            .ok_or_else(|| format_invalide(format, "accolade non fermée"))?;
+            .ok_or_else(|| format_invalide(format, DefautFormat::Accolade))?;
         let jeton = &reste[debut + 1..fin];
         // L'écriture dans une String ne peut pas échouer.
         let _ = match jeton {
@@ -96,10 +120,10 @@ pub fn formater(format: &str, n: i64, date_iso: &str) -> Resultat<String> {
                     .parse()
                     .ok()
                     .filter(|l| (1..=12).contains(l))
-                    .ok_or_else(|| format_invalide(format, "la largeur du compteur doit aller de 1 à 12"))?;
+                    .ok_or_else(|| format_invalide(format, DefautFormat::Largeur))?;
                 write!(sortie, "{n:0largeur$}")
             }
-            autre => return Err(format_invalide(format, &format!("jeton {{{autre}}} inconnu"))),
+            autre => return Err(format_invalide(format, DefautFormat::Jeton(autre))),
         };
         reste = &reste[fin + 1..];
     }
@@ -157,17 +181,17 @@ pub fn modifier_sequence(conn: &Connection, cle: &str, format: &str, remise: &st
     if SEQUENCES_DE_CODES.contains(&cle) && remise != RemiseAZero::Jamais {
         return Err(AppError::validation(
             "remiseAZero",
-            "Les codes clients, fournisseurs et articles ne sont jamais remis à zéro : chacun doit rester unique.",
+            tr!("Les codes clients, fournisseurs et articles ne sont jamais remis à zéro : chacun doit rester unique."),
         ));
     }
     let actuel: i64 = conn
         .query_row("SELECT prochain FROM sequences WHERE cle = ?1", [cle], |r| r.get(0))
         .optional()?
-        .ok_or_else(|| AppError::validation("cle", "Numérotation inconnue."))?;
+        .ok_or_else(|| AppError::validation("cle", tr!("Numérotation inconnue.")))?;
     if prochain < actuel {
         return Err(AppError::validation(
             "prochain",
-            format!("Le prochain numéro ne peut pas être inférieur à {actuel} : la numérotation doit rester continue."),
+            tr!("Le prochain numéro ne peut pas être inférieur à {numero} : la numérotation doit rester continue.", numero = actuel),
         ));
     }
     conn.execute(
@@ -187,16 +211,17 @@ pub fn prochain_numero(tx: &Transaction<'_>, cle: &str, date_iso: &str) -> Resul
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::base(format!("Aucune numérotation n'est définie pour « {cle} ».")))?;
+        .ok_or_else(|| AppError::base(tr!("Aucune numérotation n'est définie pour « {cle} ».", cle = cle)))?;
 
     let periode_document = RemiseAZero::parse(&remise)?.periode(date_iso)?;
     let n = match (&periode_document, &periode) {
         (Some(doc), Some(courante)) if doc < courante => {
             return Err(AppError::validation(
                 "date",
-                format!(
-                    "Ce document est daté de {doc}, avant la période en cours ({courante}) : \
-                     la numérotation doit rester chronologique."
+                tr!(
+                    "Ce document est daté de {periode_document}, avant la période en cours ({periode_courante}) : la numérotation doit rester chronologique.",
+                    periode_document = doc,
+                    periode_courante = courante
                 ),
             ));
         }

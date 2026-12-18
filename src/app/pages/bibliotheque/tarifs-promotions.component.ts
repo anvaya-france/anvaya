@@ -12,7 +12,8 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
-import { localeCourante } from "../../core/i18n/langue";
+import { formaterDate } from "../../core/i18n/dates";
+import { formaterEuros } from "../../core/i18n/nombres";
 
 /** Bibliothèque › Tarifs et promotions : listes de prix et barèmes de vente de tout le catalogue. */
 @Component({
@@ -22,7 +23,9 @@ import { localeCourante } from "../../core/i18n/langue";
   template: `
     <app-page-header
       title="Tarifs et promotions"
+      i18n-title
       subtitle="Prix des listes de prix et prix pour tous les clients (barèmes : prix par quantité, promotions) de tout le catalogue. Ils se modifient dans la fiche de chaque article."
+      i18n-subtitle
     />
 
     @if (erreur(); as message) {
@@ -35,7 +38,9 @@ import { localeCourante } from "../../core/i18n/langue";
     <app-liste
       cle="tarifs-promotions"
       titreExport="Tarifs et promotions"
+      i18n-titreExport
       placeholderRecherche="Article, liste de prix, libellé…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="lignes()"
       [cleLigne]="cle"
@@ -45,9 +50,9 @@ import { localeCourante } from "../../core/i18n/langue";
       (ouvrir)="ouvrir($event)"
     >
       <label barre class="inline-flex items-center gap-2 px-1 text-sm text-zinc-600">
-        Liste de prix
+        <ng-container i18n>Liste de prix</ng-container>
         <select id="filtre-tarif" class="input w-auto py-1" (change)="tarif.set(+$any($event.target).value || null); charger()">
-          <option value="">Toutes</option>
+          <option value="" i18n="Filtre, toutes les listes de prix">Toutes</option>
           @for (t of referentiels.tarifs(); track t.id) {
             <option [value]="t.id">{{ t.nom }}</option>
           }
@@ -65,7 +70,7 @@ import { localeCourante } from "../../core/i18n/langue";
         }
       </ng-template>
       <ng-template appListeVide>
-        <p class="px-6 py-12 text-center text-sm text-zinc-500">Aucun prix particulier. Ajoutez-en depuis la fiche d'un article (section « Prix particuliers »).</p>
+        <p class="px-6 py-12 text-center text-sm text-zinc-500" i18n>Aucun prix particulier. Ajoutez-en depuis la fiche d'un article (section « Prix particuliers »).</p>
       </ng-template>
     </app-liste>
   `,
@@ -82,26 +87,42 @@ export class TarifsPromotionsComponent {
   protected readonly cle = (p: PrixDuCatalogue) => `${p.articleId}-${p.tarifId}-${p.baremeId}-${p.quantiteMin}-${p.debut}-${p.fin}`;
 
   protected readonly colonnes: ColonneListe<PrixDuCatalogue>[] = [
-    { id: "article", libelle: "Article", valeur: (p) => p.designation, recherche: (p) => p.code, masquable: false },
-    { id: "pour", libelle: "Pour", valeur: (p) => (p.tarif ? `Tarif ${p.tarif}` : p.typeBareme === "promotion" ? "Tous les clients (promotion)" : "Tous les clients") },
-    { id: "quantite", libelle: "À partir de", valeur: (p) => (p.quantiteMin ? `${depuisUnites(p.quantiteMin, 3)} ${p.unite}` : null) },
+    { id: "article", libelle: $localize`:Colonne:Article`, valeur: (p) => p.designation, recherche: (p) => p.code, masquable: false },
+    {
+      id: "pour",
+      libelle: $localize`:Colonne, clients concernés par un prix:Pour`,
+      valeur: (p) =>
+        p.tarif
+          ? $localize`:Liste de prix d'un prix particulier:Tarif ${p.tarif}:tarif:`
+          : p.typeBareme === "promotion"
+            ? $localize`Tous les clients (promotion)`
+            : $localize`Tous les clients`,
+    },
+    {
+      id: "quantite",
+      libelle: $localize`:Colonne, quantité minimale:À partir de`,
+      valeur: (p) => (p.quantiteMin ? $localize`:Quantité et unité:${depuisUnites(p.quantiteMin, 3)}:quantite: ${p.unite}:unite:` : null),
+    },
     {
       id: "valeur",
-      libelle: "Prix ou remise",
-      valeur: (p) => (p.prix !== null ? `${enEuros(p.prix).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €` : `− ${depuisUnites(p.remise ?? 0, 2)} %`),
+      libelle: $localize`:remise de prix|Colonne:Prix ou remise`,
+      valeur: (p) =>
+        p.prix !== null
+          ? formaterEuros(enEuros(p.prix), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+          : $localize`:remise de prix|Remise en pourcentage:− ${depuisUnites(p.remise ?? 0, 2)}:remise: %`,
     },
-    { id: "base", libelle: "Prix de base", type: "montant", decimales: 4, valeur: (p) => enEuros(p.prixBase), visible: false },
-    { id: "net", libelle: "Prix net", type: "montant", decimales: 4, valeur: (p) => enEuros(p.prixNet) },
-    { id: "periode", libelle: "Période", valeur: (p) => p.debut ?? p.fin },
-    { id: "libelle", libelle: "Libellé", valeur: (p) => p.libelle },
+    { id: "base", libelle: $localize`:Colonne:Prix de base`, type: "montant", decimales: 4, valeur: (p) => enEuros(p.prixBase), visible: false },
+    { id: "net", libelle: $localize`:Colonne:Prix net`, type: "montant", decimales: 4, valeur: (p) => enEuros(p.prixNet) },
+    { id: "periode", libelle: $localize`:Colonne:Période`, valeur: (p) => p.debut ?? p.fin },
+    { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (p) => p.libelle },
   ];
 
   protected readonly filtres: FiltreRapide<PrixDuCatalogue>[] = [
-    { id: "tous", libelle: "Tous", filtre: () => true },
-    { id: "listes", libelle: "Listes de prix", filtre: (p) => p.tarifId !== null },
-    { id: "quantites", libelle: "Par quantité", filtre: (p) => p.baremeId !== null && p.typeBareme !== "promotion" && p.quantiteMin > 0 },
-    { id: "promotions", libelle: "Promotions", filtre: (p) => p.baremeId !== null && p.typeBareme === "promotion" },
-    { id: "en-cours", libelle: "En cours", filtre: (p) => p.enCours && !!(p.debut || p.fin) },
+    { id: "tous", libelle: $localize`:Filtre rapide, tous les prix:Tous`, filtre: () => true },
+    { id: "listes", libelle: $localize`:Filtre rapide:Listes de prix`, filtre: (p) => p.tarifId !== null },
+    { id: "quantites", libelle: $localize`:Filtre rapide:Par quantité`, filtre: (p) => p.baremeId !== null && p.typeBareme !== "promotion" && p.quantiteMin > 0 },
+    { id: "promotions", libelle: $localize`:Filtre rapide:Promotions`, filtre: (p) => p.baremeId !== null && p.typeBareme === "promotion" },
+    { id: "en-cours", libelle: $localize`:Filtre rapide, prix en vigueur:En cours`, filtre: (p) => p.enCours && !!(p.debut || p.fin) },
   ];
 
   constructor() {
@@ -123,8 +144,8 @@ export class TarifsPromotionsComponent {
   }
 
   protected periode(p: PrixDuCatalogue): string {
-    const date = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(localeCourante()) : "…");
-    return `${date(p.debut)} → ${date(p.fin)}`;
+    const date = (d: string | null) => (d ? formaterDate(d, "courte") : "…");
+    return $localize`:Période de validité d'un prix:${date(p.debut)}:debut: → ${date(p.fin)}:fin:`;
   }
 
   protected ouvrir(p: PrixDuCatalogue): void {

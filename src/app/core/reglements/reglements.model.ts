@@ -224,18 +224,18 @@ const ambre = { badge: "bg-amber-50 text-amber-800 ring-amber-600/20", point: "b
 const rouge = { badge: "bg-rose-50 text-rose-800 ring-rose-600/20", point: "bg-rose-500" };
 
 export const INFO_PAIEMENT: Record<EtatPaiement, InfoEtat> = {
-  non_payee: { libelle: "Non payée", ...gris },
-  partielle: { libelle: "Partiellement payée", ...ambre },
-  payee: { libelle: "Payée", ...vert },
-  retenue: { libelle: "Payée, retenue à libérer", ...bleu },
+  non_payee: { libelle: $localize`:accord avec « facture »|État du paiement d'une facture:Non payée`, ...gris },
+  partielle: { libelle: $localize`:accord avec « facture »|État du paiement d'une facture:Partiellement payée`, ...ambre },
+  payee: { libelle: $localize`:accord avec « facture »|État du paiement d'une facture:Payée`, ...vert },
+  retenue: { libelle: $localize`:accord avec « facture »|État du paiement, payée sauf la retenue de garantie:Payée, retenue à libérer`, ...bleu },
 };
 
 /** Pastille « En retard », prioritaire sur l'état du paiement. */
-export const INFO_RETARD: InfoEtat = { libelle: "En retard", ...rouge };
+export const INFO_RETARD: InfoEtat = { libelle: $localize`:Pastille d'une facture dont l'échéance est dépassée:En retard`, ...rouge };
 
 export const LIBELLES_NATURE_ECHEANCE: Record<NatureEcheance, string> = {
-  net: "Net à payer",
-  retenue: "Retenue de garantie",
+  net: $localize`:Nature d'une échéance:Net à payer`,
+  retenue: $localize`:Nature d'une échéance:Retenue de garantie`,
 };
 
 /** Bordereau de remise de chèques. */
@@ -302,20 +302,20 @@ export interface RemboursementResume {
 
 /** Moyens d'un remboursement. */
 export const MOYENS_REMBOURSEMENT: readonly { code: string; libelle: string }[] = [
-  { code: "cheque", libelle: "Chèque" },
-  { code: "virement", libelle: "Virement" },
-  { code: "especes", libelle: "Espèces" },
+  { code: "cheque", libelle: $localize`:Moyen de paiement:Chèque` },
+  { code: "virement", libelle: $localize`:Moyen de paiement:Virement` },
+  { code: "especes", libelle: $localize`:Moyen de paiement:Espèces` },
 ];
 
 /** État d'un chèque reçu. */
 export type EtatCheque = "a_remettre" | "differe" | "en_preparation" | "remis" | "rejete";
 
 export const INFO_CHEQUE: Record<EtatCheque, InfoEtat> = {
-  a_remettre: { libelle: "À remettre", ...ambre },
-  differe: { libelle: "Encaissement différé", ...gris },
-  en_preparation: { libelle: "Sur un bordereau en préparation", ...bleu },
-  remis: { libelle: "Remis en banque", ...vert },
-  rejete: { libelle: "Rejeté", ...rouge },
+  a_remettre: { libelle: $localize`:accord avec « chèque »|État d'un chèque reçu, pas encore remis en banque:À remettre`, ...ambre },
+  differe: { libelle: $localize`:État d'un chèque reçu à encaisser plus tard:Encaissement différé`, ...gris },
+  en_preparation: { libelle: $localize`:État d'un chèque reçu:Sur un bordereau en préparation`, ...bleu },
+  remis: { libelle: $localize`:accord avec « chèque »|État d'un chèque reçu:Remis en banque`, ...vert },
+  rejete: { libelle: $localize`:accord avec « chèque »|État d'un chèque reçu, refusé par la banque:Rejeté`, ...rouge },
 };
 
 // --- États (étape 6D) : relevé, situation, balance âgée, débiteurs, à une date ----------------

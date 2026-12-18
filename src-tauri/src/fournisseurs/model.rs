@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::Langue;
 use crate::tiers::adresses::Adresse;
 use crate::tiers::contacts::Contact;
 use crate::tiers::LibellesTiers;
@@ -38,6 +39,9 @@ pub struct SaisieFournisseur {
     pub conditions_port: Option<String>,
     pub notre_numero_client: Option<String>,
     pub notes: Option<String>,
+    /// Langue des demandes de prix, commandes et e-mails envoyés au fournisseur (français si absente).
+    #[serde(default)]
+    pub langue: Langue,
 }
 
 /// Ligne de la liste des fournisseurs.
@@ -83,6 +87,7 @@ pub struct FournisseurDetail {
     pub conditions_port: Option<String>,
     pub notre_numero_client: Option<String>,
     pub notes: Option<String>,
+    pub langue: Langue,
     pub archive: bool,
     pub cree_le: String,
     pub modifie_le: String,

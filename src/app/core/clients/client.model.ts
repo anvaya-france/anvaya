@@ -11,6 +11,7 @@ export type TypeClient =
 export type { Civilite } from "../tiers/tiers.model";
 import type { Adresse, Civilite, Contact, LibellesTiers } from "../tiers/tiers.model";
 import type { RemiseClient } from "../catalogue/catalogue.model";
+import type { LangueDocument } from "../i18n/langue";
 
 /** Saisie du formulaire client (création ou modification). */
 export interface SaisieClient {
@@ -40,6 +41,8 @@ export interface SaisieClient {
   commercialId: number | null;
   /** Plafond d'encours en centimes. */
   encoursMax: number | null;
+  /** Langue des devis, factures, relances et e-mails envoyés au client. */
+  langue: LangueDocument;
   compteCollectif: string | null;
   iban: string | null;
   bic: string | null;
@@ -103,56 +106,56 @@ export interface InfoTypeClient {
 export const TYPES_CLIENT: readonly InfoTypeClient[] = [
   {
     valeur: "particulier",
-    label: "Particulier",
-    labelPluriel: "Particuliers",
-    description: "Propriétaire, locataire, couple…",
+    label: $localize`:Type de client:Particulier`,
+    labelPluriel: $localize`:Type de client, au pluriel:Particuliers`,
+    description: $localize`Propriétaire, locataire, couple…`,
     icon: "user",
-    libelleNom: "Nom",
-    aideIdentite: "Les nom et prénom figureront sur vos devis et factures.",
+    libelleNom: $localize`:nom de famille|:Nom`,
+    aideIdentite: $localize`Les nom et prénom figureront sur vos devis et factures.`,
     tvaDefaut: 10,
     avatar: "bg-brand-100 text-brand-800",
   },
   {
     valeur: "entreprise",
-    label: "Entreprise",
-    labelPluriel: "Entreprises",
-    description: "Société, artisan, SCI, promoteur…",
+    label: $localize`:Type de client:Entreprise`,
+    labelPluriel: $localize`:Type de client, au pluriel:Entreprises`,
+    description: $localize`Société, artisan, SCI, promoteur…`,
     icon: "building-2",
-    libelleNom: "Raison sociale",
-    aideIdentite: "Identité légale de l'entreprise, reprise sur vos devis et factures.",
+    libelleNom: $localize`Raison sociale`,
+    aideIdentite: $localize`Identité légale de l'entreprise, reprise sur vos devis et factures.`,
     tvaDefaut: 20,
     avatar: "bg-zinc-900 text-white",
   },
   {
     valeur: "collectivite",
-    label: "Collectivité",
-    labelPluriel: "Collectivités",
-    description: "Mairie, école, département, établissement public…",
+    label: $localize`:Type de client:Collectivité`,
+    labelPluriel: $localize`:Type de client, au pluriel:Collectivités`,
+    description: $localize`Mairie, école, département, établissement public…`,
     icon: "landmark",
-    libelleNom: "Nom de la collectivité",
-    aideIdentite: "Le SIRET est indispensable pour déposer vos factures sur Chorus Pro, obligatoire pour le secteur public.",
+    libelleNom: $localize`Nom de la collectivité`,
+    aideIdentite: $localize`Le SIRET est indispensable pour déposer vos factures sur Chorus Pro, obligatoire pour le secteur public.`,
     tvaDefaut: 20,
     avatar: "bg-sky-100 text-sky-800",
   },
   {
     valeur: "association",
-    label: "Association",
-    labelPluriel: "Associations",
-    description: "Association loi 1901, club, fondation…",
+    label: $localize`:Type de client:Association`,
+    labelPluriel: $localize`:Type de client, au pluriel:Associations`,
+    description: $localize`Association loi 1901, club, fondation…`,
     icon: "users",
-    libelleNom: "Nom de l'association",
-    aideIdentite: "Le numéro RNA identifie l'association ; elle n'a un SIRET que si elle emploie des salariés, reçoit des subventions ou exerce une activité commerciale.",
+    libelleNom: $localize`Nom de l'association`,
+    aideIdentite: $localize`Le numéro RNA identifie l'association ; elle n'a un SIRET que si elle emploie des salariés, reçoit des subventions ou exerce une activité commerciale.`,
     tvaDefaut: 20,
     avatar: "bg-violet-100 text-violet-800",
   },
   {
     valeur: "copropriete",
-    label: "Copropriété",
-    labelPluriel: "Copropriétés",
-    description: "Syndicat de copropriétaires, représenté par son syndic",
+    label: $localize`:Type de client:Copropriété`,
+    labelPluriel: $localize`:Type de client, au pluriel:Copropriétés`,
+    description: $localize`Syndicat de copropriétaires, représenté par son syndic`,
     icon: "home",
-    libelleNom: "Nom de la copropriété",
-    aideIdentite: "La copropriété est votre client ; le syndic la représente et reçoit vos devis.",
+    libelleNom: $localize`Nom de la copropriété`,
+    aideIdentite: $localize`La copropriété est votre client ; le syndic la représente et reçoit vos devis.`,
     tvaDefaut: 10,
     avatar: "bg-teal-100 text-teal-800",
   },
@@ -162,8 +165,9 @@ export const INFO_TYPE = Object.fromEntries(
   TYPES_CLIENT.map((t) => [t.valeur, t]),
 ) as Record<TypeClient, InfoTypeClient>;
 
+/** Formes juridiques d'un client : la valeur enregistrée, affichée par `libelleFormeJuridique()`. */
 export const FORMES_JURIDIQUES = [
-  "EI (dont micro-entreprise)",
+  "EI (dont micro-entreprise)", // i18n-ignorer
   "EURL",
   "SARL",
   "SASU",
@@ -172,18 +176,43 @@ export const FORMES_JURIDIQUES = [
   "SNC",
   "SCI",
   "SCOP",
-  "Autre",
+  "Autre", // i18n-ignorer
 ] as const;
 
+/** Types de collectivité : la valeur enregistrée, affichée par `libelleFormeJuridique()`. */
 export const TYPES_COLLECTIVITE = [
-  "Commune",
-  "Département",
-  "Région",
-  "Intercommunalité",
-  "Établissement public",
-  "État",
-  "Autre",
+  "Commune", // i18n-ignorer
+  "Département", // i18n-ignorer
+  "Région", // i18n-ignorer
+  "Intercommunalité", // i18n-ignorer
+  "Établissement public", // i18n-ignorer
+  "État", // i18n-ignorer
+  "Autre", // i18n-ignorer
 ] as const;
+
+/** Libellés affichés des valeurs enregistrées ci-dessus (les sigles SARL, SAS… restent tels quels). */
+const LIBELLES_FORMES: Record<string, string> = {
+  "EI (dont micro-entreprise)": $localize`EI (dont micro-entreprise)`, // i18n-ignorer
+  Commune: $localize`:Type de collectivité:Commune`,
+  Département: $localize`:Type de collectivité:Département`,
+  Région: $localize`:Type de collectivité:Région`,
+  Intercommunalité: $localize`:Type de collectivité:Intercommunalité`,
+  "Établissement public": $localize`:Type de collectivité:Établissement public`, // i18n-ignorer
+  État: $localize`:Type de collectivité:État`,
+};
+
+/**
+ * Libellé affiché d'une forme juridique ou d'un type de collectivité enregistré ; une valeur
+ * inconnue (saisie ancienne) s'affiche telle quelle.
+ */
+export function libelleFormeJuridique(valeur: string, collectivite = false): string {
+  if (valeur === "Autre") {
+    return collectivite
+      ? $localize`:accord avec « type de collectivité »|:Autre`
+      : $localize`:accord avec « forme juridique »|:Autre`;
+  }
+  return LIBELLES_FORMES[valeur] ?? valeur;
+}
 
 /** Professionnels : les catégories « réservées aux professionnels » leur sont accessibles. */
 export const estProfessionnel = (t: TypeClient) => t !== "particulier";

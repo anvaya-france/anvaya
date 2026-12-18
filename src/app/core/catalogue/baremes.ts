@@ -74,11 +74,11 @@ const nombre =
     const t = String(c.value ?? "").trim();
     if (!t) return null;
     const v = versUnites(t, decimales);
-    if (v === null) return { nombre: `Nombre invalide (${decimales} décimales au plus).` };
-    return positif && v <= 0 ? { nombre: "Doit être supérieur à 0." } : null;
+    if (v === null) return { nombre: $localize`Nombre invalide (${decimales}:decimales: décimales au plus).` };
+    return positif && v <= 0 ? { nombre: $localize`Doit être supérieur à 0.` } : null;
   };
 const entier = (c: AbstractControl<string>): ValidationErrors | null =>
-  !String(c.value ?? "").trim() || /^-?\d{1,9}$/.test(String(c.value).trim()) ? null : { nombre: "Nombre entier attendu." };
+  !String(c.value ?? "").trim() || /^-?\d{1,9}$/.test(String(c.value).trim()) ? null : { nombre: $localize`Nombre entier attendu.` };
 
 /** Valeur d'un prix (4 décimales) ou d'une remise (2 décimales, comme elle s'enregistre). */
 const prixOuRemise =

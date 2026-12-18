@@ -24,6 +24,7 @@ import {
   FORMES_JURIDIQUES,
   INFO_TYPE,
   SaisieClient,
+  libelleFormeJuridique,
   TYPES_CLIENT,
   TYPES_COLLECTIVITE,
   TypeClient,
@@ -42,6 +43,7 @@ import {
   tvaValidator,
 } from "../../../core/clients/validators";
 import { versErreurApp } from "../../../core/commande";
+import { LANGUES, LangueDocument } from "../../../core/i18n/langue";
 import { ParametresService } from "../../../core/parametres/parametres.service";
 import { CatalogueService } from "../../../core/catalogue/catalogue.service";
 import { ReferentielsService } from "../../../core/tiers/referentiels.service";
@@ -114,7 +116,7 @@ export function pertesChangementType(
     .filter((c) => !gardes.has(c) && c !== "contacts" && c !== "contactPrincipal" && c !== "nom" && c !== "raisonSociale")
     .filter((c) => avant[c] !== null && avant[c] !== undefined && avant[c] !== "")
     .map((c) => LIBELLES_CHAMPS[c] ?? c);
-  if (avant.contacts.length && !gardes.has("contacts")) pertes.unshift("Contacts");
+  if (avant.contacts.length && !gardes.has("contacts")) pertes.unshift(LIBELLES_CHAMPS["contacts"]);
   return pertes;
 }
 
@@ -160,6 +162,8 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
   protected readonly typesCollectivite = TYPES_COLLECTIVITE;
   protected readonly typesAdresse = TYPES_ADRESSE_CLIENT;
   protected readonly nomCommercial = nomCommercial;
+  /** Langues des documents (sans la pseudo-langue de développement). */
+  protected readonly langues = LANGUES;
   protected readonly horsTauri = this.service.disponible ? null : MESSAGE_HORS_TAURI;
 
   protected readonly form = this.fb.group({
@@ -196,6 +200,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     commercialId: new FormControl<number | null>(null),
     /** Plafond en euros (envoyé en centimes). */
     encoursMax: new FormControl<number | null>(null, [Validators.min(0)]),
+    langue: this.fb.control<LangueDocument>("fr"),
 
     compteCollectif: new FormControl<string | null>(null),
     iban: ["", ibanValidator],
@@ -264,6 +269,48 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     const categorie = this.referentiels.categories().find((c) => c.id === id);
     return categorie?.tauxTvaVenteId ? categorie : null;
   });
+
+  // --- Textes qui dépendent du type de client ou de la fiche.
+  protected readonly libelleRetour = computed(() =>
+    this.id ? (this.fiche()?.nomAffiche ?? $localize`:Lien de retour vers la fiche:Client`) : $localize`Clients`,
+  );
+  protected readonly titre = this.id ? $localize`Modifier le client` : $localize`Nouveau client`;
+  protected readonly sousTitre = computed(() => {
+    const f = this.fiche();
+    return f
+      ? $localize`Code ${f.code}:code: · les champs marqués d'un * sont obligatoires.`
+      : $localize`Les champs marqués d'un * sont obligatoires.`;
+  });
+  protected readonly placeholderNom = computed(() => {
+    switch (this.type()) {
+      case "copropriete":
+        return $localize`Ex. Résidence Les Tilleuls`;
+      case "collectivite":
+        return $localize`Ex. Mairie de Saint-Genis-Laval`;
+      default:
+        return "";
+    }
+  });
+  protected readonly libelleForme = computed(() =>
+    this.type() === "collectivite" ? $localize`Type de collectivité` : $localize`Forme juridique`,
+  );
+  protected readonly libelleValeurForme = (valeur: string) => libelleFormeJuridique(valeur, this.type() === "collectivite");
+  protected readonly aideSiret = computed(() => {
+    const t = this.type();
+    if (t === "collectivite") return $localize`Nécessaire pour facturer via Chorus Pro.`;
+    return t !== "entreprise" ? $localize`Facultatif.` : null;
+  });
+  protected readonly aideTvaIntracom = computed(() =>
+    !this.suggestionTva() && this.type() === "association" ? $localize`Seulement si l'association est assujettie à la TVA.` : null,
+  );
+  protected readonly aideTauxTva = computed(() => {
+    const categorie = this.categorieImposante();
+    if (categorie) return $localize`:accord avec « taux de TVA »|:Imposé par la catégorie « ${categorie.nom}:categorie: ».`;
+    return this.info().tvaDefaut === 10
+      ? $localize`10 % pour la rénovation d'un logement achevé depuis plus de 2 ans.`
+      : $localize`20 % : taux normal.`;
+  });
+  protected readonly messagesPlafond = { min: $localize`Le plafond ne peut pas être négatif.` };
 
   constructor() {
     const c = this.form.controls;
@@ -337,7 +384,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
         ligne2: t(d.adresse?.ligne2 ?? null),
         codePostal: t(d.adresse?.codePostal ?? null),
         ville: t(d.adresse?.ville ?? null),
-        pays: d.adresse?.pays ?? "France",
+        pays: d.adresse?.pays ?? "France", // i18n-ignorer
       },
       contactPrincipal: indexPrincipal(d.contacts),
       tauxTvaId: d.tauxTvaId,
@@ -346,6 +393,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
       tarifId: d.tarifId,
       commercialId: d.commercialId,
       encoursMax: d.encoursMax === null ? null : d.encoursMax / 100,
+      langue: d.langue,
       compteCollectif: d.compteCollectif,
       iban: t(d.iban),
       bic: t(d.bic),
@@ -433,9 +481,9 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
       const pertes = pertesChangementType(fiche, this.form.controls.type.value);
       if (pertes.length) {
         const ok = await this.confirmation.confirmer({
-          titre: "Changer le type de ce client ?",
-          message: `Ces informations ne concernent pas un client « ${INFO_TYPE[this.form.controls.type.value].label} » et seront supprimées : ${pertes.join(", ")}.`,
-          libelleConfirmer: "Changer le type",
+          titre: $localize`Changer le type de ce client ?`,
+          message: $localize`Ces informations ne concernent pas un client « ${INFO_TYPE[this.form.controls.type.value].label}:type: » et seront supprimées : ${pertes.join(", ")}:champs:.`,
+          libelleConfirmer: $localize`Changer le type`,
           danger: true,
         });
         if (!ok) return;
@@ -448,12 +496,12 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
       if (this.id) {
         const apres = await this.service.modifier(this.id, client);
         this.enregistre = true;
-        this.notifications.succes(`« ${apres.nomAffiche} » a été mis à jour.`);
+        this.notifications.succes($localize`:accord avec « client »|:« ${apres.nomAffiche}:nom: » a été mis à jour.`);
         await this.router.navigateByUrl(`/clients/${this.id}`);
       } else {
         const cree = await this.service.creer(client);
         this.enregistre = true;
-        this.notifications.succes(`« ${cree.nomAffiche} » a été ajouté à vos clients (${cree.code}).`);
+        this.notifications.succes($localize`« ${cree.nomAffiche}:nom: » a été ajouté à vos clients (${cree.code}:code:).`);
         await this.router.navigateByUrl("/clients");
       }
     } catch (e) {
@@ -508,6 +556,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
         tarifId: v.tarifId,
         commercialId: v.commercialId,
         encoursMax: v.encoursMax === null ? null : Math.round(v.encoursMax * 100),
+        langue: v.langue,
         compteCollectif: v.compteCollectif?.trim() || null,
         iban: texte(v.iban),
         bic: texte(v.bic),

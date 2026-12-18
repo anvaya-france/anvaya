@@ -59,21 +59,21 @@ fn poster_formulaire_token(agent: &ureq::Agent, url: &str, paires: &[(&str, &str
         .post(url)
         .header("Content-Type", "application/x-www-form-urlencoded")
         .send(corps.as_bytes())
-        .map_err(|e| AppError::base(format!("Impossible de joindre Google OAuth : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Impossible de joindre Google OAuth : {erreur}", erreur = e)))?;
 
     let statut = rep.status().as_u16();
     let texte = rep.body_mut().read_to_string().unwrap_or_default();
     if !(200..300).contains(&statut) {
         let msg = if statut == 400 || statut == 401 {
-            "Identifiants OAuth Google invalides ou session expirée. Vérifiez votre Client ID / Secret ou reconnectez Google Drive."
+            crate::tr!("Identifiants OAuth Google invalides ou session expirée. Vérifiez votre Client ID / Secret ou reconnectez Google Drive.")
         } else {
-            "Erreur temporaire du service d'authentification Google."
+            crate::tr!("Erreur temporaire du service d'authentification Google.")
         };
         return Err(AppError::validation("googleDrive", format!("{msg} (HTTP {statut})")));
     }
 
     serde_json::from_str::<ReponseJeton>(&texte)
-        .map_err(|e| AppError::base(format!("Réponse OAuth Google illisible : {e}")))
+        .map_err(|e| AppError::base(crate::tr!("Réponse OAuth Google illisible : {erreur}", erreur = e)))
 }
 
 pub fn echanger_code(
@@ -145,7 +145,7 @@ pub fn obtenir_access_token_valide(
         .ok_or_else(|| {
             AppError::validation(
                 "googleDrive",
-                "Aucun compte Google Drive connecté. Cliquez sur « Connecter Google Drive ».",
+                crate::tr!("Aucun compte Google Drive connecté. Cliquez sur « Connecter Google Drive »."),
             )
         })?;
 

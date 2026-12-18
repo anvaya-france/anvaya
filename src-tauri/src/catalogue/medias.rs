@@ -26,6 +26,7 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::commun::fichiers::{nom_sur, type_media};
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::impression::fichiers::empreinte;
 
 /// Taille maximale d'un fichier.
@@ -73,7 +74,7 @@ pub fn lister_article(conn: &Connection, article_id: i64) -> Resultat<Vec<MediaA
 fn verifier_article(tx: &Transaction<'_>, article_id: i64) -> Resultat<()> {
     let existe: bool = tx.query_row("SELECT EXISTS (SELECT 1 FROM articles WHERE id = ?1)", [article_id], |r| r.get(0))?;
     if !existe {
-        return erreur("id", "Cet article n'existe pas ou plus.");
+        return erreur("id", tr!("Cet article n'existe pas ou plus."));
     }
     super::refuser_article_fournisseur(tx, article_id, "id")
 }
@@ -92,7 +93,7 @@ fn role_de(tx: &Transaction<'_>, article_id: i64, media_id: i64, demande: Option
     let image = image_embarquee(tx, media_id)?;
     let role = match demande.map(str::trim).filter(|r| !r.is_empty()) {
         Some(r) if ROLES.contains(&r) => r.to_string(),
-        Some(_) => return erreur("role", "Rôle inconnu."),
+        Some(_) => return erreur("role", tr!("Rôle inconnu.")),
         None if image => {
             let principale: bool = tx.query_row(
                 "SELECT EXISTS (SELECT 1 FROM articles_medias WHERE article_id = ?1 AND role = 'principal')",
@@ -104,7 +105,7 @@ fn role_de(tx: &Transaction<'_>, article_id: i64, media_id: i64, demande: Option
         None => "fiche_technique".to_string(),
     };
     if ROLES_IMAGE.contains(&role.as_str()) && !image {
-        return erreur("role", "Ce rôle demande une image embarquée (PNG, JPEG, WebP ou GIF).");
+        return erreur("role", tr!("Ce rôle demande une image embarquée (PNG, JPEG, WebP ou GIF)."));
     }
     Ok(role)
 }
@@ -130,7 +131,7 @@ fn lier(tx: &Transaction<'_>, article_id: i64, media_id: i64, role: Option<&str>
         |r| r.get(0),
     )?;
     if deja {
-        return erreur("fichier", "Ce fichier est déjà attaché à cet article.");
+        return erreur("fichier", tr!("Ce fichier est déjà attaché à cet article."));
     }
     let role = role_de(tx, article_id, media_id, role)?;
     if role == "principal" {
@@ -158,13 +159,13 @@ pub struct FichierMedia {
 }
 
 pub fn lire_fichier(chemin: &Path) -> Resultat<FichierMedia> {
-    let illisible = |e: std::io::Error| AppError::validation("fichier", format!("Fichier illisible : {e}"));
+    let illisible = |e: std::io::Error| AppError::validation("fichier", tr!("Fichier illisible : {e}", e = e));
     let taille = std::fs::metadata(chemin).map_err(illisible)?.len();
     if taille == 0 {
-        return erreur("fichier", "Le fichier est vide.");
+        return erreur("fichier", tr!("Le fichier est vide."));
     }
     if taille > TAILLE_MAX {
-        return erreur("fichier", "Le fichier dépasse 10 Mo : réduisez-le, ou ajoutez plutôt un lien.");
+        return erreur("fichier", tr!("Le fichier dépasse 10 Mo : réduisez-le, ou ajoutez plutôt un lien."));
     }
     let octets = std::fs::read(chemin).map_err(illisible)?;
     let nom = chemin.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "fichier".into());
@@ -174,10 +175,10 @@ pub fn lire_fichier(chemin: &Path) -> Resultat<FichierMedia> {
 /// Fichier reçu autrement que par un chemin (import d'un modèle du configurateur).
 pub fn depuis_octets(nom: &str, octets: Vec<u8>) -> Resultat<FichierMedia> {
     if octets.is_empty() {
-        return erreur("fichier", "Le fichier est vide.");
+        return erreur("fichier", tr!("Le fichier est vide."));
     }
     if octets.len() as u64 > TAILLE_MAX {
-        return erreur("fichier", "Le fichier dépasse 10 Mo : réduisez-le, ou ajoutez plutôt un lien.");
+        return erreur("fichier", tr!("Le fichier dépasse 10 Mo : réduisez-le, ou ajoutez plutôt un lien."));
     }
     let (type_media, mime) = type_media(&octets, nom);
     if type_media == "image" {
@@ -242,7 +243,7 @@ pub fn ajouter_lien(conn: &mut Connection, article_id: i64, url: &str, nom: Opti
     let url = url.trim();
     let minuscules = url.to_lowercase();
     if !(minuscules.starts_with("https://") || minuscules.starts_with("http://")) || url.len() < 10 || url.contains(char::is_whitespace) {
-        return erreur("url", "Indiquez une adresse web complète (https://…).");
+        return erreur("url", tr!("Indiquez une adresse web complète (https://…)."));
     }
     let nom = nom.map(str::trim).filter(|n| !n.is_empty()).unwrap_or(url).to_string();
     let tx = conn.transaction()?;
@@ -254,7 +255,7 @@ pub fn ajouter_lien(conn: &mut Connection, article_id: i64, url: &str, nom: Opti
         |r| r.get(0),
     )?;
     if deja {
-        return erreur("url", "Ce lien est déjà attaché à cet article.");
+        return erreur("url", tr!("Ce lien est déjà attaché à cet article."));
     }
     tx.execute(
         "INSERT INTO medias (catalogue_id, code, type, nom_fichier, type_mime, chemin) VALUES (?1, ?2, 'document', ?3, 'text/html', ?4)",
@@ -274,7 +275,7 @@ pub fn modifier(conn: &mut Connection, article_id: i64, media_id: i64, role: &st
         .query_row("SELECT role FROM articles_medias WHERE article_id = ?1 AND media_id = ?2", [article_id, media_id], |r| r.get(0))
         .optional()?;
     if actuel.is_none() {
-        return erreur("id", "Ce média n'est pas attaché à cet article.");
+        return erreur("id", tr!("Ce média n'est pas attaché à cet article."));
     }
     let role = role_de(&tx, article_id, media_id, Some(role))?;
     if role == "principal" {
@@ -309,7 +310,7 @@ pub fn retirer(conn: &mut Connection, article_id: i64, media_id: i64) -> Resulta
     let role: Option<String> = tx
         .query_row("SELECT role FROM articles_medias WHERE article_id = ?1 AND media_id = ?2", [article_id, media_id], |r| r.get(0))
         .optional()?;
-    let Some(role) = role else { return erreur("id", "Ce média n'est pas attaché à cet article.") };
+    let Some(role) = role else { return erreur("id", tr!("Ce média n'est pas attaché à cet article.")) };
     let nom: String = tx.query_row("SELECT nom_fichier FROM medias WHERE id = ?1", [media_id], |r| r.get(0))?;
     tx.execute("DELETE FROM articles_medias WHERE article_id = ?1 AND media_id = ?2", [article_id, media_id])?;
     if role == "principal" {
@@ -411,7 +412,7 @@ pub async fn ouvrir_media(app: AppHandle, db: State<'_, Db>, media_id: i64) -> R
         let conn = db.connexion()?;
         let lien: Option<Option<String>> =
             conn.query_row("SELECT chemin FROM medias WHERE id = ?1", [media_id], |r| r.get(0)).optional()?;
-        let Some(lien) = lien else { return erreur("id", "Média introuvable.") };
+        let Some(lien) = lien else { return erreur("id", tr!("Média introuvable.")) };
         let fichier = match &lien {
             Some(_) => None,
             None => {
@@ -421,30 +422,30 @@ pub async fn ouvrir_media(app: AppHandle, db: State<'_, Db>, media_id: i64) -> R
         };
         (lien, fichier)
     };
-    let ouvrir = |e: tauri_plugin_opener::Error| AppError::validation("media", format!("Le média n'a pas pu être ouvert : {e}"));
+    let ouvrir = |e: tauri_plugin_opener::Error| AppError::validation("media", tr!("Le média n'a pas pu être ouvert : {e}", e = e));
     if let Some(url) = lien {
         // Seulement une adresse web (audit : `file:` ou un protocole de Windows lancerait un programme).
         let minuscules = url.trim().to_lowercase();
         if !(minuscules.starts_with("https://") || minuscules.starts_with("http://")) {
-            return erreur("media", "Ce lien n'est pas une adresse web (https://…) : il ne s'ouvre pas.");
+            return erreur("media", tr!("Ce lien n'est pas une adresse web (https://…) : il ne s'ouvre pas."));
         }
         return app.opener().open_url(url, None::<&str>).map_err(ouvrir);
     }
-    let Some((nom, octets)) = fichier else { return erreur("id", "Média introuvable.") };
+    let Some((nom, octets)) = fichier else { return erreur("id", tr!("Média introuvable.")) };
     if !crate::commun::fichiers::ouvrable(&nom) {
         return erreur("media", crate::commun::fichiers::refus_ouverture(&nom));
     }
-    let chemin = crate::commun::fichiers::copie_temporaire("Medias", &nom, &octets)
-        .map_err(|e| AppError::validation("media", format!("Copie impossible (le fichier est peut-être encore ouvert) : {e}")))?;
+    let chemin = crate::commun::fichiers::copie_temporaire("Medias", &nom, &octets) // i18n-ignorer : nom de dossier (phase 4)
+        .map_err(|e| AppError::validation("media", tr!("Copie impossible (le fichier est peut-être encore ouvert) : {e}", e = e)))?;
     app.opener().open_path(chemin.display().to_string(), None::<&str>).map_err(ouvrir)
 }
 
 /// Enregistre un média embarqué sous le chemin choisi.
 #[tauri::command]
 pub async fn enregistrer_media(db: State<'_, Db>, media_id: i64, chemin: String) -> Resultat<()> {
-    let Some((octets, _, nom)) = contenu(&*db.connexion()?, media_id)? else { return erreur("id", "Ce média est un lien : rien à enregistrer.") };
+    let Some((octets, _, nom)) = contenu(&*db.connexion()?, media_id)? else { return erreur("id", tr!("Ce média est un lien : rien à enregistrer.")) };
     crate::commun::fichiers::meme_extension(&nom, &chemin).map_err(|m| AppError::validation("chemin", m))?;
-    std::fs::write(&chemin, octets).map_err(|e| AppError::validation("chemin", format!("Enregistrement impossible : {e}")))
+    std::fs::write(&chemin, octets).map_err(|e| AppError::validation("chemin", tr!("Enregistrement impossible : {e}", e = e)))
 }
 
 #[cfg(test)]

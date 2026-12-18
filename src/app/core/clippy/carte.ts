@@ -5,6 +5,8 @@
  * Rien n'est recopié à la main : un écran ajouté au menu est connu de Clippy.
  */
 import { CREATIONS, MENU, menuVisible, sectionsVisibles } from "../../layout/menu";
+import { Langue, langueCourante } from "../i18n/langue";
+import { MotsParLangue, motifDesMots, motsDeLaLangue } from "./mots-langue";
 
 export interface EcranCarte {
   /** Identifiant du menu (`bibliotheque.familles`, `nouveau.devis`). */
@@ -29,9 +31,11 @@ export function ecransCarte(): EcranCarte[] {
       }
     }
   }
+  // Le bouton « + Nouveau » du menu (même message que dans sidebar.component.ts).
+  const nouveau = `+ ${$localize`:Bouton du menu qui crée un document ou une fiche:Nouveau`}`;
   for (const s of sectionsVisibles(CREATIONS)) {
     for (const el of s.elements) {
-      ecrans.push({ id: el.id, chemin: `+ Nouveau › ${el.libelle}`, libelle: el.libelle, route: el.route!, groupe: "nouveau", creation: true });
+      ecrans.push({ id: el.id, chemin: [nouveau, el.libelle].join(" › "), libelle: el.libelle, route: el.route!, groupe: "nouveau", creation: true });
     }
   }
   return ecrans;
@@ -73,24 +77,48 @@ export function normaliser(s: string): string {
     .trim();
 }
 
-/** Mots vides ignorés dans les questions et les libellés. */
-const MOTS_VIDES = new Set([
-  "a", "au", "aux", "de", "des", "du", "d", "l", "la", "le", "les", "un", "une", "et", "ou", "en", "est", "sont", "se", "trouve",
-  "trouver", "ou", "comment", "je", "j", "mes", "mon", "ma", "me", "on", "y", "pour", "sur", "dans", "par", "que", "quoi", "qui",
-  "il", "elle", "ce", "cet", "cette", "faire", "voir", "ouvrir", "aller", "acceder", "creer", "nouveau", "nouvelle", "liste",
-  "ecran", "page", "menu", "puis", "peux", "veux", "faut", "s", "t", "n", "ne", "pas", "plus", "the",
-]);
+/** Mots vides ignorés dans les questions et les libellés, par langue (comparés, jamais affichés). */
+const MOTS_VIDES: MotsParLangue = {
+  fr: [
+    "a", "au", "aux", "de", "des", "du", "d", "l", "la", "le", "les", "un", "une", "et", "ou", "en", "est", "sont", "se", "trouve",
+    "trouver", "ou", "comment", "je", "j", "mes", "mon", "ma", "me", "on", "y", "pour", "sur", "dans", "par", "que", "quoi", "qui",
+    "il", "elle", "ce", "cet", "cette", "faire", "voir", "ouvrir", "aller", "acceder", "creer", "nouveau", "nouvelle", "liste",
+    "ecran", "page", "menu", "puis", "peux", "veux", "faut", "s", "t", "n", "ne", "pas", "plus", "the",
+  ],
+  "en-GB": [],
+  "es-ES": [],
+};
 
-function mots(s: string): string[] {
+/** Mots d'une question qui demande de créer quelque chose, par langue. */
+const MOTS_CREATION: MotsParLangue = {
+  fr: ["creer", "cree", "nouveau", "nouvelle", "ajouter", "saisir", "faire un", "faire une", "etablir", "enregistrer un", "enregistrer une"], // i18n-ignorer
+  "en-GB": [],
+  "es-ES": [],
+};
+
+const ensembles = new WeakMap<readonly string[], ReadonlySet<string>>();
+
+function motsVides(langue: Langue): ReadonlySet<string> {
+  const liste = motsDeLaLangue(MOTS_VIDES, langue);
+  let ensemble = ensembles.get(liste);
+  if (!ensemble) {
+    ensemble = new Set(liste);
+    ensembles.set(liste, ensemble);
+  }
+  return ensemble;
+}
+
+function mots(s: string, langue: Langue): string[] {
+  const vides = motsVides(langue);
   return normaliser(s)
     .split(" ")
-    .filter((m) => m && !MOTS_VIDES.has(m))
+    .filter((m) => m && !vides.has(m))
     .map((m) => (m.length > 3 && m.endsWith("s") ? m.slice(0, -1) : m));
 }
 
-/** La question demande-t-elle de créer quelque chose ? */
-export function demandeCreation(question: string): boolean {
-  return /\b(creer|cree|nouveau|nouvelle|ajouter|saisir|faire un|faire une|etablir|enregistrer un|enregistrer une)\b/.test(normaliser(question));
+/** La question demande-t-elle de créer quelque chose ? (mots de la langue de l'interface) */
+export function demandeCreation(question: string, langue: Langue = langueCourante()): boolean {
+  return motifDesMots(motsDeLaLangue(MOTS_CREATION, langue)).test(normaliser(question));
 }
 
 /**
@@ -98,16 +126,16 @@ export function demandeCreation(question: string): boolean {
  * 3 points, un mot de la section ou du groupe 1 point ; il faut au moins un mot du libellé.
  * Une question qui parle de créer préfère « + Nouveau ».
  */
-export function chercherEcran(question: string): EcranCarte | null {
-  const q = new Set(mots(question));
+export function chercherEcran(question: string, langue: Langue = langueCourante()): EcranCarte | null {
+  const q = new Set(mots(question, langue));
   if (!q.size) return null;
-  const creation = demandeCreation(question);
+  const creation = demandeCreation(question, langue);
   let meilleur: { e: EcranCarte; score: number } | null = null;
   for (const e of ecransCarte()) {
-    const motsLibelle = mots(e.libelle);
+    const motsLibelle = mots(e.libelle, langue);
     const communs = motsLibelle.filter((m) => q.has(m)).length;
     if (!communs) continue;
-    const contexte = mots(e.chemin.split(" › ").slice(0, -1).join(" ")).filter((m) => q.has(m)).length;
+    const contexte = mots(e.chemin.split(" › ").slice(0, -1).join(" "), langue).filter((m) => q.has(m)).length;
     // Tous les mots du libellé présents : bonus (« familles d'articles » plutôt qu'« Articles »).
     const complet = communs === motsLibelle.length ? 2 : 0;
     const score = communs * 3 + contexte + complet + (e.creation === creation ? 1 : 0);

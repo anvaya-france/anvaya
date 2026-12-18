@@ -15,6 +15,7 @@ use crate::email::envoi::{self, PreparationEnvoi, SaisieEnvoi};
 use crate::error::{AppError, Resultat};
 use crate::impression::commands::{copier_piece_si_demande, Apercu, EtatImpression};
 use crate::impression::pieces::{PdfPiece, TypePiece};
+use crate::tr;
 
 #[tauri::command]
 pub async fn lister_reglements(db: State<'_, Db>, client_id: Option<i64>, moyen: Option<String>) -> Resultat<Vec<ReglementResume>> {
@@ -155,7 +156,7 @@ fn apercu(etat: &EtatImpression, id: i64, pdf: PdfPiece) -> Apercu {
 fn debut(mode: ModeReleve, du: Option<String>, au: &str) -> Resultat<String> {
     match (mode, du) {
         (ModeReleve::Releve, Some(d)) => Ok(d),
-        (ModeReleve::Releve, None) => Err(AppError::validation("du", "Indiquez le début de la période.")),
+        (ModeReleve::Releve, None) => Err(AppError::validation("du", tr!("Indiquez le début de la période."))),
         (ModeReleve::Situation, _) => Ok(au.to_string()),
     }
 }

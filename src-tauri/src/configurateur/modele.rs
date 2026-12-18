@@ -8,6 +8,7 @@ use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -365,11 +366,21 @@ pub fn emplacements_en_base(conn: &Connection, modele_id: i64) -> Resultat<u64> 
 /// Refus d'un modèle qui peut créer trop de sous-produits.
 pub fn controler_sous_produits(nom: &str, n: u64) -> Resultat<()> {
     if n > SOUS_PRODUITS_MAX {
-        let combien = if n == u64::MAX { "un nombre illimité de".to_string() } else { format!("jusqu'à {n}") };
-        return Err(AppError::validation(
-            "elements",
-            format!("« {nom} » peut créer {combien} sous-produits en tout ({SOUS_PRODUITS_MAX} au plus) : réduisez le nombre maximum d'un emplacement."),
-        ));
+        let message = if n == u64::MAX {
+            tr!(
+                "« {modele} » peut créer un nombre illimité de sous-produits en tout ({maximum} au plus) : réduisez le nombre maximum d'un emplacement.",
+                modele = nom,
+                maximum = SOUS_PRODUITS_MAX
+            )
+        } else {
+            tr!(
+                "« {modele} » peut créer jusqu'à {nombre} sous-produits en tout ({maximum} au plus) : réduisez le nombre maximum d'un emplacement.",
+                modele = nom,
+                nombre = n,
+                maximum = SOUS_PRODUITS_MAX
+            )
+        };
+        return Err(AppError::validation("elements", message));
     }
     Ok(())
 }
@@ -388,8 +399,8 @@ pub fn modele_de(conn: &Connection, article_id: i64) -> Resultat<i64> {
         .query_row("SELECT modele_configuration_id, designation FROM articles WHERE id = ?1", [article_id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
     match ligne {
-        None => Err(AppError::validation("articleId", "Cet article n'existe pas.")),
-        Some((None, designation)) => Err(AppError::validation("articleId", format!("« {designation} » n'est pas un article configurable."))),
+        None => Err(AppError::validation("articleId", tr!("Cet article n'existe pas."))),
+        Some((None, designation)) => Err(AppError::validation("articleId", tr!("« {designation} » n'est pas un article configurable.", designation = designation))),
         Some((Some(m), _)) => Ok(m),
     }
 }
@@ -407,17 +418,17 @@ fn charger_avec(conn: &Connection, modele_id: i64, article_id: Option<i64>, raci
             Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, (r.get(5)?, r.get(6)?)))
         })
         .optional()?
-        .ok_or_else(|| AppError::validation("modele", "Ce modèle de configuration n'existe pas."))?;
+        .ok_or_else(|| AppError::validation("modele", tr!("Ce modèle de configuration n'existe pas.")))?;
     if pile.iter().any(|(id, _)| *id == modele_id) {
         let chemin: Vec<&str> = pile.iter().map(|(_, c)| c.as_str()).chain(std::iter::once(code.as_str())).collect();
-        return Err(AppError::validation("sousProduits", format!("Sous-produits en boucle : {}.", chemin.join(" → "))));
+        return Err(AppError::validation("sousProduits", tr!("Sous-produits en boucle : {chemin}.", chemin = chemin.join(" → "))));
     }
     // Une base d'avant la limite : le chargement s'arrête au lieu de descendre sans fin (audit).
     if pile.len() > PROFONDEUR_MAX {
-        return Err(AppError::validation("sousProduits", format!("Sous-produits imbriqués sur plus de {PROFONDEUR_MAX} niveaux : regroupez des niveaux du modèle.")));
+        return Err(AppError::validation("sousProduits", tr!("Sous-produits imbriqués sur plus de {profondeur_max} niveaux : regroupez des niveaux du modèle.", profondeur_max = PROFONDEUR_MAX)));
     }
     if !actif && pile.is_empty() {
-        return Err(AppError::validation("modele", format!("Le modèle de configuration « {nom} » est désactivé.")));
+        return Err(AppError::validation("modele", tr!("Le modèle de configuration « {modele} » est désactivé.", modele = nom)));
     }
     pile.push((modele_id, code.clone()));
 
@@ -579,7 +590,7 @@ fn charger_avec(conn: &Connection, modele_id: i64, article_id: Option<i64>, raci
         })?;
         for l in lignes {
             let (id, etape, code, genre, mut q, (standards_question, exactes_question)) = l?;
-            q.type_question = TypeQuestion::parse(&genre).ok_or_else(|| AppError::validation("questions", format!("Type de question inconnu : {genre}.")))?;
+            q.type_question = TypeQuestion::parse(&genre).ok_or_else(|| AppError::validation("questions", tr!("Type de question inconnu : {type_question}.", type_question = genre)))?;
             q.code = code;
             q.etape = rang_etape.get(&etape).copied().unwrap_or(0);
             if let Some((min, max, defaut, _)) = reglages.get(&id) {

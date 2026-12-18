@@ -35,8 +35,8 @@ export interface SourceEnvoi {
       <form class="flex max-h-[90vh] flex-col" (ngSubmit)="envoyer()">
         <header class="flex items-center gap-3 border-b border-zinc-200 px-5 py-4">
           <app-icon name="mail" class="size-5 text-zinc-500" />
-          <h2 id="envoi-titre" class="font-medium text-zinc-900">Envoyer par email</h2>
-          <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" data-envoi="fermer" (click)="fermer.emit()">
+          <h2 id="envoi-titre" class="font-medium text-zinc-900" i18n>Envoyer par email</h2>
+          <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" i18n-aria-label data-envoi="fermer" (click)="fermer.emit()">
             <app-icon name="x" class="size-5" />
           </button>
         </header>
@@ -44,8 +44,8 @@ export interface SourceEnvoi {
         @if (preparation(); as p) {
           @if (!p.configure) {
             <div class="space-y-3 p-5 text-sm text-zinc-700" data-envoi="non-configure">
-              <p>L'envoi d'emails n'est pas encore réglé : indiquez le serveur d'envoi de votre messagerie.</p>
-              <a routerLink="/parametres/email" class="btn btn-primary inline-flex" (click)="fermer.emit()">Régler l'envoi (Préférences › Email)</a>
+              <p i18n>L'envoi d'emails n'est pas encore réglé : indiquez le serveur d'envoi de votre messagerie.</p>
+              <a routerLink="/parametres/email" class="btn btn-primary inline-flex" (click)="fermer.emit()" i18n>Régler l'envoi (Préférences › Email)</a>
             </div>
           } @else {
             <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
@@ -60,8 +60,8 @@ export interface SourceEnvoi {
                 </p>
               }
               <label class="block">
-                <span class="label">À</span>
-                <input class="input" name="a" [(ngModel)]="a" data-envoi="a" placeholder="adresse@exemple.fr, autre@exemple.fr" autocomplete="off" />
+                <span class="label" i18n="Destinataire d'un e-mail">À</span>
+                <input class="input" name="a" [(ngModel)]="a" data-envoi="a" placeholder="adresse@exemple.fr, autre@exemple.fr" i18n-placeholder autocomplete="off" />
               </label>
               @if (p.suggestions.length) {
                 <div class="-mt-2 flex flex-wrap gap-1.5" data-envoi="suggestions">
@@ -73,12 +73,12 @@ export interface SourceEnvoi {
                 </div>
               }
               <label class="block">
-                <span class="label">Copie</span>
+                <span class="label" i18n="Destinataires en copie d'un e-mail">Copie</span>
                 <input class="input" name="cc" [(ngModel)]="cc" data-envoi="cc" autocomplete="off" />
               </label>
               @if (p.modeles.length > 1) {
                 <label class="block">
-                  <span class="label">Modèle</span>
+                  <span class="label" i18n="Modèle d'e-mail">Modèle</span>
                   <select class="input" name="modele" data-envoi="modele" [ngModel]="p.modeleId" (ngModelChange)="changerModele($event)">
                     @for (m of p.modeles; track m.id) {
                       <option [ngValue]="m.id">{{ m.nom }}</option>
@@ -87,34 +87,42 @@ export interface SourceEnvoi {
                 </label>
               }
               <label class="block">
-                <span class="label">Objet</span>
+                <span class="label" i18n="Objet d'un e-mail">Objet</span>
                 <input class="input" name="objet" [(ngModel)]="objet" data-envoi="objet" />
               </label>
               <label class="block">
-                <span class="label">Message</span>
+                <span class="label" i18n="Corps d'un e-mail">Message</span>
                 <textarea class="input resize-y" rows="10" name="corps" [(ngModel)]="corps" data-envoi="corps"></textarea>
               </label>
               <p class="flex flex-wrap items-center gap-2 text-sm text-zinc-600" data-envoi="piece-jointe">
                 <app-icon name="file-text" class="size-4 text-zinc-400" />
                 {{ p.pieceJointe }}
                 <span class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="p.fige ? 'bg-emerald-50 text-emerald-800' : 'bg-zinc-100 text-zinc-600'">
-                  {{ p.fige ? "Original figé" : "Version actuelle" }}
+                  @if (p.fige) {
+                    <ng-container i18n="PDF d'une facture ou d'un avoir émis">Original figé</ng-container>
+                  } @else {
+                    <ng-container i18n="Pièce jointe d'un e-mail">Version actuelle</ng-container>
+                  }
                 </span>
                 @if (p.copieAMoi && p.expediteur) {
-                  <span class="text-xs text-zinc-500">· copie à {{ p.expediteur }}</span>
+                  <span class="text-xs text-zinc-500" i18n>· copie à {{ p.expediteur // i18n(ph="expediteur") }}</span>
                 }
               </p>
             </div>
             <footer class="flex justify-end gap-2 border-t border-zinc-200 px-5 py-4">
-              <button type="button" class="btn btn-secondary" (click)="fermer.emit()">Annuler</button>
+              <button type="button" class="btn btn-secondary" (click)="fermer.emit()" i18n="bouton annuler|">Annuler</button>
               <button type="submit" class="btn btn-primary" data-envoi="envoyer" [disabled]="envoi()">
                 <app-icon name="send" class="size-4" />
-                {{ envoi() ? "Envoi…" : "Envoyer" }}
+                @if (envoi()) {
+                  <ng-container i18n="Envoi d'un e-mail en cours">Envoi…</ng-container>
+                } @else {
+                  <ng-container i18n="Bouton d'envoi d'un e-mail">Envoyer</ng-container>
+                }
               </button>
             </footer>
           }
         } @else {
-          <p class="p-8 text-center text-sm text-zinc-500">Préparation du message…</p>
+          <p class="p-8 text-center text-sm text-zinc-500" i18n>Préparation du message…</p>
         }
       </form>
     </dialog>
@@ -144,10 +152,10 @@ export class EnvoiEmailComponent {
     const obligatoire = transmissionObligatoire(c, this.dateDocument());
     const texte =
       c === "b2g"
-        ? "Un document à un organisme public est obligatoirement électronique : cet email n'en est qu'une copie, transmettez-le aussi par la plateforme agréée."
+        ? $localize`Un document à un organisme public est obligatoirement électronique : cet email n'en est qu'une copie, transmettez-le aussi par la plateforme agréée.`
         : obligatoire
-          ? "Une facture à une entreprise française passe par la plateforme agréée : cet email n'en est qu'une copie."
-          : "À partir du 1er septembre 2027, une facture à une entreprise française passera par la plateforme agréée ; l'email n'en sera qu'une copie.";
+          ? $localize`Une facture à une entreprise française passe par la plateforme agréée : cet email n'en est qu'une copie.`
+          : $localize`À partir du 1er septembre 2027, une facture à une entreprise française passera par la plateforme agréée ; l'email n'en sera qu'une copie.`;
     return { obligatoire, texte };
   });
   protected readonly envoi = signal(false);
@@ -200,7 +208,7 @@ export class EnvoiEmailComponent {
       } else {
         this.envoye.emit(await this.service.envoyer(this.documentId()!, saisie));
       }
-      this.notifications.succes(`Email envoyé à ${this.a}.`);
+      this.notifications.succes($localize`Email envoyé à ${this.a}:destinataires:.`);
       this.termine.emit();
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

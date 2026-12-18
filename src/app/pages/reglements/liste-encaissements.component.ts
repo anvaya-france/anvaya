@@ -17,10 +17,15 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, PageHeaderComponent, ListeComponent, CelluleDirective, ListeVideDirective],
   template: `
-    <app-page-header title="Encaissements" subtitle="Règlements reçus des clients, et les factures qu'ils soldent.">
+    <app-page-header
+      title="Encaissements"
+      i18n-title="Titre de la page"
+      subtitle="Règlements reçus des clients, et les factures qu'ils soldent."
+      i18n-subtitle="règlement client|Sous-titre de la page"
+    >
       <a routerLink="/encaissements/nouveau" class="btn btn-primary" data-liste="nouveau">
         <app-icon name="plus" class="size-4" />
-        Enregistrer un règlement
+        <ng-container i18n="règlement client|Bouton">Enregistrer un règlement</ng-container>
       </a>
     </app-page-header>
     @if (erreur(); as message) {
@@ -29,8 +34,10 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
     <app-liste
       cle="encaissements"
       titreExport="Encaissements"
+      i18n-titreExport="Titre du fichier exporté"
       colonneDate="date"
       placeholderRecherche="Numéro, client, référence, facture…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="reglements()"
       [cleLigne]="cle"
@@ -45,7 +52,7 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
       <ng-template appCellule="client" let-r>
         <p class="font-medium text-zinc-900">{{ r.clientNom }}</p>
         @if (r.documentLieNumero) {
-          <p class="text-xs text-zinc-500">Acompte sur {{ r.documentLieNumero }}</p>
+          <p class="text-xs text-zinc-500" i18n="Règlement versé en acompte sur une commande ou un devis">Acompte sur {{ r.documentLieNumero // i18n(ph="documentLieNumero") }}</p>
         }
       </ng-template>
       <ng-template appListeVide>
@@ -53,8 +60,8 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="euro" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Aucun règlement enregistré</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">Enregistrez ce que vos clients vous paient : les factures réglées sont aussitôt à jour.</p>
+          <p class="mt-4 font-medium text-zinc-900" i18n="règlement client|Liste vide">Aucun règlement enregistré</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>Enregistrez ce que vos clients vous paient : les factures réglées sont aussitôt à jour.</p>
         </div>
       </ng-template>
     </app-liste>
@@ -70,22 +77,22 @@ export class ListeEncaissementsComponent {
   protected readonly cle = (r: ReglementResume) => r.id;
 
   protected readonly colonnes: ColonneListe<ReglementResume>[] = [
-    { id: "date", libelle: "Date", type: "date", valeur: (r) => r.date, largeur: "w-28" },
-    { id: "numero", libelle: "Numéro", valeur: (r) => r.numero, masquable: false, largeur: "w-36" },
-    { id: "client", libelle: "Client", valeur: (r) => r.clientNom, recherche: (r) => `${r.clientCode} ${r.documentLieNumero ?? ""}`, masquable: false },
-    { id: "moyen", libelle: "Moyen", type: "statut", valeur: (r) => r.moyenLibelle, largeur: "w-36" },
-    { id: "reference", libelle: "Référence", valeur: (r) => r.reference, largeur: "w-36" },
-    { id: "banque", libelle: "Banque", valeur: (r) => r.banque, visible: false },
-    { id: "factures", libelle: "Factures réglées", valeur: (r) => r.factures.join(", ") },
-    { id: "montant", libelle: "Montant", type: "montant", valeur: (r) => euros(r.montant), total: true, largeur: "w-32" },
-    { id: "libre", libelle: "Non affecté", type: "montant", valeur: (r) => euros(r.libre), total: true, largeur: "w-32" },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (r) => r.date, largeur: "w-28" },
+    { id: "numero", libelle: $localize`:Colonne:Numéro`, valeur: (r) => r.numero, masquable: false, largeur: "w-36" },
+    { id: "client", libelle: $localize`:Colonne:Client`, valeur: (r) => r.clientNom, recherche: (r) => `${r.clientCode} ${r.documentLieNumero ?? ""}`, masquable: false },
+    { id: "moyen", libelle: $localize`:Colonne, moyen de paiement:Moyen`, type: "statut", valeur: (r) => r.moyenLibelle, largeur: "w-36" },
+    { id: "reference", libelle: $localize`:Colonne:Référence`, valeur: (r) => r.reference, largeur: "w-36" },
+    { id: "banque", libelle: $localize`:Colonne:Banque`, valeur: (r) => r.banque, visible: false },
+    { id: "factures", libelle: $localize`:Colonne:Factures réglées`, valeur: (r) => r.factures.join(", ") },
+    { id: "montant", libelle: $localize`:Colonne:Montant`, type: "montant", valeur: (r) => euros(r.montant), total: true, largeur: "w-32" },
+    { id: "libre", libelle: $localize`:Colonne, part d'un règlement affectée à aucune facture:Non affecté`, type: "montant", valeur: (r) => euros(r.libre), total: true, largeur: "w-32" },
   ];
 
   protected readonly filtres: FiltreRapide<ReglementResume>[] = [
-    { id: "tous", libelle: "Tous", filtre: () => true },
-    { id: "non_affectes", libelle: "Non affectés", filtre: (r) => r.libre > 0 },
-    { id: "acomptes", libelle: "Acomptes", filtre: (r) => !!r.documentLieNumero },
-    { id: "cheques", libelle: "Chèques", filtre: (r) => r.moyen === "cheque" },
+    { id: "tous", libelle: $localize`:accord avec « règlement »|Filtre qui montre tous les règlements:Tous`, filtre: () => true },
+    { id: "non_affectes", libelle: $localize`:accord avec « règlement »|Filtre, règlements pas entièrement affectés:Non affectés`, filtre: (r) => r.libre > 0 },
+    { id: "acomptes", libelle: $localize`:Filtre, règlements versés en acompte:Acomptes`, filtre: (r) => !!r.documentLieNumero },
+    { id: "cheques", libelle: $localize`:Filtre, règlements par chèque:Chèques`, filtre: (r) => r.moyen === "cheque" },
   ];
 
   constructor() {

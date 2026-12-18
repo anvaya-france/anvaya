@@ -13,7 +13,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
   imports: [DateAppPipe],
   template: `
     <div class="card overflow-hidden" data-envois>
-      <h2 class="border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium tracking-wide text-zinc-500 uppercase">Envois par email</h2>
+      <h2 class="border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Envois par email</h2>
       <ul class="divide-y divide-zinc-100 text-sm">
         @for (e of envois(); track e.id) {
           <li class="flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-2.5" [attr.data-envoi-statut]="e.statut">
@@ -26,11 +26,15 @@ import { DateAppPipe } from "../../core/i18n/dates";
               }
             </span>
             <span class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="e.statut === 'envoye' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'">
-              {{ e.statut === "envoye" ? "Envoyé" : "Échec" }}
+              @if (e.statut === "envoye") {
+                <ng-container i18n="accord avec « e-mail »|Statut d'un envoi">Envoyé</ng-container>
+              } @else {
+                <ng-container i18n="Statut d'un envoi d'e-mail">Échec</ng-container>
+              }
             </span>
           </li>
         } @empty {
-          <li class="px-4 py-6 text-center text-zinc-500">Aucun envoi par email.</li>
+          <li class="px-4 py-6 text-center text-zinc-500" i18n>Aucun envoi par email.</li>
         }
       </ul>
     </div>

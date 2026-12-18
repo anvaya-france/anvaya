@@ -63,31 +63,6 @@ impl TypeDocument {
         })
     }
 
-    /// Libellé avec article défini (« le devis », « la facture »), pour les messages.
-    pub fn avec_article(self) -> &'static str {
-        match self {
-            Self::Devis => "ce devis",
-            Self::CommandeClient => "cette commande",
-            Self::BonLivraison => "ce bon de livraison",
-            Self::Facture => "cette facture",
-            Self::Avoir => "cet avoir",
-        }
-    }
-
-    /// Nom féminin (« la commande », « la facture ») : accord des participes dans les messages.
-    pub fn feminin(self) -> bool {
-        matches!(self, Self::CommandeClient | Self::Facture)
-    }
-
-    /// Accorde un participe passé : « repris » → « reprise » pour une commande.
-    pub fn accorder(self, participe: &str) -> String {
-        if self.feminin() {
-            format!("{participe}e")
-        } else {
-            participe.to_string()
-        }
-    }
-
     /// Le document porte-t-il des mentions légales (devis, factures, avoirs) ?
     pub fn a_des_mentions(self) -> bool {
         matches!(self, Self::Devis | Self::Facture | Self::Avoir)

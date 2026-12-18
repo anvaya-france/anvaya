@@ -69,14 +69,14 @@ export const COULEUR_DEFAUT = "#d97706";
 
 /** Titres d'origine des colonnes. */
 export const TITRES_ORIGINE: Record<CleTitre, string> = {
-  code: "Code",
-  designation: "Désignation",
-  quantite: "Qté",
-  unite: "Unité",
-  prix: "PU HT",
-  remise: "Rem.",
-  tva: "TVA",
-  total: "Total HT",
+  code: $localize`:Titre de colonne d'un document imprimé:Code`,
+  designation: $localize`:Titre de colonne d'un document imprimé:Désignation`,
+  quantite: $localize`:Titre de colonne d'un document imprimé, quantité abrégée:Qté`,
+  unite: $localize`:Titre de colonne d'un document imprimé:Unité`,
+  prix: $localize`:Titre de colonne d'un document imprimé, prix unitaire hors taxes:PU HT`,
+  remise: $localize`:remise de prix|Titre de colonne d'un document imprimé, remise abrégée:Rem.`,
+  tva: $localize`:Titre de colonne d'un document imprimé:TVA`,
+  total: $localize`:Titre de colonne d'un document imprimé:Total HT`,
 };
 
 export type TypeDocumentModele =
@@ -90,15 +90,67 @@ export type TypeDocumentModele =
   | "bon_reception";
 
 export const TYPES_MODELE: { type: TypeDocumentModele; libelle: string; pluriel: string; achat: boolean }[] = [
-  { type: "devis", libelle: "Devis", pluriel: "devis", achat: false },
-  { type: "commande_client", libelle: "Commande", pluriel: "commandes", achat: false },
-  { type: "bon_livraison", libelle: "Bon de livraison", pluriel: "bons de livraison", achat: false },
-  { type: "facture", libelle: "Facture", pluriel: "factures", achat: false },
-  { type: "avoir", libelle: "Avoir", pluriel: "avoirs", achat: false },
-  { type: "demande_prix", libelle: "Demande de prix", pluriel: "demandes de prix", achat: true },
-  { type: "commande_fournisseur", libelle: "Commande fournisseur", pluriel: "commandes fournisseurs", achat: true },
-  { type: "bon_reception", libelle: "Bon de réception", pluriel: "bons de réception", achat: true },
+  {
+    type: "devis",
+    libelle: $localize`:Type de document:Devis`,
+    pluriel: $localize`:Type de document, au pluriel et en minuscules, dans une liste:devis`,
+    achat: false,
+  },
+  {
+    type: "commande_client",
+    libelle: $localize`:Type de document:Commande`,
+    pluriel: $localize`:Type de document, au pluriel et en minuscules, dans une liste:commandes`,
+    achat: false,
+  },
+  {
+    type: "bon_livraison",
+    libelle: $localize`:Type de document:Bon de livraison`,
+    pluriel: $localize`:Type de document, au pluriel et en minuscules, dans une liste:bons de livraison`,
+    achat: false,
+  },
+  {
+    type: "facture",
+    libelle: $localize`:Type de document:Facture`,
+    pluriel: $localize`:Type de document, au pluriel et en minuscules, dans une liste:factures`,
+    achat: false,
+  },
+  {
+    type: "avoir",
+    libelle: $localize`:avoir (document)|Type de document:Avoir`,
+    pluriel: $localize`:avoir (document)|Type de document, au pluriel et en minuscules, dans une liste:avoirs`,
+    achat: false,
+  },
+  {
+    type: "demande_prix",
+    libelle: $localize`:Type de document:Demande de prix`,
+    pluriel: $localize`:Type de document, au pluriel et en minuscules, dans une liste:demandes de prix`,
+    achat: true,
+  },
+  {
+    type: "commande_fournisseur",
+    libelle: $localize`:Type de document:Commande fournisseur`,
+    pluriel: $localize`:Type de document, au pluriel et en minuscules, dans une liste:commandes fournisseurs`,
+    achat: true,
+  },
+  {
+    type: "bon_reception",
+    libelle: $localize`:Type de document:Bon de réception`,
+    pluriel: $localize`:Type de document, au pluriel et en minuscules, dans une liste:bons de réception`,
+    achat: true,
+  },
 ];
+
+/** Modèle par défaut d'un type de document, entre parenthèses après son nom : « (défaut des devis) ». */
+const DEFAUT_DES: Record<TypeDocumentModele, string> = {
+  devis: $localize`:Origine du modèle d'impression:défaut des devis`,
+  commande_client: $localize`:Origine du modèle d'impression:défaut des commandes`,
+  bon_livraison: $localize`:Origine du modèle d'impression:défaut des bons de livraison`,
+  facture: $localize`:Origine du modèle d'impression:défaut des factures`,
+  avoir: $localize`:avoir (document)|Origine du modèle d'impression:défaut des avoirs`,
+  demande_prix: $localize`:Origine du modèle d'impression:défaut des demandes de prix`,
+  commande_fournisseur: $localize`:Origine du modèle d'impression:défaut des commandes fournisseurs`,
+  bon_reception: $localize`:Origine du modèle d'impression:défaut des bons de réception`,
+};
 
 /** Facture et avoir : quantité, prix unitaire, remise et TVA de chaque ligne sont des mentions
  *  obligatoires (CGI, annexe II, art. 242 nonies A) : leurs colonnes restent imprimées. */
@@ -169,18 +221,17 @@ export interface DocumentApercu {
 
 /** « (choisi sur ce document) », « (celui du client) », « (défaut des devis) », « (Standard) ». */
 export function origineModele(source: SourceModele, type: string | null): string {
-  const pluriel = TYPES_MODELE.find((t) => t.type === type)?.pluriel ?? "documents";
   switch (source) {
     case "document":
-      return "choisi sur ce document";
+      return $localize`:Origine du modèle d'impression:choisi sur ce document`;
     case "client":
-      return "celui du client";
+      return $localize`:Origine du modèle d'impression:celui du client`;
     case "fournisseur":
-      return "celui du fournisseur";
+      return $localize`:Origine du modèle d'impression:celui du fournisseur`;
     case "defaut":
-      return `défaut des ${pluriel}`;
+      return (type && DEFAUT_DES[type as TypeDocumentModele]) || $localize`:Origine du modèle d'impression:défaut des documents`;
     default:
-      return "aucun autre choisi";
+      return $localize`:Origine du modèle d'impression:aucun autre choisi`;
   }
 }
 

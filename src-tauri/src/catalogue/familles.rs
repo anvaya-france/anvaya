@@ -13,6 +13,7 @@ use super::catalogue_propre;
 use crate::commun::saisie::texte;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::tiers;
 
 /// Profondeur maximale de l'arborescence (garde-fou contre les boucles).
@@ -175,9 +176,9 @@ pub fn verifier_compte_catalogue(
         return erreur(
             champ,
             if vente {
-                "Un compte de vente est un compte de classe 7 (ex. 704)."
+                tr!("Un compte de vente est un compte de classe 7 (ex. 704).")
             } else {
-                "Un compte d'achat est un compte de classe 6 (ex. 601), ou 2 pour une immobilisation."
+                tr!("Un compte d'achat est un compte de classe 6 (ex. 601), ou 2 pour une immobilisation.")
             },
         );
     }
@@ -202,24 +203,24 @@ fn code_depuis_nom(conn: &Connection, catalogue: i64, nom: &str, id: Option<i64>
 
 pub fn enregistrer(conn: &Connection, saisie: FamilleArticle) -> Resultat<i64> {
     let Some(nom) = texte(Some(saisie.nom.clone())) else {
-        return erreur("nom", "Le nom de la famille est obligatoire.");
+        return erreur("nom", tr!("Le nom de la famille est obligatoire."));
     };
     let ancienne = match saisie.id {
         Some(id) => Some(
             lister(conn)?
                 .into_iter()
                 .find(|f| f.id == Some(id))
-                .ok_or_else(|| AppError::validation("id", "Famille introuvable."))?,
+                .ok_or_else(|| AppError::validation("id", tr!("Famille introuvable.")))?,
         ),
         None => None,
     };
     if let Some(parent) = saisie.parent_id {
         if !super::famille_propre(conn, parent)? {
-            return erreur("parentId", "La famille parente n'existe pas.");
+            return erreur("parentId", tr!("La famille parente n'existe pas."));
         }
         if let Some(id) = saisie.id {
             if chaine(&parents(conn)?, Some(parent)).contains(&id) {
-                return erreur("parentId", "Une famille ne peut pas être rangée dans l'une de ses sous-familles.");
+                return erreur("parentId", tr!("Une famille ne peut pas être rangée dans l'une de ses sous-familles."));
             }
         }
     }
@@ -232,12 +233,12 @@ pub fn enregistrer(conn: &Connection, saisie: FamilleArticle) -> Resultat<i64> {
         |r| r.get(0),
     )?;
     if existe {
-        return erreur("nom", "Une famille de ce nom existe déjà à cet endroit.");
+        return erreur("nom", tr!("Une famille de ce nom existe déjà à cet endroit."));
     }
     let code = match texte(saisie.code.clone()) {
         Some(code) => {
             if code_pris(conn, catalogue, &code, saisie.id)? {
-                return Err(AppError::Doublon { champ: "code".into(), message: "Ce code est déjà utilisé par une autre famille.".into() });
+                return Err(AppError::Doublon { champ: "code".into(), message: tr!("Ce code est déjà utilisé par une autre famille.") });
             }
             code
         }
@@ -259,10 +260,10 @@ pub fn enregistrer(conn: &Connection, saisie: FamilleArticle) -> Resultat<i64> {
         ancienne.as_ref().and_then(|a| a.taux_tva_id),
     )?;
     if saisie.coefficient.is_some_and(|c| c <= 0) {
-        return erreur("coefficient", "Le coefficient doit être positif (ex. 1,35).");
+        return erreur("coefficient", tr!("Le coefficient doit être positif (ex. 1,35)."));
     }
     if saisie.mode_prix == Some(super::ModePrix::Composants) {
-        return erreur("modePrix", "Une famille propose un prix fixe ou au coefficient.");
+        return erreur("modePrix", tr!("Une famille propose un prix fixe ou au coefficient."));
     }
     // Propriétés attendues : connues du catalogue, chacune une fois.
     for (i, a) in saisie.proprietes.iter().enumerate() {
@@ -273,10 +274,10 @@ pub fn enregistrer(conn: &Connection, saisie: FamilleArticle) -> Resultat<i64> {
             |r| r.get(0),
         )?;
         if !existe {
-            return erreur(&champ, "Propriété introuvable.");
+            return erreur(&champ, tr!("Propriété introuvable."));
         }
         if saisie.proprietes[..i].iter().any(|b| b.propriete_id == a.propriete_id) {
-            return erreur(&champ, "Cette propriété est déjà attendue.");
+            return erreur(&champ, tr!("Cette propriété est déjà attendue."));
         }
     }
     let valeurs = named_params! {
@@ -336,23 +337,23 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
     let compte = |sql: &str| -> Resultat<i64> { Ok(conn.query_row(sql, [id], |r| r.get(0))?) };
     let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM familles_articles WHERE id = ?1)", [id], |r| r.get(0))?;
     if !existe {
-        return erreur("id", "Famille introuvable.");
+        return erreur("id", tr!("Famille introuvable."));
     }
     if !super::famille_propre(conn, id)? {
-        return erreur("id", "Cette famille appartient à un catalogue fournisseur : elle suit ses imports.");
+        return erreur("id", tr!("Cette famille appartient à un catalogue fournisseur : elle suit ses imports."));
     }
     if compte("SELECT count(*) FROM familles_articles WHERE famille_liee_id = ?1")? + compte("SELECT count(*) FROM catalogues WHERE famille_liee_id = ?1")? > 0 {
-        return erreur("id", "Des familles de catalogues fournisseurs sont liées à cette famille : retirez le lien d'abord.");
+        return erreur("id", tr!("Des familles de catalogues fournisseurs sont liées à cette famille : retirez le lien d'abord."));
     }
     if compte("SELECT count(*) FROM familles_articles WHERE parent_id = ?1")? > 0 {
-        return erreur("id", "Cette famille contient des sous-familles : supprimez-les ou déplacez-les d'abord.");
+        return erreur("id", tr!("Cette famille contient des sous-familles : supprimez-les ou déplacez-les d'abord."));
     }
     let articles = compte("SELECT count(*) FROM articles WHERE famille_id = ?1")?;
     if articles > 0 {
-        return erreur("id", format!("Cette famille contient {articles} article(s) : déplacez-les ou désactivez la famille."));
+        return erreur("id", tr!("Cette famille contient {articles} article(s) : déplacez-les ou désactivez la famille.", articles = articles));
     }
     if compte("SELECT count(*) FROM remises_clients WHERE famille_id = ?1")? > 0 {
-        return erreur("id", "Des clients ont une remise sur cette famille : retirez-la de leur fiche d'abord.");
+        return erreur("id", tr!("Des clients ont une remise sur cette famille : retirez-la de leur fiche d'abord."));
     }
     conn.execute("DELETE FROM familles_articles WHERE id = ?1", [id])?;
     Ok(())

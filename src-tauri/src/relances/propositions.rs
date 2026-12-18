@@ -9,9 +9,11 @@ use super::model::{DerniereRelance, EcheanceRelancee, NiveauRelance, ParametresR
 use super::penalites::{interets, INDEMNITE_FORFAITAIRE};
 use super::parametres;
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
 use crate::reglements::echeances::jours_entre;
 use crate::reglements::model::NatureEcheance;
 use crate::reglements::statut::nom_client_sql;
+use crate::tr;
 
 /// Date + `jours` jours (ISO).
 pub(crate) fn plus_jours(date: &str, jours: i64) -> String {
@@ -143,14 +145,16 @@ fn proposition(
     let indemnites: i64 = echeances.iter().map(|e| e.indemnite).sum();
     let email = email_client(conn, premiere.client_id)?;
     let canal = if n.canal == "email" && email.is_none() {
-        avertissements.push("Pas d'adresse email pour ce client : relance par lettre.".into());
+        avertissements.push(tr!("Pas d'adresse email pour ce client : relance par lettre."));
         "lettre".to_string()
     } else {
         n.canal.clone()
     };
     if premiere.suspendues {
-        let motif = premiere.motif_suspension.as_deref().map(|m| format!(" ({m})")).unwrap_or_default();
-        avertissements.push(format!("Les relances de ce client sont suspendues{motif}."));
+        avertissements.push(match premiere.motif_suspension.as_deref() {
+            Some(motif) => tr!("Les relances de ce client sont suspendues ({motif}).", motif = motif),
+            None => tr!("Les relances de ce client sont suspendues."),
+        });
     }
     Ok(Proposition {
         client_id: premiere.client_id,
@@ -205,7 +209,7 @@ pub fn a_faire(conn: &Connection, jour: &str) -> Resultat<Vec<Proposition>> {
             })
             .max();
         let Some(niveau) = du else { continue };
-        let n = niveaux.iter().find(|x| x.niveau == niveau).ok_or_else(|| AppError::base("Niveau de relance introuvable."))?;
+        let n = niveaux.iter().find(|x| x.niveau == niveau).ok_or_else(|| AppError::base(tr!("Niveau de relance introuvable.")))?;
         propositions.push(proposition(conn, jour, &p, n, &lignes, true, Vec::new())?);
     }
     Ok(propositions)
@@ -218,7 +222,7 @@ pub fn pour_client(conn: &Connection, jour: &str, client: i64, niveau: Option<i6
     let lignes = lignes_en_retard(conn, jour, Some(client))?;
     let hors_litige: Vec<&Ligne> = lignes.iter().filter(|l| !l.litige).collect();
     if hors_litige.is_empty() {
-        let message = if lignes.is_empty() { "Ce client n'a aucune facture en retard." } else { "Les factures en retard de ce client sont en litige." };
+        let message = if lignes.is_empty() { tr!("Ce client n'a aucune facture en retard.") } else { tr!("Les factures en retard de ce client sont en litige.") };
         return Err(AppError::validation("clientId", message));
     }
     let suivant = hors_litige.iter().map(|l| (l.echeance.niveau_precedent + 1).min(3)).max().unwrap_or(1);
@@ -226,16 +230,22 @@ pub fn pour_client(conn: &Connection, jour: &str, client: i64, niveau: Option<i6
     let n = parametres::niveau(conn, niveau)?;
     let mut avertissements = Vec::new();
     if let Some(d) = derniere_relance(conn, client)?.filter(|d| jours_entre(&d.date, jour) < p.intervalle_min_jours) {
-        avertissements.push(format!("Dernière relance il y a {} jour(s) ({}).", jours_entre(&d.date, jour), d.numero));
+        let jours = jours_entre(&d.date, jour);
+        avertissements.push(if jours > 1 {
+            tr!("Dernière relance il y a {jours} jours ({numero}).", jours = jours, numero = d.numero)
+        } else {
+            tr!("Dernière relance il y a {jours} jour ({numero}).", jours = jours, numero = d.numero)
+        });
     }
     let due = hors_litige.iter().any(|l| l.echeance.jours_retard >= n.delai_jours);
     proposition(conn, jour, &p, &n, &hors_litige, due, avertissements)
 }
 
-/// Nature de l'échéance en toutes lettres (« retenue de garantie »).
-pub(crate) fn libelle_nature(n: NatureEcheance) -> &'static str {
+/// Numéro d'une facture relancée, avec la nature de son échéance dans `langue` :
+/// « F2026-0001 », « F2026-0001 (retenue de garantie) ».
+pub(crate) fn numero_avec_nature(langue: Langue, numero: &str, n: NatureEcheance) -> String {
     match n {
-        NatureEcheance::Net => "",
-        NatureEcheance::Retenue => " (retenue de garantie)",
+        NatureEcheance::Net => numero.to_string(),
+        NatureEcheance::Retenue => tr!(langue; "{numero} (retenue de garantie)", numero = numero),
     }
 }

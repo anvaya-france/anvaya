@@ -1,4 +1,5 @@
 import type { IconName } from "../../shared/icon.component";
+import { selonNombre } from "../i18n/pluriel";
 
 /**
  * « À traiter » (cloche de la barre du haut) : ce qui attend une action, lu dans la base
@@ -35,8 +36,6 @@ export interface SourcesATraiter {
   miseAJour?: string | null;
 }
 
-const pluriel = (n: number, singulier: string, plurielTexte: string) => `${n} ${n > 1 ? plurielTexte : singulier}`;
-
 /** Les éléments à afficher, les plus urgents d'abord ; une source à zéro n'apparaît pas. */
 export function elementsATraiter(s: SourcesATraiter): ElementATraiter[] {
   const elements: ElementATraiter[] = [];
@@ -48,48 +47,66 @@ export function elementsATraiter(s: SourcesATraiter): ElementATraiter[] {
     id: "relances",
     icone: "mail",
     urgent: true,
-    texte: `${pluriel(n, "client", "clients")} à relancer`,
-    detail: "Factures impayées arrivées à une étape de relance.",
+    texte: selonNombre(n, {
+      one: $localize`${n}:nombre: client à relancer`,
+      other: $localize`${n}:nombre: clients à relancer`,
+    }),
+    detail: $localize`Factures impayées arrivées à une étape de relance.`,
     lien: "/relances/a-faire",
   }));
   si(s.facturesFournisseursEnRetard, (n) => ({
     id: "fournisseurs-retard",
     icone: "clock",
     urgent: true,
-    texte: `${pluriel(n, "facture fournisseur", "factures fournisseurs")} en retard`,
-    detail: "Échéance de paiement dépassée.",
+    texte: selonNombre(n, {
+      one: $localize`${n}:nombre: facture fournisseur en retard`,
+      other: $localize`${n}:nombre: factures fournisseurs en retard`,
+    }),
+    detail: $localize`Échéance de paiement dépassée.`,
     lien: "/factures-fournisseurs-a-payer",
   }));
   si(s.refusPlateforme, (n) => ({
     id: "refus-plateforme",
     icone: "alert-circle",
     urgent: true,
-    texte: `${pluriel(n, "facture refusée", "factures refusées")} par la plateforme`,
-    detail: "À annuler par un avoir, puis à refaire.",
+    texte: selonNombre(n, {
+      one: $localize`${n}:nombre: facture refusée par la plateforme`,
+      other: $localize`${n}:nombre: factures refusées par la plateforme`,
+    }),
+    detail: $localize`:avoir (document)|Facture refusée par la plateforme:À annuler par un avoir, puis à refaire.`,
     lien: "/factures-a-transmettre",
   }));
   si(s.aTransmettre, (n) => ({
     id: "a-transmettre",
     icone: "send",
     urgent: false,
-    texte: `${pluriel(n, "facture", "factures")} à transmettre`,
-    detail: "Transmission à la plateforme obligatoire.",
+    texte: selonNombre(n, {
+      one: $localize`${n}:nombre: facture à transmettre`,
+      other: $localize`${n}:nombre: factures à transmettre`,
+    }),
+    detail: $localize`Transmission à la plateforme obligatoire.`,
     lien: "/factures-a-transmettre",
   }));
   si(s.facturesRecues, (n) => ({
     id: "factures-recues",
     icone: "inbox",
     urgent: false,
-    texte: `${pluriel(n, "facture reçue", "factures reçues")} à traiter`,
-    detail: "Reçues par la plateforme, à enregistrer ou refuser.",
+    texte: selonNombre(n, {
+      one: $localize`${n}:nombre: facture reçue à traiter`,
+      other: $localize`${n}:nombre: factures reçues à traiter`,
+    }),
+    detail: $localize`:accord avec « facture »|Factures reçues par la plateforme:Reçues par la plateforme, à enregistrer ou refuser.`,
     lien: "/factures-recues",
   }));
   si(s.devisExpires, (n) => ({
     id: "devis-expires",
     icone: "file-text",
     urgent: false,
-    texte: `${pluriel(n, "devis expiré", "devis expirés")} sans réponse`,
-    detail: "Validité dépassée : relancez le client ou classez le devis.",
+    texte: selonNombre(n, {
+      one: $localize`${n}:nombre: devis expiré sans réponse`,
+      other: $localize`${n}:nombre: devis expirés sans réponse`,
+    }),
+    detail: $localize`Validité dépassée : relancez le client ou classez le devis.`,
     lien: "/devis",
   }));
   if (s.miseAJour) {
@@ -97,8 +114,8 @@ export function elementsATraiter(s: SourcesATraiter): ElementATraiter[] {
       id: "mise-a-jour",
       icone: "download",
       urgent: false,
-      texte: `anvaya ${s.miseAJour} est disponible`,
-      detail: "Installer la mise à jour (Aide › Informations).",
+      texte: $localize`anvaya ${s.miseAJour}:version: est disponible`,
+      detail: $localize`Installer la mise à jour (Aide › Informations).`,
       lien: "/a-propos",
     });
   }
@@ -107,7 +124,7 @@ export function elementsATraiter(s: SourcesATraiter): ElementATraiter[] {
       id: "mentions",
       icone: "info",
       urgent: false,
-      texte: "Mentions légales manquantes",
+      texte: $localize`Mentions légales manquantes`,
       detail: s.mentionsManquantes.join(", "),
       lien: "/parametres/societe",
     });

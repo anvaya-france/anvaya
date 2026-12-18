@@ -27,7 +27,7 @@ const CELLULES_XLS_MAX: usize = 5_000_000;
 const DECOMPRESSE_MAX: u64 = 1024 * 1024 * 1024;
 
 fn trop_de_lignes() -> AppError {
-    AppError::validation("fichier", format!("Plus de {} lignes : découpez le fichier.", LIGNES_MAX))
+    AppError::validation("fichier", crate::tr!("Plus de {nombre} lignes : découpez le fichier.", nombre = LIGNES_MAX))
 }
 
 /// Colonnes lues au plus : une seule cellule en colonne XFD faisait allouer 16 384 cellules à
@@ -98,11 +98,11 @@ fn erreur<T>(message: impl Into<String>) -> Resultat<T> {
 /// Erreur d'ouverture en français (fichier ouvert dans Excel : erreur 32 de Windows).
 fn erreur_ouverture(e: &std::io::Error) -> AppError {
     match e.kind() {
-        std::io::ErrorKind::NotFound => AppError::validation("fichier", "Fichier introuvable."),
+        std::io::ErrorKind::NotFound => AppError::validation("fichier", crate::tr!("Fichier introuvable.")),
         _ if e.raw_os_error() == Some(32) || e.raw_os_error() == Some(33) => {
-            AppError::validation("fichier", "Le fichier est ouvert dans une autre application : fermez-le puis réessayez.")
+            AppError::validation("fichier", crate::tr!("Le fichier est ouvert dans une autre application : fermez-le puis réessayez."))
         }
-        _ => AppError::validation("fichier", format!("Lecture du fichier impossible : {e}")),
+        _ => AppError::validation("fichier", crate::tr!("Lecture du fichier impossible : {erreur}", erreur = e)),
     }
 }
 
@@ -110,10 +110,10 @@ fn erreur_ouverture(e: &std::io::Error) -> AppError {
 pub fn format_de(chemin: &Path) -> Resultat<Format> {
     let meta = std::fs::metadata(chemin).map_err(|e| erreur_ouverture(&e))?;
     if meta.len() > TAILLE_MAX {
-        return erreur("Fichier trop volumineux (plus de 200 Mo).");
+        return erreur(crate::tr!("Fichier trop volumineux (plus de 200 Mo)."));
     }
     if meta.len() == 0 {
-        return erreur("Ce fichier est vide.");
+        return erreur(crate::tr!("Ce fichier est vide."));
     }
     let mut debut = [0u8; 8];
     let mut f = std::fs::File::open(chemin).map_err(|e| erreur_ouverture(&e))?;
@@ -226,7 +226,7 @@ fn lire_csv(chemin: &Path, lecture: &Lecture, limite: Option<usize>) -> Resultat
     };
     let mut lignes = Vec::new();
     for enregistrement in lecteur.records() {
-        let enregistrement = enregistrement.map_err(|e| AppError::validation("fichier", format!("Fichier CSV illisible : {e}")))?;
+        let enregistrement = enregistrement.map_err(|e| AppError::validation("fichier", crate::tr!("Fichier CSV illisible : {erreur}", erreur = e)))?;
         let numero = enregistrement.position().map(|p| numero_de(p.byte() as usize)).unwrap_or(lignes.len() + 1);
         let cellules: Vec<Cellule> = enregistrement
             .iter()
@@ -257,12 +257,12 @@ fn feuille_a_lire(feuilles: &[String], lecture: &Lecture) -> Resultat<String> {
         if let Some(trouvee) = feuilles.iter().find(|x| x.eq_ignore_ascii_case(f)) {
             return Ok(trouvee.clone());
         }
-        return erreur(format!("La feuille « {f} » n'est plus dans ce classeur."));
+        return erreur(crate::tr!("La feuille « {feuille} » n'est plus dans ce classeur.", feuille = f));
     }
     feuille_fabdis(feuilles)
         .map(|(f, _)| f)
         .or_else(|| feuilles.first().cloned())
-        .ok_or_else(|| AppError::validation("fichier", "Ce classeur n'a aucune feuille."))
+        .ok_or_else(|| AppError::validation("fichier", crate::tr!("Ce classeur n'a aucune feuille.")))
 }
 
 fn cellule_data(d: &Data) -> Cellule {
@@ -302,9 +302,9 @@ fn cellule_ref(d: &DataRef<'_>) -> Cellule {
 fn ouvrir_excel_erreur(e: impl std::fmt::Display) -> AppError {
     let message = e.to_string();
     if message.contains("os error 32") || message.contains("os error 33") {
-        AppError::validation("fichier", "Le fichier est ouvert dans une autre application : fermez-le puis réessayez.")
+        AppError::validation("fichier", crate::tr!("Le fichier est ouvert dans une autre application : fermez-le puis réessayez."))
     } else {
-        AppError::validation("fichier", format!("Classeur Excel illisible : {message}"))
+        AppError::validation("fichier", crate::tr!("Classeur Excel illisible : {message}", message = message))
     }
 }
 
@@ -334,7 +334,7 @@ fn verifier_archive(chemin: &Path) -> Resultat<()> {
         total = total.saturating_add(archive.by_index_raw(i).map_err(ouvrir_excel_erreur)?.size());
     }
     if total > DECOMPRESSE_MAX {
-        return Err(AppError::validation("fichier", "Classeur trop volumineux une fois décompressé (1 Go au plus) : découpez-le."));
+        return Err(AppError::validation("fichier", crate::tr!("Classeur trop volumineux une fois décompressé (1 Go au plus) : découpez-le.")));
     }
     Ok(())
 }

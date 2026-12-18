@@ -5,6 +5,7 @@ import { CasTest, ResultatCas } from "../../core/configurateur/admin.model";
 import { ConfigurateurAdminService } from "../../core/configurateur/admin.service";
 import { montant } from "../../core/configurateur/configurateur.logique";
 import { libelleStatutCas } from "../../core/configurateur/publication.logique";
+import { selonNombre } from "../../core/i18n/pluriel";
 import { IconComponent } from "../../shared/icon.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
 import { NotificationService } from "../../shared/ui/notifications";
@@ -22,20 +23,24 @@ import { NotificationService } from "../../shared/ui/notifications";
     <div class="card p-5" data-modele="tests">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="max-w-2xl">
-          <h2 class="text-base font-semibold text-zinc-900">Cas de test</h2>
-          <p class="mt-1 text-sm text-zinc-600">
+          <h2 class="text-base font-semibold text-zinc-900" i18n="Cas de test d'un modèle de configuration">Cas de test</h2>
+          <p class="mt-1 text-sm text-zinc-600" i18n>
             Des configurations de référence et leur prix attendu. Ils sont rejoués sur ce que vous avez enregistré avant chaque publication : un prix différent la bloque.
             Ajoutez-en depuis l'onglet « Essayer ».
           </p>
         </div>
         <button type="button" class="btn btn-secondary" data-tests="lancer" [disabled]="!cas().length || calcul()" (click)="lancer()">
           <app-icon name="rotate-ccw" class="size-4" />
-          {{ calcul() ? "Calcul…" : "Lancer les tests" }}
+          @if (calcul()) {
+            <ng-container i18n="Tests en cours de calcul">Calcul…</ng-container>
+          } @else {
+            <ng-container i18n>Lancer les tests</ng-container>
+          }
         </button>
       </div>
 
       @if (!cas().length) {
-        <p class="mt-4 text-sm text-zinc-500" data-tests="vide">Aucun cas de test pour l'instant.</p>
+        <p class="mt-4 text-sm text-zinc-500" data-tests="vide" i18n>Aucun cas de test pour l'instant.</p>
       } @else {
         @if (resume(); as r) {
           <p class="mt-4 text-sm font-medium" [class]="r.ok ? 'text-emerald-700' : 'text-red-700'" data-tests="resume">{{ r.texte }}</p>
@@ -43,10 +48,10 @@ import { NotificationService } from "../../shared/ui/notifications";
         <table class="data-table mt-3" data-tests="liste">
           <thead>
             <tr>
-              <th>Cas</th>
-              <th>Article</th>
-              <th class="text-right">Prix attendu</th>
-              <th>Résultat</th>
+              <th i18n="Colonne, nom d'un cas de test">Cas</th>
+              <th i18n="Colonne, article d'un cas de test">Article</th>
+              <th class="text-right" i18n="Colonne, prix attendu d'un cas de test">Prix attendu</th>
+              <th i18n="Colonne, résultat d'un cas de test">Résultat</th>
               <th></th>
             </tr>
           </thead>
@@ -61,7 +66,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                   @if (r) {
                     <span [class]="r.statut === 'ok' ? 'text-emerald-700' : 'text-red-700'">{{ libelleStatutCas(r.statut) }}</span>
                     @if (r.statut === "ecart" && r.prixObtenu !== null) {
-                      <span class="ml-1 text-zinc-600 tabular-nums">: {{ montant(r.prixObtenu) }}</span>
+                      <span class="ml-1 text-zinc-600 tabular-nums" i18n="Prix obtenu par un cas de test, après son résultat « Autre prix »">: {{ montant(r.prixObtenu) // i18n(ph="prix") }}</span>
                     }
                     @if (r.message) {
                       <span class="block text-xs text-zinc-500">{{ r.message }}</span>
@@ -73,11 +78,11 @@ import { NotificationService } from "../../shared/ui/notifications";
                 <td class="text-right whitespace-nowrap">
                   @if (r?.statut === "ecart") {
                     <button type="button" class="mr-2 text-sm font-medium text-brand-700 hover:underline" data-action="accepter-prix-cas" (click)="accepter(c)">
-                      Accepter le nouveau prix
+                      <ng-container i18n="Bouton d'un cas de test qui ne donne pas son prix attendu">Accepter le nouveau prix</ng-container>
                     </button>
                   }
-                  <button type="button" class="mr-2 text-sm text-zinc-600 hover:underline" data-tests="ouvrir" (click)="ouvrir.emit(c)">Ouvrir dans Essayer</button>
-                  <button type="button" class="btn-icon" data-action="supprimer-cas-test" [attr.aria-label]="'Supprimer le cas « ' + c.nom + ' »'" (click)="supprimer(c)">
+                  <button type="button" class="mr-2 text-sm text-zinc-600 hover:underline" data-tests="ouvrir" (click)="ouvrir.emit(c)" i18n="Bouton qui rouvre un cas de test dans l'onglet « Essayer »">Ouvrir dans Essayer</button>
+                  <button type="button" class="btn-icon" data-action="supprimer-cas-test" [attr.aria-label]="textes.supprimer(c.nom)" (click)="supprimer(c)">
                     <app-icon name="trash" class="size-3.5 text-zinc-400" />
                   </button>
                 </td>
@@ -107,6 +112,9 @@ export class TestsModeleComponent {
   protected readonly calcul = signal(false);
   protected readonly montant = montant;
   protected readonly libelleStatutCas = libelleStatutCas;
+  protected readonly textes = {
+    supprimer: (nom: string) => $localize`:Bouton qui supprime un cas de test:Supprimer le cas « ${nom}:cas: »`,
+  };
 
   protected readonly resume = computed(() => {
     const r = this.resultats();
@@ -115,10 +123,30 @@ export class TestsModeleComponent {
     // la disait bloquée).
     const ecarts = r.filter((x) => x.statut !== "ok" && x.statut !== "hors_modele").length;
     const hors = r.filter((x) => x.statut === "hors_modele").length;
-    const reste = hors ? ` ${hors} cas ne vise${hors > 1 ? "nt" : ""} plus un article du modèle : à supprimer.` : "";
-    return ecarts
-      ? { ok: false, texte: `${ecarts} cas sur ${r.length} ne donne${ecarts > 1 ? "nt" : ""} pas le prix attendu : la publication est bloquée.${reste}` }
-      : { ok: !hors, texte: hors ? `Les autres cas donnent le prix attendu.${reste}` : `Les ${r.length} cas donnent le prix attendu.` };
+    const total = r.length;
+    // Phrase ajoutée après la première quand des cas visent un article sorti du modèle.
+    const reste = hors
+      ? " " +
+        selonNombre(hors, {
+          one: $localize`:Résumé des cas de test:${hors}:nombre: cas ne vise plus un article du modèle : à supprimer.`,
+          other: $localize`:Résumé des cas de test:${hors}:nombre: cas ne visent plus un article du modèle : à supprimer.`,
+        })
+      : "";
+    if (ecarts) {
+      const texte = selonNombre(ecarts, {
+        one: $localize`:Résumé des cas de test:${ecarts}:nombre: cas sur ${total}:total: ne donne pas le prix attendu : la publication est bloquée.`,
+        other: $localize`:Résumé des cas de test:${ecarts}:nombre: cas sur ${total}:total: ne donnent pas le prix attendu : la publication est bloquée.`,
+      });
+      return { ok: false, texte: texte + reste };
+    }
+    if (hors) return { ok: false, texte: $localize`:Résumé des cas de test:Les autres cas donnent le prix attendu.` + reste };
+    return {
+      ok: true,
+      texte: selonNombre(total, {
+        one: $localize`:forme au singulier|Résumé des cas de test:Les ${total}:nombre: cas donnent le prix attendu.`,
+        other: $localize`:forme au pluriel|Résumé des cas de test:Les ${total}:nombre: cas donnent le prix attendu.`,
+      }),
+    };
   });
 
   constructor() {
@@ -158,14 +186,14 @@ export class TestsModeleComponent {
     // Le prix retenu est celui du brouillon aujourd'hui (le cas se rejoue ensuite à cette
     // date) : le dialogue ne promet pas le montant du rejeu, daté autrement (sixième audit).
     const ok = await this.confirmation.confirmer({
-      titre: "Accepter le nouveau prix ?",
-      message: `« ${c.nom} » attendra désormais le prix que donne le modèle aujourd'hui, au lieu de ${this.montant(c.prixAttendu)}.`,
-      libelleConfirmer: "Accepter",
+      titre: $localize`:Cas de test qui ne donne pas son prix attendu:Accepter le nouveau prix ?`,
+      message: $localize`:Cas de test qui ne donne pas son prix attendu:« ${c.nom}:cas: » attendra désormais le prix que donne le modèle aujourd'hui, au lieu de ${this.montant(c.prixAttendu)}:prix:.`,
+      libelleConfirmer: $localize`:Bouton qui accepte le nouveau prix d'un cas de test:Accepter`,
     });
     if (!ok) return;
     try {
       const accepte = await this.service.accepterPrixCasTest(c.id);
-      this.notifications.succes(`Nouveau prix accepté pour « ${c.nom} » : ${this.montant(accepte.prixAttendu)}.`);
+      this.notifications.succes($localize`:Cas de test:Nouveau prix accepté pour « ${c.nom}:cas: » : ${this.montant(accepte.prixAttendu)}:prix:.`);
       this.cas.set(await this.service.listerCasTest(this.modeleId()));
       await this.lancer();
       this.change.emit();
@@ -176,9 +204,9 @@ export class TestsModeleComponent {
 
   protected async supprimer(c: CasTest): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Supprimer ce cas de test ?",
-      message: `« ${c.nom} » ne sera plus rejoué avant les publications.`,
-      libelleConfirmer: "Supprimer",
+      titre: $localize`Supprimer ce cas de test ?`,
+      message: $localize`:Cas de test:« ${c.nom}:cas: » ne sera plus rejoué avant les publications.`,
+      libelleConfirmer: $localize`:Bouton qui confirme une suppression:Supprimer`,
     });
     if (!ok) return;
     try {

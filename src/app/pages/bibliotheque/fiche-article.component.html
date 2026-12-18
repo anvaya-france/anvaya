@@ -1,6 +1,6 @@
 @if (erreur(); as message) {
   <a routerLink="/bibliotheque" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
-    <app-icon name="arrow-left" class="size-4" /> Bibliothèque
+    <app-icon name="arrow-left" class="size-4" /> <ng-container i18n>Bibliothèque</ng-container>
   </a>
   <div class="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
     <app-icon name="alert-circle" class="size-5 text-amber-600" />
@@ -12,6 +12,7 @@
   <app-entete-fiche
     retour="/bibliotheque"
     libelleRetour="Bibliothèque"
+    i18n-libelleRetour
     [avatar]="info()!.badge"
     [titre]="f.designation"
     [code]="f.code"
@@ -23,68 +24,78 @@
     <ng-container actions>
       @if (f.modeleConfigurationId) {
         <a [routerLink]="['/bibliotheque', f.id, 'configurer']" class="btn btn-primary" data-fiche="configurer">
-          <app-icon name="layout-dashboard" class="size-4" /> Configurer (essai)
+          <app-icon name="layout-dashboard" class="size-4" /> <ng-container i18n="Bouton qui essaie le configurateur d'un article">Configurer (essai)</ng-container>
         </a>
       }
       <a routerLink="/bibliotheque/nouveau" [queryParams]="{ depuis: f.id }" class="btn btn-secondary" data-fiche="dupliquer">
-        <app-icon name="file-text" class="size-4" /> Dupliquer
+        <app-icon name="file-text" class="size-4" /> <ng-container i18n>Dupliquer</ng-container>
       </a>
       @if (f.statut === 'archive') {
         <button type="button" class="btn btn-secondary" data-fiche="restaurer" (click)="restaurer()">
-          <app-icon name="rotate-ccw" class="size-4" /> Restaurer
+          <app-icon name="rotate-ccw" class="size-4" /> <ng-container i18n="Bouton qui restaure un article archivé">Restaurer</ng-container>
         </button>
       } @else {
         <button type="button" class="btn btn-secondary" data-fiche="archiver" (click)="archiver()">
-          <app-icon name="archive" class="size-4" /> Archiver
+          <app-icon name="archive" class="size-4" /> <ng-container i18n>Archiver</ng-container>
         </button>
       }
       <a [routerLink]="['/bibliotheque', f.id, 'modifier']" class="btn btn-primary" data-fiche="modifier">
-        <app-icon name="pencil" class="size-4" /> Modifier
+        <app-icon name="pencil" class="size-4" /> <ng-container i18n>Modifier</ng-container>
       </a>
     </ng-container>
   </app-entete-fiche>
 
   <dl class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <div class="card p-4">
-      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">{{ f.nature === "ouvrage" ? "Déboursé sec" : "Coût" }}</dt>
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">
+        @if (f.nature === "ouvrage") {
+          <ng-container i18n="Coût d'un ouvrage, sans frais généraux ni marge">Déboursé sec</ng-container>
+        } @else {
+          <ng-container i18n="Coût d'un article">Coût</ng-container>
+        }
+      </dt>
       <dd class="mt-1 text-lg font-semibold text-zinc-900 tabular-nums" data-fiche="cout">
         {{ enEuros(f.evaluation.cout) | currency: "EUR" : "symbol" : "1.2-4" }}
       </dd>
-      <dd class="text-xs text-zinc-500" data-fiche="source-cout">par {{ f.libelles.unite }} · {{ libellesSourceCout[f.sourceCout] }}</dd>
+      <dd class="text-xs text-zinc-500" data-fiche="source-cout" i18n="Unité du coût, puis son origine">par {{ f.libelles.unite // i18n(ph="unite") }} · {{ libellesSourceCout[f.sourceCout] // i18n(ph="origine") }}</dd>
     </div>
     <div class="card p-4">
-      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Prix de vente HT</dt>
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Prix de vente HT</dt>
       <dd class="mt-1 text-lg font-semibold text-zinc-900 tabular-nums" data-fiche="prix">
         @if (f.modeleConfigurationId) {
-          Sur mesure
+          <ng-container i18n="Prix d'un article configurable">Sur mesure</ng-container>
         } @else {
-          {{ f.evaluation.surDemande ? "Sur demande" : (enEuros(f.evaluation.prixVente) | currency: "EUR" : "symbol" : "1.2-4") }}
+          @if (f.evaluation.surDemande) {
+            <ng-container i18n="Prix d'un article sans prix fixe">Sur demande</ng-container>
+          } @else {
+            {{ enEuros(f.evaluation.prixVente) | currency: "EUR" : "symbol" : "1.2-4" }}
+          }
         }
       </dd>
       <dd class="text-xs text-zinc-500" data-fiche="mode">
         {{ libellesMode[f.reglages.mode] }}@if (f.reglages.mode === "coefficient") { × {{ coefficientLisible(f.reglages.coefficient) }} }
-        @if (f.reglages.modeHerite || f.reglages.coefficientHerite) { (famille) }
+        @if (f.reglages.modeHerite || f.reglages.coefficientHerite) { <ng-container i18n="Réglage hérité de la famille d'articles">(famille)</ng-container> }
       </dd>
       @if (f.evaluation.ecoContribution) {
-        <dd class="text-xs text-zinc-500" data-fiche="eco">
-          + éco-contribution {{ enEuros(f.evaluation.ecoContribution) | currency: "EUR" : "symbol" : "1.2-4" }} HT
+        <dd class="text-xs text-zinc-500" data-fiche="eco" i18n="Éco-contribution en plus du prix de vente">
+          + éco-contribution {{ enEuros(f.evaluation.ecoContribution) | currency: "EUR" : "symbol" : "1.2-4" // i18n(ph="montant") }} HT
         </dd>
       }
     </div>
     <div class="card p-4">
-      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Marge</dt>
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Marge</dt>
       <dd class="mt-1 text-lg font-semibold tabular-nums" [class]="f.evaluation.marge.montant < 0 ? 'text-rose-700' : 'text-zinc-900'" data-fiche="marge">
         {{ enEuros(f.evaluation.marge.montant) | currency: "EUR" : "symbol" : "1.2-4" }}
       </dd>
-      <dd class="text-xs text-zinc-500" data-fiche="taux-marge">
-        taux de marge {{ pourcent(f.evaluation.marge.tauxMarge) }} · marque {{ pourcent(f.evaluation.marge.tauxMarque) }}
+      <dd class="text-xs text-zinc-500" data-fiche="taux-marge" i18n="Taux de marge (sur le coût) et taux de marque (sur le prix de vente)">
+        taux de marge {{ pourcent(f.evaluation.marge.tauxMarge) // i18n(ph="tauxMarge") }} · marque {{ pourcent(f.evaluation.marge.tauxMarque) // i18n(ph="tauxMarque") }}
       </dd>
     </div>
     <div class="card p-4">
-      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase">TVA</dt>
+      <dt class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>TVA</dt>
       <dd class="mt-1 text-lg font-semibold text-zinc-900" data-fiche="tva">{{ f.libelles.tauxTva ?? "-" }}</dd>
       @if (f.reglages.tauxHerite) {
-        <dd class="text-xs text-zinc-500">de la famille</dd>
+        <dd class="text-xs text-zinc-500" i18n="Taux de TVA hérité de la famille d'articles">de la famille</dd>
       }
     </div>
   </dl>
@@ -95,28 +106,28 @@
     @case ("informations") {
       <div role="tabpanel" id="panneau-informations" aria-labelledby="onglet-informations" class="grid gap-6 lg:grid-cols-2">
         <section class="card p-6">
-          <h2 class="mb-4 text-base font-semibold text-zinc-900">Article</h2>
+          <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n>Article</h2>
           <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
-            <dt class="text-zinc-500">Nature</dt>
+            <dt class="text-zinc-500" i18n="Nature d'article">Nature</dt>
             <dd class="text-zinc-900">{{ info()!.libelle }}</dd>
-            <dt class="text-zinc-500">Famille</dt>
+            <dt class="text-zinc-500" i18n="Famille d'articles">Famille</dt>
             <dd class="text-zinc-900">{{ f.libelles.famille ?? "-" }}</dd>
-            <dt class="text-zinc-500">Unité</dt>
+            <dt class="text-zinc-500" i18n>Unité</dt>
             <dd class="text-zinc-900">{{ f.libelles.unite }}</dd>
             @if (f.nature !== "ouvrage") {
-              <dt class="text-zinc-500">Prix d'achat HT</dt>
+              <dt class="text-zinc-500" i18n>Prix d'achat HT</dt>
               <dd class="text-zinc-900 tabular-nums">{{ enEuros(f.prixAchat ?? 0) | currency: "EUR" : "symbol" : "1.2-4" }}</dd>
             }
             @if (f.longueur || f.largeur || f.epaisseur) {
-              <dt class="text-zinc-500">Dimensions</dt>
-              <dd class="text-zinc-900">{{ dimensions(f) }} mm</dd>
+              <dt class="text-zinc-500" i18n>Dimensions</dt>
+              <dd class="text-zinc-900" i18n="Dimensions d'un article en millimètres">{{ dimensions(f) // i18n(ph="dimensions") }} mm</dd>
             }
             @if (f.perteDefaut) {
-              <dt class="text-zinc-500">Perte par défaut</dt>
+              <dt class="text-zinc-500" i18n>Perte par défaut</dt>
               <dd class="text-zinc-900">{{ pct(f.perteDefaut) }} %</dd>
             }
             @if (f.codeBarre) {
-              <dt class="text-zinc-500">Code-barres</dt>
+              <dt class="text-zinc-500" i18n>Code-barres</dt>
               <dd class="font-mono text-zinc-900">{{ f.codeBarre }}</dd>
             }
             @for (r of f.references; track $index) {
@@ -129,9 +140,9 @@
           }
         </section>
         <section class="card p-6">
-          <h2 class="mb-4 text-base font-semibold text-zinc-900">Comptabilité</h2>
+          <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n>Comptabilité</h2>
           <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
-            <dt class="text-zinc-500">Compte de vente</dt>
+            <dt class="text-zinc-500" i18n>Compte de vente</dt>
             <dd data-fiche="compte-vente">
               @if (f.compteVenteEffectif; as c) {
                 <span class="font-mono text-zinc-900">{{ c.numero }}</span><span class="ml-1.5 text-zinc-700">{{ c.libelle }}</span>
@@ -140,7 +151,7 @@
                 -
               }
             </dd>
-            <dt class="text-zinc-500">Compte d'achat</dt>
+            <dt class="text-zinc-500" i18n>Compte d'achat</dt>
             <dd>
               @if (f.compteAchatEffectif; as c) {
                 <span class="font-mono text-zinc-900">{{ c.numero }}</span><span class="ml-1.5 text-zinc-700">{{ c.libelle }}</span>
@@ -156,7 +167,7 @@
         </section>
         @if (groupesProprietes().length) {
           <section class="card p-6 lg:col-span-2" data-fiche="caracteristiques">
-            <h2 class="mb-4 text-base font-semibold text-zinc-900">Caractéristiques</h2>
+            <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n="Propriétés d'un article">Caractéristiques</h2>
             <div class="grid gap-6 sm:grid-cols-2">
               @for (g of groupesProprietes(); track g.nom) {
                 <div>
@@ -182,12 +193,12 @@
         <table class="data-table" data-fiche="composition">
           <thead>
             <tr>
-              <th>Article</th>
-              <th class="text-right">Qté</th>
-              <th>Unité</th>
-              <th class="text-right">Perte</th>
-              <th class="text-right">Coût</th>
-              <th class="text-right">Prix</th>
+              <th i18n>Article</th>
+              <th class="text-right" i18n="Abréviation de quantité">Qté</th>
+              <th i18n>Unité</th>
+              <th class="text-right" i18n="Perte de matière, en pourcentage">Perte</th>
+              <th class="text-right" i18n>Coût</th>
+              <th class="text-right" i18n>Prix</th>
             </tr>
           </thead>
           <tbody>
@@ -209,7 +220,7 @@
                     <span class="ml-1.5 rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700 ring-1 ring-sky-200" data-badge-catalogue>{{ c.catalogue }}</span>
                   }
                   @if (c.statut === 'archive') {
-                    <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600">Archivé</span>
+                    <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600" i18n="accord avec « article »|Badge d'un composant archivé">Archivé</span>
                   }
                 </td>
                 <td class="text-right tabular-nums">{{ qte(c.quantite) }}</td>
@@ -222,7 +233,7 @@
           </tbody>
           <tfoot>
             <tr class="font-medium">
-              <td colspan="4">Total pour 1 {{ f.libelles.unite }}</td>
+              <td colspan="4" i18n="Total de la composition pour une unité de l'ouvrage">Total pour 1 {{ f.libelles.unite // i18n(ph="unite") }}</td>
               <td class="text-right tabular-nums">{{ enEuros(f.evaluation.cout) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
               <td class="text-right tabular-nums">{{ enEuros(f.evaluation.prixComposants) | currency: "EUR" : "symbol" : "1.2-4" }}</td>
             </tr>
@@ -240,10 +251,10 @@
               <table class="data-table" [attr.data-fiche]="'baremes-' + groupe.sorte">
                 <thead>
                   <tr>
-                    <th>Barème</th>
-                    <th>Quand</th>
-                    <th class="text-right">Prix ou remise</th>
-                    <th>Période</th>
+                    <th i18n>Barème</th>
+                    <th i18n="Condition d'application d'une ligne de barème">Quand</th>
+                    <th class="text-right" i18n="remise de prix|Colonne">Prix ou remise</th>
+                    <th i18n="Période de validité">Période</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -253,23 +264,27 @@
                         <td>
                           {{ b.nom }}
                           @if (b.type === "promotion") {
-                            <span class="ml-1 text-xs text-amber-700">promotion</span>
+                            <span class="ml-1 text-xs text-amber-700" i18n="Type de barème">promotion</span>
                           }
                           @if (!b.enCours) {
-                            <span class="ml-1 text-xs">(hors période)</span>
+                            <span class="ml-1 text-xs" i18n="Barème hors de sa période de validité">(hors période)</span>
                           }
                         </td>
                         <td class="tabular-nums" data-bareme="quand">{{ l.quand }}</td>
                         <td class="text-right tabular-nums">
                           @if (l.prix !== null) {
-                            {{ enEuros(l.prix) | currency: "EUR" : "symbol" : "1.2-4" }}{{ b.prixPour !== 1000 ? " les " + qte(b.prixPour) : "" }}
+                            @if (b.prixPour !== 1000) {
+                              <ng-container i18n="Prix pour une quantité donnée">{{ enEuros(l.prix) | currency: "EUR" : "symbol" : "1.2-4" // i18n(ph="prix") }} les {{ qte(b.prixPour) // i18n(ph="quantite") }}</ng-container>
+                            } @else {
+                              {{ enEuros(l.prix) | currency: "EUR" : "symbol" : "1.2-4" }}
+                            }
                           } @else if (l.remise !== null) {
                             − {{ pct(l.remise) }} %
                           } @else if (l.formule) {
                             <code class="font-mono text-xs">{{ l.formule }}</code>
                           }
                           @if (b.prixMin !== null) {
-                            <span class="block text-xs text-zinc-500">minimum {{ enEuros(b.prixMin) | currency: "EUR" : "symbol" : "1.2-4" }} l'unité</span>
+                            <span class="block text-xs text-zinc-500" i18n="Prix minimum d'un barème">minimum {{ enEuros(b.prixMin) | currency: "EUR" : "symbol" : "1.2-4" // i18n(ph="prix") }} l'unité</span>
                           }
                         </td>
                         <td>
@@ -289,21 +304,27 @@
         }
         @if (f.prixParticuliers.length) {
           <div class="card overflow-x-auto">
-            <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900">Listes de prix</h2>
+            <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900" i18n>Listes de prix</h2>
             <table class="data-table" data-fiche="prix-particuliers">
               <thead>
                 <tr>
-                  <th>Liste de prix</th>
-                  <th class="text-right">À partir de</th>
-                  <th class="text-right">Prix ou remise</th>
-                  <th>Période</th>
-                  <th>Libellé</th>
+                  <th i18n>Liste de prix</th>
+                  <th class="text-right" i18n="Quantité minimale">À partir de</th>
+                  <th class="text-right" i18n="remise de prix|Colonne">Prix ou remise</th>
+                  <th i18n="Période de validité">Période</th>
+                  <th i18n>Libellé</th>
                 </tr>
               </thead>
               <tbody>
                 @for (p of f.prixParticuliers; track $index) {
                   <tr>
-                    <td>{{ "Tarif " + p.tarif + (p.tarifActif ? "" : " (inactif)") }}</td>
+                    <td>
+                      @if (p.tarifActif) {
+                        <ng-container i18n="Liste de prix d'un article">Tarif {{ p.tarif // i18n(ph="tarif") }}</ng-container>
+                      } @else {
+                        <ng-container i18n="accord avec « tarif »|Liste de prix inactive d'un article">Tarif {{ p.tarif // i18n(ph="tarif") }} (inactif)</ng-container>
+                      }
+                    </td>
                     <td class="text-right tabular-nums">{{ p.quantiteMin ? qte(p.quantiteMin) : "-" }}</td>
                     <td class="text-right tabular-nums">
                       {{ p.prix !== null ? (enEuros(p.prix) | currency: "EUR" : "symbol" : "1.2-4") : "− " + pct(p.remise ?? 0) + " %" }}
@@ -322,17 +343,17 @@
             </table>
           </div>
         } @else {
-          <p class="card p-5 text-sm text-zinc-500">Aucune liste de prix pour cet article.</p>
+          <p class="card p-5 text-sm text-zinc-500" i18n>Aucune liste de prix pour cet article.</p>
         }
         @if (f.ecoContributions.length) {
           <div class="card overflow-x-auto">
-            <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900">Éco-contribution</h2>
+            <h2 class="px-5 pt-4 text-sm font-semibold text-zinc-900" i18n>Éco-contribution</h2>
             <table class="data-table" data-fiche="eco-contributions">
               <thead>
                 <tr>
-                  <th>Filière</th>
-                  <th>Origine</th>
-                  <th class="text-right">Montant HT par {{ f.libelles.unite }}</th>
+                  <th i18n="Filière d'éco-contribution">Filière</th>
+                  <th i18n="Origine du montant d'éco-contribution">Origine</th>
+                  <th class="text-right" i18n>Montant HT par {{ f.libelles.unite // i18n(ph="unite") }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -341,14 +362,14 @@
                     <td>{{ libellesFiliere[e.filiere] }}</td>
                     <td>
                       @if (e.ecoContributionId) {
-                        Barème {{ e.code }} · {{ e.libelle }}
+                        <ng-container i18n="Ligne du barème d'éco-contribution, son code et son libellé">Barème {{ e.code // i18n(ph="code") }} · {{ e.libelle // i18n(ph="libelle") }}</ng-container>
                         @if (!e.actif) {
-                          <span class="ml-1 text-xs text-zinc-400">(désactivée)</span>
+                          <span class="ml-1 text-xs text-zinc-400" i18n="accord avec « ligne d'éco-contribution »|Ligne du barème d'éco-contribution désactivée">(désactivée)</span>
                         }
                       } @else if (e.expressionMontant) {
                         <code class="font-mono text-xs">{{ e.expressionMontant }}</code>
                       } @else {
-                        Montant propre à l'article
+                        <ng-container i18n="Origine du montant d'éco-contribution">Montant propre à l'article</ng-container>
                       }
                     </td>
                     <td class="text-right tabular-nums">
@@ -371,12 +392,12 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Fournisseur</th>
-                  <th>Référence</th>
-                  <th class="text-right">Prix catalogue</th>
-                  <th class="text-right">Remise</th>
-                  <th class="text-right">Prix net</th>
-                  <th>Date du prix</th>
+                  <th i18n>Fournisseur</th>
+                  <th i18n="Référence de l'article chez le fournisseur">Référence</th>
+                  <th class="text-right" i18n="Prix du catalogue du fournisseur">Prix catalogue</th>
+                  <th class="text-right" i18n="remise de prix|Colonne">Remise</th>
+                  <th class="text-right" i18n>Prix net</th>
+                  <th i18n>Date du prix</th>
                 </tr>
               </thead>
               <tbody>
@@ -385,7 +406,7 @@
                     <td>
                       <a [routerLink]="['/fournisseurs', s.fournisseurId]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ s.fournisseurNom }}</a>
                       @if (s.principal) {
-                        <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Principal</span>
+                        <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="accord avec « fournisseur »|Badge du fournisseur principal d'un article">Principal</span>
                       }
                     </td>
                     <td class="font-mono text-xs">{{ s.reference ?? "-" }}</td>
@@ -399,7 +420,7 @@
             </table>
           </div>
         } @else {
-          <p class="card p-5 text-sm text-zinc-500">Aucun fournisseur. Ajoutez-en depuis « Modifier ».</p>
+          <p class="card p-5 text-sm text-zinc-500" i18n="« Modifier » est le bouton de la fiche">Aucun fournisseur. Ajoutez-en depuis « Modifier ».</p>
         }
       </div>
     }
@@ -411,12 +432,12 @@
             @for (o of f.utiliseDans; track o.id) {
               <li class="flex items-center justify-between px-5 py-3 text-sm">
                 <a [routerLink]="['/bibliotheque', o.id]" class="font-medium text-zinc-900 hover:text-brand-700 hover:underline">{{ o.designation }}</a>
-                <span class="text-zinc-500">{{ qte(o.quantite) }} {{ f.libelles.unite }} par unité</span>
+                <span class="text-zinc-500" i18n="Quantité de l'article dans un ouvrage">{{ qte(o.quantite) // i18n(ph="quantite") }} {{ f.libelles.unite // i18n(ph="unite") }} par unité</span>
               </li>
             }
           </ul>
         } @else {
-          <p class="card p-5 text-sm text-zinc-500">Cet article n'entre dans aucun ouvrage.</p>
+          <p class="card p-5 text-sm text-zinc-500" i18n>Cet article n'entre dans aucun ouvrage.</p>
         }
       </div>
     }
@@ -430,7 +451,7 @@
     @case ("lies") {
       <div role="tabpanel" id="panneau-lies" aria-labelledby="onglet-lies" class="grid gap-6 lg:grid-cols-2">
         <section class="card p-6" data-fiche="associations">
-          <h2 class="mb-4 text-base font-semibold text-zinc-900">Articles liés</h2>
+          <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n>Articles liés</h2>
           @if (f.associations.length) {
             <ul class="divide-y divide-zinc-100 text-sm">
               @for (a of f.associations; track $index) {
@@ -444,11 +465,11 @@
               }
             </ul>
           } @else {
-            <p class="text-sm text-zinc-500">Aucun. Ajoutez-en depuis « Modifier ».</p>
+            <p class="text-sm text-zinc-500" i18n="Aucun article lié. « Modifier » est le bouton de la fiche">Aucun. Ajoutez-en depuis « Modifier ».</p>
           }
         </section>
         <section class="card p-6" data-fiche="liees-depuis">
-          <h2 class="mb-4 text-base font-semibold text-zinc-900">Lié depuis</h2>
+          <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n="Articles qui désignent celui-ci dans leurs articles liés">Lié depuis</h2>
           @if (f.lieesDepuis.length) {
             <ul class="divide-y divide-zinc-100 text-sm">
               @for (a of f.lieesDepuis; track $index) {
@@ -459,7 +480,7 @@
               }
             </ul>
           } @else {
-            <p class="text-sm text-zinc-500">Aucun article ne désigne celui-ci.</p>
+            <p class="text-sm text-zinc-500" i18n>Aucun article ne désigne celui-ci.</p>
           }
         </section>
       </div>

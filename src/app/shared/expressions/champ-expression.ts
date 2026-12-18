@@ -58,9 +58,9 @@ const DELAI_CONTROLE = 300;
           <!-- Sur une seule ligne : en pre-wrap, l'indentation du gabarit s'afficherait. -->
           <p class="mt-1 whitespace-pre-wrap break-all rounded bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700">{{ e.avant }}<span class="rounded-sm bg-rose-100 text-rose-800 underline decoration-rose-600 decoration-wavy" data-expression="souligne">{{ e.faute }}</span>{{ e.apres }}</p>
         } @else if (verification()?.valide && verification()?.typeResultat) {
-          <p class="text-emerald-700" data-expression="valide">✓ Formule correcte · résultat : {{ typeAffiche() }}</p>
+          <p class="text-emerald-700" data-expression="valide" i18n="Sous un champ formule ; le type est nombre, texte, oui/non…">✓ Formule correcte · résultat : {{ typeAffiche() // i18n(ph="type") }}</p>
         } @else if (enCours()) {
-          <p class="text-zinc-500">Vérification…</p>
+          <p class="text-zinc-500" i18n="Contrôle d'une formule en cours">Vérification…</p>
         }
       </div>
     }
@@ -81,7 +81,7 @@ export class ChampExpressionComponent implements ControlValueAccessor, Validator
   readonly montants = input(false);
   readonly lignes = input(2);
   readonly placeholder = input("");
-  readonly libelleAccessible = input("Formule");
+  readonly libelleAccessible = input($localize`:Nom accessible d'un champ formule:Formule`);
   /** Identifiant de test facultatif. */
   readonly cle = input("");
   /** Chaque contrôle terminé (références utilisées, type du résultat). */
@@ -168,7 +168,7 @@ export class ChampExpressionComponent implements ControlValueAccessor, Validator
     const v = this.verification();
     // Tant que la formule n'est pas contrôlée, on ne conclut pas (Rust contrôle aussi à l'enregistrement).
     if (!valeur.trim() || !v || this.verifie !== valeur || v.valide) return null;
-    return { expression: v.erreur?.message ?? "Formule invalide." };
+    return { expression: v.erreur?.message ?? $localize`Formule invalide.` };
   }
   registerOnValidatorChange(fn: () => void): void {
     this.surValidation = fn;

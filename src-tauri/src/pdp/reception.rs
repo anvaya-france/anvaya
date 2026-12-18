@@ -16,7 +16,7 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::model::EvenementPdp;
+use super::model::{EvenementPdp, info_statut, traduire_libelles};
 use super::superpdp::{self, CacheJeton, FactureRecueBrute, PointsAccesSuperPdp};
 use crate::achats::model::{DocumentAchat, SaisieAchat, SaisieLigneAchat};
 use crate::achats::{envoi, repo, TypeAchat};
@@ -26,6 +26,7 @@ use crate::commun::identifiants::{bic_valide, iban_valide, siret_valide};
 use crate::commun::liens::{self, RefDocument};
 use crate::commun::{pays, preferences};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::impression::fichiers::empreinte;
 use crate::ventes::repo::aujourd_hui;
 
@@ -133,32 +134,33 @@ pub struct SaisieReponse {
 
 /// Motifs de refus et de litige (norme XP Z12-012, annexe 7 des spécifications externes DGFiP) :
 /// ceux qui servent entre entreprises.
-pub const MOTIFS: &[(&str, &str)] = &[
-    ("MONTANT_ERR", "Montant erroné"),
-    ("MONTANTTOTAL_ERR", "Montant total erroné"),
-    ("CALCUL_ERR", "Erreur de calcul"),
-    ("TX_TVA_ERR", "Taux de TVA erroné"),
-    ("PU_ERR", "Prix unitaire erroné"),
-    ("REM_ERR", "Remise erronée"),
-    ("QTE_ERR", "Quantité erronée"),
-    ("ART_ERR", "Article erroné"),
-    ("LIVR_INCOMP", "Livraison incomplète"),
-    ("QUALITE_ERR", "Qualité non conforme"),
-    ("REF_ERR", "Référence erronée"),
-    ("REF_CT_ABSENT", "Référence de contrat absente"),
-    ("CONTRAT_TERM", "Contrat terminé"),
-    ("JUSTIF_ABS", "Justificatif absent"),
-    ("MODPAI_ERR", "Mode de paiement erroné"),
-    ("COORD_BANC_ERR", "Coordonnées bancaires erronées"),
-    ("ADR_ERR", "Adresse erronée"),
-    ("SIRET_ERR", "SIRET erroné"),
-    ("DEST_ERR", "Destinataire erroné"),
-    ("DEST_INC", "Destinataire inconnu"),
-    ("EMMET_INC", "Émetteur inconnu"),
-    ("TRANSAC_INC", "Transaction inconnue"),
-    ("DOUBLON", "Facture en double"),
-    ("NON_CONFORME", "Facture non conforme"),
-    ("AUTRE", "Autre motif"),
+/// Seuls les codes servent ici : le front affiche leurs libellés (`MOTIFS_REPONSE`).
+pub const MOTIFS: &[&str] = &[
+    "MONTANT_ERR", // Montant erroné
+    "MONTANTTOTAL_ERR", // Montant total erroné
+    "CALCUL_ERR", // Erreur de calcul
+    "TX_TVA_ERR", // Taux de TVA erroné
+    "PU_ERR", // Prix unitaire erroné
+    "REM_ERR", // Remise erronée
+    "QTE_ERR", // Quantité erronée
+    "ART_ERR", // Article erroné
+    "LIVR_INCOMP", // Livraison incomplète
+    "QUALITE_ERR", // Qualité non conforme
+    "REF_ERR", // Référence erronée
+    "REF_CT_ABSENT", // Référence de contrat absente
+    "CONTRAT_TERM", // Contrat terminé
+    "JUSTIF_ABS", // Justificatif absent
+    "MODPAI_ERR", // Mode de paiement erroné
+    "COORD_BANC_ERR", // Coordonnées bancaires erronées
+    "ADR_ERR", // Adresse erronée
+    "SIRET_ERR", // SIRET erroné
+    "DEST_ERR", // Destinataire erroné
+    "DEST_INC", // Destinataire inconnu
+    "EMMET_INC", // Émetteur inconnu
+    "TRANSAC_INC", // Transaction inconnue
+    "DOUBLON", // Facture en double
+    "NON_CONFORME", // Facture non conforme
+    "AUTRE", // Autre motif
 ];
 
 /// Ce qui se fait sur une facture reçue.
@@ -708,7 +710,7 @@ fn resume(r: &rusqlite::Row<'_>) -> rusqlite::Result<FactureRecueResume> {
         document_numero: r.get(17)?,
         document_enregistre,
         etat: etat(&evenements, document_enregistre),
-        statut: evenements.last().map(|e| e.libelle.clone()),
+        statut: evenements.last().map(|e| info_statut(&e.code).0),
         recue_le: r.get(20)?,
     })
 }
@@ -817,7 +819,7 @@ pub fn lire(conn: &Connection, id: i64, environnement: &str) -> Resultat<Facture
     let resume = conn
         .query_row(&format!("{SELECT_RESUME} WHERE r.id = ?1"), [id], resume)
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Facture reçue introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Facture reçue introuvable.")))?;
     let (en_invoice, tva_fournisseur, pays_fournisseur, evenements): (String, Option<String>, Option<String>, String) = conn.query_row(
         "SELECT en_invoice, fournisseur_tva, fournisseur_pays, evenements_json FROM factures_recues_pdp WHERE id = ?1",
         [id],
@@ -863,7 +865,11 @@ pub fn lire(conn: &Connection, id: i64, environnement: &str) -> Resultat<Facture
         notes,
         lignes: lignes(&f),
         tva: tva(&f),
-        evenements: serde_json::from_str(&evenements).unwrap_or_default(),
+        evenements: {
+            let mut evenements: Vec<EvenementPdp> = serde_json::from_str(&evenements).unwrap_or_default();
+            traduire_libelles(&mut evenements);
+            evenements
+        },
         fichiers,
         pdf_id,
         payee,
@@ -876,7 +882,7 @@ pub fn lire(conn: &Connection, id: i64, environnement: &str) -> Resultat<Facture
 pub fn fichier(conn: &Connection, fichier_id: i64) -> Resultat<(String, String, Vec<u8>)> {
     conn.query_row("SELECT nom_fichier, mime, contenu FROM factures_recues_fichiers WHERE id = ?1", [fichier_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("fichier", "Fichier introuvable."))
+        .ok_or_else(|| AppError::validation("fichier", tr!("Fichier introuvable.")))
 }
 
 // ---------------------------------------------------------------------------
@@ -911,7 +917,7 @@ pub fn fournisseur_propose(conn: &Connection, id: i64) -> Resultat<FournisseurPr
     let en_invoice: String = conn
         .query_row("SELECT en_invoice FROM factures_recues_pdp WHERE id = ?1", [id], |r| r.get(0))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Facture reçue introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Facture reçue introuvable.")))?;
     let f: Value = serde_json::from_str(&en_invoice).unwrap_or(Value::Null);
     let s = &f["seller"];
     let a = &s["postal_address"];
@@ -938,12 +944,12 @@ pub fn fournisseur_propose(conn: &Connection, id: i64) -> Resultat<FournisseurPr
 pub fn lier_fournisseur(conn: &mut Connection, id: i64, fournisseur_id: i64) -> Resultat<()> {
     let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM fournisseurs WHERE id = ?1)", [fournisseur_id], |r| r.get(0))?;
     if !existe {
-        return erreur("fournisseurId", "Fournisseur introuvable.");
+        return erreur("fournisseurId", tr!("Fournisseur introuvable."));
     }
     let siren: Option<String> = conn
         .query_row("SELECT fournisseur_siren FROM factures_recues_pdp WHERE id = ?1", [id], |r| r.get(0))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Facture reçue introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Facture reçue introuvable.")))?;
     let tx = conn.transaction()?;
     tx.execute("UPDATE factures_recues_pdp SET fournisseur_id = ?2 WHERE id = ?1", params![id, fournisseur_id])?;
     if let Some(siren) = siren {
@@ -970,7 +976,7 @@ fn taux_tva_id(conn: &Connection, taux: i64, categorie: Option<&str>) -> Resulta
     id.ok_or_else(|| {
         AppError::validation(
             "tva",
-            format!("Taux de TVA de {} % inconnu : ajoutez-le dans Préférences › TVA, puis recommencez.", calcul_pourcent(taux)),
+            tr!("Taux de TVA de {taux} % inconnu : ajoutez-le dans Préférences › TVA, puis recommencez.", taux = calcul_pourcent(taux)),
         )
     })
 }
@@ -1110,18 +1116,24 @@ pub fn enregistrer_facture_achat(conn: &mut Connection, id: i64) -> Resultat<Doc
             },
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Facture reçue introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Facture reçue introuvable.")))?;
     let ARecopier { fournisseur_id, document_id, numero, date_emission, date_echeance, recue_le, type_code, identifiant, en_invoice, evenements, total_ht, total_tva, reference } = r;
     let Some(fournisseur_id) = fournisseur_id else {
-        return erreur("fournisseurId", "Fournisseur inconnu : créez-le d'abord (« Créer le fournisseur »).");
+        return erreur("fournisseurId", tr!("Fournisseur inconnu : créez-le d'abord (« Créer le fournisseur »)."));
     };
     if let Some(doc) = document_id {
         let numero: Option<String> = conn.query_row("SELECT numero FROM documents_achat WHERE id = ?1", [doc], |r| r.get(0)).optional()?.flatten();
-        return erreur("id", format!("Cette facture est déjà reprise en facture d'achat{}.", numero.map(|n| format!(" ({n})")).unwrap_or_default()));
+        return erreur(
+            "id",
+            match numero {
+                Some(numero) => tr!("Cette facture est déjà reprise en facture d'achat ({numero}).", numero = numero),
+                None => tr!("Cette facture est déjà reprise en facture d'achat."),
+            },
+        );
     }
     let evenements: Vec<EvenementPdp> = serde_json::from_str(&evenements).unwrap_or_default();
     if etat(&evenements, false) == EtatRecue::Refusee {
-        return erreur("id", "Facture refusée : elle ne s'enregistre pas. Le fournisseur doit émettre un avoir.");
+        return erreur("id", tr!("Facture refusée : elle ne s'enregistre pas. Le fournisseur doit émettre un avoir."));
     }
     let f: Value = serde_json::from_str(&en_invoice).unwrap_or(Value::Null);
     let avoir = est_avoir(type_code.as_deref());
@@ -1177,7 +1189,7 @@ pub fn enregistrer_facture_achat(conn: &mut Connection, id: i64) -> Resultat<Doc
             rapide = true;
             let lignes = lignes_rapides(&tx, &f, &numero)?;
             if lignes.is_empty() {
-                return erreur("lignes", "La facture reçue ne donne ni lignes ni récapitulatif de TVA : saisissez-la à la main.");
+                return erreur("lignes", tr!("La facture reçue ne donne ni lignes ni récapitulatif de TVA : saisissez-la à la main."));
             }
             inserer_brouillon(&tx, entete(lignes))?.0
         }
@@ -1237,9 +1249,9 @@ pub fn preparer_reponse(conn: &Connection, id: i64, environnement: &str, s: &Sai
     let f = lire(conn, id, environnement)?;
     if !f.actions.contains(&s.reponse.action()) {
         let message = match s.reponse {
-            Reponse::PaiementTransmis => "« Paiement transmis » se signale une fois la facture d'achat enregistrée et entièrement payée.",
-            Reponse::Refusee => "Cette facture ne peut plus être refusée (déjà approuvée, enregistrée ou refusée).",
-            _ => "Cette réponse n'est pas possible pour cette facture.",
+            Reponse::PaiementTransmis => tr!("« Paiement transmis » se signale une fois la facture d'achat enregistrée et entièrement payée."),
+            Reponse::Refusee => tr!("Cette facture ne peut plus être refusée (déjà approuvée, enregistrée ou refusée)."),
+            _ => tr!("Cette réponse n'est pas possible pour cette facture."),
         };
         return erreur("reponse", message);
     }
@@ -1249,11 +1261,11 @@ pub fn preparer_reponse(conn: &Connection, id: i64, environnement: &str, s: &Sai
     match s.reponse {
         Reponse::Refusee | Reponse::EnLitige => {
             // Refus : motif de la liste et commentaire obligatoires (règles G7.08 et G7.25).
-            let Some(motif) = motif else { return erreur("motif", "Choisissez le motif.") };
-            if !MOTIFS.iter().any(|(code, _)| *code == motif) {
-                return erreur("motif", format!("Motif inconnu : « {motif} »."));
+            let Some(motif) = motif else { return erreur("motif", tr!("Choisissez le motif.")) };
+            if !MOTIFS.contains(&motif) {
+                return erreur("motif", tr!("Motif inconnu : « {motif} ».", motif = motif));
             }
-            let Some(_) = commentaire else { return erreur("commentaire", "Expliquez en quelques mots au fournisseur ce qui ne va pas.") };
+            let Some(_) = commentaire else { return erreur("commentaire", tr!("Expliquez en quelques mots au fournisseur ce qui ne va pas.")) };
             detail.insert("reason".into(), json!(motif));
         }
         Reponse::PaiementTransmis => {

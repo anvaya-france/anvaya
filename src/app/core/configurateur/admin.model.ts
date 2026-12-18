@@ -208,43 +208,43 @@ export interface ModeleResume {
 }
 
 export const LIBELLES_TYPE_QUESTION: Record<TypeQuestion, string> = {
-  choix_unique: "Choix unique",
-  choix_multiple: "Choix multiple",
-  nombre: "Nombre",
-  texte: "Texte",
-  booleen: "Oui / non",
-  date: "Date",
-  couleur: "Couleur",
-  fichier: "Fichier",
+  choix_unique: $localize`:Type de question du configurateur:Choix unique`,
+  choix_multiple: $localize`:Type de question du configurateur:Choix multiple`,
+  nombre: $localize`:Type de question du configurateur:Nombre`,
+  texte: $localize`:Type de question du configurateur:Texte`,
+  booleen: $localize`:Type de question du configurateur:Oui / non`,
+  date: $localize`:Type de question du configurateur:Date`,
+  couleur: $localize`:Type de question du configurateur:Couleur`,
+  fichier: $localize`:Type de question du configurateur:Fichier`,
 };
 
 export const LIBELLES_ACTION: Record<ActionRegle, string> = {
-  fixer_reponse: "Fixer la réponse",
-  visibilite: "Afficher / masquer une question",
-  ajouter_article: "Ajouter un article",
-  retirer_article: "Retirer un article",
-  bloquer: "Bloquer (message)",
-  avertir: "Avertir (message)",
-  ajuster_prix: "Ajuster le prix",
+  fixer_reponse: $localize`:Action d'une règle du configurateur:Fixer la réponse`,
+  visibilite: $localize`:Action d'une règle du configurateur:Afficher / masquer une question`,
+  ajouter_article: $localize`:Action d'une règle du configurateur:Ajouter un article`,
+  retirer_article: $localize`:Action d'une règle du configurateur:Retirer un article`,
+  bloquer: $localize`:Action d'une règle du configurateur:Bloquer (message)`,
+  avertir: $localize`:Action d'une règle du configurateur:Avertir (message)`,
+  ajuster_prix: $localize`:Action d'une règle du configurateur:Ajuster le prix`,
 };
 
 /** Ouvertures du dessin (g / d : paumelles à gauche / à droite, vu de l'intérieur). */
 export const OUVERTURES: { code: string; libelle: string }[] = [
-  { code: "fixe", libelle: "Fixe" },
-  { code: "francaise_g", libelle: "À la française, paumelles à gauche" },
-  { code: "francaise_d", libelle: "À la française, paumelles à droite" },
-  { code: "oscillo_g", libelle: "Oscillo-battant, paumelles à gauche" },
-  { code: "oscillo_d", libelle: "Oscillo-battant, paumelles à droite" },
-  { code: "soufflet", libelle: "À soufflet" },
-  { code: "basculant", libelle: "Basculant" },
-  { code: "coulissant_g", libelle: "Coulissant vers la droite" },
-  { code: "coulissant_d", libelle: "Coulissant vers la gauche" },
+  { code: "fixe", libelle: $localize`:accord avec « ouvrant »|Ouverture d'une fenêtre dans le dessin, châssis qui ne s'ouvre pas:Fixe` },
+  { code: "francaise_g", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:À la française, paumelles à gauche` },
+  { code: "francaise_d", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:À la française, paumelles à droite` },
+  { code: "oscillo_g", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:Oscillo-battant, paumelles à gauche` },
+  { code: "oscillo_d", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:Oscillo-battant, paumelles à droite` },
+  { code: "soufflet", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:À soufflet` },
+  { code: "basculant", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:Basculant` },
+  { code: "coulissant_g", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:Coulissant vers la droite` },
+  { code: "coulissant_d", libelle: $localize`:Ouverture d'une fenêtre dans le dessin ; paumelles = charnières, vues de l'intérieur:Coulissant vers la gauche` },
 ];
 
 export const REMPLISSAGES: { code: string; libelle: string }[] = [
-  { code: "vitrage", libelle: "Vitrage clair" },
-  { code: "depoli", libelle: "Vitrage dépoli" },
-  { code: "panneau", libelle: "Panneau plein" },
+  { code: "vitrage", libelle: $localize`:Remplissage d'un vantail dans le dessin d'une fenêtre:Vitrage clair` },
+  { code: "depoli", libelle: $localize`:Remplissage d'un vantail dans le dessin d'une fenêtre:Vitrage dépoli` },
+  { code: "panneau", libelle: $localize`:Remplissage d'un vantail dans le dessin d'une fenêtre:Panneau plein` },
 ];
 
 // --- Réglages par article, tableau de prix, partage (étape C6b-2) ------------------------

@@ -23,6 +23,7 @@ import {
 } from "../../core/catalogue/donnees-article";
 import {
   ArticleDetail,
+  CompteEffectif,
   INFO_NATURE,
   LIBELLES_MODE_PRIX,
   ModePrix,
@@ -81,7 +82,7 @@ type PrixForm = FormGroup<{
 /** Valide un nombre saisi (« 12,5 ») selon ses décimales ; vide permis. */
 function nombre(decimales: number) {
   return (c: { value: string }) =>
-    !String(c.value ?? "").trim() || versUnites(c.value, decimales) !== null ? null : { nombre: `Nombre invalide (${decimales} décimales au plus).` };
+    !String(c.value ?? "").trim() || versUnites(c.value, decimales) !== null ? null : { nombre: $localize`Nombre invalide (${decimales}:decimales: décimales au plus).` };
 }
 
 const texte = (s: string) => s.trim() || null;
@@ -138,6 +139,17 @@ export class FormulaireArticleComponent implements AvecModificationsNonEnregistr
   protected readonly pourcent = pourcent;
   protected readonly coefficientLisible = coefficientLisible;
   protected readonly horsTauri = this.catalogue.disponible ? null : MESSAGE_HORS_TAURI;
+  /** Textes calculés du gabarit. */
+  protected readonly textes = {
+    reprisDuFournisseur: $localize`:Aide du prix d'achat d'un article:Repris du fournisseur principal.`,
+    montantInvalide: $localize`Montant invalide (4 décimales au plus).`,
+    coefficientDeLaFamille: $localize`:Aide du coefficient d'un article:Vide : celui de la famille.`,
+    exempleCoefficient: $localize`:Aide du coefficient d'un article:Ex. 1,35 : prix de vente = coût × 1,35.`,
+    coefficientFamille: (coefficient: string) => $localize`:Coefficient repris de la famille, en exemple dans le champ:${coefficient}:coefficient: (famille)`,
+    retirerFournisseur: (n: number) => $localize`:Bouton qui retire une ligne de fournisseur:Retirer le fournisseur ${n}:numero:`,
+    retirerPrix: (n: number) => $localize`:Bouton qui retire une ligne de liste de prix:Retirer le prix ${n}:numero:`,
+    compteActuel: (c: CompteEffectif) => $localize`:Compte comptable utilisé faute de compte propre à l'article:Actuellement : ${c.numero}:numero: ${c.libelle ?? ""}:libelle:`,
+  };
 
   protected readonly form = this.fb.group({
     nature: this.fb.control<Nature>((this.route.snapshot.queryParamMap.get("nature") as Nature) ?? "fourniture"),
@@ -185,6 +197,16 @@ export class FormulaireArticleComponent implements AvecModificationsNonEnregistr
   private readonly valeurs = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
   protected readonly nature = computed(() => (this.valeurs().nature ?? "fourniture") as Nature);
   protected readonly estOuvrage = computed(() => this.nature() === "ouvrage");
+  protected readonly titre = computed(() => {
+    if (this.id) return this.estOuvrage() ? $localize`:Titre de page, ouvrage:Modifier l'ouvrage` : $localize`:Titre de page:Modifier l'article`;
+    return this.estOuvrage() ? $localize`:Titre de page, ouvrage:Nouvel ouvrage` : $localize`:Titre de page:Nouvel article`;
+  });
+  protected readonly sousTitre = computed(() => {
+    const f = this.fiche();
+    return f
+      ? $localize`:Sous-titre de la fiche d'un article:Code ${f.code}:code: · les champs marqués d'un * sont obligatoires.`
+      : $localize`Les champs marqués d'un * sont obligatoires.`;
+  });
   /** Réglages hérités de la famille choisie (ou de ses familles parentes). */
   protected readonly reglagesFamille = computed(() => reglagesFamille(this.catalogue.familles(), this.valeurs().familleId ?? null));
   /** Mode et coefficient effectifs : ceux de l'article, sinon ceux de la famille. */
@@ -199,9 +221,13 @@ export class FormulaireArticleComponent implements AvecModificationsNonEnregistr
   );
   protected readonly libelleHerite = computed(() => {
     const f = this.reglagesFamille();
-    if (this.valeurs().familleId === null || this.valeurs().familleId === undefined) return "Hérité de la famille (aucune : prix fixé)";
-    if (f.mode === "coefficient") return `Hérité de la famille (coût × ${f.coefficient !== null ? coefficientLisible(f.coefficient) : "?"})`;
-    return "Hérité de la famille (prix fixé)";
+    if (this.valeurs().familleId === null || this.valeurs().familleId === undefined)
+      return $localize`:accord avec « mode de prix »|Mode de prix repris de la famille, sans famille choisie:Hérité de la famille (aucune : prix fixé)`;
+    if (f.mode === "coefficient") {
+      const coefficient = f.coefficient !== null ? coefficientLisible(f.coefficient) : "?";
+      return $localize`:accord avec « mode de prix »|Mode de prix repris de la famille:Hérité de la famille (coût × ${coefficient}:coefficient:)`;
+    }
+    return $localize`:accord avec « mode de prix »|Mode de prix repris de la famille:Hérité de la famille (prix fixé)`;
   });
   /** Propriétés attendues par la famille choisie (et ses familles parentes). */
   protected readonly attendues = computed(() =>
@@ -355,7 +381,8 @@ export class FormulaireArticleComponent implements AvecModificationsNonEnregistr
     this.form.patchValue({
       nature: d.nature,
       code: copie ? "" : d.code,
-      designation: copie ? `${d.designation} (copie)` : d.designation,
+      // Valeur proposée dans le champ et enregistrée telle quelle : une donnée de l'utilisateur.
+      designation: copie ? `${d.designation} (copie)` : d.designation, // i18n-ignorer
       description: d.description ?? "",
       familleId: d.familleId,
       modeleConfigurationId: d.modeleConfigurationId ?? null,
@@ -499,9 +526,9 @@ export class FormulaireArticleComponent implements AvecModificationsNonEnregistr
     const fiche = this.fiche();
     if (fiche?.composants.length && this.nature() !== "ouvrage") {
       const ok = await this.confirmation.confirmer({
-        titre: "Changer la nature de cet ouvrage ?",
-        message: "Un article simple n'a pas de composition : les composants de l'ouvrage seront retirés.",
-        libelleConfirmer: "Changer la nature",
+        titre: $localize`:Ouvrage, article composé de fournitures et de main-d'œuvre:Changer la nature de cet ouvrage ?`,
+        message: $localize`:Ouvrage, article composé de fournitures et de main-d'œuvre:Un article simple n'a pas de composition : les composants de l'ouvrage seront retirés.`,
+        libelleConfirmer: $localize`:Bouton qui confirme le changement de nature d'un ouvrage:Changer la nature`,
         danger: true,
       });
       if (!ok) return;
@@ -512,7 +539,9 @@ export class FormulaireArticleComponent implements AvecModificationsNonEnregistr
       const fiche = this.id ? await this.catalogue.modifier(this.id, saisie) : await this.catalogue.creer(saisie);
       this.enregistre = true;
       this.notifications.succes(
-        this.id ? `« ${fiche.designation} » a été mis à jour.` : `« ${fiche.designation} » a été ajouté à la bibliothèque (${fiche.code}).`,
+        this.id
+          ? $localize`:accord avec « article »|Notification après enregistrement:« ${fiche.designation}:designation: » a été mis à jour.`
+          : $localize`:accord avec « article »|Notification après création:« ${fiche.designation}:designation: » a été ajouté à la bibliothèque (${fiche.code}:code:).`,
       );
       void this.catalogue.charger();
       await this.router.navigateByUrl(`/bibliotheque/${fiche.id}`);

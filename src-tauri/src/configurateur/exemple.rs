@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::partage;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -30,11 +31,12 @@ impl Exemple {
         }
     }
 
-    pub fn nom(self) -> &'static str {
+    /// Nom affiché dans la liste des exemples (les données de l'exemple, elles, restent celles du fichier).
+    pub fn nom(self) -> String {
         match self {
-            Self::Fenetre => "Fenêtre bois sur mesure",
-            Self::Pc => "PC assemblé",
-            Self::Velo => "Vélo sur mesure",
+            Self::Fenetre => tr!("Fenêtre bois sur mesure"),
+            Self::Pc => tr!("PC assemblé"),
+            Self::Velo => tr!("Vélo sur mesure"),
         }
     }
 }
@@ -70,7 +72,7 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<ExempleDisponible>> {
     let mut l = Vec::new();
     for e in EXEMPLES {
         let fichier = partage::lire_json(e.donnees())?;
-        l.push(ExempleDisponible { exemple: e, nom: e.nom().into(), installe: modele_present(conn, &fichier.modele)? });
+        l.push(ExempleDisponible { exemple: e, nom: e.nom(), installe: modele_present(conn, &fichier.modele)? });
     }
     Ok(l)
 }
@@ -85,11 +87,11 @@ pub fn installer(conn: &mut Connection) -> Resultat<BilanExemple> {
 pub fn installer_exemple(conn: &mut Connection, exemple: Exemple) -> Resultat<BilanExemple> {
     let fichier = partage::lire_json(exemple.donnees())?;
     if modele_present(conn, &fichier.modele)? {
-        return Err(AppError::validation("exemple", format!("L'exemple « {} » est déjà installé.", exemple.nom())));
+        return Err(AppError::validation("exemple", tr!("L'exemple « {exemple} » est déjà installé.", exemple = exemple.nom())));
     }
     let tx = conn.transaction()?;
     let bilan = partage::importer_dans(&tx, &fichier)?;
     tx.commit()?;
-    let article_id = *bilan.produit_ids.first().ok_or_else(|| AppError::validation("exemple", "Exemple du configurateur invalide : aucun produit."))?;
+    let article_id = *bilan.produit_ids.first().ok_or_else(|| AppError::validation("exemple", tr!("Exemple du configurateur invalide : aucun produit.")))?;
     Ok(BilanExemple { article_id, articles_crees: bilan.articles_crees, questions: fichier.questions.len(), modeles: fichier.modeles.len() })
 }

@@ -12,6 +12,7 @@ use crate::commun::hors_verrou;
 use crate::db::Db;
 use crate::email::commands::EtatEmail;
 use crate::email::envoi::{self as courriel, EnvoiEmail, PreparationEnvoi, SaisieEnvoi};
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::impression::commands::{Apercu, EtatImpression};
 
@@ -158,12 +159,12 @@ pub async fn joindre_piece_achat(db: State<'_, Db>, id: i64, chemin: String) -> 
     let chemin = std::path::PathBuf::from(chemin);
     let nom = chemin.file_name().and_then(|n| n.to_str()).unwrap_or("facture").to_string();
     let octets = std::fs::metadata(&chemin)
-        .map_err(|e| AppError::validation("piece", format!("Fichier illisible : {e}.")))
+        .map_err(|e| AppError::validation("piece", tr!("Fichier illisible : {erreur}.", erreur = e)))
         .and_then(|m| {
             if m.len() as usize > factures::TAILLE_MAX_PIECE {
-                Err(AppError::validation("piece", "Fichier trop lourd : 20 Mo au plus."))
+                Err(AppError::validation("piece", tr!("Fichier trop lourd : 20 Mo au plus.")))
             } else {
-                std::fs::read(&chemin).map_err(|e| AppError::validation("piece", format!("Fichier illisible : {e}.")))
+                std::fs::read(&chemin).map_err(|e| AppError::validation("piece", tr!("Fichier illisible : {erreur}.", erreur = e)))
             }
         })?;
     factures::joindre_piece(&mut *db.connexion()?, id, &nom, &octets)
@@ -275,7 +276,7 @@ pub async fn lire_virement_sepa(db: State<'_, Db>, id: i64) -> Resultat<Virement
 #[tauri::command]
 pub async fn enregistrer_fichier_virement(db: State<'_, Db>, id: i64, chemin: String) -> Resultat<()> {
     let (_, contenu) = sepa::fichier(&*db.connexion()?, id)?;
-    std::fs::write(&chemin, contenu).map_err(|e| AppError::validation("chemin", format!("Enregistrement impossible : {e}.")))
+    std::fs::write(&chemin, contenu).map_err(|e| AppError::validation("chemin", tr!("Enregistrement impossible : {erreur}.", erreur = e)))
 }
 
 #[tauri::command]

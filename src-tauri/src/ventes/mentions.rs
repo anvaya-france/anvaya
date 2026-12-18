@@ -21,8 +21,11 @@ use serde::{Deserialize, Serialize};
 use super::{NatureFacture, TypeDocument};
 use crate::clients::model::TypeClient;
 use crate::commun::calcul::pourcentage_de;
+use crate::commun::format;
+use crate::i18n::{langue_interface, Langue};
 use crate::parametres::documents::ParametresDocuments;
 use crate::parametres::societe::Societe;
+use crate::tr;
 
 /// Emplacement d'une mention sur le document imprimé.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,6 +58,9 @@ pub struct TauxUtilise {
 }
 
 pub struct Contexte<'a> {
+    /// Langue du document : celle des mentions calculées (les avertissements sont des messages
+    /// d'écran, dans la langue de l'interface).
+    pub langue: Langue,
     pub type_document: TypeDocument,
     /// Date du document (ISO) : une qualification échue à cette date n'est pas imprimée.
     pub date: Option<&'a str>,
@@ -81,28 +87,40 @@ pub struct MentionsCalculees {
     pub avertissements: Vec<String>,
 }
 
-pub const CERTIFICATION_10_DEVIS: &str = "Je soussigné(e) …… certifie, que les travaux réalisés concernent des locaux \
+/// Attestation du client pour le taux de TVA de 10 %, à signer sur le devis.
+pub fn certification_10_devis(langue: Langue) -> String {
+    tr!(langue; "Je soussigné(e) …… certifie, que les travaux réalisés concernent des locaux \
 à usage d'habitation achevés depuis plus de deux ans et qu'ils n'auront pas pour effet, sur une période de deux ans au \
 plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner \
-une augmentation de la surface de plancher des locaux existants supérieure à 10 %.";
+une augmentation de la surface de plancher des locaux existants supérieure à 10 %.")
+}
 
-pub const CERTIFICATION_55_DEVIS: &str = "Je soussigné(e) …… (Nom, prénoms) certifie, en qualité de preneur de la \
+/// Attestation du client pour le taux de TVA de 5,5 %, à signer sur le devis.
+pub fn certification_55_devis(langue: Langue) -> String {
+    tr!(langue; "Je soussigné(e) …… (Nom, prénoms) certifie, en qualité de preneur de la \
 prestation, que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux ans, qu'ils \
 n'auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf au sens du \
 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux existants \
-supérieure à 10 % et qu'ils ont la nature de travaux de rénovation énergétique.";
+supérieure à 10 % et qu'ils ont la nature de travaux de rénovation énergétique.")
+}
 
-pub const CERTIFICATION_10_FACTURE: &str = "Par le règlement de la présente facture, le client certifie, en qualité de \
+/// Certification du taux de TVA de 10 % par le règlement de la facture.
+pub fn certification_10_facture(langue: Langue) -> String {
+    tr!(langue; "Par le règlement de la présente facture, le client certifie, en qualité de \
 preneur de la prestation, que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux \
 ans, qu'ils n'ont pas eu pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf \
 au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux \
-existants supérieure à 10 %.";
+existants supérieure à 10 %.")
+}
 
-pub const CERTIFICATION_55_FACTURE: &str = "Par le règlement de la présente facture, le client certifie, en qualité de \
+/// Certification du taux de TVA de 5,5 % par le règlement de la facture.
+pub fn certification_55_facture(langue: Langue) -> String {
+    tr!(langue; "Par le règlement de la présente facture, le client certifie, en qualité de \
 preneur de la prestation, que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux \
 ans, qu'ils n'ont pas eu pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf \
 au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux \
-existants supérieure à 10 % et qu'ils ont la nature de travaux de rénovation énergétique.";
+existants supérieure à 10 % et qu'ils ont la nature de travaux de rénovation énergétique.")
+}
 
 /// Ce qu'il faut savoir d'une facture ou d'un avoir pour en écrire les mentions.
 #[derive(Debug, Clone, Default)]
@@ -118,8 +136,8 @@ pub struct ContexteFacture {
     pub adresse_livraison: Option<String>,
     /// biens, services ou mixte.
     pub categorie_operation: Option<String>,
-    /// Contrat facturé : « devis D2026-0001 », « commande C2026-0002 ».
-    pub contrat: Option<String>,
+    /// Contrat facturé : son type (devis ou commande) et son numéro.
+    pub contrat: Option<(TypeDocument, String)>,
     pub acompte_pourcent: Option<i64>,
     /// Acomptes déduits : numéro, date, TTC déduit (centimes).
     pub acomptes_deduits: Vec<(String, String, i64)>,
@@ -137,36 +155,17 @@ pub struct ContexteFacture {
 
 /// « 2026-12-31 » → « 31/12/2026 » (texte inchangé s'il n'est pas une date ISO).
 pub fn date_fr(iso: &str) -> String {
-    match (iso.get(0..4), iso.get(5..7), iso.get(8..10)) {
-        (Some(a), Some(m), Some(j)) if iso.len() == 10 => format!("{j}/{m}/{a}"),
-        _ => iso.to_string(),
-    }
+    crate::commun::format::date(crate::i18n::Langue::Fr, iso)
 }
 
 /// Centimes → « 1 234,56 € ».
 pub fn euros_fr(centimes: i64) -> String {
-    let signe = if centimes < 0 { "-" } else { "" };
-    let absolu = centimes.unsigned_abs();
-    let entiers = (absolu / 100).to_string();
-    let mut groupes = String::new();
-    for (i, c) in entiers.chars().enumerate() {
-        if i > 0 && (entiers.len() - i) % 3 == 0 {
-            groupes.push('\u{202f}');
-        }
-        groupes.push(c);
-    }
-    format!("{signe}{groupes},{:02} €", absolu % 100)
+    crate::commun::format::euros(crate::i18n::Langue::Fr, centimes)
 }
 
 /// Pourcentage en centièmes → « 5,5 % ».
 pub fn pourcent_fr(centiemes: i64) -> String {
-    let entier = centiemes / 100;
-    let reste = centiemes % 100;
-    if reste == 0 {
-        format!("{entier} %")
-    } else {
-        format!("{entier},{} %", format!("{reste:02}").trim_end_matches('0'))
-    }
+    crate::commun::format::pourcent(crate::i18n::Langue::Fr, centiemes)
 }
 
 fn une_ligne(adresse: &str) -> String {
@@ -179,32 +178,40 @@ fn non_vide(v: Option<&str>) -> Option<&str> {
 
 /// Qualifications de l'entreprise (étape G3) : « Qualifications : RGE Qualibat n° 12345
 /// (isolation, valable jusqu'au 31/12/2027) ; Handibat. » Celles qui sont échues à la date du
-/// document sont laissées de côté, avec un avertissement.
-fn qualifications(s: &Societe, date: Option<&str>, avertissements: &mut Vec<String>) -> Option<String> {
+/// document sont laissées de côté, avec un avertissement (message d'écran).
+fn qualifications(langue: Langue, s: &Societe, date: Option<&str>, avertissements: &mut Vec<String>) -> Option<String> {
     let mut parties = Vec::new();
     for q in &s.qualifications {
         let fin = non_vide(q.valide_jusqu_au.as_deref());
         if let (Some(fin), Some(date)) = (fin, non_vide(date)) {
             if fin < date {
-                avertissements.push(format!("Qualification « {} » échue le {} : elle n'est pas imprimée.", q.nom, date_fr(fin)));
+                avertissements.push(tr!(
+                    "Qualification « {nom} » échue le {date} : elle n'est pas imprimée.",
+                    nom = q.nom,
+                    date = format::date(langue_interface(), fin)
+                ));
                 continue;
             }
         }
         let mut texte = q.nom.trim().to_string();
         if let Some(numero) = non_vide(q.numero.as_deref()) {
-            texte.push_str(&format!(" n° {numero}"));
+            texte = tr!(langue, sens = "qualification de l'entreprise suivie de son numéro"; "{nom} n° {numero}", nom = texte, numero = numero);
         }
         let mut details: Vec<String> = non_vide(q.domaine.as_deref()).map(str::to_string).into_iter().collect();
         if let Some(fin) = fin {
-            details.push(format!("valable jusqu'au {}", date_fr(fin)));
+            details.push(tr!(langue, sens = "fin de validité d'une qualification"; "valable jusqu'au {date}", date = format::date(langue, fin)));
         }
         if !details.is_empty() {
             texte.push_str(&format!(" ({})", details.join(", ")));
         }
         parties.push(texte);
     }
-    let titre = if parties.len() > 1 { "Qualifications" } else { "Qualification" };
-    (!parties.is_empty()).then(|| format!("{titre} : {}.", parties.join(" ; ")))
+    let liste = parties.join(&tr!(langue, sens = "séparateur d'une liste de qualifications"; " ; "));
+    match parties.len() {
+        0 => None,
+        1 => Some(tr!(langue; "Qualification : {liste}.", liste = liste)),
+        _ => Some(tr!(langue; "Qualifications : {liste}.", liste = liste)),
+    }
 }
 
 pub fn calculer(c: &Contexte<'_>) -> MentionsCalculees {
@@ -216,14 +223,22 @@ pub fn calculer(c: &Contexte<'_>) -> MentionsCalculees {
 }
 
 /// Indemnité forfaitaire due par un professionnel en retard de paiement (facture et Factur-X).
-pub const INDEMNITE_RECOUVREMENT: &str =
-    "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 € (art. L441-10 et D441-5 du Code de commerce).";
+pub fn indemnite_recouvrement(langue: Langue) -> String {
+    tr!(langue; "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 € (art. L441-10 et D441-5 du Code de commerce).")
+}
+
+/// Mention de la franchise en base de TVA.
+pub fn tva_non_applicable(langue: Langue) -> String {
+    tr!(langue; "TVA non applicable, art. 293 B du CGI.")
+}
 
 /// Mentions du régime de TVA (sous les totaux) : franchise, catégorie, taux, TVA sur les débits.
+/// Les mentions de la catégorie et des taux sont des textes saisis, déjà dans la langue du document.
 fn regime_tva(c: &Contexte<'_>, m: &mut MentionsCalculees) {
+    let langue = c.langue;
     let mut ajouter = |code: &str, texte: String| m.mentions.push(Mention { code: code.into(), zone: Zone::Totaux, texte });
     if c.societe.regime_tva == "franchise" {
-        ajouter("franchise", "TVA non applicable, art. 293 B du CGI.".into());
+        ajouter("franchise", tva_non_applicable(langue));
         return;
     }
     if let Some(mention) = non_vide(c.categorie_mention) {
@@ -240,110 +255,175 @@ fn regime_tva(c: &Contexte<'_>, m: &mut MentionsCalculees) {
         }
     }
     if c.societe.tva_sur_debits {
-        ajouter("tva_debits", "Option pour le paiement de la taxe d'après les débits.".into());
+        ajouter("tva_debits", tr!(langue; "Option pour le paiement de la taxe d'après les débits."));
     }
 }
 
 /// « Situation de travaux » (bâtiment), « Facture d'avancement » sinon (étape G2).
-pub fn titre_situation(s: &Societe) -> &'static str {
+pub fn titre_situation(langue: Langue, s: &Societe) -> String {
     if s.travaux() {
-        "Situation de travaux"
+        tr!(langue; "Situation de travaux")
     } else {
-        "Facture d'avancement"
+        tr!(langue; "Facture d'avancement")
     }
 }
 
 /// Lieu imprimé d'un devis ou d'une commande, selon l'activité (étape G2).
-pub fn libelle_lieu(s: &Societe) -> &'static str {
+pub fn libelle_lieu(langue: Langue, s: &Societe) -> String {
     match s.activite.as_str() {
-        "travaux" => "Lieu d'exécution des travaux",
-        "services" => "Lieu d'intervention",
-        _ => "Lieu de livraison",
+        "travaux" => tr!(langue; "Lieu d'exécution des travaux"),
+        "services" => tr!(langue; "Lieu d'intervention"),
+        _ => tr!(langue; "Lieu de livraison"),
     }
 }
 
-fn libelle_operation(categorie: &str) -> &'static str {
+/// Mention du lieu d'un devis : « Lieu d'exécution des travaux : 12 rue des Lilas, 69007 Lyon. »
+fn mention_lieu(langue: Langue, s: &Societe, adresse: &str) -> String {
+    match s.activite.as_str() {
+        "travaux" => tr!(langue; "Lieu d'exécution des travaux : {adresse}.", adresse = adresse),
+        "services" => tr!(langue; "Lieu d'intervention : {adresse}.", adresse = adresse),
+        _ => tr!(langue; "Lieu de livraison : {adresse}.", adresse = adresse),
+    }
+}
+
+fn mention_operation(langue: Langue, categorie: &str) -> String {
     match categorie {
-        "biens" => "Livraison de biens",
-        "services" => "Prestation de services",
-        _ => "Livraison de biens et prestation de services",
+        "biens" => tr!(langue; "Catégorie de l'opération : Livraison de biens."),
+        "services" => tr!(langue; "Catégorie de l'opération : Prestation de services."),
+        _ => tr!(langue; "Catégorie de l'opération : Livraison de biens et prestation de services."),
+    }
+}
+
+/// Mention d'une facture d'acompte : pourcentage et contrat facultatifs.
+fn mention_acompte(langue: Langue, pourcent: Option<String>, contrat: Option<&(TypeDocument, String)>) -> String {
+    match (pourcent, contrat) {
+        (None, None) => tr!(langue; "Facture d'acompte."),
+        (Some(p), None) => tr!(langue; "Facture d'acompte de {pourcent}.", pourcent = p),
+        (None, Some((TypeDocument::Devis, n))) => tr!(langue; "Facture d'acompte sur devis {contrat}.", contrat = n),
+        (Some(p), Some((TypeDocument::Devis, n))) => tr!(langue; "Facture d'acompte de {pourcent} sur devis {contrat}.", pourcent = p, contrat = n),
+        (None, Some((_, n))) => tr!(langue; "Facture d'acompte sur commande {contrat}.", contrat = n),
+        (Some(p), Some((_, n))) => tr!(langue; "Facture d'acompte de {pourcent} sur commande {contrat}.", pourcent = p, contrat = n),
+    }
+}
+
+fn mention_situation(langue: Langue, titre: String, numero: i64, avancement: String, contrat: Option<&(TypeDocument, String)>) -> String {
+    match contrat {
+        None => tr!(langue; "{titre} n° {numero} - avancement cumulé {avancement}.", titre = titre, numero = numero, avancement = avancement),
+        Some((TypeDocument::Devis, n)) => tr!(
+            langue;
+            "{titre} n° {numero} (devis {contrat}) - avancement cumulé {avancement}.",
+            titre = titre,
+            numero = numero,
+            contrat = n,
+            avancement = avancement
+        ),
+        Some((_, n)) => tr!(
+            langue;
+            "{titre} n° {numero} (commande {contrat}) - avancement cumulé {avancement}.",
+            titre = titre,
+            numero = numero,
+            contrat = n,
+            avancement = avancement
+        ),
+    }
+}
+
+fn mention_solde(langue: Langue, contrat: Option<&(TypeDocument, String)>) -> String {
+    match contrat {
+        None => tr!(langue; "Facture de solde."),
+        Some((TypeDocument::Devis, n)) => tr!(langue; "Facture de solde sur devis {contrat}.", contrat = n),
+        Some((_, n)) => tr!(langue; "Facture de solde sur commande {contrat}.", contrat = n),
     }
 }
 
 /// Mentions d'une facture ou d'un avoir (art. 242 nonies A, annexe II du CGI ; art. L441-9 et
-/// L441-10 du Code de commerce ; certification de TVA réduite depuis le 1er mars 2025).
+/// L441-10 du Code de commerce ; certification de TVA réduite depuis le 1er mars 2025), dans la
+/// langue du document (`c.langue`).
 pub fn calculer_facture(c: &Contexte<'_>, f: &ContexteFacture) -> MentionsCalculees {
+    let langue = c.langue;
+    let date = |iso: &str| format::date(langue, iso);
+    let euros = |centimes: i64| format::euros(langue, centimes);
+    let pourcent = |centiemes: i64| format::pourcent(langue, centiemes);
     let mut m = MentionsCalculees::default();
     let mut entete: Vec<(&str, String)> = Vec::new();
     if f.avoir {
-        if let Some((numero, date)) = &f.facture_origine {
-            entete.push(("facture_origine", format!("Avoir sur facture n° {numero} du {}.", date_fr(date))));
+        if let Some((numero, jour)) = &f.facture_origine {
+            entete.push(("facture_origine", tr!(langue; "Avoir sur facture n° {numero} du {date}.", numero = numero, date = date(jour))));
         }
     } else {
         match f.nature {
             NatureFacture::Acompte => {
-                let part = f.acompte_pourcent.map(|p| format!(" de {}", pourcent_fr(p))).unwrap_or_default();
-                let contrat = f.contrat.as_deref().map(|x| format!(" sur {x}")).unwrap_or_default();
-                entete.push(("acompte", format!("Facture d'acompte{part}{contrat}.")));
+                entete.push(("acompte", mention_acompte(langue, f.acompte_pourcent.map(pourcent), f.contrat.as_ref())));
             }
             NatureFacture::Situation => {
                 if let Some((n, avancement)) = f.situation {
-                    let contrat = f.contrat.as_deref().map(|x| format!(" ({x})")).unwrap_or_default();
-                    entete.push(("situation", format!("{} n° {n}{contrat} - avancement cumulé {}.", titre_situation(c.societe), pourcent_fr(avancement))));
+                    entete.push(("situation", mention_situation(langue, titre_situation(langue, c.societe), n, pourcent(avancement), f.contrat.as_ref())));
                 }
             }
-            NatureFacture::Solde => {
-                let contrat = f.contrat.as_deref().map(|x| format!(" sur {x}")).unwrap_or_default();
-                entete.push(("solde", format!("Facture de solde{contrat}.")));
-            }
+            NatureFacture::Solde => entete.push(("solde", mention_solde(langue, f.contrat.as_ref()))),
             NatureFacture::Standard => {}
         }
         if let Some(livraison) = non_vide(f.date_livraison.as_deref()).filter(|l| *l != f.date) {
-            entete.push(("date_livraison", format!("Date de la livraison ou de l'exécution : {}.", date_fr(livraison))));
+            entete.push(("date_livraison", tr!(langue; "Date de la livraison ou de l'exécution : {date}.", date = date(livraison))));
         }
         if let (Some(livraison), facturation) = (non_vide(f.adresse_livraison.as_deref()), non_vide(f.adresse_facturation.as_deref())) {
             if Some(livraison) != facturation {
-                entete.push(("adresse_livraison", format!("Adresse de livraison : {}.", une_ligne(livraison))));
+                entete.push(("adresse_livraison", tr!(langue; "Adresse de livraison : {adresse}.", adresse = une_ligne(livraison))));
             }
         }
     }
     if let Some(categorie) = non_vide(f.categorie_operation.as_deref()) {
-        entete.push(("operation", format!("Catégorie de l'opération : {}.", libelle_operation(categorie))));
+        entete.push(("operation", mention_operation(langue, categorie)));
     }
     if let Some(siret) = non_vide(f.client_siret.as_deref()) {
-        entete.push(("siren_client", format!("SIREN du client : {}.", &siret[..siret.len().min(9)])));
+        entete.push(("siren_client", tr!(langue; "SIREN du client : {siren}.", siren = &siret[..siret.len().min(9)])));
     }
     m.mentions.extend(entete.into_iter().map(|(code, texte)| Mention { code: code.into(), zone: Zone::Entete, texte }));
 
     regime_tva(c, &mut m);
     let mut ajouter = |code: &str, zone: Zone, texte: String| m.mentions.push(Mention { code: code.into(), zone, texte });
     if !f.avoir {
-        if let Some(texte) = qualifications(c.societe, Some(f.date.as_str()), &mut m.avertissements) {
+        if let Some(texte) = qualifications(langue, c.societe, Some(f.date.as_str()), &mut m.avertissements) {
             ajouter("qualifications", Zone::Pied, texte);
         }
     }
-    for (numero, date, ttc) in &f.acomptes_deduits {
-        ajouter("acompte_deduit", Zone::Totaux, format!("Acompte {numero} du {} déduit : {} TTC.", date_fr(date), euros_fr(*ttc)));
-    }
-    if let Some((pourcent, montant, liberation)) = &f.retenue {
-        let date = liberation.as_deref().map(|d| format!(", libérable le {}", date_fr(d))).unwrap_or_else(|| ", libérable un an après la réception des travaux".into());
+    for (numero, jour, ttc) in &f.acomptes_deduits {
         ajouter(
-            "retenue",
+            "acompte_deduit",
             Zone::Totaux,
-            format!("Retenue de garantie de {} (loi n° 71-584 du 16 juillet 1971), soit {} TTC{date}.", pourcent_fr(*pourcent), euros_fr(*montant)),
+            tr!(langue; "Acompte {numero} du {date} déduit : {montant} TTC.", numero = numero, date = date(jour), montant = euros(*ttc)),
         );
+    }
+    if let Some((taux, montant, liberation)) = &f.retenue {
+        let texte = match liberation.as_deref() {
+            Some(jour) => tr!(
+                langue;
+                "Retenue de garantie de {pourcent} (loi n° 71-584 du 16 juillet 1971), soit {montant} TTC, libérable le {date}.",
+                pourcent = pourcent(*taux),
+                montant = euros(*montant),
+                date = date(jour)
+            ),
+            None => tr!(
+                langue;
+                "Retenue de garantie de {pourcent} (loi n° 71-584 du 16 juillet 1971), soit {montant} TTC, libérable un an après la réception des travaux.",
+                pourcent = pourcent(*taux),
+                montant = euros(*montant)
+            ),
+        };
+        ajouter("retenue", Zone::Totaux, texte);
     }
 
     if !f.avoir {
         match non_vide(f.date_echeance.as_deref()) {
-            Some(e) if e != f.date => ajouter("echeance", Zone::Pied, format!("Date d'échéance : {}.", date_fr(e))),
-            _ => ajouter("echeance", Zone::Pied, "Paiement à réception de la facture.".into()),
+            Some(e) if e != f.date => ajouter("echeance", Zone::Pied, tr!(langue; "Date d'échéance : {date}.", date = date(e))),
+            _ => ajouter("echeance", Zone::Pied, tr!(langue; "Paiement à réception de la facture.")),
         }
+        // Pénalités, escompte, mentions de facture : textes des Préférences, dans la langue du document.
         if let Some(p) = non_vide(Some(c.parametres.penalites_retard.as_str())) {
             ajouter("penalites", Zone::Pied, p.to_string());
         }
         if c.parametres.indemnite_recouvrement && c.client_type != TypeClient::Particulier {
-            ajouter("indemnite", Zone::Pied, INDEMNITE_RECOUVREMENT.into());
+            ajouter("indemnite", Zone::Pied, indemnite_recouvrement(langue));
         }
         if let Some(e) = non_vide(Some(c.parametres.escompte.as_str())) {
             ajouter("escompte", Zone::Pied, e.to_string());
@@ -355,24 +435,34 @@ pub fn calculer_facture(c: &Contexte<'_>, f: &ContexteFacture) -> MentionsCalcul
 
     // Attestation de TVA réduite : travaux sur des locaux d'habitation (bâtiment seulement).
     if c.societe.regime_tva != "franchise" && !f.avoir && c.societe.travaux() {
-        for (taux, officiel, code) in [(1000, CERTIFICATION_10_FACTURE, "certification_tva_10"), (550, CERTIFICATION_55_FACTURE, "certification_tva_5_5")] {
+        for (taux, code) in [(1000, "certification_tva_10"), (550, "certification_tva_5_5")] {
             if !c.taux.iter().any(|t| t.taux == taux) {
                 continue;
             }
             match (&f.devis_certifie, f.taux_certifies.contains(&taux)) {
-                (Some((numero, date)), true) => ajouter(
+                (Some((numero, jour)), true) => ajouter(
                     code,
                     Zone::Signature,
-                    format!("Taux réduit de TVA à {} : certification du client sur le devis {numero} du {}.", pourcent_fr(taux), date_fr(date)),
+                    tr!(
+                        langue;
+                        "Taux réduit de TVA à {taux} : certification du client sur le devis {numero} du {date}.",
+                        taux = pourcent(taux),
+                        numero = numero,
+                        date = date(jour)
+                    ),
                 ),
-                _ => ajouter(code, Zone::Signature, officiel.into()),
+                _ => ajouter(code, Zone::Signature, if taux == 1000 { certification_10_facture(langue) } else { certification_55_facture(langue) }),
             }
         }
     }
     m
 }
 
+/// Mentions d'un devis, dans la langue du document (`c.langue`) ; les avertissements sont des
+/// messages d'écran.
 fn devis(c: &Contexte<'_>) -> MentionsCalculees {
+    let langue = c.langue;
+    let date = |iso: &str| format::date(langue, iso);
     let mut m = MentionsCalculees::default();
     let mut ajouter = |code: &str, zone: Zone, texte: String| m.mentions.push(Mention { code: code.into(), zone, texte });
     let franchise = c.societe.regime_tva == "franchise";
@@ -380,8 +470,8 @@ fn devis(c: &Contexte<'_>) -> MentionsCalculees {
 
     // En-tête : validité, travaux, lieu.
     match non_vide(c.date_validite) {
-        Some(d) => ajouter("validite", Zone::Entete, format!("Devis valable jusqu'au {}.", date_fr(d))),
-        None => m.avertissements.push("Date de validité du devis non précisée.".into()),
+        Some(d) => ajouter("validite", Zone::Entete, tr!(langue; "Devis valable jusqu'au {date}.", date = date(d))),
+        None => m.avertissements.push(tr!("Date de validité du devis non précisée.")),
     }
     // Travaux du bâtiment : début, durée, lieu et déchets (devis de travaux) ; ailleurs, le lieu
     // de livraison ou d'intervention s'il est indiqué (étape G2).
@@ -391,25 +481,25 @@ fn devis(c: &Contexte<'_>) -> MentionsCalculees {
     if debut.is_some() || duree.is_some() {
         let mut parties = Vec::new();
         if let Some(d) = debut {
-            parties.push(format!("Date de début des travaux : {}.", date_fr(d)));
+            parties.push(tr!(langue; "Date de début des travaux : {date}.", date = date(d)));
         }
         if let Some(d) = duree {
-            parties.push(format!("Durée estimée : {d}."));
+            parties.push(tr!(langue; "Durée estimée : {duree}.", duree = d));
         }
         ajouter("travaux", Zone::Entete, parties.join(" "));
     }
     if travaux && debut.is_none() {
-        m.avertissements.push("Date de début des travaux non précisée.".into());
+        m.avertissements.push(tr!("Date de début des travaux non précisée."));
     }
     match non_vide(c.adresse_chantier) {
-        Some(a) => ajouter("chantier", Zone::Entete, format!("{} : {}.", libelle_lieu(c.societe), une_ligne(a))),
-        None if travaux => m.avertissements.push("Adresse du chantier non précisée.".into()),
+        Some(a) => ajouter("chantier", Zone::Entete, mention_lieu(langue, c.societe, &une_ligne(a))),
+        None if travaux => m.avertissements.push(tr!("Adresse du chantier non précisée.")),
         None => {}
     }
 
-    // Totaux : régime de TVA.
+    // Totaux : régime de TVA (mentions de catégorie et de taux : textes saisis, traduits par l'appelant).
     if franchise {
-        ajouter("franchise", Zone::Totaux, "TVA non applicable, art. 293 B du CGI.".into());
+        ajouter("franchise", Zone::Totaux, tva_non_applicable(langue));
     } else if let Some(mention) = non_vide(c.categorie_mention) {
         ajouter("tva", Zone::Totaux, mention.to_string());
     } else {
@@ -427,68 +517,81 @@ fn devis(c: &Contexte<'_>) -> MentionsCalculees {
     // Pied de page.
     let s = c.societe;
     if let Some(nom) = non_vide(s.assurance_nom.as_deref()) {
-        let garantie = if travaux { " (garantie décennale)" } else { "" };
-        let mut texte = format!("Assurance professionnelle{garantie} : {nom}");
+        let mut tete = if travaux {
+            tr!(langue; "Assurance professionnelle (garantie décennale) : {nom}", nom = nom)
+        } else {
+            tr!(langue; "Assurance professionnelle : {nom}", nom = nom)
+        };
         if let Some(adresse) = non_vide(s.assurance_adresse.as_deref()) {
-            texte.push_str(&format!(", {}", une_ligne(adresse)));
+            tete.push_str(&format!(", {}", une_ligne(adresse)));
         }
+        let mut parties = vec![tete];
         if let Some(police) = non_vide(s.assurance_police.as_deref()) {
-            texte.push_str(&format!(" - contrat n° {police}"));
+            parties.push(tr!(langue; "contrat n° {police}", police = police));
         }
         if let Some(zone) = non_vide(s.assurance_zone.as_deref()) {
-            texte.push_str(&format!(" - couverture géographique : {zone}"));
+            parties.push(tr!(langue; "couverture géographique : {zone}", zone = zone));
         }
-        texte.push('.');
-        ajouter("assurance", Zone::Pied, texte);
+        ajouter("assurance", Zone::Pied, format!("{}.", parties.join(" - ")));
     }
-    if let Some(texte) = qualifications(s, c.date, &mut m.avertissements) {
+    if let Some(texte) = qualifications(langue, s, c.date, &mut m.avertissements) {
         ajouter("qualifications", Zone::Pied, texte);
     }
     if particulier {
         if let Some(nom) = non_vide(s.mediateur_nom.as_deref()) {
-            let site = non_vide(s.mediateur_site.as_deref()).map(|x| format!(" ({x})")).unwrap_or_default();
-            ajouter(
-                "mediateur",
-                Zone::Pied,
-                format!("En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {nom}{site}."),
-            );
+            let texte = match non_vide(s.mediateur_site.as_deref()) {
+                Some(site) => tr!(
+                    langue;
+                    "En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {nom} ({site}).",
+                    nom = nom,
+                    site = site
+                ),
+                None => tr!(langue; "En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {nom}.", nom = nom),
+            };
+            ajouter("mediateur", Zone::Pied, texte);
         }
     }
     match non_vide(c.gestion_dechets).filter(|_| travaux) {
-        Some(texte) => ajouter("dechets", Zone::Pied, format!("Gestion des déchets : {texte}")),
-        None if travaux => m.avertissements.push(
-            "Gestion des déchets non précisée (modalités d'enlèvement, de tri et point de collecte).".into(),
-        ),
+        Some(texte) => ajouter("dechets", Zone::Pied, tr!(langue; "Gestion des déchets : {texte}", texte = texte)),
+        None if travaux => m.avertissements.push(tr!("Gestion des déchets non précisée (modalités d'enlèvement, de tri et point de collecte).")),
         None => {}
     }
     if let Some(p) = c.acompte_pourcent.filter(|p| *p > 0) {
         ajouter(
             "acompte",
             Zone::Pied,
-            format!("Acompte de {} à la commande, soit {} TTC.", pourcent_fr(p), euros_fr(pourcentage_de(c.total_ttc, p))),
+            tr!(
+                langue;
+                "Acompte de {pourcent} à la commande, soit {montant} TTC.",
+                pourcent = format::pourcent(langue, p),
+                montant = format::euros(langue, pourcentage_de(c.total_ttc, p))
+            ),
         );
     }
     if particulier && c.hors_etablissement {
         ajouter(
             "hors_etablissement",
             Zone::Pied,
-            "Contrat conclu hors établissement : vous disposez d'un délai de rétractation de 14 jours à compter de \
-             la signature (art. L221-18 du Code de la consommation), et aucun paiement ne peut être exigé avant \
-             l'expiration d'un délai de 7 jours (art. L221-10)."
-                .into(),
+            tr!(
+                langue;
+                "Contrat conclu hors établissement : vous disposez d'un délai de rétractation de 14 jours à compter de \
+                 la signature (art. L221-18 du Code de la consommation), et aucun paiement ne peut être exigé avant \
+                 l'expiration d'un délai de 7 jours (art. L221-10)."
+            ),
         );
     }
 
-    // Signature : bon pour accord et certification de TVA à taux réduit.
+    // Signature : bon pour accord (texte des Préférences, traduit par l'appelant) et certification de TVA à
+    // taux réduit.
     if let Some(texte) = non_vide(Some(c.parametres.mentions_devis.as_str())) {
         ajouter("bon_pour_accord", Zone::Signature, texte.to_string());
     }
     if !franchise && travaux {
         if c.taux.iter().any(|t| t.taux == 1000) {
-            ajouter("certification_tva_10", Zone::Signature, CERTIFICATION_10_DEVIS.into());
+            ajouter("certification_tva_10", Zone::Signature, certification_10_devis(langue));
         }
         if c.taux.iter().any(|t| t.taux == 550) {
-            ajouter("certification_tva_5_5", Zone::Signature, CERTIFICATION_55_DEVIS.into());
+            ajouter("certification_tva_5_5", Zone::Signature, certification_55_devis(langue));
         }
     }
     m
@@ -536,6 +639,7 @@ mod tests {
 
     fn contexte<'a>(s: &'a Societe, p: &'a ParametresDocuments, taux: &'a [TauxUtilise]) -> Contexte<'a> {
         Contexte {
+            langue: Langue::Fr,
             type_document: TypeDocument::Devis,
             date: Some("2026-12-01"),
             societe: s,
@@ -597,8 +701,8 @@ mod tests {
         let s = Societe { activite: "services".into(), ..societe() };
         let m = calculer(&contexte(&s, &p, &taux));
         assert_eq!(texte(&m, "chantier"), "Lieu d'intervention : 12 rue des Lilas, 69007 Lyon.");
-        assert_eq!(titre_situation(&s), "Facture d'avancement");
-        assert_eq!(titre_situation(&societe()), "Situation de travaux");
+        assert_eq!(titre_situation(Langue::Fr, &s), "Facture d'avancement");
+        assert_eq!(titre_situation(Langue::Fr, &societe()), "Situation de travaux");
     }
 
     #[test]
@@ -637,7 +741,7 @@ mod tests {
             adresse_facturation: Some("1 rue A\n69001 Lyon".into()),
             adresse_livraison: Some("2 rue B\n69002 Lyon".into()),
             categorie_operation: Some("services".into()),
-            contrat: Some("commande C2026-0001".into()),
+            contrat: Some((TypeDocument::CommandeClient, "C2026-0001".into())),
             situation: Some((2, 5000)),
             retenue: Some((500, 3255, Some("2027-12-11".into()))),
             devis_certifie: Some(("D2026-0001".into(), "2026-11-02".into())),
@@ -700,6 +804,62 @@ mod tests {
         assert!(texte(&calculer_facture(&c, &ContexteFacture { avoir: true, ..f })).is_none(), "pas sur un avoir");
         // Sans qualification : rien.
         assert!(texte(&calculer(&contexte(&societe(), &p, &taux))).is_none());
+    }
+
+    /// Dans la langue du document : chaque mention écrite par anvaya passe par `tr!` (pseudo-langue :
+    /// `⟦…⟧`) ; les textes des Préférences, traduits par l'appelant, restent tels quels ici ; les avertissements sont
+    /// des messages d'écran ; les codes ne changent pas.
+    #[test]
+    fn mentions_dans_la_langue_du_document() {
+        let p = parametres();
+        let taux = [TauxUtilise { taux: 1000, mention: None }, TauxUtilise { taux: 550, mention: None }];
+        let s = Societe { tva_sur_debits: true, ..societe() };
+        let mut c = contexte(&s, &p, &taux);
+        c.hors_etablissement = true;
+        let en_francais: Vec<String> = codes(&calculer(&c)).into_iter().map(String::from).collect();
+        c.langue = Langue::Pseudo;
+        let configurables = ["bon_pour_accord", "penalites", "escompte", "mentions_facture", "tva"];
+        let verifier = |m: &MentionsCalculees| {
+            for x in m.mentions.iter().filter(|x| !configurables.contains(&x.code.as_str())) {
+                assert!(x.texte.starts_with('⟦'), "{} : {}", x.code, x.texte);
+            }
+            assert!(m.avertissements.iter().all(|a| !a.contains('⟦')), "{:?}", m.avertissements);
+        };
+        let devis = calculer(&c);
+        assert_eq!(codes(&devis), en_francais, "mêmes codes qu'en français");
+        verifier(&devis);
+        c.type_document = TypeDocument::Facture;
+        c.client_type = TypeClient::Entreprise;
+        for f in [
+            ContexteFacture {
+                nature: NatureFacture::Situation,
+                date: "2026-12-11".into(),
+                date_echeance: Some("2027-01-10".into()),
+                date_livraison: Some("2026-12-05".into()),
+                client_siret: Some("73282932000074".into()),
+                adresse_facturation: Some("1 rue A".into()),
+                adresse_livraison: Some("2 rue B".into()),
+                categorie_operation: Some("mixte".into()),
+                contrat: Some((TypeDocument::Devis, "D2026-0001".into())),
+                situation: Some((2, 5000)),
+                acomptes_deduits: vec![("F2026-0001".into(), "2026-11-01".into(), 12_000)],
+                retenue: Some((500, 3255, None)),
+                devis_certifie: Some(("D2026-0001".into(), "2026-11-02".into())),
+                taux_certifies: vec![1000],
+                ..Default::default()
+            },
+            ContexteFacture { nature: NatureFacture::Acompte, acompte_pourcent: Some(3000), date: "2026-12-11".into(), ..Default::default() },
+            ContexteFacture { nature: NatureFacture::Solde, contrat: Some((TypeDocument::CommandeClient, "C2026-0002".into())), date: "2026-12-11".into(), ..Default::default() },
+            ContexteFacture { avoir: true, facture_origine: Some(("F2026-0001".into(), "2026-12-01".into())), ..Default::default() },
+        ] {
+            verifier(&calculer_facture(&c, &f));
+        }
+        // Le français reste celui d'avant.
+        c.langue = Langue::Fr;
+        let f = ContexteFacture { nature: NatureFacture::Acompte, acompte_pourcent: Some(3000), contrat: Some((TypeDocument::Devis, "D2026-0001".into())), date: "2026-12-11".into(), ..Default::default() };
+        assert_eq!(calculer_facture(&c, &f).mentions[0].texte, "Facture d'acompte de 30 % sur devis D2026-0001.");
+        let f = ContexteFacture { nature: NatureFacture::Solde, contrat: Some((TypeDocument::CommandeClient, "C2026-0002".into())), date: "2026-12-11".into(), ..Default::default() };
+        assert_eq!(calculer_facture(&c, &f).mentions[0].texte, "Facture de solde sur commande C2026-0002.");
     }
 
     #[test]

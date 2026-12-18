@@ -39,10 +39,10 @@ const ETATS: Record<string, EtatAchat[]> = {
     }
     @if (type() === "bon_reception" && selection().length) {
       <div class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-2 text-sm" data-achat="selection">
-        <span>{{ selection().length }} réception{{ selection().length > 1 ? "s" : "" }} cochée{{ selection().length > 1 ? "s" : "" }}</span>
+        <span i18n>{selection().length, plural, one {{{ selection().length // i18n(ph="nombre") }} réception cochée} other {{{ selection().length // i18n(ph="nombre") }} réceptions cochées}}</span>
         <button type="button" class="btn btn-primary ml-auto" data-action="facturer_selection" [disabled]="envoi()" (click)="facturerSelection()">
           <app-icon name="file-text" class="size-4" />
-          Facturer la sélection
+          <ng-container i18n>Facturer la sélection</ng-container>
         </button>
       </div>
     }
@@ -51,6 +51,7 @@ const ETATS: Record<string, EtatAchat[]> = {
       [titreExport]="info().pluriel"
       colonneDate="date"
       placeholderRecherche="Numéro, fournisseur, objet…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes()"
       [lignes]="documents()"
       [cleLigne]="cle"
@@ -63,7 +64,7 @@ const ETATS: Record<string, EtatAchat[]> = {
     >
       <ng-template appCellule="numero" let-d>
         <a [routerLink]="[info().route, d.id]" class="font-mono text-sm font-medium text-zinc-900 hover:underline" data-document-lien (click)="$event.stopPropagation()">{{
-          d.numero ?? "Brouillon"
+          d.numero ?? brouillon
         }}</a>
       </ng-template>
       <ng-template appCellule="fournisseur" let-d>
@@ -89,7 +90,7 @@ const ETATS: Record<string, EtatAchat[]> = {
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="truck" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">{{ info().aucun }} pour le moment</p>
+          <p class="mt-4 font-medium text-zinc-900">{{ info().textes.aucunPourLeMoment }}</p>
           <p class="mt-1 max-w-sm text-sm text-zinc-500">{{ texteVide() }}</p>
         </div>
       </ng-template>
@@ -110,6 +111,7 @@ export class ListeAchatsComponent {
   protected readonly chargement = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (d: DocumentAchatResume) => d.id;
+  protected readonly brouillon = $localize`:État d'un document:Brouillon`;
   protected readonly badge = (d: DocumentAchatResume) => INFO_ETAT_ACHAT[d.etat].badge;
   protected readonly libelle = (d: DocumentAchatResume) => libelleEtatAchat(d.etat, d.type);
   /** Avancement des réceptions, pour une commande envoyée ou clôturée. */
@@ -119,52 +121,52 @@ export class ListeAchatsComponent {
   protected readonly sousTitre = computed(
     () =>
       ({
-        demande_prix: "Prix et délais demandés à vos fournisseurs ; une demande acceptée devient une commande.",
-        commande_fournisseur: "Ce que vous commandez à vos fournisseurs, depuis un devis ou une commande client, ou directement.",
-        bon_reception: "Ce que vos fournisseurs ont livré, commande par commande ; validée, une réception compte comme reçue.",
-        facture_fournisseur: "Factures de vos fournisseurs : saisies avec leur numéro, enregistrées, à payer à leur échéance.",
-        avoir_fournisseur: "Avoirs de vos fournisseurs : un crédit chez eux, à déduire de vos prochains paiements.",
+        demande_prix: $localize`Prix et délais demandés à vos fournisseurs ; une demande acceptée devient une commande.`,
+        commande_fournisseur: $localize`Ce que vous commandez à vos fournisseurs, depuis un devis ou une commande client, ou directement.`,
+        bon_reception: $localize`Ce que vos fournisseurs ont livré, commande par commande ; validée, une réception compte comme reçue.`,
+        facture_fournisseur: $localize`Factures de vos fournisseurs : saisies avec leur numéro, enregistrées, à payer à leur échéance.`,
+        avoir_fournisseur: $localize`Avoirs de vos fournisseurs : un crédit chez eux, à déduire de vos prochains paiements.`,
       })[this.type() as string] ?? "",
   );
   protected readonly texteVide = computed(
     () =>
       ({
-        demande_prix: "Demandez ses prix à un fournisseur : la demande part en PDF par email, sans prix.",
-        commande_fournisseur: "Sur un devis accepté ou une commande client, « Commander aux fournisseurs » prépare une commande par fournisseur.",
-        bon_reception: "Sur une commande envoyée, « Réceptionner » reprend ce qui reste à recevoir ; une livraison sans commande se saisit ici.",
-        facture_fournisseur: "Facturez des réceptions (cochez-les dans Réceptions), une commande, ou saisissez une facture : ses lignes, ou un montant par compte.",
-        avoir_fournisseur: "Sur une facture enregistrée, « Créer un avoir » reprend ses lignes ; un avoir sans facture se saisit ici.",
+        demande_prix: $localize`Demandez ses prix à un fournisseur : la demande part en PDF par email, sans prix.`,
+        commande_fournisseur: $localize`Sur un devis accepté ou une commande client, « Commander aux fournisseurs » prépare une commande par fournisseur.`,
+        bon_reception: $localize`Sur une commande envoyée, « Réceptionner » reprend ce qui reste à recevoir ; une livraison sans commande se saisit ici.`,
+        facture_fournisseur: $localize`Facturez des réceptions (cochez-les dans Réceptions), une commande, ou saisissez une facture : ses lignes, ou un montant par compte.`,
+        avoir_fournisseur: $localize`Sur une facture enregistrée, « Créer un avoir » reprend ses lignes ; un avoir sans facture se saisit ici.`,
       })[this.type() as string] ?? "",
   );
 
   protected readonly colonnes = computed<ColonneListe<DocumentAchatResume>[]>(() => [
-    { id: "numero", libelle: "Numéro", valeur: (d) => d.numero, masquable: false, largeur: "w-36" },
-    { id: "date", libelle: "Date", type: "date", valeur: (d) => d.date, largeur: "w-28" },
-    { id: "fournisseur", libelle: "Fournisseur", valeur: (d) => d.fournisseurNom, recherche: (d) => `${d.objet ?? ""} ${d.fournisseurCode}`, masquable: false },
+    { id: "numero", libelle: $localize`:Colonne:Numéro`, valeur: (d) => d.numero, masquable: false, largeur: "w-36" },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (d) => d.date, largeur: "w-28" },
+    { id: "fournisseur", libelle: $localize`:Colonne:Fournisseur`, valeur: (d) => d.fournisseurNom, recherche: (d) => `${d.objet ?? ""} ${d.fournisseurCode}`, masquable: false },
     ...(this.type() === "facture_fournisseur" || this.type() === "avoir_fournisseur"
       ? [
-          { id: "numeroFournisseur", libelle: "N° fournisseur", valeur: (d: DocumentAchatResume) => d.numeroFournisseur, largeur: "w-36" },
-          { id: "echeance", libelle: "Échéance", type: "date" as const, valeur: (d: DocumentAchatResume) => d.dateEcheance, largeur: "w-28" },
-          { id: "commande", libelle: "Pour", valeur: (d: DocumentAchatResume) => d.sourceNumero, largeur: "w-40", visible: false },
+          { id: "numeroFournisseur", libelle: $localize`:Colonne, numéro donné par le fournisseur:N° fournisseur`, valeur: (d: DocumentAchatResume) => d.numeroFournisseur, largeur: "w-36" },
+          { id: "echeance", libelle: $localize`:échéance (date)|Colonne:Échéance`, type: "date" as const, valeur: (d: DocumentAchatResume) => d.dateEcheance, largeur: "w-28" },
+          { id: "commande", libelle: $localize`:Colonne, document pour lequel on achète:Pour`, valeur: (d: DocumentAchatResume) => d.sourceNumero, largeur: "w-40", visible: false },
         ]
       : this.type() === "bon_reception"
       ? [
-          { id: "commande", libelle: "Commande", valeur: (d: DocumentAchatResume) => d.sourceNumero, largeur: "w-36" },
-          { id: "reference", libelle: "Bon de livraison", valeur: (d: DocumentAchatResume) => d.referenceFournisseur, largeur: "w-36" },
-          { id: "origine", libelle: "Pour", valeur: (d: DocumentAchatResume) => d.origineVente, largeur: "w-32", visible: false },
+          { id: "commande", libelle: $localize`:Colonne, commande fournisseur:Commande`, valeur: (d: DocumentAchatResume) => d.sourceNumero, largeur: "w-36" },
+          { id: "reference", libelle: $localize`:Colonne, numéro du bon de livraison du fournisseur:Bon de livraison`, valeur: (d: DocumentAchatResume) => d.referenceFournisseur, largeur: "w-36" },
+          { id: "origine", libelle: $localize`:Colonne, document pour lequel on achète:Pour`, valeur: (d: DocumentAchatResume) => d.origineVente, largeur: "w-32", visible: false },
         ]
       : [
-          { id: "origine", libelle: "Pour", valeur: (d: DocumentAchatResume) => d.origineVente, largeur: "w-32" },
-          { id: "livraison", libelle: "Livraison souhaitée", type: "date" as const, valeur: (d: DocumentAchatResume) => d.dateLivraison, largeur: "w-32" },
-          { id: "reference", libelle: "Réf. fournisseur", valeur: (d: DocumentAchatResume) => d.referenceFournisseur, visible: false },
+          { id: "origine", libelle: $localize`:Colonne, document pour lequel on achète:Pour`, valeur: (d: DocumentAchatResume) => d.origineVente, largeur: "w-32" },
+          { id: "livraison", libelle: $localize`:Colonne:Livraison souhaitée`, type: "date" as const, valeur: (d: DocumentAchatResume) => d.dateLivraison, largeur: "w-32" },
+          { id: "reference", libelle: $localize`:Colonne, référence du fournisseur:Réf. fournisseur`, valeur: (d: DocumentAchatResume) => d.referenceFournisseur, visible: false },
         ]),
     ...(this.type() === "facture_fournisseur" || this.type() === "avoir_fournisseur"
       ? [
-          { id: "totalHt", libelle: "Total HT", type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalHt), total: true, largeur: "w-32", visible: false },
-          { id: "totalTtc", libelle: "Total TTC", type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalTtc), total: true, largeur: "w-32" },
+          { id: "totalHt", libelle: $localize`:Colonne:Total HT`, type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalHt), total: true, largeur: "w-32", visible: false },
+          { id: "totalTtc", libelle: $localize`:Colonne:Total TTC`, type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalTtc), total: true, largeur: "w-32" },
           {
             id: "reste",
-            libelle: this.type() === "avoir_fournisseur" ? "Reste à imputer" : "Reste à payer",
+            libelle: this.type() === "avoir_fournisseur" ? $localize`:Colonne, avoir fournisseur:Reste à imputer` : $localize`:Colonne:Reste à payer`,
             type: "montant" as const,
             valeur: (d: DocumentAchatResume) => (d.reste === null ? null : euros(d.reste)),
             total: true,
@@ -174,11 +176,11 @@ export class ListeAchatsComponent {
       : []),
     ...(this.type() === "commande_fournisseur"
       ? [
-          { id: "totalHt", libelle: "Total HT", type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalHt), total: true, largeur: "w-32" },
-          { id: "totalTtc", libelle: "Total TTC", type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalTtc), total: true, largeur: "w-32", visible: false },
+          { id: "totalHt", libelle: $localize`:Colonne:Total HT`, type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalHt), total: true, largeur: "w-32" },
+          { id: "totalTtc", libelle: $localize`:Colonne:Total TTC`, type: "montant" as const, valeur: (d: DocumentAchatResume) => euros(d.totalTtc), total: true, largeur: "w-32", visible: false },
           {
             id: "reception",
-            libelle: "Réception",
+            libelle: $localize`:Colonne, avancement des réceptions d'une commande:Réception`,
             type: "statut" as const,
             valeur: (d: DocumentAchatResume) => d.reception,
             texte: (d: DocumentAchatResume) => this.reception(d)?.libelle ?? "",
@@ -186,24 +188,24 @@ export class ListeAchatsComponent {
           },
         ]
       : []),
-    { id: "etat", libelle: "État", type: "statut", valeur: (d) => d.etat, texte: (d) => libelleEtatAchat(d.etat, d.type), largeur: "w-32" },
+    { id: "etat", libelle: $localize`:Colonne:État`, type: "statut", valeur: (d) => d.etat, texte: (d) => libelleEtatAchat(d.etat, d.type), largeur: "w-32" },
   ]);
 
   protected readonly filtres = computed<FiltreRapide<DocumentAchatResume>[]>(() => [
-    { id: "tous", libelle: this.info().feminin || this.type() === "bon_reception" ? "Toutes" : "Tous", filtre: () => true },
+    { id: "tous", libelle: this.info().textes.tous, filtre: () => true },
     ...(this.type() === "bon_reception"
-      ? [{ id: "a_facturer", libelle: "À facturer", filtre: (d: DocumentAchatResume) => d.facturable }]
+      ? [{ id: "a_facturer", libelle: $localize`:Onglet de liste, réceptions à facturer:À facturer`, filtre: (d: DocumentAchatResume) => d.facturable }]
       : []),
     ...(this.type() === "commande_fournisseur"
       ? [
           {
             id: "a_recevoir",
-            libelle: "À recevoir",
+            libelle: $localize`:Onglet de liste, commandes à recevoir:À recevoir`,
             filtre: (d: DocumentAchatResume) => d.etat === "envoyee" && (d.reception === "aucune" || d.reception === "partielle"),
           },
         ]
       : []),
-    ...(ETATS[this.type()] ?? []).map((etat) => ({ id: etat, libelle: INFO_ETAT_ACHAT[etat].libelle, filtre: (d: DocumentAchatResume) => d.etat === etat })),
+    ...(ETATS[this.type()] ?? []).map((etat) => ({ id: etat, libelle: libelleEtatAchat(etat, this.type()), filtre: (d: DocumentAchatResume) => d.etat === etat })),
   ]);
 
   private readonly pdp = inject(PdpService);

@@ -38,37 +38,46 @@ export const ibanLisible = (iban: string | null) => (iban ?? "").replace(/(.{4})
     ChoixCompteComponent,
   ],
   template: `
-    <app-page-header title="Banques" subtitle="Comptes bancaires de l'entreprise. La banque par défaut figure sur vos factures.">
+    <app-page-header
+      title="Banques"
+      i18n-title="Titre de la page"
+      subtitle="Comptes bancaires de l'entreprise. La banque par défaut figure sur vos factures."
+      i18n-subtitle="Sous-titre de la page"
+    >
       <button type="button" class="btn btn-primary" data-banque="nouvelle" (click)="nouvelle()">
         <app-icon name="plus" class="size-4" />
-        Nouvelle banque
+        <ng-container i18n>Nouvelle banque</ng-container>
       </button>
     </app-page-header>
 
     @if (edition()) {
       <form class="card mb-6 grid gap-5 p-6 sm:grid-cols-6" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate data-banque="formulaire">
-        <app-champ class="sm:col-span-3" libelle="Nom" requis>
-          <input id="banque-nom" class="input" formControlName="nom" placeholder="Ex. Crédit Agricole" />
+        <app-champ class="sm:col-span-3" libelle="Nom" i18n-libelle="Nom de la banque" requis>
+          <input id="banque-nom" class="input" formControlName="nom" placeholder="Ex. Crédit Agricole" i18n-placeholder="Exemple de nom de banque" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Domiciliation (agence)">
+        <app-champ class="sm:col-span-3" libelle="Domiciliation (agence)" i18n-libelle>
           <input id="banque-domiciliation" class="input" formControlName="domiciliation" />
         </app-champ>
-        <app-champ class="sm:col-span-4" libelle="IBAN">
+        <app-champ class="sm:col-span-4" libelle="IBAN" i18n-libelle>
           <input id="iban" class="input font-mono uppercase" formControlName="iban" autocomplete="off" />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="BIC">
+        <app-champ class="sm:col-span-2" libelle="BIC" i18n-libelle>
           <input id="bic" class="input font-mono uppercase" formControlName="bic" autocomplete="off" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Format des virements SEPA" aide="pain.001.001.09 ; .03 si la banque refuse le fichier.">
+        <app-champ class="sm:col-span-3" libelle="Format des virements SEPA"
+          i18n-libelle
+          aide="pain.001.001.09 ; .03 si la banque refuse le fichier."
+          i18n-aide="pain.001.001.09 et .03 sont des noms de formats ISO 20022, à garder"
+        >
           <select id="banque-format-sepa" class="input" formControlName="formatSepa">
-            <option value="pain.001.001.09">pain.001.001.09 (2019, conseillé)</option>
-            <option value="pain.001.001.03">pain.001.001.03 (ancien)</option>
+            <option value="pain.001.001.09" i18n>pain.001.001.09 (2019, conseillé)</option>
+            <option value="pain.001.001.03" i18n>pain.001.001.03 (ancien)</option>
           </select>
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Compte comptable" [aide]="form.controls.compte.value ? null : 'Laissez vide pour créer un sous-compte 5121x.'">
+        <app-champ class="sm:col-span-3" libelle="Compte comptable" i18n-libelle [aide]="form.controls.compte.value ? null : textes.aideCompte">
           <app-choix-compte formControlName="compte" cle="banque-compte" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Journal">
+        <app-champ class="sm:col-span-3" libelle="Journal" i18n-libelle="journal comptable|">
           <select id="banque-journal" class="input" formControlName="journal">
             @for (j of journauxBanque(); track j.code) {
               <option [value]="j.code">{{ j.code }} - {{ j.libelle }}</option>
@@ -77,28 +86,28 @@ export const ibanLisible = (iban: string | null) => (iban ?? "").replace(/(.{4})
         </app-champ>
         <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-3">
           <input type="checkbox" class="size-4 accent-brand-600" formControlName="parDefaut" />
-          Banque par défaut (RIB imprimé sur les documents)
+          <ng-container i18n>Banque par défaut (RIB imprimé sur les documents)</ng-container>
         </label>
         <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-3">
           <input type="checkbox" class="size-4 accent-brand-600" formControlName="actif" />
-          Banque active
+          <ng-container i18n>Banque active</ng-container>
         </label>
         <div class="flex gap-2 sm:col-span-6">
-          <button type="submit" class="btn btn-primary">Enregistrer</button>
-          <button type="button" class="btn btn-secondary" (click)="edition.set(false)">Annuler</button>
+          <button type="submit" class="btn btn-primary" i18n>Enregistrer</button>
+          <button type="button" class="btn btn-secondary" (click)="edition.set(false)" i18n="bouton annuler|">Annuler</button>
         </div>
       </form>
     }
 
-    <app-liste cle="banques" titreExport="Banques" [colonnes]="colonnes" [lignes]="banques()" [cleLigne]="cle">
+    <app-liste cle="banques" titreExport="Banques" i18n-titreExport="Nom du fichier exporté" [colonnes]="colonnes" [lignes]="banques()" [cleLigne]="cle">
       <ng-template appCellule="nom" let-b>
         <span class="font-medium text-zinc-900">{{ b.nom }}</span>
         @if (b.parDefaut) {
-          <span class="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Par défaut</span>
+          <span class="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="accord avec « banque »|Badge de la banque par défaut">Par défaut</span>
         }
       </ng-template>
       <ng-template appActionsLigne let-b>
-        <button type="button" class="btn-icon" [attr.aria-label]="'Actions pour ' + b.nom" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: b }">
+        <button type="button" class="btn-icon" [attr.aria-label]="textes.actions(b.nom)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: b }">
           <app-icon name="more-horizontal" class="size-5" />
         </button>
       </ng-template>
@@ -107,11 +116,11 @@ export const ibanLisible = (iban: string | null) => (iban ?? "").replace(/(.{4})
     <ng-template #menu let-b>
       <div cdkMenu class="menu">
         <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(b)">
-          <app-icon name="pencil" class="size-4 text-zinc-400" /> Modifier
+          <app-icon name="pencil" class="size-4 text-zinc-400" /> <ng-container i18n>Modifier</ng-container>
         </button>
         @if (!b.parDefaut) {
           <button cdkMenuItem class="menu-item" data-action="supprimer" (cdkMenuItemTriggered)="supprimer(b)">
-            <app-icon name="trash" class="size-4 text-zinc-400" /> Supprimer
+            <app-icon name="trash" class="size-4 text-zinc-400" /> <ng-container i18n>Supprimer</ng-container>
           </button>
         }
       </div>
@@ -123,16 +132,25 @@ export class BanquesComponent {
   private readonly notifications = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
 
+  protected readonly textes = {
+    actions: (nom: string) => $localize`Actions pour ${nom}:nom:`,
+    aideCompte: $localize`:5121x est un numéro de compte du plan comptable français:Laissez vide pour créer un sous-compte 5121x.`,
+  };
   protected readonly banques = signal<Banque[]>([]);
   private readonly journaux = signal<Journal[]>([]);
   protected readonly journauxBanque = computed(() => this.journaux().filter((j) => j.type === "banque" && j.actif));
   protected readonly cle = (b: Banque) => b.id ?? 0;
   protected readonly colonnes: ColonneListe<Banque>[] = [
-    { id: "nom", libelle: "Banque", valeur: (b) => b.nom, masquable: false },
-    { id: "iban", libelle: "IBAN", valeur: (b) => ibanLisible(b.iban) },
-    { id: "compte", libelle: "Compte", valeur: (b) => b.compte },
-    { id: "journal", libelle: "Journal", valeur: (b) => b.journal },
-    { id: "actif", libelle: "Statut", type: "statut", valeur: (b) => (b.actif ? "Active" : "Inactive") },
+    { id: "nom", libelle: $localize`:Colonne:Banque`, valeur: (b) => b.nom, masquable: false },
+    { id: "iban", libelle: $localize`:Colonne:IBAN`, valeur: (b) => ibanLisible(b.iban) },
+    { id: "compte", libelle: $localize`:Colonne, compte comptable:Compte`, valeur: (b) => b.compte },
+    { id: "journal", libelle: $localize`:journal comptable|Colonne:Journal`, valeur: (b) => b.journal },
+    {
+      id: "actif",
+      libelle: $localize`:Colonne:Statut`,
+      type: "statut",
+      valeur: (b) => (b.actif ? $localize`:accord avec « banque »|:Active` : $localize`:accord avec « banque »|:Inactive`),
+    },
   ];
 
   protected readonly edition = signal(false);
@@ -205,7 +223,7 @@ export class BanquesComponent {
       );
       this.edition.set(false);
       await Promise.all([this.charger(), this.service.chargerComptes()]);
-      this.notifications.succes(`Banque « ${v.nom} » enregistrée.`);
+      this.notifications.succes($localize`Banque « ${v.nom}:nom: » enregistrée.`);
     } catch (e) {
       const erreur = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, erreur)) this.notifications.erreur(erreur.message);
@@ -214,9 +232,9 @@ export class BanquesComponent {
 
   protected async supprimer(b: Banque): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Supprimer cette banque ?",
-      message: `La banque « ${b.nom} » sera supprimée. Son compte comptable est conservé.`,
-      libelleConfirmer: "Supprimer",
+      titre: $localize`Supprimer cette banque ?`,
+      message: $localize`La banque « ${b.nom}:nom: » sera supprimée. Son compte comptable est conservé.`,
+      libelleConfirmer: $localize`Supprimer`,
       danger: true,
     });
     if (!ok || b.id === null) return;

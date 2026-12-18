@@ -15,6 +15,7 @@ use super::modele::{self, ModeleCharge, Question, TypeQuestion};
 use super::{publication, texte};
 use crate::error::{AppError, Resultat};
 use crate::expression::evaluation::Valeur;
+use crate::tr;
 
 /// Champ des erreurs du gabarit (éditeur du modèle).
 pub const CHAMP: &str = "gabaritCode";
@@ -66,7 +67,7 @@ pub fn analyser(gabarit: &str) -> Result<Vec<Morceau>, String> {
                 loop {
                     match it.next() {
                         Some('}') => break,
-                        Some('{') | None => return Err("Accolade « { » non fermée (écrivez {{ pour une accolade dans le texte).".into()),
+                        Some('{') | None => return Err(tr!("Accolade « { » non fermée (écrivez {{ pour une accolade dans le texte).")),
                         Some(x) => dedans.push(x),
                     }
                 }
@@ -75,7 +76,7 @@ pub fn analyser(gabarit: &str) -> Result<Vec<Morceau>, String> {
                 }
                 morceaux.push(champ(&dedans)?);
             }
-            '}' => return Err("Accolade « } » sans « { » (écrivez }} pour une accolade dans le texte).".into()),
+            '}' => return Err(tr!("Accolade « } » sans « { » (écrivez }} pour une accolade dans le texte).")),
             _ => texte.push(c),
         }
     }
@@ -83,7 +84,7 @@ pub fn analyser(gabarit: &str) -> Result<Vec<Morceau>, String> {
         morceaux.push(Morceau::Texte(texte));
     }
     if morceaux.iter().all(|m| matches!(m, Morceau::Texte(_))) {
-        return Err("Le gabarit n'a aucun champ : écrivez par exemple {essence}-{largeur:4}.".into());
+        return Err(tr!("Le gabarit n'a aucun champ : écrivez par exemple {essence}-{largeur:4}."));
     }
     Ok(morceaux)
 }
@@ -97,19 +98,19 @@ fn champ(dedans: &str) -> Result<Morceau, String> {
     if chemin == "article" {
         return match format {
             None => Ok(Morceau::Article),
-            Some(_) => Err("{article} s'écrit sans format.".into()),
+            Some(_) => Err(tr!("{article} s'écrit sans format.")),
         };
     }
     let mut segments: Vec<&str> = chemin.split('.').map(str::trim).collect();
     let question = segments.pop().unwrap_or_default();
     let code_valide = |c: &str| c.chars().next().is_some_and(|x| x.is_ascii_lowercase() || x == '_') && c.chars().all(|x| x.is_ascii_lowercase() || x.is_ascii_digit() || x == '_');
     if !code_valide(question) {
-        return Err(format!("{ecrit} : indiquez le code d'une question (minuscules, chiffres, _), ou {{article}}."));
+        return Err(tr!("{ecrit} : indiquez le code d'une question (minuscules, chiffres, _), ou {article}.", ecrit = ecrit));
     }
     let mut noeud = Vec::new();
     for s in segments {
         let Some((code, rang)) = emplacement(s) else {
-            return Err(format!("{ecrit} : un sous-produit s'écrit avec son rang, de 1 à {}, ex. {{vantaux[2].ouverture}}.", super::etat::INSTANCES_MAX));
+            return Err(tr!("{ecrit} : un sous-produit s'écrit avec son rang, de 1 à {maximum}, ex. {vantaux[2].ouverture}.", ecrit = ecrit, maximum = super::etat::INSTANCES_MAX));
         };
         noeud.push((code.to_string(), rang));
     }
@@ -119,13 +120,13 @@ fn champ(dedans: &str) -> Result<Morceau, String> {
             Some((oui, non)) => {
                 let (oui, non) = (oui.trim(), non.trim());
                 if oui.is_empty() || non.is_empty() || oui.eq_ignore_ascii_case(non) {
-                    return Err(format!("{ecrit} : deux textes différents pour oui et non, ex. {{pose:P/-}}."));
+                    return Err(tr!("{ecrit} : deux textes différents pour oui et non, ex. {pose:P/-}.", ecrit = ecrit));
                 }
                 Format::OuiNon(oui.to_string(), non.to_string())
             }
             None => match f.parse::<usize>() {
                 Ok(n) if (1..=12).contains(&n) => Format::Chiffres(n),
-                _ => return Err(format!("{ecrit} : après « : », un nombre de chiffres (1 à 12, ex. {{largeur:4}}) ou deux textes oui/non (ex. {{pose:P/-}}).")),
+                _ => return Err(tr!("{ecrit} : après « : », un nombre de chiffres (1 à 12, ex. {largeur:4}) ou deux textes oui/non (ex. {pose:P/-}).", ecrit = ecrit)),
             },
         },
     };
@@ -147,7 +148,7 @@ pub struct QuestionCode {
 pub fn verifier(gabarit: &str, chercher: &mut dyn FnMut(&[(String, usize)], &str) -> Resultat<Option<QuestionCode>>) -> Resultat<()> {
     let erreur = |m: String| Err(AppError::validation(CHAMP, m));
     if gabarit.chars().count() > LONGUEUR_MAX {
-        return erreur(format!("{LONGUEUR_MAX} caractères au plus."));
+        return erreur(tr!("{longueur_max} caractères au plus.", longueur_max = LONGUEUR_MAX));
     }
     let morceaux = analyser(gabarit).map_err(|m| AppError::validation(CHAMP, m))?;
     // Champ de longueur variable juste avant : le suivant doit en être séparé.
@@ -161,14 +162,22 @@ pub fn verifier(gabarit: &str, chercher: &mut dyn FnMut(&[(String, usize)], &str
             Morceau::Article => ("{article}".to_string(), false),
             Morceau::Champ { noeud, question, format, ecrit } => {
                 let Some(q) = chercher(noeud, question)? else {
-                    let ou = if noeud.is_empty() { "de ce modèle".to_string() } else { format!("du sous-produit « {} »", Morceau::chemin(noeud)) };
-                    return erreur(format!("{ecrit} : « {question} » n'est pas une question {ou}."));
+                    return erreur(if noeud.is_empty() {
+                        tr!("{ecrit} : « {question} » n'est pas une question de ce modèle.", ecrit = ecrit, question = question)
+                    } else {
+                        tr!(
+                            "{ecrit} : « {question} » n'est pas une question du sous-produit « {sous_produit} ».",
+                            ecrit = ecrit,
+                            question = question,
+                            sous_produit = Morceau::chemin(noeud)
+                        )
+                    });
                 };
                 let fixe = match (q.type_question, format) {
                     (TypeQuestion::ChoixUnique, Format::Libre) => {
                         let sans: Vec<&str> = q.reponses.iter().filter(|r| r.2.is_none()).map(|r| r.1.as_str()).collect();
                         if !sans.is_empty() {
-                            return erreur(format!("{ecrit} : donnez un code externe aux réponses de « {} » : {}.", q.libelle, sans.join(", ")));
+                            return erreur(tr!("{ecrit} : donnez un code externe aux réponses de « {question} » : {reponses}.", ecrit = ecrit, question = q.libelle, reponses = sans.join(", ")));
                         }
                         q.reponses.iter().filter_map(|r| r.2.as_ref()).map(|c| c.chars().count()).collect::<HashSet<_>>().len() <= 1
                     }
@@ -176,17 +185,23 @@ pub fn verifier(gabarit: &str, chercher: &mut dyn FnMut(&[(String, usize)], &str
                     (TypeQuestion::Nombre, Format::Chiffres(_)) => true,
                     (TypeQuestion::Booleen, Format::Libre) => true,
                     (TypeQuestion::Booleen, Format::OuiNon(oui, non)) => oui.chars().count() == non.chars().count(),
-                    (TypeQuestion::ChoixUnique, _) => return erreur(format!("{ecrit} : « {} » s'écrit sans format (le code externe de la réponse).", q.libelle)),
-                    (TypeQuestion::Nombre, _) => return erreur(format!("{ecrit} : un nombre s'écrit tel quel ou sur n chiffres, ex. {{{question}:4}}.")),
-                    (TypeQuestion::Booleen, _) => return erreur(format!("{ecrit} : un oui/non s'écrit O ou N, ou avec deux textes, ex. {{{question}:P/-}}.")),
-                    _ => return erreur(format!("{ecrit} : « {} » ne s'écrit pas dans un code (seulement les choix uniques, les nombres et les oui/non).", q.libelle)),
+                    (TypeQuestion::ChoixUnique, _) => return erreur(tr!("{ecrit} : « {question} » s'écrit sans format (le code externe de la réponse).", ecrit = ecrit, question = q.libelle)),
+                    (TypeQuestion::Nombre, _) => {
+                        return erreur(tr!("{ecrit} : un nombre s'écrit tel quel ou sur n chiffres, ex. {exemple}.", ecrit = ecrit, exemple = format!("{{{question}:4}}")))
+                    }
+                    (TypeQuestion::Booleen, _) => {
+                        return erreur(tr!("{ecrit} : un oui/non s'écrit O ou N, ou avec deux textes, ex. {exemple}.", ecrit = ecrit, exemple = format!("{{{question}:P/-}}")))
+                    }
+                    _ => return erreur(tr!("{ecrit} : « {question} » ne s'écrit pas dans un code (seulement les choix uniques, les nombres et les oui/non).", ecrit = ecrit, question = q.libelle)),
                 };
                 (ecrit.clone(), fixe)
             }
         };
         if let Some(avant) = &variable_avant {
-            return erreur(format!(
-                "{avant}{ecrit} : deux champs collés ne se relisent pas toujours ; séparez-les par un texte fixe ({avant}-{ecrit}) ou donnez une longueur fixe au premier ({{largeur:4}}, codes externes de même longueur)."
+            return erreur(tr!(
+                "{avant}{ecrit} : deux champs collés ne se relisent pas toujours ; séparez-les par un texte fixe ({avant}-{ecrit}) ou donnez une longueur fixe au premier ({largeur:4}, codes externes de même longueur).",
+                avant = avant,
+                ecrit = ecrit
             ));
         }
         variable_avant = (!fixe).then_some(ecrit);
@@ -208,7 +223,7 @@ fn question_en_base(conn: &Connection, modele_id: i64, emplacements: &[(String, 
             Some((enfant, maximum)) => {
                 let maximum = maximum.unwrap_or(super::etat::INSTANCES_MAX as i64).min(super::etat::INSTANCES_MAX as i64);
                 if *rang as i64 >= maximum {
-                    return Err(AppError::validation(CHAMP, format!("{e}[{}] : « {e} » a au plus {maximum} sous-produit(s).", rang + 1)));
+                    return Err(AppError::validation(CHAMP, tr!("{emplacement}[{rang}] : « {emplacement} » a au plus {maximum} sous-produit(s).", emplacement = e, rang = rang + 1, maximum = maximum)));
                 }
                 modele = enfant;
             }
@@ -275,7 +290,7 @@ pub fn rendre(gabarit: &str, racine: &Noeud<'_>, article: &str) -> Result<String
                     continue;
                 };
                 let Some(q) = n.modele.question(&question) else {
-                    return Err(format!("{ecrit} : « {question} » n'est pas une question de ce modèle."));
+                    return Err(tr!("{ecrit} : « {question} » n'est pas une question de ce modèle.", ecrit = ecrit, question = question));
                 };
                 let mut valeur = if n.visibles.contains(question.as_str()) { n.valeurs.get(question.as_str()) } else { None };
                 // Un oui/non posé sans réponse s'affiche « Non » : il s'écrit non (audit : vide,
@@ -301,7 +316,7 @@ pub fn rendre(gabarit: &str, racine: &Noeud<'_>, article: &str) -> Result<String
     }
     let code = code.trim().to_string();
     let lecture = lire(gabarit, racine.modele, &[article.to_string()], &code)
-        .map_err(|m| format!("Ce code ne se relirait pas ({m}) : rendez obligatoires les questions du code, ou séparez ses champs par un texte fixe."))?;
+        .map_err(|m| tr!("Ce code ne se relirait pas ({motif}) : rendez obligatoires les questions du code, ou séparez ses champs par un texte fixe.", motif = m))?;
     for (chemin, libelle, attendu) in attendus {
         let lu = reponse_lue(&lecture.saisie, &chemin).map(|v| match v {
             Json::Number(n) => Json::String(rust_decimal::Decimal::from_str_exact(&n.to_string()).map(|d| d.normalize().to_string()).unwrap_or_else(|_| n.to_string())),
@@ -313,8 +328,9 @@ pub fn rendre(gabarit: &str, racine: &Noeud<'_>, article: &str) -> Result<String
             (a, b) => a == b,
         };
         if !pareil {
-            return Err(format!(
-                "Ce code se relirait autrement (« {libelle} ») : rendez obligatoires les questions du code, ou séparez ses champs par un texte fixe."
+            return Err(tr!(
+                "Ce code se relirait autrement (« {question} ») : rendez obligatoires les questions du code, ou séparez ses champs par un texte fixe.",
+                question = libelle
             ));
         }
     }
@@ -343,16 +359,16 @@ fn ecrire(q: &Question, format: &Format, valeur: Option<&Valeur>, ecrit: &str) -
     match (valeur, q.type_question) {
         (None | Some(Valeur::Null), _) => Ok(String::new()),
         (Some(Valeur::Texte(c)), TypeQuestion::ChoixUnique) => {
-            let r = q.reponse(c).ok_or_else(|| format!("« {} » : la réponse « {c} » n'existe plus.", q.libelle))?;
-            r.code_externe.clone().ok_or_else(|| format!("« {} » : la réponse « {} » n'a pas de code externe.", q.libelle, r.libelle))
+            let r = q.reponse(c).ok_or_else(|| tr!("« {question} » : la réponse « {reponse} » n'existe plus.", question = q.libelle, reponse = c))?;
+            r.code_externe.clone().ok_or_else(|| tr!("« {question} » : la réponse « {reponse} » n'a pas de code externe.", question = q.libelle, reponse = r.libelle))
         }
         (Some(Valeur::Nombre(x)), TypeQuestion::Nombre) => {
             if !x.fract().is_zero() || x.is_sign_negative() {
-                return Err(format!("« {} » : {} ne s'écrit pas dans le code (un nombre entier attendu).", q.libelle, texte::nombre_fr(*x)));
+                return Err(tr!("« {question} » : {nombre} ne s'écrit pas dans le code (un nombre entier attendu).", question = q.libelle, nombre = texte::nombre_fr(*x)));
             }
             let t = x.trunc().normalize().to_string();
             match format {
-                Format::Chiffres(n) if t.len() > *n => Err(format!("« {} » : {t} ne tient pas sur {n} chiffres.", q.libelle)),
+                Format::Chiffres(n) if t.len() > *n => Err(tr!("« {question} » : {nombre} ne tient pas sur {chiffres} chiffres.", question = q.libelle, nombre = t, chiffres = n)),
                 Format::Chiffres(n) => Ok(format!("{t:0>n$}")),
                 _ => Ok(t),
             }
@@ -361,7 +377,7 @@ fn ecrire(q: &Question, format: &Format, valeur: Option<&Valeur>, ecrit: &str) -
             let (oui, non) = oui_non(format);
             Ok(if *b { oui } else { non }.to_string())
         }
-        _ => Err(format!("{ecrit} : « {} » ne s'écrit pas dans un code.", q.libelle)),
+        _ => Err(tr!("{ecrit} : « {question} » ne s'écrit pas dans un code.", ecrit = ecrit, question = q.libelle)),
     }
 }
 
@@ -384,10 +400,26 @@ struct Attente {
     nombre: Option<(String, Option<usize>)>,
     /// Le champ peut ne rien écrire (question cachée, sous-produit absent, facultative).
     vide: bool,
-    /// Ce qui est attendu, pour les messages : « Un code de « Essence » (CH, PI, ME) ».
-    quoi: String,
+    /// Ce qui est attendu, pour les messages (une phrase entière par cas : voir `message`).
+    quoi: Quoi,
     /// Codes possibles, pour « « X9 » n'est pas un code de « Essence » : CH, PI, ME ».
     codes: Option<(String, Vec<String>)>,
+}
+
+/// Ce qu'un morceau du gabarit attend, pour les messages de `message`.
+enum Quoi {
+    /// Un texte fixe du gabarit.
+    Texte(String),
+    /// Un code d'article : les codes possibles (liste courte).
+    Article(String),
+    /// Un code de réponse : libellé de la question, codes possibles (liste courte).
+    Codes(String, String),
+    /// Un nombre sur n chiffres : libellé de la question, n.
+    Chiffres(String, usize),
+    /// Un nombre : libellé de la question.
+    Nombre(String),
+    /// Un oui/non : libellé de la question, textes du oui et du non.
+    OuiNon(String, String, String),
 }
 
 fn liste_courte(codes: &[String]) -> String {
@@ -402,18 +434,18 @@ fn attentes(morceaux: &[Morceau], modele: &ModeleCharge, articles: &[String]) ->
     morceaux
         .iter()
         .map(|m| match m {
-            Morceau::Texte(t) => Ok(Attente { choix: vec![(t.clone(), None)], nombre: None, vide: false, quoi: format!("« {t} »"), codes: None }),
+            Morceau::Texte(t) => Ok(Attente { choix: vec![(t.clone(), None)], nombre: None, vide: false, quoi: Quoi::Texte(t.clone()), codes: None }),
             Morceau::Article => {
                 let mut choix: Vec<(String, Option<Lu>)> = articles.iter().map(|a| (a.clone(), Some(Lu::Article(a.clone())))).collect();
                 choix.sort_by_key(|(t, _)| std::cmp::Reverse(t.chars().count()));
-                Ok(Attente { choix, nombre: None, vide: false, quoi: format!("Un code d'article ({})", liste_courte(articles)), codes: None })
+                Ok(Attente { choix, nombre: None, vide: false, quoi: Quoi::Article(liste_courte(articles)), codes: None })
             }
             Morceau::Champ { noeud, question, format, ecrit } => {
                 let mut m = modele;
                 for (code, _) in noeud {
-                    m = &m.sous_produits.iter().find(|s| &s.code == code).ok_or_else(|| format!("{ecrit} : « {code} » n'est pas un sous-produit de ce modèle."))?.modele;
+                    m = &m.sous_produits.iter().find(|s| &s.code == code).ok_or_else(|| tr!("{ecrit} : « {sous_produit} » n'est pas un sous-produit de ce modèle.", ecrit = ecrit, sous_produit = code))?.modele;
                 }
-                let q = m.question(question).ok_or_else(|| format!("{ecrit} : « {question} » n'est pas une question de ce modèle."))?;
+                let q = m.question(question).ok_or_else(|| tr!("{ecrit} : « {question} » n'est pas une question de ce modèle.", ecrit = ecrit, question = question))?;
                 let chemin = if noeud.is_empty() { question.clone() } else { format!("{}.{question}", Morceau::chemin(noeud)) };
                 // Peut ne rien écrire : facultative, conditionnelle, ou montrée par une règle
                 // « visibilité » (audit : le code d'une question ainsi cachée ne se relisait pas).
@@ -431,7 +463,7 @@ fn attentes(morceaux: &[Morceau], modele: &ModeleCharge, articles: &[String]) ->
                             .collect();
                         let codes: Vec<String> = choix.iter().map(|(c, _)| c.clone()).collect();
                         choix.sort_by_key(|(t, _)| std::cmp::Reverse(t.chars().count()));
-                        Ok(Attente { choix, nombre: None, vide, quoi: format!("Un code de « {libelle} » ({})", liste_courte(&codes)), codes: Some((libelle.clone(), codes)) })
+                        Ok(Attente { choix, nombre: None, vide, quoi: Quoi::Codes(libelle.clone(), liste_courte(&codes)), codes: Some((libelle.clone(), codes)) })
                     }
                     (TypeQuestion::Nombre, f) => {
                         let n = match f {
@@ -439,8 +471,8 @@ fn attentes(morceaux: &[Morceau], modele: &ModeleCharge, articles: &[String]) ->
                             _ => None,
                         };
                         let quoi = match n {
-                            Some(n) => format!("« {libelle} » ({n} chiffres)"),
-                            None => format!("« {libelle} » (un nombre)"),
+                            Some(n) => Quoi::Chiffres(libelle.clone(), n),
+                            None => Quoi::Nombre(libelle.clone()),
                         };
                         Ok(Attente { choix: Vec::new(), nombre: Some((chemin, n)), vide, quoi, codes: None })
                     }
@@ -450,11 +482,11 @@ fn attentes(morceaux: &[Morceau], modele: &ModeleCharge, articles: &[String]) ->
                             choix: vec![(oui.to_string(), Some(Lu::Reponse(chemin.clone(), Json::Bool(true)))), (non.to_string(), Some(Lu::Reponse(chemin, Json::Bool(false))))],
                             nombre: None,
                             vide,
-                            quoi: format!("« {libelle} » ({oui} ou {non})"),
+                            quoi: Quoi::OuiNon(libelle.clone(), oui.to_string(), non.to_string()),
                             codes: None,
                         })
                     }
-                    _ => Err(format!("{ecrit} : « {libelle} » ne s'écrit pas dans un code.")),
+                    _ => Err(tr!("{ecrit} : « {question} » ne s'écrit pas dans un code.", ecrit = ecrit, question = libelle)),
                 }
             }
         })
@@ -554,12 +586,23 @@ impl Lecteur<'_> {
 fn message(entree: &[char], attentes: &[Attente], pos: usize, morceau: usize) -> String {
     let lu: String = entree[..pos].iter().collect();
     let reste: String = entree[pos..].iter().collect();
-    let apres = if pos > 0 { format!(" après « {lu} »") } else { String::new() };
+    let apres = pos > 0;
     let Some(a) = attentes.get(morceau) else {
-        return format!("« {reste} » en trop à la fin du code{apres}.");
+        return if apres {
+            tr!("« {reste} » en trop à la fin du code après « {lu} ».", reste = reste, lu = lu)
+        } else {
+            tr!("« {reste} » en trop à la fin du code.", reste = reste)
+        };
     };
     if reste.is_empty() {
-        return format!("{} manque à la fin du code.", a.quoi);
+        return match &a.quoi {
+            Quoi::Texte(t) => tr!("« {texte} » manque à la fin du code.", texte = t),
+            Quoi::Article(codes) => tr!("Un code d'article ({codes}) manque à la fin du code.", codes = codes),
+            Quoi::Codes(question, codes) => tr!("Un code de « {question} » ({codes}) manque à la fin du code.", question = question, codes = codes),
+            Quoi::Chiffres(question, n) => tr!("« {question} » ({chiffres} chiffres) manque à la fin du code.", question = question, chiffres = n),
+            Quoi::Nombre(question) => tr!("« {question} » (un nombre) manque à la fin du code.", question = question),
+            Quoi::OuiNon(question, oui, non) => tr!("« {question} » ({oui} ou {non}) manque à la fin du code.", question = question, oui = oui, non = non),
+        };
     }
     let extrait = |n: usize| -> String {
         let t: String = reste.chars().take(n.max(1)).collect();
@@ -568,9 +611,40 @@ fn message(entree: &[char], attentes: &[Attente], pos: usize, morceau: usize) ->
     match &a.codes {
         Some((libelle, codes)) => {
             let long = codes.iter().map(|c| c.chars().count()).max().unwrap_or(1);
-            format!("« {} » n'est pas un code de « {libelle} »{apres} : {}.", extrait(long), liste_courte(codes))
+            let (lu_ici, codes) = (extrait(long), liste_courte(codes));
+            if apres {
+                tr!("« {extrait} » n'est pas un code de « {question} » après « {lu} » : {codes}.", extrait = lu_ici, question = libelle, lu = lu, codes = codes)
+            } else {
+                tr!("« {extrait} » n'est pas un code de « {question} » : {codes}.", extrait = lu_ici, question = libelle, codes = codes)
+            }
         }
-        None => format!("{} attendu{apres}, pas « {} ».", a.quoi, extrait(12)),
+        None => attendu(&a.quoi, apres.then_some(lu.as_str()), &extrait(12)),
+    }
+}
+
+/// « X attendu (après « lu »), pas « extrait ». » : une phrase entière par cas.
+fn attendu(quoi: &Quoi, apres: Option<&str>, extrait: &str) -> String {
+    match (quoi, apres) {
+        (Quoi::Texte(t), None) => tr!("« {texte} » attendu, pas « {extrait} ».", texte = t, extrait = extrait),
+        (Quoi::Texte(t), Some(lu)) => tr!("« {texte} » attendu après « {lu} », pas « {extrait} ».", texte = t, lu = lu, extrait = extrait),
+        (Quoi::Article(codes), None) => tr!("Un code d'article ({codes}) attendu, pas « {extrait} ».", codes = codes, extrait = extrait),
+        (Quoi::Article(codes), Some(lu)) => tr!("Un code d'article ({codes}) attendu après « {lu} », pas « {extrait} ».", codes = codes, lu = lu, extrait = extrait),
+        (Quoi::Codes(question, codes), None) => tr!("Un code de « {question} » ({codes}) attendu, pas « {extrait} ».", question = question, codes = codes, extrait = extrait),
+        (Quoi::Codes(question, codes), Some(lu)) => {
+            tr!("Un code de « {question} » ({codes}) attendu après « {lu} », pas « {extrait} ».", question = question, codes = codes, lu = lu, extrait = extrait)
+        }
+        (Quoi::Chiffres(question, n), None) => tr!("« {question} » ({chiffres} chiffres) attendu, pas « {extrait} ».", question = question, chiffres = n, extrait = extrait),
+        (Quoi::Chiffres(question, n), Some(lu)) => {
+            tr!("« {question} » ({chiffres} chiffres) attendu après « {lu} », pas « {extrait} ».", question = question, chiffres = n, lu = lu, extrait = extrait)
+        }
+        (Quoi::Nombre(question), None) => tr!("« {question} » (un nombre) attendu, pas « {extrait} ».", question = question, extrait = extrait),
+        (Quoi::Nombre(question), Some(lu)) => tr!("« {question} » (un nombre) attendu après « {lu} », pas « {extrait} ».", question = question, lu = lu, extrait = extrait),
+        (Quoi::OuiNon(question, oui, non), None) => {
+            tr!("« {question} » ({oui} ou {non}) attendu, pas « {extrait} ».", question = question, oui = oui, non = non, extrait = extrait)
+        }
+        (Quoi::OuiNon(question, oui, non), Some(lu)) => {
+            tr!("« {question} » ({oui} ou {non}) attendu après « {lu} », pas « {extrait} ».", question = question, oui = oui, non = non, lu = lu, extrait = extrait)
+        }
     }
 }
 
@@ -587,16 +661,16 @@ pub fn lire(gabarit: &str, modele: &ModeleCharge, articles: &[String], texte: &s
     let attentes = attentes(&morceaux, modele, articles)?;
     let entree: Vec<char> = texte.trim().chars().collect();
     if entree.is_empty() {
-        return Err("Tapez un code.".into());
+        return Err(tr!("Tapez un code."));
     }
     if entree.len() > LONGUEUR_MAX {
-        return Err(format!("Un code a {LONGUEUR_MAX} caractères au plus."));
+        return Err(tr!("Un code a {longueur_max} caractères au plus.", longueur_max = LONGUEUR_MAX));
     }
     let mut l = Lecteur { entree: &entree, attentes: &attentes, essais: 0, plus_loin: None };
     let mut lus = Vec::new();
     if !l.lire(0, 0, &mut lus) {
         if l.essais > ESSAIS_MAX {
-            return Err("Ce code ne se relit pas : le gabarit est trop ambigu (séparez ses champs par des textes fixes).".into());
+            return Err(tr!("Ce code ne se relit pas : le gabarit est trop ambigu (séparez ses champs par des textes fixes)."));
         }
         let (pos, morceau) = l.plus_loin.unwrap_or((0, 0));
         return Err(message(&entree, &attentes, pos, morceau));
@@ -687,7 +761,7 @@ fn lire_parmi(candidats: &[Candidat], texte: &str, article_donne: bool) -> Resul
         let modele = &c.modele;
         let Some(gabarit) = modele.gabarit_code.as_deref().filter(|g| !g.trim().is_empty()) else {
             if article_donne {
-                return Err(erreur(format!("« {} » n'a pas de code de configuration : écrivez son gabarit dans le modèle « {} ».", c.designation, modele.nom)));
+                return Err(erreur(tr!("« {article} » n'a pas de code de configuration : écrivez son gabarit dans le modèle « {modele} ».", article = c.designation, modele = modele.nom)));
             }
             continue;
         };
@@ -699,11 +773,11 @@ fn lire_parmi(candidats: &[Candidat], texte: &str, article_donne: bool) -> Resul
     match lus.len() {
         1 => Ok(lus.remove(0)),
         0 if refus.len() == 1 => Err(erreur(refus.remove(0))),
-        0 => Err(erreur(format!("Aucun article ni code de configuration ne correspond à « {} ».", texte.trim()))),
-        _ => Err(erreur(format!(
-            "« {} » se lit pour plusieurs produits : {} ; choisissez d'abord l'article.",
-            texte.trim(),
-            lus.iter().map(|l| l.code.as_str()).collect::<Vec<_>>().join(", ")
+        0 => Err(erreur(tr!("Aucun article ni code de configuration ne correspond à « {code} ».", code = texte.trim()))),
+        _ => Err(erreur(tr!(
+            "« {code} » se lit pour plusieurs produits : {articles} ; choisissez d'abord l'article.",
+            code = texte.trim(),
+            articles = lus.iter().map(|l| l.code.as_str()).collect::<Vec<_>>().join(", ")
         ))),
     }
 }
@@ -748,7 +822,7 @@ fn message_de(e: AppError) -> String {
 /// se lisent pas, ou dont la configuration n'est pas complète, disent pourquoi.
 pub fn preparer_lignes(conn: &Connection, contexte: &crate::ventes::model::ContexteLignes, codes: &[CodeColle]) -> Resultat<Vec<LigneDeCode>> {
     if codes.len() > CODES_MAX {
-        return Err(AppError::validation("codes", format!("{CODES_MAX} codes au plus à la fois.")));
+        return Err(AppError::validation("codes", tr!("{maximum} codes au plus à la fois.", maximum = CODES_MAX)));
     }
     let aujourd_hui = crate::ventes::repo::aujourd_hui();
     let date = contexte.date.as_deref().filter(|d| !d.is_empty()).unwrap_or(&aujourd_hui);
@@ -759,7 +833,7 @@ pub fn preparer_lignes(conn: &Connection, contexte: &crate::ventes::model::Conte
         .map(|c| {
             let texte = c.texte.trim().to_string();
             if c.quantite.is_some_and(|q| q <= 0) {
-                return (texte, Err("La quantité doit être positive.".to_string()));
+                return (texte, Err(tr!("La quantité doit être positive.")));
             }
             if let Some(brut) = c.brut.as_deref().map(str::trim).filter(|b| !b.is_empty() && *b != texte) {
                 if let Ok(lu) = lire_parmi(&candidats, brut, false) {
@@ -780,7 +854,7 @@ pub fn preparer_lignes(conn: &Connection, contexte: &crate::ventes::model::Conte
     for (texte, lecture) in lectures {
         let ligne = match lecture {
             Err(m) => Err(m),
-            Ok(_) => preparees.next().unwrap_or_else(|| Err(AppError::base("Ligne non préparée."))).map_err(message_de),
+            Ok(_) => preparees.next().unwrap_or_else(|| Err(AppError::base(tr!("Ligne non préparée.")))).map_err(message_de),
         };
         sortie.push(match ligne {
             Ok(mut l) => {
@@ -789,11 +863,18 @@ pub fn preparer_lignes(conn: &Connection, contexte: &crate::ventes::model::Conte
                 let reecrit = l.ligne.configuration.as_ref().and_then(|c| c.get("code")).and_then(|c| c.as_str()).map(str::to_string);
                 let pareil = reecrit.as_deref().is_some_and(|r| r.split_whitespace().collect::<String>().eq_ignore_ascii_case(&texte.split_whitespace().collect::<String>()));
                 if !pareil {
-                    let obtenu = reecrit.map_or_else(|| "sans code".to_string(), |r| format!("« {r} »"));
-                    l.avertissements.insert(
-                        0,
-                        format!("« {texte} » : la configuration obtenue s'écrit {obtenu} (une réponse du code n'est pas possible, ou une règle l'a changée) : vérifiez la ligne."),
-                    );
+                    let avertissement = match reecrit {
+                        Some(obtenu) => tr!(
+                            "« {texte} » : la configuration obtenue s'écrit « {obtenu} » (une réponse du code n'est pas possible, ou une règle l'a changée) : vérifiez la ligne.",
+                            texte = texte,
+                            obtenu = obtenu
+                        ),
+                        None => tr!(
+                            "« {texte} » : la configuration obtenue s'écrit sans code (une réponse du code n'est pas possible, ou une règle l'a changée) : vérifiez la ligne.",
+                            texte = texte
+                        ),
+                    };
+                    l.avertissements.insert(0, avertissement);
                 }
                 LigneDeCode { texte, ligne: Some(l), erreur: None }
             }

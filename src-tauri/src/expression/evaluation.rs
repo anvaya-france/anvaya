@@ -10,6 +10,7 @@ use serde::Serialize;
 
 use super::syntaxe::{CibleDans, Expression, Genre, Noeud, OpBinaire, OpUnaire, Reference};
 use super::{Etendue, ErreurExpression, ResultatExpr};
+use crate::tr;
 
 /// Valeur d'une expression. Les nombres sont exacts, en unités courantes.
 #[derive(Debug, Clone, PartialEq)]
@@ -23,13 +24,14 @@ pub enum Valeur {
 }
 
 impl Valeur {
-    pub fn nom_type(&self) -> &'static str {
+    /// Nom du type, glissé dans les messages (« ici {type_obtenu} »).
+    pub fn nom_type(&self) -> String {
         match self {
-            Self::Null => "vide",
-            Self::Nombre(_) => "un nombre",
-            Self::Texte(_) => "un texte",
-            Self::Booleen(_) => "oui/non",
-            Self::Liste(_) => "une liste",
+            Self::Null => tr!(sens = "nom de type de valeur"; "vide"),
+            Self::Nombre(_) => tr!(sens = "nom de type de valeur"; "un nombre"),
+            Self::Texte(_) => tr!(sens = "nom de type de valeur"; "un texte"),
+            Self::Booleen(_) => tr!(sens = "nom de type de valeur"; "oui/non"),
+            Self::Liste(_) => tr!(sens = "nom de type de valeur"; "une liste"),
         }
     }
 }
@@ -131,9 +133,9 @@ impl Expression {
             Valeur::Nombre(n) => Ok(n),
             Valeur::Null => Err(ErreurExpression::new(
                 self.racine.etendue,
-                "Valeur manquante : une valeur utilisée par la formule est vide.",
+                tr!("Valeur manquante : une valeur utilisée par la formule est vide."),
             )),
-            v => Err(ErreurExpression::new(self.racine.etendue, format!("La formule donne {} au lieu d'un nombre.", v.nom_type()))),
+            v => Err(ErreurExpression::new(self.racine.etendue, tr!("La formule donne {type_obtenu} au lieu d'un nombre.", type_obtenu = v.nom_type()))),
         }
     }
 }
@@ -173,7 +175,7 @@ pub fn verite(v: &Valeur, etendue: Etendue) -> ResultatExpr<bool> {
         Valeur::Booleen(b) => Ok(*b),
         Valeur::Nombre(n) if *n == Decimal::ZERO => Ok(false),
         Valeur::Nombre(n) if *n == Decimal::ONE => Ok(true),
-        autre => erreur(etendue, format!("Une condition vaut vrai ou faux ; ici {}.", autre.nom_type())),
+        autre => erreur(etendue, tr!("Une condition vaut vrai ou faux ; ici {type_obtenu}.", type_obtenu = autre.nom_type())),
     }
 }
 
@@ -181,7 +183,7 @@ fn nombre_de(v: Valeur, etendue: Etendue) -> ResultatExpr<Option<Decimal>> {
     match v {
         Valeur::Null => Ok(None),
         Valeur::Nombre(n) => Ok(Some(n)),
-        autre => erreur(etendue, format!("Un nombre est attendu ; ici {}.", autre.nom_type())),
+        autre => erreur(etendue, tr!("Un nombre est attendu ; ici {type_obtenu}.", type_obtenu = autre.nom_type())),
     }
 }
 
@@ -211,7 +213,7 @@ fn comparer(a: &Valeur, b: &Valeur, etendue: Etendue) -> ResultatExpr<Option<Ord
         (Valeur::Null, _) | (_, Valeur::Null) => None,
         (Valeur::Nombre(x), Valeur::Nombre(y)) => Some(x.cmp(y)),
         (Valeur::Texte(x), Valeur::Texte(y)) => Some(texte_minuscule(x).cmp(&texte_minuscule(y))),
-        (x, y) => return erreur(etendue, format!("Comparaison impossible entre {} et {}.", x.nom_type(), y.nom_type())),
+        (x, y) => return erreur(etendue, tr!("Comparaison impossible entre {type_gauche} et {type_droite}.", type_gauche = x.nom_type(), type_droite = y.nom_type())),
     })
 }
 
@@ -223,7 +225,7 @@ fn reference(r: &Reference, ctx: &dyn Contexte) -> ResultatExpr<Valeur> {
                 None => return Ok(Valeur::Null),
             };
             if n.fract() != Decimal::ZERO || n < Decimal::ONE {
-                return erreur(index.etendue, "Le numéro d'un sous-produit est un entier à partir de 1.");
+                return erreur(index.etendue, tr!("Le numéro d'un sous-produit est un entier à partir de 1."));
             }
             // `to_usize` : « 2.00 » est 2 (la forme écrite garde ses zéros).
             let rang: usize = n.to_usize().unwrap_or(usize::MAX);
@@ -246,13 +248,13 @@ fn calculer(op: OpBinaire, g: Decimal, d: Decimal, etendue_droite: Etendue, eten
         OpBinaire::Fois => g.checked_mul(d),
         OpBinaire::Divise => {
             if d.is_zero() {
-                return erreur(etendue_droite, "Division par zéro.");
+                return erreur(etendue_droite, tr!("Division par zéro."));
             }
             g.checked_div(d)
         }
         _ => unreachable!("calcul"),
     };
-    r.ok_or_else(|| ErreurExpression::new(etendue, "Nombre trop grand."))
+    r.ok_or_else(|| ErreurExpression::new(etendue, tr!("Nombre trop grand.")))
 }
 
 /// Sous-produits d'un emplacement (premier argument de count, sum, min, max).
@@ -265,10 +267,10 @@ fn emplacement<'c>(arg: &Noeud, ctx: &'c dyn Contexte) -> Option<Vec<&'c dyn Con
 
 fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx: &dyn Contexte) -> ResultatExpr<Valeur> {
     let Some((min, max)) = arite(nom) else {
-        return erreur(etendue_nom, format!("Fonction inconnue : « {nom} »."));
+        return erreur(etendue_nom, tr!("Fonction inconnue : « {nom} ».", nom = nom));
     };
     if args.len() < min || max.is_some_and(|m| args.len() > m) {
-        return erreur(etendue, format!("Nombre d'arguments incorrect pour {nom}(…)."));
+        return erreur(etendue, tr!("Nombre d'arguments incorrect pour {nom}(…).", nom = nom));
     }
     let nombre = |i: usize| -> ResultatExpr<Option<Decimal>> { nombre_de(evaluer(&args[i], ctx)?, args[i].etendue) };
     Ok(match nom {
@@ -307,7 +309,7 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
             let decimales = if args.len() == 2 {
                 match nombre(1)? {
                     Some(d) if d.fract().is_zero() && d >= Decimal::ZERO && d <= Decimal::TEN => d.to_u32().unwrap_or(0),
-                    Some(_) => return erreur(args[1].etendue, "Le nombre de décimales va de 0 à 10."),
+                    Some(_) => return erreur(args[1].etendue, tr!("Le nombre de décimales va de 0 à 10.")),
                     None => return Ok(Valeur::Null),
                 }
             } else {
@@ -319,7 +321,7 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
         // standard ; une question vide aussi (pas de majoration sur ce qui manque).
         "est_standard" | "standard_dessous" | "standard_dessus" => {
             let Genre::Reference(Reference { racine, index: None, champ: None, .. }) = &args[0].genre else {
-                return erreur(args[0].etendue, format!("{nom}(…) s'applique à une question nombre du produit, ex. {nom}(largeur)."));
+                return erreur(args[0].etendue, tr!("{nom}(…) s'applique à une question nombre du produit, ex. {nom}(largeur).", nom = nom));
             };
             let standards = ctx.standards(racine);
             let valeur = nombre(0)?;
@@ -345,7 +347,7 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
                     None => return Ok(Valeur::Null),
                 };
                 if n.fract() != Decimal::ZERO || n < Decimal::ONE {
-                    return erreur(index.etendue, "Le numéro d'un sous-produit est un entier à partir de 1.");
+                    return erreur(index.etendue, tr!("Le numéro d'un sous-produit est un entier à partir de 1."));
                 }
                 let rang: usize = n.to_usize().unwrap_or(usize::MAX);
                 match ctx.sous_produits(racine) {
@@ -353,7 +355,7 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
                     _ => Valeur::Null,
                 }
             }
-            _ => return erreur(args[0].etendue, "label(…) s'applique à une question à choix, ex. label(poignee)."),
+            _ => return erreur(args[0].etendue, tr!("label(…) s'applique à une question à choix, ex. label(poignee).")),
         },
         "count" => {
             if let Some(liste) = emplacement(&args[0], ctx) {
@@ -370,19 +372,19 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
                 }
             } else {
                 if args.len() == 2 {
-                    return erreur(args[0].etendue, "count(…, condition) s'utilise avec des sous-produits, ex. count(vantaux, ouverture = 'ob').");
+                    return erreur(args[0].etendue, tr!("count(…, condition) s'utilise avec des sous-produits, ex. count(vantaux, ouverture = 'ob')."));
                 }
                 match evaluer(&args[0], ctx)? {
                     Valeur::Liste(l) => Valeur::Nombre(Decimal::from(l.len())),
                     Valeur::Null => Valeur::Nombre(Decimal::ZERO),
                     Valeur::Texte(_) => Valeur::Nombre(Decimal::ONE),
-                    autre => return erreur(args[0].etendue, format!("count(…) compte des sous-produits ou des réponses ; ici {}.", autre.nom_type())),
+                    autre => return erreur(args[0].etendue, tr!("count(…) compte des sous-produits ou des réponses ; ici {type_obtenu}.", type_obtenu = autre.nom_type())),
                 }
             }
         }
         "sum" | "min" | "max" => {
             let Some(liste) = emplacement(&args[0], ctx) else {
-                return erreur(args[0].etendue, format!("{nom}(…) s'utilise avec des sous-produits, ex. {nom}(vantaux, largeur)."));
+                return erreur(args[0].etendue, tr!("{nom}(…) s'utilise avec des sous-produits, ex. {nom}(vantaux, largeur).", nom = nom));
             };
             let mut valeurs = Vec::new();
             for enfant in liste {
@@ -394,7 +396,7 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
                 "sum" => {
                     let mut total = Decimal::ZERO;
                     for v in valeurs {
-                        total = total.checked_add(v).ok_or_else(|| ErreurExpression::new(etendue, "Nombre trop grand."))?;
+                        total = total.checked_add(v).ok_or_else(|| ErreurExpression::new(etendue, tr!("Nombre trop grand.")))?;
                     }
                     Valeur::Nombre(total)
                 }
@@ -402,7 +404,7 @@ fn appel(nom: &str, etendue_nom: Etendue, args: &[Noeud], etendue: Etendue, ctx:
                 _ => valeurs.into_iter().max().map_or(Valeur::Null, Valeur::Nombre),
             }
         }
-        _ => return erreur(etendue_nom, format!("Fonction inconnue : « {nom} ».")),
+        _ => return erreur(etendue_nom, tr!("Fonction inconnue : « {nom} ».", nom = nom)),
     })
 }
 
@@ -438,7 +440,7 @@ pub fn evaluer(n: &Noeud, ctx: &dyn Contexte) -> ResultatExpr<Valeur> {
             let resultat = match op {
                 OpBinaire::Egal | OpBinaire::Different => match egal(&a, &b) {
                     Some(e) => e == (*op == OpBinaire::Egal),
-                    None => return erreur(n.etendue, "Une question à choix multiple se teste avec IN, ex. 'ob' IN options."),
+                    None => return erreur(n.etendue, tr!("Une question à choix multiple se teste avec IN, ex. 'ob' IN options.")),
                 },
                 _ => match comparer(&a, &b, n.etendue)? {
                     None => false,

@@ -8,12 +8,13 @@ use serde_json::json;
 
 use super::model::{
     EvenementPdp, FOURNISSEUR_SUPERPDP, PreparationEnvoiPdp, TransmissionPdp, extraire_siren,
-    info_statut, statut_principal,
+    info_statut, libelle_statut_enregistre, statut_principal, traduire_libelles,
 };
 use super::parametres;
 use super::superpdp::FactureCreeeSuperPdp;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::impression::fichiers::{self, FichierDocument};
 use crate::ventes::{Action, TypeDocument, repo};
 
@@ -21,9 +22,12 @@ const COLONNES: &str = "id, document_id, fichier_id, fournisseur, environnement,
 
 fn lire_ligne(r: &rusqlite::Row<'_>) -> rusqlite::Result<TransmissionPdp> {
     let statut_code: String = r.get(8)?;
-    let (_, categorie) = info_statut(&statut_code);
+    // Le libellé enregistré (`statut_libelle`, français) est une donnée : l'affichage le recalcule
+    // depuis le code, dans la langue de l'interface.
+    let (statut_libelle, categorie) = info_statut(&statut_code);
     let evenements_json: String = r.get(10)?;
-    let evenements: Vec<EvenementPdp> = serde_json::from_str(&evenements_json).unwrap_or_default();
+    let mut evenements: Vec<EvenementPdp> = serde_json::from_str(&evenements_json).unwrap_or_default();
+    traduire_libelles(&mut evenements);
     Ok(TransmissionPdp {
         id: r.get(0)?,
         document_id: r.get(1)?,
@@ -34,7 +38,7 @@ fn lire_ligne(r: &rusqlite::Row<'_>) -> rusqlite::Result<TransmissionPdp> {
         reference_externe: r.get(6)?,
         regle_traitement: r.get(7)?,
         statut_code,
-        statut_libelle: r.get(9)?,
+        statut_libelle,
         statut_categorie: categorie.to_string(),
         evenements,
         erreur: r.get(11)?,
@@ -61,7 +65,7 @@ pub fn lire_une(conn: &Connection, transmission_id: i64) -> Resultat<Transmissio
         lire_ligne,
     )
     .optional()?
-    .ok_or_else(|| AppError::validation("pdp", "Transmission PDP introuvable."))
+    .ok_or_else(|| AppError::validation("pdp", tr!("Transmission PDP introuvable.")))
 }
 
 /// Indique si au moins une transmission précédente a déjà abouti sans rejet ni erreur locale.
@@ -77,22 +81,22 @@ pub fn charger_facturx_fige(conn: &Connection, document_id: i64) -> Resultat<(St
     if !d.actions.contains(&Action::EnvoyerPdp) {
         return Err(AppError::validation(
             "action",
-            "Seule une facture émise (non annulée) ou un avoir émis peut être transmis par PDP.",
+            tr!("Seule une facture émise (non annulée) ou un avoir émis peut être transmis par PDP."),
         ));
     }
     let numero = d.numero.clone().ok_or_else(|| {
-        AppError::validation("document", "Ce document n'a pas encore de numéro définitif.")
+        AppError::validation("document", tr!("Ce document n'a pas encore de numéro définitif."))
     })?;
     let (fichier, octets) = fichiers::fige(conn, document_id)?.ok_or_else(|| {
         AppError::validation(
             "fichier",
-            "Aucun PDF Factur-X figé n'est archivé pour ce document. Affichez d'abord l'aperçu PDF.",
+            tr!("Aucun PDF Factur-X figé n'est archivé pour ce document. Affichez d'abord l'aperçu PDF."),
         )
     })?;
     if !fichier.facturx {
         return Err(AppError::validation(
             "fichier",
-            "Le PDF archivé de ce document ne contient pas de données Factur-X (document antérieur à la génération Factur-X).",
+            tr!("Le PDF archivé de ce document ne contient pas de données Factur-X (document antérieur à la génération Factur-X)."),
         ));
     }
     Ok((numero, d.type_document, fichier, octets))
@@ -114,7 +118,7 @@ pub fn preparer(conn: &Connection, chemin_base: &Path, document_id: i64) -> Resu
     if !d.actions.contains(&Action::EnvoyerPdp) {
         return Err(AppError::validation(
             "action",
-            "Seule une facture émise (non annulée) ou un avoir émis peut être transmis par PDP.",
+            tr!("Seule une facture émise (non annulée) ou un avoir émis peut être transmis par PDP."),
         ));
     }
     let p = parametres::lire(conn, chemin_base)?;
@@ -134,20 +138,21 @@ pub fn preparer(conn: &Connection, chemin_base: &Path, document_id: i64) -> Resu
 
     let mut avertissements = Vec::new();
     if !facturx_present {
-        avertissements.push(
-            "Aucun PDF Factur-X figé n'est disponible pour ce document (impossible de le transmettre tel quel).".to_string(),
-        );
+        avertissements.push(tr!(
+            "Aucun PDF Factur-X figé n'est disponible pour ce document (impossible de le transmettre tel quel)."
+        ));
     }
     if client_siren.is_none() {
-        avertissements.push(
-            "Le client n'a pas de SIRET renseigné sur cette facture : le routage PDP français (0225:SIREN) risque d'échouer.".to_string(),
-        );
+        avertissements.push(tr!(
+            "Le client n'a pas de SIRET renseigné sur cette facture : le routage PDP français (0225:SIREN) risque d'échouer."
+        ));
     }
     if let (Some(soc_pdp), Some(siren_loc)) = (&p.societe, &vendeur_siren) {
         if soc_pdp.siren != *siren_loc {
-            avertissements.push(format!(
-                "Le SIREN du compte Super PDP ({}) diffère de celui de votre entreprise ({}).",
-                soc_pdp.siren, siren_loc
+            avertissements.push(tr!(
+                "Le SIREN du compte Super PDP ({siren_pdp}) diffère de celui de votre entreprise ({siren}).",
+                siren_pdp = soc_pdp.siren,
+                siren = siren_loc
             ));
         }
     }
@@ -185,7 +190,7 @@ pub fn enregistrer_succes(
 ) -> Resultat<TransmissionPdp> {
     let (statut_code, statut_libelle) = statut_principal(&creee.evenements);
     let evenements_json = serde_json::to_string(&creee.evenements)
-        .map_err(|e| AppError::base(format!("Sérialisation des événements PDP : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Sérialisation des événements PDP : {e}", e = e)))?;
     let identifiant_pdp = creee.id.to_string();
     let ref_ext = creee.external_id.as_deref().unwrap_or(reference_ext);
     let env = if environnement == "production" { "production" } else { "sandbox" };
@@ -236,7 +241,7 @@ pub fn enregistrer_echec(
     reference_ext: &str,
     erreur: &str,
 ) -> Resultat<TransmissionPdp> {
-    let (libelle, _) = info_statut("local:erreur");
+    let libelle = libelle_statut_enregistre("local:erreur");
     let env = if environnement == "production" { "production" } else { "sandbox" };
     conn.execute(
         "INSERT INTO transmissions_pdp (
@@ -265,7 +270,7 @@ pub fn mettre_a_jour_evenements(
 ) -> Resultat<TransmissionPdp> {
     let (statut_code, statut_libelle) = statut_principal(evenements);
     let evenements_json = serde_json::to_string(evenements)
-        .map_err(|e| AppError::base(format!("Sérialisation des événements PDP : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Sérialisation des événements PDP : {e}", e = e)))?;
     let erreur_ev = evenements
         .iter()
         .rev()

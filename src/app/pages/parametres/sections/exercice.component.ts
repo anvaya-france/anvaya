@@ -12,7 +12,7 @@ import { appliquerErreurServeur, effacerErreursServeur } from "../../../shared/u
 import { AvecModificationsNonEnregistrees } from "../../../shared/ui/garde-modifications";
 import { SectionFormulaireComponent } from "../../../shared/ui/mise-en-page";
 import { NotificationService } from "../../../shared/ui/notifications";
-import { DateAppPipe } from "../../../core/i18n/dates";
+import { DateAppPipe, formaterDate } from "../../../core/i18n/dates";
 
 /**
  * Préférences › Exercice : dates de l'exercice en cours ; les exercices avec leurs écritures
@@ -26,19 +26,21 @@ import { DateAppPipe } from "../../../core/i18n/dates";
     <div class="space-y-8">
       <app-section-formulaire
         titre="Exercice en cours"
+        i18n-titre
         description="Le premier exercice peut durer jusqu'à 24 mois, les suivants 12 mois au plus. La clôture se fera depuis Comptabilité › Clôture."
+        i18n-description
       >
         <form class="card grid gap-5 p-6 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
-          <app-champ libelle="Début" requis>
+          <app-champ libelle="Début" i18n-libelle="Début de l'exercice" requis>
             <input id="dateDebut" type="date" class="input" formControlName="dateDebut" />
           </app-champ>
-          <app-champ libelle="Fin" requis>
+          <app-champ libelle="Fin" i18n-libelle="Fin de l'exercice" requis>
             <input id="dateFin" type="date" class="input" formControlName="dateFin" />
           </app-champ>
           <div class="sm:col-span-2">
             <button type="submit" class="btn btn-primary" [disabled]="!courant()">
               <app-icon name="check" class="size-4" />
-              Enregistrer
+              <ng-container i18n>Enregistrer</ng-container>
             </button>
           </div>
         </form>
@@ -46,29 +48,35 @@ import { DateAppPipe } from "../../../core/i18n/dates";
 
       <app-section-formulaire
         titre="Exercices"
+        i18n-titre
         description="Leurs écritures et la dernière numérotée. Les écritures se valident dans Comptabilité › Contrôle › Validation."
+        i18n-description
       >
         <div class="card overflow-hidden">
           <table class="data-table" data-exercices="liste">
             <thead>
               <tr>
-                <th scope="col">Période</th>
-                <th scope="col">Statut</th>
-                <th scope="col" class="text-right">Écritures</th>
-                <th scope="col" class="text-right">Validées</th>
-                <th scope="col">Dernier n°</th>
+                <th scope="col" i18n>Période</th>
+                <th scope="col" i18n>Statut</th>
+                <th scope="col" class="text-right" i18n="écriture comptable|Colonne">Écritures</th>
+                <th scope="col" class="text-right" i18n="validation des écritures|Colonne, écritures validées">Validées</th>
+                <th scope="col" i18n="Colonne, dernier numéro d'écriture">Dernier n°</th>
               </tr>
             </thead>
             <tbody>
               @for (e of exercices(); track e.id) {
                 <tr [attr.data-exercice]="e.dateDebut">
-                  <td>Du {{ e.dateDebut | dateApp: "longue" }} au {{ e.dateFin | dateApp: "longue" }}</td>
+                  <td i18n="Période de l'exercice">Du {{ e.dateDebut | dateApp: "longue" // i18n(ph="debut") }} au {{ e.dateFin | dateApp: "longue" // i18n(ph="fin") }}</td>
                   <td>
                     <span
                       class="rounded-full px-2 py-0.5 text-xs font-medium"
                       [class]="e.cloture ? 'bg-zinc-100 text-zinc-600' : 'bg-emerald-50 text-emerald-800'"
                     >
-                      {{ e.cloture ? "Clôturé" : "Ouvert" }}
+                      @if (e.cloture) {
+                        <ng-container i18n="clôture de l'exercice|Statut de l'exercice">Clôturé</ng-container>
+                      } @else {
+                        <ng-container i18n="Statut de l'exercice">Ouvert</ng-container>
+                      }
                     </span>
                   </td>
                   <td class="text-right tabular-nums">{{ compta(e.id)?.ecritures ?? "" }}</td>
@@ -80,11 +88,11 @@ import { DateAppPipe } from "../../../core/i18n/dates";
           </table>
           <div class="flex flex-wrap items-center gap-3 border-t border-zinc-200 p-4 text-sm">
             @if (verrou(); as v) {
-              <span class="text-zinc-600" data-exercices="verrou">Comptabilité verrouillée jusqu'au {{ v | dateApp: "longue" }}.</span>
+              <span class="text-zinc-600" data-exercices="verrou" i18n>Comptabilité verrouillée jusqu'au {{ v | dateApp: "longue" // i18n(ph="date") }}.</span>
             }
             <button type="button" class="btn btn-secondary ml-auto" data-action="creer-exercice-suivant" (click)="creerSuivant()">
               <app-icon name="plus" class="size-4" />
-              Créer l'exercice suivant
+              <ng-container i18n>Créer l'exercice suivant</ng-container>
             </button>
           </div>
         </div>
@@ -132,7 +140,7 @@ export class ExerciceComponent implements AvecModificationsNonEnregistrees {
       await this.charger();
       const dernier = this.exercices().at(-1);
       if (this.exercices().length > avant && dernier) {
-        this.notifications.succes(`Exercice créé du ${dernier.dateDebut.split("-").reverse().join("/")} au ${dernier.dateFin.split("-").reverse().join("/")}.`);
+        this.notifications.succes($localize`Exercice créé du ${formaterDate(dernier.dateDebut)}:debut: au ${formaterDate(dernier.dateFin)}:fin:.`);
       }
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -147,7 +155,7 @@ export class ExerciceComponent implements AvecModificationsNonEnregistrees {
     const v = this.form.getRawValue();
     try {
       await this.service.modifierExercice(c.id, v.dateDebut, v.dateFin);
-      this.notifications.succes("Dates de l'exercice enregistrées.");
+      this.notifications.succes($localize`Dates de l'exercice enregistrées.`);
       await this.charger();
     } catch (e) {
       const erreur = versErreurApp(e);

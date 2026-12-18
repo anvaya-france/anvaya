@@ -1,7 +1,8 @@
 import { enEuros } from "../catalogue/calcul-catalogue";
 import { EtapeEtat, FichierReponse, QuestionEtat, ReponseEtat, SaisieConfiguration, ValeurReponse, VarianteSaisie } from "./configurateur.model";
 import { localeCourante } from "../i18n/langue";
-import { versPointDecimal } from "../i18n/nombres";
+import { formaterNombre, versPointDecimal } from "../i18n/nombres";
+import { selonNombre } from "../i18n/pluriel";
 
 export function saisieVide(): SaisieConfiguration {
   return { reponses: {}, sousProduits: {} };
@@ -67,17 +68,26 @@ export function montant(dixMilliemes: number): string {
 
 /** Libellé de la plus-value d'une réponse dans sa vignette. */
 export function libelleSurcout(r: ReponseEtat): string | null {
-  if (r.deSerie) return "de série";
+  if (r.deSerie) return $localize`:Plus-value d'une réponse du configurateur, réponse fournie de base:de série`;
   if (r.surcout === null) return null;
-  if (r.surcout === 0) return "inclus";
+  if (r.surcout === 0) return $localize`:accord avec « surcoût »|Plus-value d'une réponse du configurateur, quand elle est nulle:inclus`;
   return `${r.surcout > 0 ? "+" : "−"} ${montant(Math.abs(r.surcout))}`;
 }
 
 /** « 4 semaines », « 10 jours ». */
 export function delaiLisible(jours: number): string {
-  if (jours <= 0) return "immédiat";
-  if (jours % 7 === 0) return jours === 7 ? "1 semaine" : `${jours / 7} semaines`;
-  return jours === 1 ? "1 jour" : `${jours} jours`;
+  if (jours <= 0) return $localize`:accord avec « délai »|Délai de fabrication nul:immédiat`;
+  if (jours % 7 === 0) {
+    const semaines = jours / 7;
+    return selonNombre(semaines, {
+      one: $localize`:Délai de fabrication:${semaines}:nombre: semaine`,
+      other: $localize`:Délai de fabrication:${semaines}:nombre: semaines`,
+    });
+  }
+  return selonNombre(jours, {
+    one: $localize`:Délai de fabrication:${jours}:nombre: jour`,
+    other: $localize`:Délai de fabrication:${jours}:nombre: jours`,
+  });
 }
 
 /** Nombre à la française, sans zéros inutiles. */
@@ -93,7 +103,7 @@ export function valeurLisible(q: QuestionEtat): string {
     const codes = Array.isArray(v) ? v : [String(v)];
     return codes.map((c) => q.reponses.find((r) => r.code === c)?.libelle ?? c).join(", ");
   }
-  if (typeof v === "boolean") return v ? "oui" : "non";
+  if (typeof v === "boolean") return v ? $localize`:Réponse à une question oui / non, dans le récapitulatif:oui` : $localize`:Réponse à une question oui / non, dans le récapitulatif:non`;
   if (typeof v === "number") return `${nombreLisible(v)}${q.unite ? ` ${q.unite}` : ""}`;
   if (typeof v === "object" && !Array.isArray(v)) return v.nom;
   return String(v);
@@ -106,24 +116,44 @@ export function fichierDe(v: ValeurReponse | undefined): FichierReponse | null {
 
 /** « 1,2 Mo », « 350 Ko ». */
 export function tailleLisible(octets: number): string {
-  if (octets >= 1024 * 1024) return `${(octets / (1024 * 1024)).toLocaleString(localeCourante(), { maximumFractionDigits: 1 })} Mo`;
-  return `${Math.max(1, Math.round(octets / 1024))} Ko`;
+  if (octets >= 1024 * 1024) {
+    const taille = formaterNombre(octets / (1024 * 1024), { maximumFractionDigits: 1 });
+    return $localize`:Taille d'un fichier en mégaoctets:${taille}:taille: Mo`;
+  }
+  const taille = formaterNombre(Math.max(1, Math.round(octets / 1024)));
+  return $localize`:Taille d'un fichier en kilooctets:${taille}:taille: Ko`;
 }
 
 /** Bornes d'une question numérique : « Entre 400 et 2 400 mm », « …, par pas de 64 Go ». */
 export function bornes(q: QuestionEtat): string | null {
+  // Chaque valeur porte l'unité (« 2 400 mm ») ; le minimum d'un intervalle, non (« Entre 400 et 2 400 mm »).
   const u = q.unite ? ` ${q.unite}` : "";
-  const pas = q.pas !== null && q.pas > 0 && q.pas !== 1 ? `par pas de ${nombreLisible(q.pas)}${u}` : null;
-  let texte: string | null = null;
-  if (q.min !== null && q.max !== null) texte = `Entre ${nombreLisible(q.min)} et ${nombreLisible(q.max)}${u}`;
-  else if (q.min !== null) texte = `Au moins ${nombreLisible(q.min)}${u}`;
-  else if (q.max !== null) texte = `Au plus ${nombreLisible(q.max)}${u}`;
-  if (pas) return texte ? `${texte}, ${pas}` : pas.charAt(0).toUpperCase() + pas.slice(1);
-  return texte;
+  const avecUnite = (n: number) => `${nombreLisible(n)}${u}`;
+  const pas = q.pas !== null && q.pas > 0 && q.pas !== 1 ? avecUnite(q.pas) : null;
+  if (q.min !== null && q.max !== null) {
+    const min = nombreLisible(q.min);
+    const max = avecUnite(q.max);
+    return pas
+      ? $localize`:Bornes d'une question numérique:Entre ${min}:minimum: et ${max}:maximum:, par pas de ${pas}:pas:`
+      : $localize`:Bornes d'une question numérique:Entre ${min}:minimum: et ${max}:maximum:`;
+  }
+  if (q.min !== null) {
+    const min = avecUnite(q.min);
+    return pas
+      ? $localize`:Bornes d'une question numérique:Au moins ${min}:minimum:, par pas de ${pas}:pas:`
+      : $localize`:Bornes d'une question numérique:Au moins ${min}:minimum:`;
+  }
+  if (q.max !== null) {
+    const max = avecUnite(q.max);
+    return pas
+      ? $localize`:Bornes d'une question numérique:Au plus ${max}:maximum:, par pas de ${pas}:pas:`
+      : $localize`:Bornes d'une question numérique:Au plus ${max}:maximum:`;
+  }
+  return pas ? $localize`:Bornes d'une question numérique:Par pas de ${pas}:pas:` : null;
 }
 
 /** Ce qui s'écrit quand aucune raison ne s'affiche (mode client, formule à revoir). */
-export const SANS_MOTIF = "Indisponible avec ces choix.";
+export const SANS_MOTIF = $localize`:Réponse grisée du configurateur, sans raison affichable:Indisponible avec ces choix.`;
 
 /**
  * Raisons affichées pour une réponse grisée (étape U1) : en mode client, les formules citées
@@ -278,12 +308,12 @@ export function nomPropose(etapes: EtapeEtat[], chemins: string[], rang: number)
     const texte = q ? valeurLisible(q) : "-";
     if (texte !== "-") return texte;
   }
-  return `Variante ${rang}`;
+  return $localize`:Nom proposé pour une variante de configuration:Variante ${rang}:numero:`;
 }
 
 /** Écart de prix d'une variante : « + 165,30 € », « − 90,00 € », « même prix ». */
 export function ecartLisible(ecart: number): string {
-  if (ecart === 0) return "même prix";
+  if (ecart === 0) return $localize`:Écart de prix nul entre une variante et la configuration retenue:même prix`;
   return `${ecart > 0 ? "+" : "−"} ${montant(Math.abs(ecart))}`;
 }
 

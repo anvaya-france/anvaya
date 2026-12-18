@@ -13,6 +13,7 @@ use super::etat::{renseignee, Noeud};
 use super::modele::{Question, Reponse, TypeQuestion};
 use super::texte;
 use crate::error::Resultat;
+use crate::tr;
 use crate::expression::evaluation::{evaluer, verite, Contexte, Valeur};
 use crate::expression::syntaxe::{CibleDans, Genre, Noeud as Terme, OpBinaire, OpUnaire, Reference};
 use crate::expression::{Etendue, Expression};
@@ -77,7 +78,9 @@ impl Lexique {
 }
 
 /// « Sans motif connu » : rien ne s'explique mieux.
-const SANS_MOTIF: &str = "Indisponible avec ces choix.";
+fn sans_motif() -> String {
+    tr!("Indisponible avec ces choix.")
+}
 
 /// Pourquoi la réponse `r` de la question `q` est grisée dans ce nœud (la configuration est
 /// déjà évaluée). Les conditions sont relues dans le même ordre que le moteur.
@@ -91,7 +94,7 @@ pub fn indisponibilite(n: &Noeud, q: &Question, r: &Reponse, lexique: &Lexique) 
         let expression = match Expression::analyser(texte) {
             Ok(e) => e,
             Err(e) if !filtre => {
-                motifs.push(Motif { texte: format!("Condition à revoir dans le modèle : {}", e.message), technique: true });
+                motifs.push(Motif { texte: tr!("Condition à revoir dans le modèle : {erreur}", erreur = e.message), technique: true });
                 break;
             }
             Err(_) => continue,
@@ -104,14 +107,14 @@ pub fn indisponibilite(n: &Noeud, q: &Question, r: &Reponse, lexique: &Lexique) 
                 break;
             }
             Err(e) if !filtre => {
-                motifs.push(Motif { texte: format!("Condition à revoir dans le modèle : {}", e.message), technique: true });
+                motifs.push(Motif { texte: tr!("Condition à revoir dans le modèle : {erreur}", erreur = e.message), technique: true });
                 break;
             }
             Err(_) => continue,
         }
     }
     if motifs.is_empty() {
-        motifs.push(Motif { texte: SANS_MOTIF.into(), technique: false });
+        motifs.push(Motif { texte: sans_motif(), technique: false });
     }
     Indisponibilite { motifs }
 }
@@ -176,16 +179,23 @@ fn contraire(op: OpBinaire) -> OpBinaire {
     }
 }
 
-/// Ce qu'il faut, devant la valeur attendue.
-fn attente(op: OpBinaire) -> &'static str {
+/// Ce qu'il faut : la valeur attendue, précédée de ce que demande l'opérateur (« au moins 700 mm »).
+fn attente(op: OpBinaire, valeur: &str) -> String {
     match op {
-        OpBinaire::SupEgal => "au moins ",
-        OpBinaire::Sup => "plus de ",
-        OpBinaire::InfEgal => "au plus ",
-        OpBinaire::Inf => "moins de ",
-        OpBinaire::Different => "autre que ",
-        _ => "",
+        OpBinaire::SupEgal => tr!("au moins {valeur}", valeur = valeur),
+        OpBinaire::Sup => tr!("plus de {valeur}", valeur = valeur),
+        OpBinaire::InfEgal => tr!("au plus {valeur}", valeur = valeur),
+        OpBinaire::Inf => tr!("moins de {valeur}", valeur = valeur),
+        OpBinaire::Different => tr!("autre que {valeur}", valeur = valeur),
+        _ => valeur.to_string(),
     }
+}
+
+/// Une raison : « Largeur : au moins 700 mm (actuellement 600 mm) ». `condition` est ce qu'il
+/// faudrait (« au moins 700 mm », « avec Porte-bagages »…), `etat` ce qu'il y a
+/// (« actuellement 600 mm », « cette réponse : 550 »…).
+fn raison(sujet: &str, condition: &str, etat: &str) -> String {
+    tr!("{sujet} : {condition} ({etat})", sujet = sujet, condition = condition, etat = etat)
 }
 
 fn reference(t: &Terme) -> Option<&Reference> {
@@ -214,7 +224,7 @@ impl<'a, 'm> Lecteur<'a, 'm> {
 
     /// Le terme cité tel quel (repli, technique).
     fn brut(&self, t: &Terme) -> Vec<Motif> {
-        vec![Motif { texte: format!("Condition non remplie : {}", extrait(self.texte, t.etendue)), technique: true }]
+        vec![Motif { texte: tr!("Condition non remplie : {condition}", condition = extrait(self.texte, t.etendue)), technique: true }]
     }
 
     /// Phrases pour un terme faux.
@@ -238,7 +248,7 @@ impl<'a, 'm> Lecteur<'a, 'm> {
                 let b = self.faux(d);
                 let technique = a.iter().chain(&b).any(|m| m.technique);
                 let joindre = |l: &[Motif]| l.iter().map(|m| m.texte.as_str()).collect::<Vec<_>>().join(" ; ");
-                vec![Motif { texte: format!("{} ; ou {}", joindre(&a), joindre(&b)), technique }]
+                vec![Motif { texte: tr!("{premiere} ; ou {seconde}", premiere = joindre(&a), seconde = joindre(&b)), technique }]
             }
             Genre::Binaire(op, g, d) if est_comparaison(*op) => self.comparaison(*op, g, d, t),
             Genre::Unaire(OpUnaire::Non, x) => match &x.genre {
@@ -265,18 +275,18 @@ impl<'a, 'm> Lecteur<'a, 'm> {
             Sujet { nom: def.map_or_else(|| humain(p), |d| d.nom.clone()), unite: def.and_then(|d| d.unite.clone()), question: None, propriete: def, porteur }
         };
         Some(match (r.racine.as_str(), r.champ.as_ref().map(|(c, _)| c.as_str())) {
-            ("reponse", Some("code")) => Sujet { nom: "Code".into(), unite: None, question: None, propriete: None, porteur: Porteur::Reponse },
-            ("reponse", Some("designation")) => Sujet { nom: "Désignation".into(), unite: None, question: None, propriete: None, porteur: Porteur::Reponse },
+            ("reponse", Some("code")) => Sujet { nom: tr!("Code"), unite: None, question: None, propriete: None, porteur: Porteur::Reponse },
+            ("reponse", Some("designation")) => Sujet { nom: tr!("Désignation"), unite: None, question: None, propriete: None, porteur: Porteur::Reponse },
             ("reponse", Some(p)) => par_propriete(p, Porteur::Reponse),
             ("article", Some(p)) => par_propriete(p, Porteur::Produit),
             ("parent", Some(c)) => Sujet { nom: humain(c), unite: None, question: None, propriete: None, porteur: Porteur::Produit },
-            ("client", Some("tarif")) => Sujet { nom: "Liste de prix".into(), unite: None, question: None, propriete: None, porteur: Porteur::Produit },
-            ("client", Some(_)) => Sujet { nom: "Client".into(), unite: None, question: None, propriete: None, porteur: Porteur::Produit },
+            ("client", Some("tarif")) => Sujet { nom: tr!("Liste de prix"), unite: None, question: None, propriete: None, porteur: Porteur::Produit },
+            ("client", Some(_)) => Sujet { nom: tr!("Client"), unite: None, question: None, propriete: None, porteur: Porteur::Produit },
             (q, Some(p)) if modele.question(q).is_some() => {
                 let libelle = modele.question(q).map(|q| q.libelle.clone()).unwrap_or_default();
                 par_propriete(p, Porteur::Question(libelle))
             }
-            ("quantite", None) => Sujet { nom: "Quantité".into(), unite: None, question: None, propriete: None, porteur: Porteur::Produit },
+            ("quantite", None) => Sujet { nom: tr!("Quantité"), unite: None, question: None, propriete: None, porteur: Porteur::Produit },
             (code, None) => match modele.question(code) {
                 Some(q) => Sujet { nom: q.libelle.clone(), unite: q.unite.clone(), question: Some(q), propriete: None, porteur: Porteur::Produit },
                 None => Sujet {
@@ -303,11 +313,11 @@ impl<'a, 'm> Lecteur<'a, 'm> {
             c.to_string()
         };
         match v {
-            Valeur::Null => "non renseigné".into(),
+            Valeur::Null => tr!("non renseigné"),
             Valeur::Nombre(n) => format!("{}{}", texte::nombre_fr(*n), s.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default()),
             Valeur::Texte(t) => code(t),
-            Valeur::Booleen(b) => if *b { "oui" } else { "non" }.into(),
-            Valeur::Liste(l) if l.is_empty() => "aucune".into(),
+            Valeur::Booleen(b) => if *b { tr!("oui") } else { tr!("non") },
+            Valeur::Liste(l) if l.is_empty() => tr!(sens = "accord avec « réponse »"; "aucune"),
             Valeur::Liste(l) => l.iter().map(|c| code(c)).collect::<Vec<_>>().join(", "),
         }
     }
@@ -316,10 +326,10 @@ impl<'a, 'm> Lecteur<'a, 'm> {
     fn etat(&self, s: &Sujet, v: &Valeur) -> String {
         let valeur = self.ecrire(v, s);
         match &s.porteur {
-            Porteur::Reponse => format!("cette réponse : {valeur}"),
-            Porteur::Question(q) => format!("« {q} » : {valeur}"),
+            Porteur::Reponse => tr!("cette réponse : {valeur}", valeur = valeur),
+            Porteur::Question(q) => tr!("« {question} » : {valeur}", question = q, valeur = valeur),
             Porteur::Produit if *v == Valeur::Null => valeur,
-            Porteur::Produit => format!("actuellement {valeur}"),
+            Porteur::Produit => tr!("actuellement {valeur}", valeur = valeur),
         }
     }
 
@@ -332,12 +342,11 @@ impl<'a, 'm> Lecteur<'a, 'm> {
             // Un calcul à gauche (« largeur * hauteur ») : cité tel quel.
             let neutre = Sujet { nom: String::new(), unite: None, question: None, propriete: None, porteur: Porteur::Produit };
             return vec![Motif {
-                texte: format!(
-                    "« {} » : {}{} (actuellement {})",
-                    extrait(self.texte, g.etendue),
-                    attente(op),
-                    self.ecrire(&attendu, &neutre),
-                    self.ecrire(&actuel, &neutre)
+                texte: tr!(
+                    "« {calcul} » : {condition} (actuellement {valeur})",
+                    calcul = extrait(self.texte, g.etendue),
+                    condition = attente(op, &self.ecrire(&attendu, &neutre)),
+                    valeur = self.ecrire(&actuel, &neutre)
                 ),
                 technique: true,
             }];
@@ -346,13 +355,20 @@ impl<'a, 'm> Lecteur<'a, 'm> {
         // socket du processeur), sinon avec celui de gauche (unité, libellés).
         let sujet_droit = reference(d).and_then(|r| self.sujet(r));
         let ecrite = self.ecrire(&attendu, sujet_droit.as_ref().filter(|s| s.question.is_some() || s.propriete.is_some()).unwrap_or(&sujet));
-        let source = match sujet_droit.as_ref().map(|s| (&s.porteur, s.question)) {
-            Some((Porteur::Question(q), _)) => format!(", {} « {q} »", if op == OpBinaire::Egal { "comme" } else { "selon" }),
-            Some((Porteur::Produit, Some(q))) => format!(", {} « {} »", if op == OpBinaire::Egal { "comme" } else { "selon" }, q.libelle),
-            Some((Porteur::Reponse, _)) => ", selon cette réponse".into(),
-            _ => String::new(),
+        let attendu = attente(op, &ecrite);
+        // D'où vient la valeur attendue : une autre question, ou la réponse examinée.
+        let question = match sujet_droit.as_ref().map(|s| (&s.porteur, s.question)) {
+            Some((Porteur::Question(q), _)) => Some(q.clone()),
+            Some((Porteur::Produit, Some(q))) => Some(q.libelle.clone()),
+            _ => None,
         };
-        vec![Motif { texte: format!("{} : {}{ecrite}{source} ({})", sujet.nom, attente(op), self.etat(&sujet, &actuel)), technique: false }]
+        let condition = match (question, sujet_droit.as_ref().map(|s| &s.porteur)) {
+            (Some(q), _) if op == OpBinaire::Egal => tr!("{attendu}, comme « {question} »", attendu = attendu, question = q),
+            (Some(q), _) => tr!("{attendu}, selon « {question} »", attendu = attendu, question = q),
+            (None, Some(Porteur::Reponse)) => tr!("{attendu}, selon cette réponse", attendu = attendu),
+            _ => attendu,
+        };
+        vec![Motif { texte: raison(&sujet.nom, &condition, &self.etat(&sujet, &actuel)), technique: false }]
     }
 
     /// `x IN (…)` ou `'code' IN question_multiple` est faux (ou vrai, sous un NOT).
@@ -366,8 +382,12 @@ impl<'a, 'm> Lecteur<'a, 'm> {
                     let Some(v) = self.valeur(e) else { return self.brut(t) };
                     valeurs.push(self.ecrire(&v, &sujet));
                 }
-                let attendu = if negation { format!("autre que {}", valeurs.join(", ")) } else { valeurs.join(" ou ") };
-                vec![Motif { texte: format!("{} : {attendu} ({})", sujet.nom, self.etat(&sujet, &actuel)), technique: false }]
+                let attendu = if negation {
+                    tr!("autre que {valeur}", valeur = valeurs.join(", "))
+                } else {
+                    valeurs.into_iter().reduce(|liste, suivante| tr!("{liste} ou {suivante}", liste = liste, suivante = suivante)).unwrap_or_default()
+                };
+                vec![Motif { texte: raison(&sujet.nom, &attendu, &self.etat(&sujet, &actuel)), technique: false }]
             }
             // 'acc-porte' IN accessoires
             (None, CibleDans::Valeur(v)) => {
@@ -375,8 +395,8 @@ impl<'a, 'm> Lecteur<'a, 'm> {
                     return self.brut(t);
                 };
                 let element = self.ecrire(&code, &sujet);
-                let attendu = if negation { format!("sans {element}") } else { format!("avec {element}") };
-                vec![Motif { texte: format!("{} : {attendu} ({})", sujet.nom, self.etat(&sujet, &actuel)), technique: false }]
+                let attendu = if negation { tr!("sans {element}", element = element) } else { tr!("avec {element}", element = element) };
+                vec![Motif { texte: raison(&sujet.nom, &attendu, &self.etat(&sujet, &actuel)), technique: false }]
             }
             _ => self.brut(t),
         }
@@ -386,8 +406,8 @@ impl<'a, 'm> Lecteur<'a, 'm> {
     /// `attendu` ; `t` est le terme entier, cité en repli.
     fn oui_non(&self, x: &Terme, attendu: bool, t: &Terme) -> Vec<Motif> {
         let (Some(sujet), Some(actuel)) = (reference(x).and_then(|r| self.sujet(r)), self.valeur(x)) else { return self.brut(t) };
-        let attendu = if attendu { "oui" } else { "non" };
-        vec![Motif { texte: format!("{} : {attendu} ({})", sujet.nom, self.etat(&sujet, &actuel)), technique: false }]
+        let attendu = if attendu { tr!("oui") } else { tr!("non") };
+        vec![Motif { texte: raison(&sujet.nom, &attendu, &self.etat(&sujet, &actuel)), technique: false }]
     }
 }
 

@@ -17,10 +17,12 @@ use crate::commun::saisie::texte;
 use crate::email::envoi::{self as courriel, CanalEnvoi, Courriel};
 use crate::email::parametres as reglages_email;
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
 use crate::impression::emetteur;
 use crate::impression::fichiers::empreinte;
 use crate::impression::pieces::{self, TypePiece};
 use crate::reglements::statut::nom_client_sql;
+use crate::tr;
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
@@ -86,7 +88,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<RelanceDetail> {
     let resume = conn
         .query_row(&format!("{} WHERE r.id = ?1", select_resume()), [id], resume)
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Relance introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Relance introuvable.")))?;
     let (objet, corps, note, date_limite, taux_penalites) = conn.query_row(
         "SELECT objet, corps, note, date_limite, taux_penalites FROM relances WHERE id = ?1",
         [id],
@@ -120,17 +122,17 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<RelanceDetail> {
 /// lettre (aussi pour un email) est rendue et archivée. L'email est envoyé ensuite (`envoyer`).
 pub fn creer(conn: &mut Connection, d: &DemandeRelance, jour: &str, email_regle: bool) -> Resultat<i64> {
     if !matches!(d.canal.as_str(), "lettre" | "email" | "telephone") {
-        return erreur("canal", "Canal : lettre, email ou téléphone.");
+        return erreur("canal", tr!("Canal : lettre, email ou téléphone."));
     }
     let prop = propositions::pour_client(conn, jour, d.client_id, Some(d.niveau))?;
     let n = parametres::niveau(conn, d.niveau)?;
     let p = parametres::lire(conn)?;
     if d.canal == "email" {
         if prop.email.is_none() {
-            return erreur("canal", "Ce client n'a pas d'adresse email : relancez-le par lettre.");
+            return erreur("canal", tr!("Ce client n'a pas d'adresse email : relancez-le par lettre."));
         }
         if !email_regle {
-            return erreur("canal", "L'envoi d'emails n'est pas réglé : Préférences › Email.");
+            return erreur("canal", tr!("L'envoi d'emails n'est pas réglé : Préférences › Email."));
         }
     }
     let note = texte(d.note.clone());
@@ -146,13 +148,13 @@ pub fn creer(conn: &mut Connection, d: &DemandeRelance, jour: &str, email_regle:
             let lignes: Vec<String> = std::iter::once(prop.client_nom.clone()).chain(adresse.iter().filter_map(|l| l.as_str().map(String::from))).collect();
             (textes.objet_lettre.clone(), textes.lettre_texte.clone(), Some(lignes.join("\n")))
         }
-        _ => (format!("{} par téléphone", n.libelle), note.clone().unwrap_or_default(), None),
+        _ => (format!("{} par téléphone", n.libelle), note.clone().unwrap_or_default(), None), // i18n-ignorer : donnée (objet enregistré)
     };
     tx.execute(
         "INSERT INTO relances (numero, client_id, niveau, date, canal, destinataire, objet, corps, note, total_du, penalites,
-                               indemnites, taux_penalites, date_limite, donnees, statut_envoi)
+                               indemnites, taux_penalites, date_limite, donnees, statut_envoi, langue)
          VALUES (:numero, :client, :niveau, :date, :canal, :destinataire, :objet, :corps, :note, :du, :penalites, :indemnites,
-                 :taux, :limite, :donnees, :statut)",
+                 :taux, :limite, :donnees, :statut, :langue)",
         named_params! {
             ":numero": numero, ":client": d.client_id, ":niveau": d.niveau, ":date": jour, ":canal": d.canal,
             ":destinataire": destinataire, ":objet": objet, ":corps": corps, ":note": note,
@@ -160,6 +162,8 @@ pub fn creer(conn: &mut Connection, d: &DemandeRelance, jour: &str, email_regle:
             ":taux": if prop.penalites > 0 { p.taux_penalites } else { 0 }, ":limite": prop.date_limite,
             ":donnees": donnees.as_ref().map(Value::to_string),
             ":statut": (d.canal == "email").then_some("a_envoyer"),
+            // La langue du client, celle des textes figés de la relance.
+            ":langue": textes.langue,
         },
     )?;
     let id = tx.last_insert_rowid();
@@ -170,8 +174,8 @@ pub fn creer(conn: &mut Connection, d: &DemandeRelance, jour: &str, email_regle:
         )?;
     }
     if let Some(donnees) = donnees {
-        let (octets, _) = lettres::rendre_lettre(&tx, donnees, &format!("anvaya/relance/{id}"), jour)?;
-        pieces::stocker(&tx, TypePiece::Relance, id, &nom_lettre(&numero, &prop.client_nom), &octets)?;
+        let (octets, _) = lettres::rendre_lettre(&tx, donnees, &format!("anvaya/relance/{id}"), jour, textes.langue)?;
+        pieces::stocker(&tx, TypePiece::Relance, id, &nom_lettre(textes.langue, &numero, &prop.client_nom), &octets)?;
     }
     audit::tracer(
         &tx,
@@ -200,32 +204,33 @@ pub struct PretRelance {
 /// Prépare l'email d'une relance : son texte figé, la lettre en PDF, les factures si le niveau
 /// le prévoit (leur original figé).
 pub fn preparer_email(conn: &Connection, chemin_base: &Path, id: i64) -> Resultat<PretRelance> {
-    let (numero, canal, destinataire, objet, corps, niveau, client): (String, String, Option<String>, String, String, i64, String) = conn
+    #[allow(clippy::type_complexity)]
+    let (numero, canal, destinataire, objet, corps, niveau, client, langue): (String, String, Option<String>, String, String, i64, String, Langue) = conn
         .query_row(
             &format!(
-                "SELECT r.numero, r.canal, r.destinataire, r.objet, r.corps, r.niveau, {} FROM relances r JOIN clients c ON c.id = r.client_id WHERE r.id = ?1",
+                "SELECT r.numero, r.canal, r.destinataire, r.objet, r.corps, r.niveau, {}, r.langue FROM relances r JOIN clients c ON c.id = r.client_id WHERE r.id = ?1",
                 nom_client_sql("c")
             ),
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Relance introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Relance introuvable.")))?;
     if canal != "email" {
-        return erreur("canal", "Cette relance n'est pas un email.");
+        return erreur("canal", tr!("Cette relance n'est pas un email."));
     }
     let p = reglages_email::lire(conn, chemin_base)?;
     if !p.configure {
-        return erreur("email", "L'envoi d'emails n'est pas réglé : Préférences › Email.");
+        return erreur("email", tr!("L'envoi d'emails n'est pas réglé : Préférences › Email."));
     }
     let a = courriel::adresses(destinataire.as_deref().unwrap_or_default(), "destinataire")?;
     if a.is_empty() {
-        return erreur("destinataire", "Pas d'adresse email pour cette relance.");
+        return erreur("destinataire", tr!("Pas d'adresse email pour cette relance."));
     }
     let e = emetteur::actuel(conn)?;
     let de = courriel::expediteur(&p, &e)?;
-    let lettre = pieces::original(conn, TypePiece::Relance, id)?.ok_or_else(|| AppError::base("La lettre de la relance n'a pas été archivée."))?;
-    let mut pieces_jointes = vec![(courriel::nom_ascii(&nom_lettre(&numero, &client)), lettre)];
+    let lettre = pieces::original(conn, TypePiece::Relance, id)?.ok_or_else(|| AppError::base(tr!("La lettre de la relance n'a pas été archivée.")))?;
+    let mut pieces_jointes = vec![(courriel::nom_ascii(&nom_lettre(langue, &numero, &client)), lettre)];
     if parametres::niveau(conn, niveau)?.joindre_factures {
         let mut stmt = conn.prepare(
             "SELECT DISTINCT e.document_id FROM relances_lignes l JOIN echeances_clients e ON e.id = l.echeance_id WHERE l.relance_id = ?1",
@@ -313,14 +318,14 @@ pub fn modifier_suivi(conn: &mut Connection, echeance_id: i64, s: SaisieSuiviEch
             |r| r.get(0),
         )
         .optional()?;
-    let Some(date_document) = date_document else { return erreur("id", "Échéance introuvable.") };
+    let Some(date_document) = date_document else { return erreur("id", tr!("Échéance introuvable.")) };
     let date_report = texte(s.date_report.clone());
     if let Some(d) = &date_report {
         if NaiveDate::parse_from_str(d, "%Y-%m-%d").is_err() {
-            return erreur("dateReport", "Date invalide.");
+            return erreur("dateReport", tr!("Date invalide."));
         }
         if d.as_str() < date_document.as_str() {
-            return erreur("dateReport", "La date convenue ne peut pas précéder la facture.");
+            return erreur("dateReport", tr!("La date convenue ne peut pas précéder la facture."));
         }
     }
     let motif_litige = if s.litige { texte(s.motif_litige.clone()) } else { None };
@@ -352,7 +357,7 @@ pub fn suspension(conn: &Connection, client_id: i64) -> Resultat<SuspensionClien
         Ok(SuspensionClient { suspendues: r.get(0)?, motif: r.get(1)? })
     })
     .optional()?
-    .ok_or_else(|| AppError::validation("clientId", "Client introuvable."))
+    .ok_or_else(|| AppError::validation("clientId", tr!("Client introuvable.")))
 }
 
 /// Suspend (ou reprend) les relances d'un client : il n'est plus proposé dans « Relances à faire ».

@@ -10,7 +10,7 @@
 pub const NOM: &str = "anvaya";
 /// Sous le nom, dans le menu (lu par le front ; le test vérifie qu'il est le même).
 #[cfg_attr(not(test), allow(dead_code))]
-pub const SLOGAN: &str = "Devis et gestion commerciale";
+pub const SLOGAN: &str = "Devis et gestion commerciale"; // i18n-ignorer : traduit par le front (application.ts)
 
 #[cfg(test)]
 mod tests {
@@ -30,7 +30,8 @@ mod tests {
         assert!(lire("../src/index.html").contains(&format!("<title>{NOM}</title>")), "src/index.html");
         let ts = lire("../src/app/core/application.ts");
         assert!(ts.contains(&format!("NOM_APPLICATION = \"{NOM}\"")), "src/app/core/application.ts : NOM_APPLICATION");
-        assert!(ts.contains(&format!("SLOGAN = \"{SLOGAN}\"")), "src/app/core/application.ts : SLOGAN");
+        // Le slogan est traduit à l'écran : la source française reste la même qu'ici.
+        assert!(ts.contains(&format!("SLOGAN = $localize`:Slogan sous le logo:{SLOGAN}`")), "src/app/core/application.ts : SLOGAN");
         // Identifiant interne (dossier des données) : ne suit plus le nom affiché.
         assert_eq!(conf["identifier"], "com.anvaya.app");
     }

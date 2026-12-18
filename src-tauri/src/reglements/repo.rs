@@ -17,6 +17,7 @@ use crate::parametres::exercices;
 use crate::error::{AppError, Resultat};
 use crate::ventes::mentions::euros_fr;
 use crate::ventes::repo::aujourd_hui;
+use crate::tr;
 
 /// Paiement en espèces au-delà duquel la loi l'interdit à un résident (art. L112-6 et D112-3
 /// du Code monétaire et financier) : signalé, jamais refusé.
@@ -114,7 +115,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ReglementDetail> {
     let resume = conn
         .query_row(&sql, [id], resume)
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Règlement introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Règlement introuvable.")))?;
     let (banque_id, document_lie_id, remarque, motif_rejet, cree_le, modifie_le) = conn.query_row(
         "SELECT banque_id, document_lie_id, remarque, motif_rejet, cree_le, modifie_le FROM reglements_clients WHERE id = ?1",
         [id],
@@ -174,9 +175,9 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ReglementDetail> {
 }
 
 fn avertissement_especes() -> String {
-    format!(
-        "Paiement en espèces de plus de {} : interdit pour un client résidant en France (art. L112-6 du Code monétaire et financier).",
-        euros_fr(PLAFOND_ESPECES)
+    tr!(
+        "Paiement en espèces de plus de {montant} : interdit pour un client résidant en France (art. L112-6 du Code monétaire et financier).",
+        montant = euros_fr(PLAFOND_ESPECES)
     )
 }
 
@@ -190,7 +191,7 @@ pub fn lire_parametres(conn: &Connection) -> Resultat<ParametresReglements> {
 
 pub fn enregistrer_parametres(conn: &Connection, p: ParametresReglements) -> Resultat<ParametresReglements> {
     if !(0..=10_000).contains(&p.ecart_max) {
-        return erreur("ecartMax", "L'écart toléré va de 0 à 100,00 €.");
+        return erreur("ecartMax", tr!("L'écart toléré va de 0 à 100,00 €."));
     }
     conn.execute("UPDATE parametres_reglements SET ecart_max = ?1 WHERE id = 1", [p.ecart_max])?;
     lire_parametres(conn)
@@ -207,31 +208,31 @@ struct Controle {
 }
 
 fn controler(conn: &Connection, s: &mut SaisieReglement) -> Resultat<Controle> {
-    let Some(client_id) = s.client_id else { return erreur("clientId", "Choisissez le client.") };
+    let Some(client_id) = s.client_id else { return erreur("clientId", tr!("Choisissez le client.")) };
     let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM clients WHERE id = ?1)", [client_id], |r| r.get(0))?;
     if !existe {
-        return erreur("clientId", "Client introuvable.");
+        return erreur("clientId", tr!("Client introuvable."));
     }
     s.date = s.date.trim().to_string();
     if !date_valide(&s.date) {
-        return erreur("date", "Date invalide.");
+        return erreur("date", tr!("Date invalide."));
     }
     if s.date > aujourd_hui() {
-        return erreur("date", "Un règlement ne peut pas être daté d'un jour à venir.");
+        return erreur("date", tr!("Un règlement ne peut pas être daté d'un jour à venir."));
     }
     exercices::verifier_ouvert(conn, "date", &s.date)?;
     let moyen: Option<bool> =
         conn.query_row("SELECT actif FROM moyens_paiement WHERE code = ?1", [&s.moyen], |r| r.get(0)).optional()?;
     match moyen {
-        None => return erreur("moyen", "Choisissez le moyen de paiement."),
-        Some(false) => return erreur("moyen", "Ce moyen de paiement est désactivé (Préférences › Règlements)."),
+        None => return erreur("moyen", tr!("Choisissez le moyen de paiement.")),
+        Some(false) => return erreur("moyen", tr!("Ce moyen de paiement est désactivé (Préférences › Règlements).")),
         Some(true) => {}
     }
     if s.montant <= 0 {
-        return erreur("montant", "Le montant doit être positif.");
+        return erreur("montant", tr!("Le montant doit être positif."));
     }
     if s.montant > 100_000_000_000 {
-        return erreur("montant", "Montant trop élevé.");
+        return erreur("montant", tr!("Montant trop élevé."));
     }
     s.reference = texte(s.reference.take());
     s.tireur = texte(s.tireur.take());
@@ -246,7 +247,7 @@ fn controler(conn: &Connection, s: &mut SaisieReglement) -> Resultat<Controle> {
     if let Some(b) = banque_id {
         let active: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM banques WHERE id = ?1 AND actif = 1)", [b], |r| r.get(0))?;
         if !active {
-            return erreur("banqueId", "Banque inconnue ou désactivée.");
+            return erreur("banqueId", tr!("Banque inconnue ou désactivée."));
         }
     }
     if s.moyen != "cheque" {
@@ -257,15 +258,15 @@ fn controler(conn: &Connection, s: &mut SaisieReglement) -> Resultat<Controle> {
     if let Some(d) = &s.deposer_apres_le
         && !date_valide(d)
     {
-        return erreur("deposerApresLe", "Date invalide.");
+        return erreur("deposerApresLe", tr!("Date invalide."));
     }
     if let Some(doc) = s.document_lie_id {
         let lie: Option<(String, i64)> =
             conn.query_row("SELECT type, client_id FROM documents_vente WHERE id = ?1", [doc], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
         match lie {
             Some((t, c)) if (t == "devis" || t == "commande_client") && c == client_id => {}
-            Some(_) => return erreur("documentLieId", "Un acompte se rattache à un devis ou une commande de ce client."),
-            None => return erreur("documentLieId", "Document introuvable."),
+            Some(_) => return erreur("documentLieId", tr!("Un acompte se rattache à un devis ou une commande de ce client.")),
+            None => return erreur("documentLieId", tr!("Document introuvable.")),
         }
     }
     Ok(Controle { client_id, banque_id })
@@ -281,55 +282,61 @@ fn controler_affectations(conn: &Connection, s: &SaisieReglement, client_id: i64
     let mut par_echeance: HashMap<i64, i64> = HashMap::new();
     for (i, a) in s.affectations.iter().enumerate() {
         if a.montant <= 0 {
-            return erreur(&format!("affectations.{i}.montant"), "Le montant affecté doit être positif.");
+            return erreur(&format!("affectations.{i}.montant"), tr!("Le montant affecté doit être positif."));
         }
         *par_echeance.entry(a.echeance_id).or_default() += a.montant;
     }
     let mut ecarts: HashMap<i64, i64> = HashMap::new();
     for (i, e) in s.ecarts.iter().enumerate() {
         if e.montant <= 0 {
-            return erreur(&format!("ecarts.{i}.montant"), "Un écart doit être positif.");
+            return erreur(&format!("ecarts.{i}.montant"), tr!("Un écart doit être positif."));
         }
         *ecarts.entry(e.echeance_id).or_default() += e.montant;
     }
     for echeance in par_echeance.keys().chain(ecarts.keys()) {
         let Some((client, reste)) = ouvertes.get(echeance) else {
-            return erreur("affectations", "Cette échéance est déjà réglée ou n'existe pas.");
+            return erreur("affectations", tr!("Cette échéance est déjà réglée ou n'existe pas."));
         };
         if *client != client_id {
-            return erreur("affectations", "Une échéance d'un autre client ne peut pas être réglée par ce règlement.");
+            return erreur("affectations", tr!("Une échéance d'un autre client ne peut pas être réglée par ce règlement."));
         }
         let total = par_echeance.get(echeance).copied().unwrap_or(0) + ecarts.get(echeance).copied().unwrap_or(0);
         if total > *reste {
-            return erreur("affectations", format!("Le montant affecté dépasse le reste dû ({}).", euros_fr(*reste)));
+            return erreur("affectations", tr!("Le montant affecté dépasse le reste dû ({reste}).", reste = euros_fr(*reste)));
         }
         if ecarts.contains_key(echeance) && total != *reste {
-            return erreur("ecarts", "Un écart solde l'échéance : le montant affecté et l'écart doivent faire le reste dû.");
+            return erreur("ecarts", tr!("Un écart solde l'échéance : le montant affecté et l'écart doivent faire le reste dû."));
         }
     }
     let affecte: i64 = par_echeance.values().sum();
     if s.ecart_excedent < 0 {
-        return erreur("ecartExcedent", "Un écart doit être positif.");
+        return erreur("ecartExcedent", tr!("Un écart doit être positif."));
     }
     if affecte + s.ecart_excedent + rembourse > s.montant {
-        let detail = if rembourse > 0 { format!(", dont {} remboursés au client", euros_fr(rembourse)) } else { String::new() };
-        return erreur(
-            "montant",
-            format!("Les affectations ({}{detail}) dépassent le montant du règlement.", euros_fr(affecte + s.ecart_excedent + rembourse)),
-        );
+        let total = euros_fr(affecte + s.ecart_excedent + rembourse);
+        let message = if rembourse > 0 {
+            tr!(
+                "Les affectations ({total}, dont {rembourse} remboursés au client) dépassent le montant du règlement.",
+                total = total,
+                rembourse = euros_fr(rembourse)
+            )
+        } else {
+            tr!("Les affectations ({total}) dépassent le montant du règlement.", total = total)
+        };
+        return erreur("montant", message);
     }
     if s.ecart_excedent > 0 && affecte + s.ecart_excedent + rembourse != s.montant {
-        return erreur("ecartExcedent", "Le trop-perçu passé en écart est ce qui reste du règlement après les affectations.");
+        return erreur("ecartExcedent", tr!("Le trop-perçu passé en écart est ce qui reste du règlement après les affectations."));
     }
     let ecart_total = ecarts.values().sum::<i64>() + s.ecart_excedent;
     let max = lire_parametres(conn)?.ecart_max;
     if ecart_total > max {
         return erreur(
             "ecarts",
-            format!(
-                "Les écarts ({}) dépassent l'écart toléré ({}, Préférences › Règlements) : établissez un avoir.",
-                euros_fr(ecart_total),
-                euros_fr(max)
+            tr!(
+                "Les écarts ({ecarts}) dépassent l'écart toléré ({max}, Préférences › Règlements) : établissez un avoir.",
+                ecarts = euros_fr(ecart_total),
+                max = euros_fr(max)
             ),
         );
     }
@@ -417,9 +424,9 @@ fn etat_reglement(conn: &Connection, id: i64) -> Resultat<EtatReglement> {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Règlement introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Règlement introuvable.")))?;
     if rejet.is_some() {
-        return erreur("id", "Ce règlement a été rejeté : il ne se modifie plus.");
+        return erreur("id", tr!("Ce règlement a été rejeté : il ne se modifie plus."));
     }
     exercices::verifier_ouvert(conn, "date", &date)?;
     let rembourse: i64 = conn.query_row(
@@ -460,9 +467,9 @@ pub fn modifier(conn: &mut Connection, id: i64, mut s: SaisieReglement) -> Resul
         if !inchange {
             return erreur(
                 "montant",
-                format!(
-                    "Ce chèque est remis en banque (bordereau {}) : seule sa répartition sur les factures peut changer.",
-                    etat.remise_numero.unwrap_or_default()
+                tr!(
+                    "Ce chèque est remis en banque (bordereau {bordereau}) : seule sa répartition sur les factures peut changer.",
+                    bordereau = etat.remise_numero.unwrap_or_default()
                 ),
             );
         }
@@ -499,10 +506,10 @@ pub fn modifier(conn: &mut Connection, id: i64, mut s: SaisieReglement) -> Resul
 pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let etat = etat_reglement(conn, id)?;
     if etat.depose {
-        return erreur("id", format!("Ce chèque est remis en banque (bordereau {}) : il ne se supprime pas.", etat.remise_numero.unwrap_or_default()));
+        return erreur("id", tr!("Ce chèque est remis en banque (bordereau {bordereau}) : il ne se supprime pas.", bordereau = etat.remise_numero.unwrap_or_default()));
     }
     if etat.rembourse > 0 {
-        return erreur("id", "Une partie de ce règlement a été remboursée au client : supprimez d'abord le remboursement.");
+        return erreur("id", tr!("Une partie de ce règlement a été remboursée au client : supprimez d'abord le remboursement."));
     }
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM reglements_clients WHERE id = ?1", [id])?;
@@ -518,17 +525,17 @@ pub fn rejeter(conn: &mut Connection, id: i64, date: &str, motif: Option<String>
     let etat = etat_reglement(conn, id)?;
     let date = date.trim();
     if !date_valide(date) {
-        return erreur("dateRejet", "Date invalide.");
+        return erreur("dateRejet", tr!("Date invalide."));
     }
     if date > aujourd_hui().as_str() {
-        return erreur("dateRejet", "Un rejet ne peut pas être daté d'un jour à venir.");
+        return erreur("dateRejet", tr!("Un rejet ne peut pas être daté d'un jour à venir."));
     }
     if date < etat.date.as_str() {
-        return erreur("dateRejet", "Un règlement ne peut pas être rejeté avant d'avoir été reçu.");
+        return erreur("dateRejet", tr!("Un règlement ne peut pas être rejeté avant d'avoir été reçu."));
     }
     exercices::verifier_ouvert(conn, "dateRejet", date)?;
     if etat.rembourse > 0 {
-        return erreur("id", "Une partie de ce règlement a été remboursée au client : supprimez d'abord le remboursement.");
+        return erreur("id", tr!("Une partie de ce règlement a été remboursée au client : supprimez d'abord le remboursement."));
     }
     let motif = texte(motif);
     let tx = conn.transaction()?;
@@ -568,7 +575,7 @@ pub fn imputer_avoir(conn: &mut Connection, avoir_id: i64, imputations: Vec<Sais
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Seul un avoir émis s'impute sur une facture."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Seul un avoir émis s'impute sur une facture.")))?;
     // Restes en ne comptant pas les imputations actuelles de cet avoir.
     let mut restes: HashMap<i64, (i64, i64)> = HashMap::new();
     let mut stmt = conn.prepare(
@@ -584,15 +591,15 @@ pub fn imputer_avoir(conn: &mut Connection, avoir_id: i64, imputations: Vec<Sais
     let mut par_echeance: HashMap<i64, i64> = HashMap::new();
     for (i, a) in imputations.iter().enumerate() {
         if a.montant <= 0 {
-            return erreur(&format!("imputations.{i}.montant"), "Le montant imputé doit être positif.");
+            return erreur(&format!("imputations.{i}.montant"), tr!("Le montant imputé doit être positif."));
         }
         *par_echeance.entry(a.echeance_id).or_default() += a.montant;
     }
     for (echeance, montant) in &par_echeance {
         match restes.get(echeance) {
             Some((_, reste)) if montant <= reste => {}
-            Some((_, reste)) => return erreur("imputations", format!("Le montant imputé dépasse le reste dû ({}).", euros_fr(*reste))),
-            None => return erreur("imputations", "Échéance introuvable pour ce client."),
+            Some((_, reste)) => return erreur("imputations", tr!("Le montant imputé dépasse le reste dû ({reste}).", reste = euros_fr(*reste))),
+            None => return erreur("imputations", tr!("Échéance introuvable pour ce client.")),
         }
     }
     // Le crédit déjà remboursé (étape 6B) n'est plus disponible.
@@ -603,7 +610,7 @@ pub fn imputer_avoir(conn: &mut Connection, avoir_id: i64, imputations: Vec<Sais
     )?;
     let total: i64 = par_echeance.values().sum();
     if total + rembourse > ttc {
-        return erreur("imputations", format!("Les imputations dépassent le crédit disponible de l'avoir ({}).", euros_fr(ttc - rembourse)));
+        return erreur("imputations", tr!("Les imputations dépassent le crédit disponible de l'avoir ({credit}).", credit = euros_fr(ttc - rembourse)));
     }
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM affectations WHERE avoir_id = ?1 AND debit_type = 'echeance' AND annulee_le IS NULL", [avoir_id])?;

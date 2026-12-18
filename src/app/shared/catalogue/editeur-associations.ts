@@ -20,21 +20,21 @@ import { ChoixArticleComponent } from "./choix-article";
       <div formArrayName="associations" class="space-y-3">
         @for (a of lignes().controls; track a; let i = $index) {
           <div class="grid items-end gap-3 sm:grid-cols-12" [formGroupName]="i" [attr.data-association]="i">
-            <app-champ class="sm:col-span-3" libelle="Type">
+            <app-champ class="sm:col-span-3" libelle="Type" i18n-libelle="Type de lien entre articles">
               <select [id]="'lie-type-' + i" class="input" formControlName="type">
                 @for (t of types; track t[0]) {
                   <option [value]="t[0]">{{ t[1] }}</option>
                 }
               </select>
             </app-champ>
-            <app-champ class="sm:col-span-6" libelle="Article">
-              <app-choix-article formControlName="articleId" [exclure]="exclure()" [cle]="'lie-' + i" libelleAccessible="Article lié" />
+            <app-champ class="sm:col-span-6" libelle="Article" i18n-libelle>
+              <app-choix-article formControlName="articleId" [exclure]="exclure()" [cle]="'lie-' + i" libelleAccessible="Article lié" i18n-libelleAccessible />
             </app-champ>
-            <app-champ class="sm:col-span-2" libelle="Quantité">
+            <app-champ class="sm:col-span-2" libelle="Quantité" i18n-libelle>
               <input [id]="'lie-qte-' + i" class="input text-right" formControlName="quantite" inputmode="decimal" />
             </app-champ>
             <div class="flex justify-end">
-              <button type="button" class="btn-icon" [attr.aria-label]="'Retirer l\\'article lié ' + (i + 1)" (click)="retirer(i)">
+              <button type="button" class="btn-icon" [attr.aria-label]="aria.retirerLArticleLie(i + 1)" (click)="retirer(i)">
                 <app-icon name="trash" class="size-4" />
               </button>
             </div>
@@ -43,12 +43,16 @@ import { ChoixArticleComponent } from "./choix-article";
       </div>
       <button type="button" class="btn btn-secondary" data-associations="ajouter" (click)="ajouter()">
         <app-icon name="plus" class="size-4" />
-        Ajouter un article lié
+        <ng-container i18n>Ajouter un article lié</ng-container>
       </button>
     </div>
   `,
 })
 export class EditeurAssociationsComponent {
+  /** Libellés accessibles avec une valeur : `aria-label` interpolé et balisé n'est pas rendu par Angular (docs/i18n.md). */
+  protected readonly aria = {
+    retirerLArticleLie: (rang: string | number) => $localize`Retirer l'article lié ${rang}:rang:`,
+  };
   readonly lignes = input.required<FormArray<AssociationForm>>();
   /** L'article lui-même n'est pas proposé. */
   readonly exclure = input<readonly number[]>([]);

@@ -11,6 +11,7 @@
 //! Un avoir est l'inverse d'une facture.
 
 use rusqlite::{Connection, OptionalExtension};
+use crate::tr;
 
 use super::{prorata, Contexte, Sortie};
 use crate::commun::calcul::repartir_au_prorata;
@@ -117,16 +118,16 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
     if d.date < ctx.debut {
         return Ok(Ok(Vec::new()));
     }
-    let quoi = match (d.avoir, d.acompte) {
-        (true, _) => "Avoir",
-        (_, true) => "Facture d'acompte",
-        _ => "Facture",
+    let (quoi, nature) = match (d.avoir, d.acompte) {
+        (true, _) => ("Avoir", NatureVente::Avoir), // i18n-ignorer : FEC
+        (_, true) => ("Facture d'acompte", NatureVente::Acompte), // i18n-ignorer : FEC
+        _ => ("Facture", NatureVente::Facture), // i18n-ignorer : FEC
     };
     let libelle = format!("{quoi} {} - {}", d.numero, d.client_nom);
     let compte_client: Option<String> = conn.query_row("SELECT compte_collectif FROM clients WHERE id = ?1", [d.client_id], |r| r.get(0)).optional()?;
     let compte_client = match compte_client {
         Some(c) => c,
-        None => match ctx.defaut("clients", "Clients") {
+        None => match ctx.defaut("clients", || tr!("Clients")) {
             Ok(c) => c,
             Err(e) => return Ok(Err(e)),
         },
@@ -166,10 +167,14 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
             let compte = match &l.4 {
                 Some(c) => c.clone(),
                 None => {
-                    let defaut = if d.acompte { ("avances_clients", "Acomptes reçus des clients") } else { ("travaux", "Travaux") };
-                    match ctx.defaut(defaut.0, defaut.1) {
+                    let defaut = if d.acompte {
+                        ctx.defaut("avances_clients", || tr!("Acomptes reçus des clients"))
+                    } else {
+                        ctx.defaut("travaux", || tr!("Travaux"))
+                    };
+                    match defaut {
                         Ok(c) => {
-                            avertissements.push(format!("{quoi} {} : une ligne sans compte de vente, passée en {c}.", d.numero));
+                            avertissements.push(ligne_sans_compte(nature, &d.numero, &c));
                             c
                         }
                         Err(e) => return Ok(Err(e)),
@@ -181,7 +186,7 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
         for l in du_groupe.iter().filter(|l| l.0 == "deduction") {
             let compte = match &l.4 {
                 Some(c) => c.clone(),
-                None => match ctx.defaut("avances_clients", "Acomptes reçus des clients") {
+                None => match ctx.defaut("avances_clients", || tr!("Acomptes reçus des clients")) {
                     Ok(c) => c,
                     Err(e) => return Ok(Err(e)),
                 },
@@ -195,7 +200,7 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
         };
         m.credit(&collectee, tiers, None, &libelle, (g.tva - g.attente) * signe);
         if g.attente != 0 {
-            let attente = match ctx.defaut("tva_collectee_attente", "TVA collectée en attente") {
+            let attente = match ctx.defaut("tva_collectee_attente", || tr!("TVA collectée en attente")) {
                 Ok(c) => c,
                 Err(e) => return Ok(Err(e)),
             };
@@ -203,7 +208,7 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
         }
     }
     if couvertes != lignes.len() {
-        return Ok(Err(format!("{quoi} {} : des lignes n'ont pas de taux de TVA du récapitulatif.", d.numero)));
+        return Ok(Err(lignes_sans_taux(nature, &d.numero)));
     }
 
     // Le client : le net à son échéance, la retenue de garantie à la sienne.
@@ -215,18 +220,14 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
     let client = Tiers::client(d.client_id);
     m.debit(&compte_client, client, echeance("net").as_deref(), &libelle, d.net_a_payer * signe);
     if d.retenue != 0 {
-        let retenues = match ctx.defaut("retenues_garantie", "Retenues de garantie") {
+        let retenues = match ctx.defaut("retenues_garantie", || tr!("Retenues de garantie")) {
             Ok(c) => c,
             Err(e) => return Ok(Err(e)),
         };
         m.debit(&retenues, client, echeance("retenue").as_deref(), &libelle, d.retenue * signe);
     }
     if m.solde() != 0 {
-        return Ok(Err(format!(
-            "{quoi} {} : écriture déséquilibrée de {:.2} € ; vérifiez les totaux du document.",
-            d.numero,
-            m.solde() as f64 / 100.0
-        )));
+        return Ok(Err(desequilibree(nature, &d.numero, &format!("{:.2}", m.solde() as f64 / 100.0))));
     }
     Ok(Ok(vec![EcritureCalculee {
         cle: format!("vente:{id}"),
@@ -236,4 +237,46 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
         libelle,
         lignes: m.en_lignes(),
     }]))
+}
+
+/// Nature d'un document de vente, pour des messages en phrases entières (le libellé d'écriture,
+/// lui, reste en français : il part dans le FEC).
+#[derive(Clone, Copy)]
+enum NatureVente {
+    Facture,
+    Acompte,
+    Avoir,
+}
+
+fn ligne_sans_compte(nature: NatureVente, numero: &str, compte: &str) -> String {
+    match nature {
+        NatureVente::Facture => tr!("Facture {numero} : une ligne sans compte de vente, passée en {compte}.", numero = numero, compte = compte),
+        NatureVente::Acompte => tr!("Facture d'acompte {numero} : une ligne sans compte de vente, passée en {compte}.", numero = numero, compte = compte),
+        NatureVente::Avoir => tr!("Avoir {numero} : une ligne sans compte de vente, passée en {compte}.", numero = numero, compte = compte),
+    }
+}
+
+fn lignes_sans_taux(nature: NatureVente, numero: &str) -> String {
+    match nature {
+        NatureVente::Facture => tr!("Facture {numero} : des lignes n'ont pas de taux de TVA du récapitulatif.", numero = numero),
+        NatureVente::Acompte => tr!("Facture d'acompte {numero} : des lignes n'ont pas de taux de TVA du récapitulatif.", numero = numero),
+        NatureVente::Avoir => tr!("Avoir {numero} : des lignes n'ont pas de taux de TVA du récapitulatif.", numero = numero),
+    }
+}
+
+/// `ecart` : en euros, deux décimales.
+fn desequilibree(nature: NatureVente, numero: &str, ecart: &str) -> String {
+    match nature {
+        NatureVente::Facture => {
+            tr!("Facture {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.", numero = numero, ecart = ecart)
+        }
+        NatureVente::Acompte => tr!(
+            "Facture d'acompte {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.",
+            numero = numero,
+            ecart = ecart
+        ),
+        NatureVente::Avoir => {
+            tr!("Avoir {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.", numero = numero, ecart = ecart)
+        }
+    }
 }

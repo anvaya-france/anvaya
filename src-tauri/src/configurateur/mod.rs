@@ -77,6 +77,7 @@ use crate::catalogue::evaluation::{Catalogue, EcoDetail};
 use crate::catalogue::prix::{self as prix_catalogue, BaseConfiguree, ContextePrix, DetailPrix};
 use crate::catalogue::regles;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::evaluation::Valeur;
 
 /// Demande d'évaluation : l'article configurable, les réponses saisies, le contexte de vente.
@@ -637,7 +638,7 @@ pub(crate) fn preparer(conn: &Connection, demande: &DemandeConfiguration) -> Res
         (true, _) => None,
         (false, Some(v)) => Some(
             publication::version_pour(conn, v, demande.article_id)?
-                .ok_or_else(|| AppError::validation("version", "Cet article n'est pas dans cette version du modèle."))?,
+                .ok_or_else(|| AppError::validation("version", tr!("Cet article n'est pas dans cette version du modèle.")))?,
         ),
         (false, None) => publication::version_en_vigueur(conn, modele_id, demande.article_id, &date)?,
     };
@@ -646,7 +647,7 @@ pub(crate) fn preparer(conn: &Connection, demande: &DemandeConfiguration) -> Res
         Some(v) => {
             let (nom, actif): (String, bool) = conn.query_row("SELECT nom, actif FROM modeles_configuration WHERE id = ?1", [modele_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
             if !actif {
-                return Err(AppError::validation("modele", format!("Le modèle de configuration « {nom} » est désactivé.")));
+                return Err(AppError::validation("modele", tr!("Le modèle de configuration « {modele} » est désactivé.", modele = nom)));
             }
             let mut i = v.instantane;
             catalogue.remplacer_baremes(demande.article_id, std::mem::take(&mut i.baremes_article));
@@ -700,7 +701,7 @@ pub fn evaluer(conn: &Connection, demande: &DemandeConfiguration) -> Resultat<Et
     for (chemin, libelle, id, nom) in racine.fichiers_joints() {
         match fichiers::infos(conn, id)? {
             Some(f) => joints.push(json!({ "question": chemin, "libelle": libelle, "fichier": id, "nom": nom, "typeMime": f.type_mime, "taille": f.taille })),
-            None => erreurs.push((chemin, "Fichier joint introuvable : joignez-le à nouveau.".to_string())),
+            None => erreurs.push((chemin, tr!("Fichier joint introuvable : joignez-le à nouveau."))),
         }
     }
     racine.remarques(&mut notices, &mut anomalies, &mut blocages);
@@ -733,7 +734,7 @@ pub fn evaluer(conn: &Connection, demande: &DemandeConfiguration) -> Resultat<Et
     let texte = match modele.texte_devis.as_deref().filter(|t| !t.trim().is_empty()) {
         None => article.designation.clone(),
         Some(t) => texte::rendre(t, &racine).unwrap_or_else(|e| {
-            anomalies.push(format!("Texte du devis : {e}"));
+            anomalies.push(tr!("Texte du devis : {erreur}", erreur = e));
             article.designation.clone()
         }),
     };

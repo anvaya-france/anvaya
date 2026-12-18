@@ -1,6 +1,8 @@
 <app-page-header
   title="Support"
+  i18n-title="Titre de la page d'aide et de contact"
   subtitle="Aide intégrée immédiate et contact direct avec de vrais humains, sans abonnement."
+  i18n-subtitle
 />
 
 <div class="grid max-w-5xl gap-6">
@@ -14,11 +16,11 @@
           <app-clippy-avatar variante="mascotte" humeur="happy" class="size-11" />
         </div>
         <div>
-          <span class="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700">
+          <span class="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700" i18n="Étiquette de l'assistant Clippy">
             Inclus · Hors-ligne
           </span>
-          <h2 class="mt-1.5 text-base font-semibold text-zinc-900">Assistant Clippy (F1)</h2>
-          <p class="mt-1 text-sm leading-relaxed text-zinc-600">
+          <h2 class="mt-1.5 text-base font-semibold text-zinc-900" i18n>Assistant Clippy (F1)</h2>
+          <p class="mt-1 text-sm leading-relaxed text-zinc-600" i18n="F1 est une touche du clavier">
             Appuyez sur <kbd class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-mono text-xs">F1</kbd>
             à tout moment pour être guidé sur l'écran en cours, diagnostiquer une erreur visible ou lancer une
             démonstration pas à pas.
@@ -27,23 +29,23 @@
       </div>
 
       <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
-        <button type="button" class="btn btn-primary text-xs" (click)="ouvrirClippy()">
+        <button type="button" class="btn btn-primary text-xs" (click)="ouvrirClippy()" i18n>
           Ouvrir Clippy maintenant
         </button>
         <a routerLink="/parametres/assistant" class="btn text-xs">
           <app-icon name="settings" class="size-3.5" />
-          Réglages Clippy
+          <ng-container i18n="Lien vers les réglages de Clippy">Réglages Clippy</ng-container>
         </a>
       </div>
     </section>
 
     <section class="card flex flex-col justify-between p-5">
       <div>
-        <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-700">
+        <span class="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-700" i18n="Étiquette des ressources gratuites">
           Open source · 0 €
         </span>
-        <h2 class="mt-1.5 text-base font-semibold text-zinc-900">Bugs, mises à jour &amp; ressources</h2>
-        <p class="mt-1 text-sm leading-relaxed text-zinc-600">
+        <h2 class="mt-1.5 text-base font-semibold text-zinc-900" i18n>Bugs, mises à jour &amp; ressources</h2>
+        <p class="mt-1 text-sm leading-relaxed text-zinc-600" i18n>
           Les bugs signalés sont <strong>corrigés gratuitement</strong> et les <strong>mises à jour</strong> restent
           gratuites tout au long de la vie du projet - sans abonnement ni « évolution tarifaire ».
         </p>
@@ -52,15 +54,15 @@
       <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
         <button type="button" class="btn text-xs" (click)="ouvrir(lienIssues)">
           <app-icon name="external-link" class="size-3.5" />
-          Signaler sur GitHub
+          <ng-container i18n>Signaler sur GitHub</ng-container>
         </button>
         <a routerLink="/aide/formules" class="btn text-xs">
           <app-icon name="book-open" class="size-3.5" />
-          Formules de calcul
+          <ng-container i18n="Lien vers l'aide des formules de calcul">Formules de calcul</ng-container>
         </a>
         <a routerLink="/sauvegarde" class="btn text-xs">
           <app-icon name="database" class="size-3.5" />
-          Sauvegardes
+          <ng-container i18n="Lien vers l'écran des sauvegardes">Sauvegardes</ng-container>
         </a>
       </div>
     </section>
@@ -71,8 +73,8 @@
     <div class="border-b border-zinc-100 bg-zinc-50/70 px-6 py-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-semibold text-zinc-900">Expliquez-nous votre besoin</h2>
-          <p class="mt-0.5 text-sm text-zinc-600">
+          <h2 class="text-base font-semibold text-zinc-900" i18n>Expliquez-nous votre besoin</h2>
+          <p class="mt-0.5 text-sm text-zinc-600" i18n>
             Premier échange gratuit pour faire le point · estimation simple et accessible validée ensemble avant toute
             intervention.
           </p>
@@ -81,7 +83,7 @@
           <span class="font-mono text-xs font-medium text-zinc-700">{{ emailSupport }}</span>
           <button type="button" class="btn text-xs" (click)="copierEmail()">
             <app-icon name="copy" class="size-3.5" />
-            Copier l'email
+            <ng-container i18n>Copier l'email</ng-container>
           </button>
         </div>
       </div>
@@ -90,7 +92,7 @@
     <div class="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
       <div class="grid gap-4">
         <div>
-          <label for="support-categorie" class="block text-sm font-medium text-zinc-800">
+          <label for="support-categorie" class="block text-sm font-medium text-zinc-800" i18n>
             De quoi s'agit-il ?
           </label>
           <select
@@ -106,7 +108,7 @@
         </div>
 
         <div>
-          <label for="support-message" class="block text-sm font-medium text-zinc-800">
+          <label for="support-message" class="block text-sm font-medium text-zinc-800" i18n>
             Votre message
           </label>
           <textarea
@@ -115,6 +117,7 @@
             rows="6"
             class="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
             placeholder="Décrivez simplement votre situation, votre question ou ce que vous aimeriez mettre en place…"
+            i18n-placeholder
             [value]="message()"
             (input)="message.set($any($event.target).value)"
           ></textarea>
@@ -128,8 +131,8 @@
             (change)="joindreDiagnostic.set($any($event.target).checked)"
           />
           <span>
-            <strong>Joindre le diagnostic technique anonyme</strong>
-            <span class="block text-xs text-zinc-500">
+            <strong i18n>Joindre le diagnostic technique anonyme</strong>
+            <span class="block text-xs text-zinc-500" i18n>
               Uniquement la version d'anvaya, le schéma de base et le système - aucune donnée client, SIRET ou montant.
             </span>
           </span>
@@ -138,11 +141,11 @@
         <div class="flex flex-wrap gap-2.5 pt-1">
           <button type="button" class="btn btn-primary" (click)="ouvrirMessagerie()">
             <app-icon name="send" class="size-4" />
-            Ouvrir dans ma messagerie
+            <ng-container i18n>Ouvrir dans ma messagerie</ng-container>
           </button>
           <button type="button" class="btn" (click)="copierMessage()">
             <app-icon name="copy" class="size-4" />
-            Copier le message
+            <ng-container i18n="Bouton de la page de support">Copier le message</ng-container>
           </button>
         </div>
       </div>
@@ -150,26 +153,26 @@
       <!-- Panneau latéral : transparence & diagnostic -->
       <aside class="flex flex-col gap-4">
         <div class="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
-          <h3 class="text-xs font-semibold tracking-wider text-zinc-500 uppercase">Comment ça se passe</h3>
+          <h3 class="text-xs font-semibold tracking-wider text-zinc-500 uppercase" i18n>Comment ça se passe</h3>
           <ol class="mt-3 grid gap-2.5 text-sm text-zinc-700">
             <li class="flex gap-2.5">
               <span class="font-mono text-xs font-semibold text-blue-700">01</span>
-              <span>Vous expliquez votre besoin en quelques lignes (aucune donnée n'est envoyée sans votre action).</span>
+              <span i18n>Vous expliquez votre besoin en quelques lignes (aucune donnée n'est envoyée sans votre action).</span>
             </li>
             <li class="flex gap-2.5">
               <span class="font-mono text-xs font-semibold text-blue-700">02</span>
-              <span>Un bug ? Corrigé gratuitement. Un accompagnement ? Estimation claire validée ensemble avant d'agir.</span>
+              <span i18n>Un bug ? Corrigé gratuitement. Un accompagnement ? Estimation claire validée ensemble avant d'agir.</span>
             </li>
             <li class="flex gap-2.5">
               <span class="font-mono text-xs font-semibold text-blue-700">03</span>
-              <span>Zéro abonnement, zéro engagement : le logiciel reste libre quoi qu'il arrive.</span>
+              <span i18n>Zéro abonnement, zéro engagement : le logiciel reste libre quoi qu'il arrive.</span>
             </li>
           </ol>
         </div>
 
         @if (joindreDiagnostic()) {
           <div class="rounded-xl border border-zinc-200 bg-white p-4">
-            <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
+            <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase" i18n>
               Diagnostic joint (100 % anonyme)
             </p>
             <pre
@@ -184,8 +187,8 @@
   <!-- 3. Domaines d'accompagnement -->
   <section>
     <div class="mb-3">
-      <h2 class="text-base font-semibold text-zinc-900">Comment l'équipe peut vous aider</h2>
-      <p class="mt-0.5 text-sm text-zinc-500">
+      <h2 class="text-base font-semibold text-zinc-900" i18n>Comment l'équipe peut vous aider</h2>
+      <p class="mt-0.5 text-sm text-zinc-500" i18n>
         Cliquez sur un sujet pour pré-remplir le message ci-dessus.
       </p>
     </div>

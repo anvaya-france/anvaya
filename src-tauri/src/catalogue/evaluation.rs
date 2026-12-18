@@ -16,6 +16,7 @@ use super::heritage::Familles;
 use super::tarif_fournisseur::{ArticleSource, PrixFournisseur, TarifsFournisseurs};
 use super::tarification::{self, Bareme, ContexteTarif};
 use super::{ModePrix, Nature};
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::expression::evaluation::Valeur;
 use crate::expression::{unites, Expression};
@@ -411,13 +412,13 @@ impl Catalogue {
         let article = self
             .articles
             .get(&id)
-            .ok_or_else(|| AppError::validation("composants", "Un composant n'existe pas ou plus."))?;
+            .ok_or_else(|| AppError::validation("composants", tr!("Un composant n'existe pas ou plus.")))?;
         if pile.contains(&id) {
             let mut codes: Vec<&str> = pile.iter().skip_while(|&&p| p != id).map(|p| self.articles[p].code.as_str()).collect();
             codes.push(&article.code);
             return Err(AppError::validation(
                 "composants",
-                format!("Composition circulaire : {}. Un ouvrage ne peut pas se contenir lui-même.", codes.join(" → ")),
+                tr!("Composition circulaire : {codes}. Un ouvrage ne peut pas se contenir lui-même.", codes = codes.join(" → ")),
             ));
         }
         pile.push(id);
@@ -443,7 +444,7 @@ impl Catalogue {
         if niveau > PROFONDEUR_MAX {
             return Err(AppError::validation(
                 "composants",
-                format!("Trop de niveaux d'ouvrages imbriqués dans « {} » ({PROFONDEUR_MAX} au plus).", article.code),
+                tr!("Trop de niveaux d'ouvrages imbriqués dans « {code} » ({maximum} au plus).", code = article.code, maximum = PROFONDEUR_MAX),
             ));
         }
         let reglages = self.familles.reglages(article.famille_id, article.mode, article.coefficient, None);

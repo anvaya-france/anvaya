@@ -7,6 +7,7 @@
 
 use super::{date_iso, OperationLue, ReleveLu};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 /// Les enregistrements de 120 caractères (lignes, ou un bloc sans retour à la ligne).
 fn enregistrements(texte: &str) -> Vec<String> {
@@ -70,7 +71,7 @@ fn montant(t: &str, decimales: u32) -> Option<i64> {
 }
 
 pub fn lire(texte: &str) -> Resultat<Vec<ReleveLu>> {
-    let illisible = |n: usize, quoi: &str| AppError::validation("fichier", format!("CFONB 120, enregistrement {n} : {quoi} illisible."));
+    let illisible = |message: String| AppError::validation("fichier", message);
     let mut releves: Vec<ReleveLu> = Vec::new();
     for (i, brut) in enregistrements(texte).iter().enumerate() {
         let mut l: Vec<char> = brut.chars().collect();
@@ -83,16 +84,16 @@ pub fn lire(texte: &str) -> Resultat<Vec<ReleveLu>> {
             "01" => releves.push(ReleveLu {
                 compte: Some(compte),
                 date_debut: date_jjmmaa(&zone(&l, 35, 40)),
-                solde_debut: Some(montant(&zone(&l, 91, 104), decimales).ok_or_else(|| illisible(n, "le solde"))?),
+                solde_debut: Some(montant(&zone(&l, 91, 104), decimales).ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : le solde illisible.", n = n)))?),
                 ..Default::default()
             }),
             "04" => {
-                let r = releves.last_mut().ok_or_else(|| illisible(n, "l'opération avant tout solde"))?;
+                let r = releves.last_mut().ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : l'opération avant tout solde illisible.", n = n)))?;
                 let reference = zone(&l, 105, 120).trim().to_string();
                 r.operations.push(OperationLue {
-                    date: date_jjmmaa(&zone(&l, 35, 40)).ok_or_else(|| illisible(n, "la date"))?,
+                    date: date_jjmmaa(&zone(&l, 35, 40)).ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : la date illisible.", n = n)))?,
                     date_valeur: date_jjmmaa(&zone(&l, 43, 48)),
-                    montant: montant(&zone(&l, 91, 104), decimales).ok_or_else(|| illisible(n, "le montant"))?,
+                    montant: montant(&zone(&l, 91, 104), decimales).ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : le montant illisible.", n = n)))?,
                     libelle: zone(&l, 49, 79).split_whitespace().collect::<Vec<_>>().join(" "),
                     reference: (!reference.is_empty()).then_some(reference),
                     identifiant: None,
@@ -107,15 +108,15 @@ pub fn lire(texte: &str) -> Resultat<Vec<ReleveLu>> {
                 }
             }
             "07" => {
-                let r = releves.last_mut().ok_or_else(|| illisible(n, "le nouveau solde"))?;
+                let r = releves.last_mut().ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : le nouveau solde illisible.", n = n)))?;
                 r.date_fin = date_jjmmaa(&zone(&l, 35, 40));
-                r.solde_fin = Some(montant(&zone(&l, 91, 104), decimales).ok_or_else(|| illisible(n, "le nouveau solde"))?);
+                r.solde_fin = Some(montant(&zone(&l, 91, 104), decimales).ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : le nouveau solde illisible.", n = n)))?);
             }
-            _ => return Err(illisible(n, "le code d'enregistrement")),
+            _ => return Err(illisible(tr!("CFONB 120, enregistrement {n} : le code d'enregistrement illisible.", n = n))),
         }
     }
     if releves.is_empty() {
-        return Err(AppError::validation("fichier", "Fichier CFONB sans relevé (enregistrement 01)."));
+        return Err(AppError::validation("fichier", tr!("Fichier CFONB sans relevé (enregistrement 01).")));
     }
     Ok(releves)
 }

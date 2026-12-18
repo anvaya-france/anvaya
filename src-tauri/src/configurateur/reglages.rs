@@ -17,6 +17,7 @@ use crate::catalogue::repo;
 use crate::catalogue::tarification::SorteBareme;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::{Usage, Valeur};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -122,8 +123,8 @@ fn modele_de(conn: &Connection, article_id: i64) -> Resultat<(i64, String)> {
         .query_row("SELECT modele_configuration_id, designation FROM articles WHERE id = ?1", [article_id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
     match ligne {
-        None => erreur("articleId", "Cet article n'existe pas."),
-        Some((None, d)) => erreur("articleId", format!("« {d} » n'a pas de modèle de configuration.")),
+        None => erreur("articleId", tr!("Cet article n'existe pas.")),
+        Some((None, d)) => erreur("articleId", tr!("« {designation} » n'a pas de modèle de configuration.", designation = d)),
         Some((Some(m), d)) => Ok((m, d)),
     }
 }
@@ -293,14 +294,14 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
     for (i, q) in s.questions.iter().enumerate() {
         let champ = |c: &str| format!("questions.{i}.{c}");
         let Some(genre) = arbre.get(&q.question_id).and_then(|g| TypeQuestion::parse(g)) else {
-            return erreur(format!("questions.{i}"), "Cette question n'est pas dans le modèle de l'article.");
+            return erreur(format!("questions.{i}"), tr!("Cette question n'est pas dans le modèle de l'article."));
         };
         if !vues.insert(q.question_id) {
-            return erreur(format!("questions.{i}"), "Question en double.");
+            return erreur(format!("questions.{i}"), tr!("Question en double."));
         }
         if let (Some(min), Some(max)) = (q.min, q.max) {
             if max < min {
-                return erreur(champ("max"), "Le maximum est plus petit que le minimum.");
+                return erreur(champ("max"), tr!("Le maximum est plus petit que le minimum."));
             }
         }
         let reponses: HashMap<i64, String> = tx
@@ -309,23 +310,23 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
             .collect::<rusqlite::Result<_>>()?;
         for (k, r) in q.reponses.iter().enumerate() {
             if !reponses.contains_key(&r.reponse_id) {
-                return erreur(format!("questions.{i}.reponses.{k}"), "Cette réponse n'est pas celle de la question.");
+                return erreur(format!("questions.{i}.reponses.{k}"), tr!("Cette réponse n'est pas celle de la question."));
             }
         }
         let proposees: Vec<&ReglageReponse> = q.reponses.iter().filter(|r| !q.liste || r.proposee).collect();
         if genre.est_choix() && q.liste {
             if proposees.is_empty() {
-                return erreur(champ("reponses"), "Une liste limitée propose au moins une réponse.");
+                return erreur(champ("reponses"), tr!("Une liste limitée propose au moins une réponse."));
             }
             if let Some((k, r)) = q.reponses.iter().enumerate().find(|(_, r)| r.de_serie && !r.proposee) {
-                return erreur(format!("questions.{i}.reponses.{k}.deSerie"), format!("« {} » est de série : elle doit être proposée.", r.libelle));
+                return erreur(format!("questions.{i}.reponses.{k}.deSerie"), tr!("« {reponse} » est de série : elle doit être proposée.", reponse = r.libelle));
             }
             // Un prix propre garde la réponse dans la liste : non proposée, elle l'était quand
             // même (audit).
             if let Some((k, r)) = q.reponses.iter().enumerate().find(|(_, r)| r.prix.mode != ModePrixReponse::Aucun && !r.proposee) {
                 return erreur(
                     format!("questions.{i}.reponses.{k}.proposee"),
-                    format!("« {} » a un prix pour cet article : proposez-la, ou retirez ce prix.", r.libelle),
+                    tr!("« {reponse} » a un prix pour cet article : proposez-la, ou retirez ce prix.", reponse = r.libelle),
                 );
             }
         }
@@ -341,8 +342,12 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
                 _ => true,
             };
             if !ok {
-                let attendu = if genre.est_choix() { "le code d'une réponse proposée" } else { "une valeur du bon type" };
-                return erreur(champ("defaut"), format!("Valeur par défaut : {attendu} est attendu."));
+                let message = if genre.est_choix() {
+                    tr!("Valeur par défaut : le code d'une réponse proposée est attendu.")
+                } else {
+                    tr!("Valeur par défaut : une valeur du bon type est attendu.")
+                };
+                return erreur(champ("defaut"), message);
             }
         }
         // Valeur par défaut en vigueur pour l'article (la sienne, sinon celle de la question) dans
@@ -354,15 +359,26 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
         )?;
         let defaut_propre = texte(&q.defaut);
         if let (TypeQuestion::Nombre, Some(d)) = (genre, defaut_propre.clone().or_else(|| texte(&defaut_q))) {
-            if let Some(m) = super::questions::defaut_hors_bornes(&d, q.min.or(min_q), q.max.or(max_q)) {
-                let m = if defaut_propre.is_some() { m } else { format!("{m} (valeur par défaut de la question : {d})") };
+            if let Some(borne) = super::questions::borne_depassee(&d, q.min.or(min_q), q.max.or(max_q)) {
+                use super::questions::BorneDepassee;
+                // La valeur par défaut de l'article, sinon celle de la question (citée).
+                let m = match (defaut_propre.is_some(), borne) {
+                    (true, BorneDepassee::Min(min)) => tr!("Valeur par défaut : au moins {minimum}.", minimum = min),
+                    (true, BorneDepassee::Max(max)) => tr!("Valeur par défaut : au plus {maximum}.", maximum = max),
+                    (false, BorneDepassee::Min(min)) => {
+                        tr!("Valeur par défaut : au moins {minimum}. (valeur par défaut de la question : {defaut})", minimum = min, defaut = d)
+                    }
+                    (false, BorneDepassee::Max(max)) => {
+                        tr!("Valeur par défaut : au plus {maximum}. (valeur par défaut de la question : {defaut})", maximum = max, defaut = d)
+                    }
+                };
                 return erreur(champ(if defaut_propre.is_some() { "defaut" } else { "min" }), m);
             }
         }
         if let (TypeQuestion::ChoixMultiple, Some(d)) = (genre, &defaut_propre) {
             let n = d.split(';').map(str::trim).filter(|x| !x.is_empty()).count() as i64;
             if choix_max.is_some_and(|m| n > m) || choix_min.is_some_and(|m| n < m) {
-                return erreur(champ("defaut"), "Valeur par défaut : le nombre de réponses sort des limites de choix de la question.");
+                return erreur(champ("defaut"), tr!("Valeur par défaut : le nombre de réponses sort des limites de choix de la question."));
             }
         }
         // Valeurs standard de l'article dans ses bornes (les siennes, sinon celles de la
@@ -370,22 +386,22 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
         if let (TypeQuestion::Nombre, Some(v)) = (genre, &q.valeurs_standard) {
             let (min, max) = (q.min.or(min_q), q.max.or(max_q));
             if v.iter().any(|x| !x.is_finite() || x.abs() >= 1e15 || min.is_some_and(|m| *x < m) || max.is_some_and(|m| *x > m)) {
-                return erreur(champ("valeursStandard"), "Une valeur standard est un nombre compris entre le minimum et le maximum.");
+                return erreur(champ("valeursStandard"), tr!("Une valeur standard est un nombre compris entre le minimum et le maximum."));
             }
         }
         for (k, r) in q.reponses.iter().enumerate() {
             let champ_prix = format!("questions.{i}.reponses.{k}.prix");
             match r.prix.mode {
                 ModePrixReponse::Aucun => {}
-                ModePrixReponse::Article => return erreur(champ_prix, "Pour cet article : un prix fixe ou une formule."),
+                ModePrixReponse::Article => return erreur(champ_prix, tr!("Pour cet article : un prix fixe ou une formule.")),
                 ModePrixReponse::Fixe => {
                     if !r.prix.prix.is_some_and(|p| p >= 0) {
-                        return erreur(champ_prix, "Indiquez le prix (0 ou plus).");
+                        return erreur(champ_prix, tr!("Indiquez le prix (0 ou plus)."));
                     }
                 }
                 ModePrixReponse::Formule => {
                     if texte(&r.prix.formule).is_none() {
-                        return erreur(champ_prix, "Indiquez la formule du prix (en euros).");
+                        return erreur(champ_prix, tr!("Indiquez la formule du prix (en euros)."));
                     }
                     controles::formule(&dico, &r.prix.formule, Usage::FormuleGrille, &champ_prix)?;
                     controles::formule_prix_reponse(&dico, &r.prix.formule, &champ_prix)?;
@@ -396,11 +412,17 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
     for (k, v) in s.variables.iter().enumerate() {
         let genre: Option<String> = tx.query_row("SELECT type FROM variables WHERE id = ?1", [v.variable_id], |r| r.get(0)).optional()?;
         let Some(genre) = genre else {
-            return erreur(format!("variables.{k}"), "Variable introuvable.");
+            return erreur(format!("variables.{k}"), tr!("Variable introuvable."));
         };
         if let Some(t) = texte(&v.valeur) {
             if super::etat::valeur_typee(&genre, &t) == Valeur::Null {
-                return erreur(format!("variables.{k}.valeur"), format!("Valeur attendue : {genre}."));
+                // Le type de la variable en clair, jamais son code (« booleen »).
+                let message = match genre.as_str() {
+                    "nombre" => tr!("Valeur attendue : nombre."),
+                    "booleen" => tr!("Valeur attendue : oui ou non."),
+                    autre => tr!("Valeur attendue : {type_variable}.", type_variable = autre),
+                };
+                return erreur(format!("variables.{k}.valeur"), message);
             }
         }
     }

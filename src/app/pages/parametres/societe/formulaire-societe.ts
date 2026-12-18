@@ -39,7 +39,7 @@ export function creerFormulaireSociete() {
     adresseLigne2: texte(),
     codePostal: texte([codePostalValidator]),
     ville: texte(),
-    pays: new FormControl("France", { nonNullable: true }),
+    pays: new FormControl("France", { nonNullable: true }), // i18n-ignorer : valeur enregistrée (pays de la société)
     telephone: texte(),
     email: texte([emailValidator]),
     siteWeb: texte(),
@@ -81,7 +81,7 @@ export function remplirSociete(form: FormulaireSociete, s: Societe): void {
     adresseLigne2: t(s.adresseLigne2),
     codePostal: t(s.codePostal),
     ville: t(s.ville),
-    pays: s.pays ?? "France",
+    pays: s.pays ?? "France", // i18n-ignorer : valeur enregistrée
     telephone: t(s.telephone),
     email: t(s.email),
     siteWeb: t(s.siteWeb),

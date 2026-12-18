@@ -9,6 +9,7 @@ use super::{erreur, texte};
 use crate::commun::identifiants::{bic_valide, compacter, iban_valide};
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -81,25 +82,25 @@ pub fn prochain_compte_banque(conn: &Connection) -> Resultat<String> {
             return Ok(candidat);
         }
     }
-    erreur("compte", "Plus aucun sous-compte de banque disponible.")
+    erreur("compte", tr!("Plus aucun sous-compte de banque disponible."))
 }
 
 /// Crée ou modifie une banque dans `tx`. Avec `creer_compte`, un sous-compte 512x est créé.
 pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compte: bool) -> Resultat<i64> {
     let nom = saisie.nom.trim().to_string();
     if nom.is_empty() {
-        return erreur("nom", "Le nom de la banque est obligatoire.");
+        return erreur("nom", tr!("Le nom de la banque est obligatoire."));
     }
     let iban = texte(saisie.iban).map(|v| compacter(&v));
     let bic = texte(saisie.bic).map(|v| compacter(&v));
     if let Some(i) = &iban {
         if !iban_valide(i) {
-            return erreur("iban", "Cet IBAN n'est pas valide (vérifiez les caractères et la clé).");
+            return erreur("iban", tr!("Cet IBAN n'est pas valide (vérifiez les caractères et la clé)."));
         }
     }
     if let Some(b) = &bic {
         if !bic_valide(b) {
-            return erreur("bic", "Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882).");
+            return erreur("bic", tr!("Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882)."));
         }
     }
     let mut compte = texte(saisie.compte);
@@ -107,13 +108,13 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compt
         let numero = prochain_compte_banque(tx)?;
         tx.execute(
             "INSERT INTO comptes (numero, libelle, origine) VALUES (?1, ?2, 'utilisateur')",
-            rusqlite::params![numero, format!("Banque {nom}")],
+            rusqlite::params![numero, format!("Banque {nom}")], // i18n-ignorer : FEC (libellé du compte)
         )?;
         compte = Some(numero);
     }
     if let Some(c) = &compte {
         if !c.starts_with("51") {
-            return erreur("compte", "Le compte d'une banque est un compte de classe 51 (ex. 51211).");
+            return erreur("compte", tr!("Le compte d'une banque est un compte de classe 51 (ex. 51211)."));
         }
         verifier_compte(tx, "compte", c)?;
     }
@@ -125,11 +126,11 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compt
             |r| r.get(0),
         )?;
         if !banque {
-            return erreur("journal", "Choisissez un journal de banque actif.");
+            return erreur("journal", tr!("Choisissez un journal de banque actif."));
         }
     }
     if saisie.par_defaut && !saisie.actif {
-        return erreur("actif", "La banque par défaut doit rester active.");
+        return erreur("actif", tr!("La banque par défaut doit rester active."));
     }
     let premiere: bool = tx.query_row("SELECT NOT EXISTS (SELECT 1 FROM banques WHERE par_defaut = 1)", [], |r| r.get(0))?;
     let par_defaut = saisie.par_defaut || (premiere && saisie.actif);
@@ -137,7 +138,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compt
         tx.execute("UPDATE banques SET par_defaut = 0 WHERE par_defaut = 1", [])?;
     }
     if !matches!(saisie.format_sepa.as_str(), "pain.001.001.09" | "pain.001.001.03") {
-        return erreur("formatSepa", "Format de virement SEPA inconnu.");
+        return erreur("formatSepa", tr!("Format de virement SEPA inconnu."));
     }
     let valeurs = named_params! {
         ":nom": nom, ":domiciliation": texte(saisie.domiciliation), ":iban": iban, ":bic": bic,
@@ -155,7 +156,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Banque, creer_compt
                 avec_id.as_slice(),
             )?;
             if n == 0 {
-                return erreur("id", "Banque introuvable.");
+                return erreur("id", tr!("Banque introuvable."));
             }
             Ok(id)
         }
@@ -182,8 +183,8 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
         .query_row("SELECT par_defaut FROM banques WHERE id = ?1", [id], |r| r.get(0))
         .optional()?;
     match par_defaut {
-        None => erreur("id", "Banque introuvable."),
-        Some(true) => erreur("id", "La banque par défaut ne peut pas être supprimée : choisissez-en une autre d'abord."),
+        None => erreur("id", tr!("Banque introuvable.")),
+        Some(true) => erreur("id", tr!("La banque par défaut ne peut pas être supprimée : choisissez-en une autre d'abord.")),
         Some(false) => {
             conn.execute("DELETE FROM banques WHERE id = ?1", [id])?;
             Ok(())

@@ -53,7 +53,7 @@ pub fn importer(
     let import = catalogues::imports(conn, catalogue_id)?
         .into_iter()
         .find(|i| i.id == id_import)
-        .ok_or_else(|| AppError::base("Import introuvable après écriture."))?;
+        .ok_or_else(|| AppError::base(crate::tr!("Import introuvable après écriture.")))?;
     Ok(BilanImport { compteurs: plan.compteurs, import, ouvrages_touches: plan.ouvrages_touches })
 }
 

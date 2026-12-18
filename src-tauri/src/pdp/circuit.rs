@@ -74,7 +74,7 @@ pub fn circuit_document(conn: &Connection, document_id: i64) -> Resultat<Circuit
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("document", "Document introuvable."))?;
+        .ok_or_else(|| AppError::validation("document", crate::tr!("Document introuvable.")))?;
     Ok(circuit(type_client, tva.as_deref(), pays_de(adresse.as_deref()).as_deref(), categorie_tva.as_deref()))
 }
 

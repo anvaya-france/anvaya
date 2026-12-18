@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from "@an
 
 import { Dessin } from "../../core/configurateur/configurateur.model";
 import { Vue, geometrie, teinteRemplissage } from "../../core/configurateur/dessin";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 /**
  * Dessin à l'échelle d'une menuiserie configurée (cadre, vantaux, imposte, ouvertures, petits
@@ -85,6 +86,18 @@ export class DessinMenuiserieComponent {
   protected readonly description = computed(() => {
     const d = this.dessin();
     const n = d.vantaux.length;
-    return `Menuiserie de ${Math.round(d.largeur)} × ${Math.round(d.hauteur)} mm, ${n} vantail${n > 1 ? "x" : ""}, vue de l'${this.vue() === "interieur" ? "intérieur" : "extérieur"}`;
+    const largeur = Math.round(d.largeur);
+    const hauteur = Math.round(d.hauteur);
+    // Description accessible du dessin : une phrase par vue et par nombre de vantaux.
+    if (this.vue() === "interieur") {
+      return selonNombre(n, {
+        one: $localize`:Description accessible du dessin d'une fenêtre:Menuiserie de ${largeur}:largeur: × ${hauteur}:hauteur: mm, ${n}:nombre: vantail, vue de l'intérieur`,
+        other: $localize`:Description accessible du dessin d'une fenêtre:Menuiserie de ${largeur}:largeur: × ${hauteur}:hauteur: mm, ${n}:nombre: vantaux, vue de l'intérieur`,
+      });
+    }
+    return selonNombre(n, {
+      one: $localize`:Description accessible du dessin d'une fenêtre:Menuiserie de ${largeur}:largeur: × ${hauteur}:hauteur: mm, ${n}:nombre: vantail, vue de l'extérieur`,
+      other: $localize`:Description accessible du dessin d'une fenêtre:Menuiserie de ${largeur}:largeur: × ${hauteur}:hauteur: mm, ${n}:nombre: vantaux, vue de l'extérieur`,
+    });
   });
 }

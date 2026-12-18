@@ -18,10 +18,12 @@ use super::parametres::{self, adresse, ParametresEmail};
 use super::smtp;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
+use crate::tr;
 use crate::impression::emetteur::{self, EmetteurFige};
 use crate::impression::fichiers::{self, empreinte, Origine};
 use crate::impression::{self, donnees};
-use crate::ventes::mentions::{date_fr, euros_fr};
+use crate::commun::{format, textes};
 use crate::ventes::model::DocumentDetail;
 use crate::ventes::{repo, Action, Etat, TypeDocument};
 
@@ -151,29 +153,41 @@ pub fn destinataire(conn: &Connection, d: &DocumentDetail) -> Resultat<Option<St
         .flatten())
 }
 
+/// Titre du document dans sa langue, sans majuscule initiale (« facture », “invoice”).
 fn titre_minuscule(d: &DocumentDetail, s: &crate::parametres::societe::Societe) -> String {
-    let t = donnees::titre(d, s);
-    let mut c = t.chars();
-    match c.next() {
-        Some(premiere) => premiere.to_lowercase().chain(c).collect(),
+    let t = donnees::titre(d.langue, d, s);
+    // La première lettre (après le `⟦` de la pseudo-langue, s'il y en a un).
+    match t.char_indices().find(|(_, c)| c.is_alphabetic()) {
+        Some((i, premiere)) => format!("{}{}{}", &t[..i], premiere.to_lowercase(), &t[i + premiere.len_utf8()..]),
         None => t,
     }
 }
 
 /// « Bonjour Madame Roux, » (contact ou particulier), sinon « Madame, Monsieur, ».
 fn formule(conn: &Connection, d: &DocumentDetail) -> Resultat<String> {
-    formule_client(conn, d.client_id, d.contact_id)
+    formule_client(conn, d.client_id, d.contact_id, d.langue)
 }
 
-/// Formule d'appel d'un client : son contact (`contact_id`, sinon aucun), ou lui-même s'il est
-/// un particulier avec une civilité ; sinon « Madame, Monsieur, ».
-pub fn formule_client(conn: &Connection, client_id: i64, contact_id: Option<i64>) -> Resultat<String> {
-    let appel = |civilite: &str| match civilite {
-        "M." => Some("Monsieur"),
-        "Mme" => Some("Madame"),
-        "M. et Mme" => Some("Monsieur et Madame"),
+/// Formule d'appel d'un e-mail selon la civilité enregistrée (code « M. », « Mme », « M. et Mme ») :
+/// une phrase entière par civilité et par langue (« Bonjour Madame Roux, », “Dear Ms Roux,”).
+pub fn formule_civilite(langue: Langue, civilite: &str, nom: &str) -> Option<String> {
+    match civilite {
+        "M." => Some(tr!(langue; "Bonjour Monsieur {nom},", nom = nom)),
+        "Mme" => Some(tr!(langue; "Bonjour Madame {nom},", nom = nom)), // i18n-ignorer : code de civilité enregistré
+        "M. et Mme" => Some(tr!(langue; "Bonjour Monsieur et Madame {nom},", nom = nom)), // i18n-ignorer : code de civilité enregistré
         _ => None,
-    };
+    }
+}
+
+/// Formule d'appel d'un e-mail sans destinataire nommé.
+pub fn formule_sans_nom(langue: Langue) -> String {
+    tr!(langue, sens = "formule d'appel d'un e-mail ou d'une lettre sans nom"; "Madame, Monsieur,")
+}
+
+/// Formule d'appel d'un client, dans `langue` (celle du document, de la relance ou du client) :
+/// son contact (`contact_id`, sinon aucun), ou lui-même s'il est un particulier avec une
+/// civilité ; sinon « Madame, Monsieur, ».
+pub fn formule_client(conn: &Connection, client_id: i64, contact_id: Option<i64>, langue: Langue) -> Resultat<String> {
     if let Some(id) = contact_id {
         let contact: Option<(Option<String>, String)> = conn
             .query_row("SELECT civilite, nom FROM contacts WHERE id = ?1 AND client_id = ?2", params![id, client_id], |r| {
@@ -181,8 +195,8 @@ pub fn formule_client(conn: &Connection, client_id: i64, contact_id: Option<i64>
             })
             .optional()?;
         if let Some((Some(civilite), nom)) = contact {
-            if let Some(a) = appel(&civilite) {
-                return Ok(format!("Bonjour {a} {nom},"));
+            if let Some(f) = formule_civilite(langue, &civilite, &nom) {
+                return Ok(f);
             }
         }
     }
@@ -191,16 +205,20 @@ pub fn formule_client(conn: &Connection, client_id: i64, contact_id: Option<i64>
         .optional()?;
     if let Some((Some(civilite), Some(nom), type_client)) = client {
         if type_client == "particulier" {
-            if let Some(a) = appel(&civilite) {
-                return Ok(format!("Bonjour {a} {nom},"));
+            if let Some(f) = formule_civilite(langue, &civilite, &nom) {
+                return Ok(f);
             }
         }
     }
-    Ok("Madame, Monsieur,".into())
+    Ok(formule_sans_nom(langue))
 }
 
-/// Valeurs des variables des modèles pour un document.
+/// Valeurs des variables des modèles pour un document, dans la langue du document (les noms des
+/// variables ne changent pas).
 fn valeurs(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, p: &ParametresEmail) -> Resultat<HashMap<&'static str, String>> {
+    let langue = d.langue;
+    let date_doc = |iso: &str| format::date(langue, iso);
+    let euros_doc = |centimes: i64| format::euros(langue, centimes);
     let s = &e.societe;
     let commercial: Option<String> = match d.commercial_id {
         Some(id) => conn
@@ -209,21 +227,21 @@ fn valeurs(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, p: &Parametr
         None => None,
     };
     let echeance = match (d.date_echeance.as_deref(), d.type_document) {
-        (Some(date), _) => date_fr(date),
-        (None, TypeDocument::Facture) => "réception de la facture".into(),
+        (Some(date), _) => date_doc(date),
+        (None, TypeDocument::Facture) => tr!(langue, sens = "valeur de la variable echeance d'un e-mail, sans date d'échéance"; "réception de la facture"),
         _ => String::new(),
     };
     let mut v: HashMap<&'static str, String> = HashMap::new();
     v.insert("type_document", titre_minuscule(d, &e.societe));
     v.insert("numero", d.numero.clone().unwrap_or_default());
-    v.insert("date", date_fr(&d.date));
+    v.insert("date", date_doc(&d.date));
     v.insert("objet", d.objet.clone().unwrap_or_default());
     v.insert("reference_client", d.reference_client.clone().unwrap_or_default());
-    v.insert("total_ht", euros_fr(d.totaux.total_ht));
-    v.insert("total_ttc", euros_fr(d.totaux.total_ttc));
-    v.insert("net_a_payer", euros_fr(d.totaux.net_a_payer));
+    v.insert("total_ht", euros_doc(d.totaux.total_ht));
+    v.insert("total_ttc", euros_doc(d.totaux.total_ttc));
+    v.insert("net_a_payer", euros_doc(d.totaux.net_a_payer));
     v.insert("echeance", echeance);
-    v.insert("validite", d.date_validite.as_deref().map(date_fr).unwrap_or_default());
+    v.insert("validite", d.date_validite.as_deref().map(date_doc).unwrap_or_default());
     v.insert("client", d.client_nom.clone());
     v.insert("code_client", d.client_code.clone());
     v.insert("contact", d.contact.clone().unwrap_or_default());
@@ -233,7 +251,7 @@ fn valeurs(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, p: &Parametr
     v.insert("email", s.email.clone().unwrap_or_default());
     v.insert("site_web", s.site_web.clone().unwrap_or_default());
     v.insert("commercial", commercial.unwrap_or_default());
-    let signature = modeles::resoudre(&p.signature, &v);
+    let signature = modeles::resoudre(&textes::traduit(conn, "parametres_email", 1, "signature", langue, &p.signature), &v);
     v.insert("signature", signature);
     Ok(v)
 }
@@ -273,29 +291,42 @@ fn type_modele(t: TypeDocument) -> &'static str {
 
 /// Prépare la boîte d'envoi d'un document, avec le modèle choisi (ou celui par défaut).
 pub fn preparer(conn: &Connection, chemin_base: &Path, id: i64, modele_id: Option<i64>) -> Resultat<PreparationEnvoi> {
-    let d = repo::lire(conn, id)?;
+    preparer_document(conn, chemin_base, &repo::lire(conn, id)?, modele_id)
+}
+
+/// Boîte d'envoi d'un document déjà lu : textes dans la langue du document.
+pub fn preparer_document(conn: &Connection, chemin_base: &Path, d: &DocumentDetail, modele_id: Option<i64>) -> Resultat<PreparationEnvoi> {
     let p = parametres::lire(conn, chemin_base)?;
-    let e = emetteur::du_document(conn, id)?;
+    let e = emetteur::du_document(conn, d.id)?;
     let modeles = modeles::du_type(conn, type_modele(d.type_document))?;
     let choisi: Option<ModeleEmail> = match modele_id {
         Some(m) => modeles::lire(conn, m)?,
         None => modeles.first().cloned(),
     };
-    let v = valeurs(conn, &d, &e, &p)?;
+    let v = valeurs(conn, d, &e, &p)?;
     let (objet, corps) = match &choisi {
-        Some(m) => (modeles::resoudre(&m.objet, &v), modeles::resoudre(&m.corps, &v)),
-        None => (format!("{} {}", donnees::titre(&d, &e.societe), d.numero.clone().unwrap_or_default()), format!("{}\n\n{}", v["formule"], v["signature"])),
+        // Le modèle dans la langue du document (sa traduction, sinon le français).
+        Some(m) => {
+            let texte = |champ: &str, francais: &str| textes::traduit(conn, "modeles_email", m.id.unwrap_or_default(), champ, d.langue, francais);
+            (modeles::resoudre(&texte("objet", &m.objet), &v), modeles::resoudre(&texte("corps", &m.corps), &v))
+        }
+        // Sans modèle : « Facture F2026-0001 », la formule d'appel et la signature, dans la
+        // langue du document.
+        None => (
+            format!("{} {}", donnees::titre(d.langue, d, &e.societe), d.numero.clone().unwrap_or_default()),
+            format!("{}\n\n{}", v["formule"], v["signature"]),
+        ),
     };
     Ok(PreparationEnvoi {
-        a: destinataire(conn, &d)?.unwrap_or_default(),
+        a: destinataire(conn, d)?.unwrap_or_default(),
         cc: String::new(),
         suggestions: suggestions(conn, d.client_id, &d.client_nom)?,
         modeles: modeles.iter().filter_map(|m| m.id.map(|id| ModeleResume { id, nom: m.nom.clone(), par_defaut: m.par_defaut })).collect(),
         modele_id: choisi.and_then(|m| m.id),
         objet,
         corps,
-        piece_jointe: nom_ascii(&fichiers::nom_fichier(&d)),
-        fige: fige(&d),
+        piece_jointe: nom_ascii(&fichiers::nom_fichier(d)),
+        fige: fige(d),
         configure: p.configure,
         expediteur: p.expediteur_email.clone(),
         copie_a_moi: p.copie_a_moi,
@@ -323,15 +354,15 @@ pub fn adresses(texte: &str, champ: &str) -> Resultat<Vec<Mailbox>> {
     for morceau in texte.split([',', ';', '\n']).map(str::trim).filter(|m| !m.is_empty()) {
         match adresse(morceau) {
             Some(a) => liste.push(a),
-            None => return Err(AppError::validation(champ, format!("Adresse invalide : « {morceau} »."))),
+            None => return Err(AppError::validation(champ, crate::tr!("Adresse invalide : « {morceau} ».", morceau = morceau))),
         }
     }
     Ok(liste)
 }
 
 pub fn expediteur(p: &ParametresEmail, e: &EmetteurFige) -> Resultat<Mailbox> {
-    let email = p.expediteur_email.as_deref().ok_or_else(|| AppError::validation("email", "L'envoi d'emails n'est pas réglé : Préférences › Email."))?;
-    let adresse = adresse(email).ok_or_else(|| AppError::validation("expediteurEmail", "Adresse d'expédition invalide."))?;
+    let email = p.expediteur_email.as_deref().ok_or_else(|| AppError::validation("email", crate::tr!("L'envoi d'emails n'est pas réglé : Préférences › Email.")))?;
+    let adresse = adresse(email).ok_or_else(|| AppError::validation("expediteurEmail", crate::tr!("Adresse d'expédition invalide.")))?;
     let nom = p.expediteur_nom.clone().or_else(|| e.societe.nom_commercial.clone()).unwrap_or_else(|| e.nom_legal.clone());
     Ok(Mailbox::new(Some(nom), adresse.email))
 }
@@ -345,20 +376,20 @@ pub fn identifiant_message(id: i64, de: &Mailbox) -> String {
 pub fn preparer_message(conn: &Connection, chemin_base: &Path, id: i64, saisie: &SaisieEnvoi) -> Resultat<Pret> {
     let d = repo::lire(conn, id)?;
     if !d.actions.contains(&Action::EnvoyerEmail) {
-        return Err(AppError::validation("action", "Ce document ne peut pas être envoyé dans son état actuel."));
+        return Err(AppError::validation("action", crate::tr!("Ce document ne peut pas être envoyé dans son état actuel.")));
     }
     let p = parametres::lire(conn, chemin_base)?;
     if !p.configure {
-        return Err(AppError::validation("email", "L'envoi d'emails n'est pas réglé : Préférences › Email."));
+        return Err(AppError::validation("email", crate::tr!("L'envoi d'emails n'est pas réglé : Préférences › Email.")));
     }
     let a = adresses(&saisie.a, "a")?;
     if a.is_empty() {
-        return Err(AppError::validation("a", "Indiquez au moins un destinataire."));
+        return Err(AppError::validation("a", crate::tr!("Indiquez au moins un destinataire.")));
     }
     let cc = adresses(&saisie.cc, "cc")?;
     let objet = saisie.objet.trim().to_string();
     if objet.is_empty() {
-        return Err(AppError::validation("objet", "L'objet est obligatoire."));
+        return Err(AppError::validation("objet", crate::tr!("L'objet est obligatoire.")));
     }
     let corps = saisie.corps.trim_end().to_string();
     let e = emetteur::du_document(conn, id)?;
@@ -420,7 +451,7 @@ pub fn construire_canal(
         let pref_graph = graph::lire_pref(conn)?;
         let secrets = graph::lire_secrets(chemin_base)?;
         let (client_id, _) = graph::client_effectif(&pref_graph).ok_or_else(|| {
-            AppError::validation("email", "Configurez d'abord votre Application ID Entra ID dans Préférences › Email.")
+            AppError::validation("email", crate::tr!("Configurez d'abord votre Application ID Entra ID dans Préférences › Email."))
         })?;
         CanalEnvoi::MicrosoftGraph {
             chemin_base: chemin_base.to_path_buf(),
@@ -456,7 +487,7 @@ pub fn construire_canal(
         for (nom, octets) in c.pieces {
             parties = parties.singlepart(Attachment::new(nom.clone()).body(octets.clone(), pdf_type.clone()));
         }
-        let message = b.multipart(parties).map_err(|err| AppError::validation("a", format!("Message invalide : {err}")))?;
+        let message = b.multipart(parties).map_err(|err| AppError::validation("a", crate::tr!("Message invalide : {err}", err = err)))?;
         let transport = smtp::transport(p, parametres::mot_de_passe(p, chemin_base)?)?;
         CanalEnvoi::Smtp { transport, message }
     };
@@ -536,23 +567,23 @@ pub fn message_de_test(conn: &Connection, chemin_base: &Path) -> Resultat<(Canal
     let p = parametres::lire(conn, chemin_base)?;
     if !p.configure {
         let msg = if p.mode_envoi == MODE_MICROSOFT_GRAPH {
-            "Connectez d'abord votre compte Outlook / Microsoft 365 avant d'envoyer un email de test."
+            crate::tr!("Connectez d'abord votre compte Outlook / Microsoft 365 avant d'envoyer un email de test.")
         } else {
-            "Indiquez le serveur et l'adresse d'expédition, puis enregistrez."
+            crate::tr!("Indiquez le serveur et l'adresse d'expédition, puis enregistrez.")
         };
         return Err(AppError::validation("serveur", msg));
     }
     let e = emetteur::actuel(conn)?;
     let de = expediteur(&p, &e)?;
     let destinataire = de.email.to_string();
-    let objet = format!("{} : email de test", crate::application::NOM);
-    let corps = format!("Cet email confirme que {} peut envoyer vos devis et factures.", crate::application::NOM);
+    let objet = crate::tr!("{application} : email de test", application = crate::application::NOM);
+    let corps = crate::tr!("Cet email confirme que {application} peut envoyer vos devis et factures.", application = crate::application::NOM);
 
     if p.mode_envoi == MODE_MICROSOFT_GRAPH {
         let pref_graph = graph::lire_pref(conn)?;
         let secrets = graph::lire_secrets(chemin_base)?;
         let (client_id, _) = graph::client_effectif(&pref_graph).ok_or_else(|| {
-            AppError::validation("email", "Application ID Microsoft Entra ID manquant.")
+            AppError::validation("email", crate::tr!("Application ID Microsoft Entra ID manquant."))
         })?;
         return Ok((
             CanalEnvoi::MicrosoftGraph {

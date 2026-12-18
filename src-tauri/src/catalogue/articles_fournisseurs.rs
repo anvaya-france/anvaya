@@ -8,6 +8,7 @@ use tauri::State;
 
 use super::catalogues;
 use super::tarif_fournisseur::{ArticleSource, PrixFournisseur, TarifsFournisseurs};
+use crate::tr;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
 
@@ -150,7 +151,7 @@ pub fn chercher(conn: &Connection, catalogue_id: i64, r: &RechercheArticles) -> 
         valeurs.push(Value::Text(motif(mot)));
     }
     if r.sans_famille {
-        conditions.push("a.famille_id IS NULL".into());
+        conditions.push("a.famille_id IS NULL".into()); // i18n-ignorer : SQL
     } else if let Some(f) = r.famille_id {
         conditions.push(
             "a.famille_id IN (WITH RECURSIVE sous(id) AS (SELECT ? UNION ALL SELECT f.id FROM familles_articles f JOIN sous s ON f.parent_id = s.id)
@@ -167,7 +168,7 @@ pub fn chercher(conn: &Connection, catalogue_id: i64, r: &RechercheArticles) -> 
     )?;
     let ordre = match r.tri {
         TriArticles::Code => "a.code",
-        TriArticles::Designation => "a.designation COLLATE NOCASE",
+        TriArticles::Designation => "a.designation COLLATE NOCASE", // i18n-ignorer : SQL
         TriArticles::PrixPublic => "a.prix_vente",
     };
     let sens = if r.decroissant { "DESC" } else { "ASC" };
@@ -193,7 +194,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FicheArticleFournisseur> {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?)),
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Cet article de catalogue fournisseur n'existe pas."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Cet article de catalogue fournisseur n'existe pas.")))?;
     let brute = conn.query_row(&format!("{SELECT} WHERE a.id = ?1"), [id], ligne)?;
     let tarifs = TarifsFournisseurs::charger(conn, &[catalogue_id])?;
     let article = evaluer(&tarifs, catalogue_id, brute);
@@ -209,8 +210,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FicheArticleFournisseur> {
         Ok(conn.query_row("SELECT compte FROM comptes_defaut WHERE cle = ?1", [cle], |r| r.get(0)).optional()?.flatten())
     };
     let origine_comptes = match (&vente, &achat) {
-        (Some((_, nom)), _) | (None, Some((_, nom))) => Some(format!("famille liée « {nom} »")),
-        _ => Some("nature fourniture".into()),
+        (Some((_, nom)), _) | (None, Some((_, nom))) => Some(tr!("famille liée « {nom} »", nom = nom)),
+        _ => Some(tr!("nature fourniture")),
     };
     let nature = super::Nature::Fourniture;
     let utilise_dans = conn

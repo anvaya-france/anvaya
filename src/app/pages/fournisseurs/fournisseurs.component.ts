@@ -31,10 +31,10 @@ import { NotificationService } from "../../shared/ui/notifications";
     ListeVideDirective,
   ],
   template: `
-    <app-page-header title="Fournisseurs" subtitle="Négoces, scieries, quincailleries, sous-traitants…">
+    <app-page-header title="Fournisseurs" i18n-title="Titre de page" subtitle="Négoces, scieries, quincailleries, sous-traitants…" i18n-subtitle>
       <a routerLink="/fournisseurs/nouveau" class="btn btn-primary">
         <app-icon name="plus" class="size-4" />
-        Nouveau fournisseur
+        <ng-container i18n>Nouveau fournisseur</ng-container>
       </a>
     </app-page-header>
 
@@ -48,8 +48,10 @@ import { NotificationService } from "../../shared/ui/notifications";
     <app-liste
       cle="fournisseurs"
       titreExport="Fournisseurs"
+      i18n-titreExport="Titre de l'export"
       colonneDate="creeLe"
       placeholderRecherche="Nom, code, contact, ville…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="service.fournisseurs()"
       [cleLigne]="cle"
@@ -65,7 +67,7 @@ import { NotificationService } from "../../shared/ui/notifications";
           [checked]="service.inclureArchives()"
           (change)="service.charger($any($event.target).checked)"
         />
-        Afficher les archivés
+        <ng-container i18n="accord avec « fournisseur »|Case à cocher de la liste">Afficher les archivés</ng-container>
       </label>
 
       <ng-template appCellule="nom" let-f>
@@ -80,7 +82,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                 (click)="$event.stopPropagation()"
               >{{ f.raisonSociale }}</a>
               @if (f.archive) {
-                <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">Archivé</span>
+                <span class="ml-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600" i18n="accord avec « fournisseur »|Fournisseur archivé">Archivé</span>
               }
             </p>
             @if (f.contactPrincipal) {
@@ -94,7 +96,7 @@ import { NotificationService } from "../../shared/ui/notifications";
         <button
           type="button"
           class="btn-icon"
-          [attr.aria-label]="'Actions pour ' + f.raisonSociale"
+          [attr.aria-label]="actionsPour(f.raisonSociale)"
           [cdkMenuTriggerFor]="menuLigne"
           [cdkMenuTriggerData]="{ $implicit: f }"
         >
@@ -107,13 +109,13 @@ import { NotificationService } from "../../shared/ui/notifications";
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="truck" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Aucun fournisseur pour le moment</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">
+          <p class="mt-4 font-medium text-zinc-900" i18n>Aucun fournisseur pour le moment</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>
             Ajoutez vos fournisseurs et vos sous-traitants pour préparer vos achats.
           </p>
           <a routerLink="/fournisseurs/nouveau" class="btn btn-primary mt-5">
             <app-icon name="plus" class="size-4" />
-            Créer mon premier fournisseur
+            <ng-container i18n>Créer mon premier fournisseur</ng-container>
           </a>
         </div>
       </ng-template>
@@ -122,18 +124,18 @@ import { NotificationService } from "../../shared/ui/notifications";
     <ng-template #menuLigne let-f>
       <div cdkMenu class="menu">
         <button cdkMenuItem class="menu-item" data-action="ouvrir" (cdkMenuItemTriggered)="ouvrir(f)">
-          <app-icon name="arrow-right" class="size-4 text-zinc-400" /> Ouvrir
+          <app-icon name="arrow-right" class="size-4 text-zinc-400" /> <ng-container i18n="Entrée de menu">Ouvrir</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(f)">
-          <app-icon name="pencil" class="size-4 text-zinc-400" /> Modifier
+          <app-icon name="pencil" class="size-4 text-zinc-400" /> <ng-container i18n="Entrée de menu">Modifier</ng-container>
         </button>
         @if (f.archive) {
           <button cdkMenuItem class="menu-item" data-action="restaurer" (cdkMenuItemTriggered)="restaurer(f)">
-            <app-icon name="rotate-ccw" class="size-4 text-zinc-400" /> Restaurer
+            <app-icon name="rotate-ccw" class="size-4 text-zinc-400" /> <ng-container i18n="Entrée de menu qui sort une fiche des archives">Restaurer</ng-container>
           </button>
         } @else {
           <button cdkMenuItem class="menu-item" data-action="archiver" (cdkMenuItemTriggered)="archiver(f)">
-            <app-icon name="archive" class="size-4 text-zinc-400" /> Archiver
+            <app-icon name="archive" class="size-4 text-zinc-400" /> <ng-container i18n="Entrée de menu">Archiver</ng-container>
           </button>
         }
       </div>
@@ -148,14 +150,15 @@ export class FournisseursComponent {
 
   protected readonly initiales = initiales;
   protected readonly cle = (f: FournisseurResume) => f.id;
+  protected readonly actionsPour = (nom: string) => $localize`:Bouton du menu d'une ligne:Actions pour ${nom}:nom:`;
   protected readonly colonnes: ColonneListe<FournisseurResume>[] = [
-    { id: "nom", libelle: "Fournisseur", valeur: (f) => f.raisonSociale, recherche: (f) => f.contactPrincipal, masquable: false },
-    { id: "code", libelle: "Code", valeur: (f) => f.code, largeur: "w-28" },
-    { id: "email", libelle: "Email", valeur: (f) => f.email },
-    { id: "telephone", libelle: "Téléphone", valeur: (f) => f.telephone },
-    { id: "ville", libelle: "Ville", valeur: (f) => f.ville },
-    { id: "categorie", libelle: "Catégorie comptable", valeur: (f) => f.categorie, visible: false },
-    { id: "creeLe", libelle: "Ajouté le", type: "date", valeur: (f) => f.creeLe },
+    { id: "nom", libelle: $localize`:Colonne:Fournisseur`, valeur: (f) => f.raisonSociale, recherche: (f) => f.contactPrincipal, masquable: false },
+    { id: "code", libelle: $localize`:Colonne:Code`, valeur: (f) => f.code, largeur: "w-28" },
+    { id: "email", libelle: $localize`:Colonne:Email`, valeur: (f) => f.email },
+    { id: "telephone", libelle: $localize`:Colonne:Téléphone`, valeur: (f) => f.telephone },
+    { id: "ville", libelle: $localize`:Colonne:Ville`, valeur: (f) => f.ville },
+    { id: "categorie", libelle: $localize`:Colonne:Catégorie comptable`, valeur: (f) => f.categorie, visible: false },
+    { id: "creeLe", libelle: $localize`:accord avec « fournisseur »|Colonne, date de création:Ajouté le`, type: "date", valeur: (f) => f.creeLe },
   ];
 
   constructor() {
@@ -172,14 +175,14 @@ export class FournisseursComponent {
 
   protected async archiver(f: FournisseurResume): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Archiver ce fournisseur ?",
-      message: `« ${f.raisonSociale} » n'apparaîtra plus dans la liste. Ses informations sont conservées et vous pourrez le restaurer.`,
-      libelleConfirmer: "Archiver",
+      titre: $localize`Archiver ce fournisseur ?`,
+      message: $localize`« ${f.raisonSociale}:nom: » n'apparaîtra plus dans la liste. Ses informations sont conservées et vous pourrez le restaurer.`,
+      libelleConfirmer: $localize`:Bouton:Archiver`,
     });
     if (!ok) return;
     try {
       await this.service.archiver(f.id);
-      this.notifications.succes(`« ${f.raisonSociale} » a été archivé.`);
+      this.notifications.succes($localize`:accord avec « fournisseur »|Fournisseur archivé:« ${f.raisonSociale}:nom: » a été archivé.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -188,7 +191,7 @@ export class FournisseursComponent {
   protected async restaurer(f: FournisseurResume): Promise<void> {
     try {
       await this.service.restaurer(f.id);
-      this.notifications.succes(`« ${f.raisonSociale} » est de nouveau actif.`);
+      this.notifications.succes($localize`:accord avec « fournisseur »|Fournisseur restauré:« ${f.raisonSociale}:nom: » est de nouveau actif.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }

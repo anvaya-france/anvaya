@@ -23,26 +23,31 @@ import { DateAppPipe } from "../../core/i18n/dates";
   template: `
     <a routerLink="/factures" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-800">
       <app-icon name="arrow-left" class="size-4" />
-      Factures
+      <ng-container i18n="Lien de retour vers la liste des factures">Factures</ng-container>
     </a>
-    <app-page-header title="Nouvelle facture" subtitle="Choisissez ce que vous facturez : la facture est créée en brouillon, à vérifier avant de l'émettre.">
+    <app-page-header
+      title="Nouvelle facture"
+      i18n-title
+      subtitle="Choisissez ce que vous facturez : la facture est créée en brouillon, à vérifier avant de l'émettre."
+      i18n-subtitle
+    >
       <a routerLink="/factures/nouveau/libre" class="btn btn-secondary" data-facture="libre">
         <app-icon name="plus" class="size-4" />
-        Facture libre
+        <ng-container i18n>Facture libre</ng-container>
       </a>
     </app-page-header>
 
     @if (chargement()) {
-      <p class="text-sm text-zinc-500">Chargement…</p>
+      <p class="text-sm text-zinc-500" data-chargement i18n>Chargement…</p>
     } @else if (a(); as liste) {
       <section class="mb-8" data-facture="bons">
         <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 class="text-base font-semibold text-zinc-900">Bons de livraison à facturer</h2>
-            <p class="text-sm text-zinc-500">Bons validés et pas encore facturés ; plusieurs bons d'un même client font une seule facture.</p>
+            <h2 class="text-base font-semibold text-zinc-900" i18n>Bons de livraison à facturer</h2>
+            <p class="text-sm text-zinc-500" i18n>Bons validés et pas encore facturés ; plusieurs bons d'un même client font une seule facture.</p>
           </div>
-          <button type="button" class="btn btn-primary" data-action="facturer-bons" [disabled]="!selection().length || envoi()" (click)="facturerBons()">
-            Facturer la sélection ({{ selection().length }})
+          <button type="button" class="btn btn-primary" data-action="facturer-bons" [disabled]="!selection().length || envoi()" (click)="facturerBons()" i18n>
+            Facturer la sélection ({{ selection().length // i18n(ph="nombre") }})
           </button>
         </div>
         <div class="card divide-y divide-zinc-100">
@@ -58,19 +63,19 @@ import { DateAppPipe } from "../../core/i18n/dates";
               <span class="font-mono font-medium text-zinc-900">{{ b.numero }}</span>
               <span class="text-zinc-700">{{ b.clientNom }}</span>
               @if (b.commande) {
-                <span class="text-xs text-zinc-500">commande {{ b.commande }}</span>
+                <span class="text-xs text-zinc-500" i18n="Commande d'origine d'un bon de livraison, en minuscules">commande {{ b.commande // i18n(ph="numero") }}</span>
               }
-              <span class="ml-auto text-zinc-500">{{ b.date | dateApp: "moyenne" }} · {{ euros(b.totalHt) | currency }} HT</span>
+              <span class="ml-auto text-zinc-500" i18n="Date et montant hors taxes d'un bon de livraison">{{ b.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ euros(b.totalHt) | currency // i18n(ph="montant") }} HT</span>
             </label>
           } @empty {
-            <p class="px-4 py-6 text-center text-sm text-zinc-500">Aucun bon de livraison à facturer.</p>
+            <p class="px-4 py-6 text-center text-sm text-zinc-500" i18n>Aucun bon de livraison à facturer.</p>
           }
         </div>
       </section>
 
       <section data-facture="contrats">
-        <h2 class="text-base font-semibold text-zinc-900">Devis acceptés et commandes</h2>
-        <p class="mb-3 text-sm text-zinc-500">Facture des quantités restantes, facture d'acompte, situation de travaux ou solde.</p>
+        <h2 class="text-base font-semibold text-zinc-900" i18n>Devis acceptés et commandes</h2>
+        <p class="mb-3 text-sm text-zinc-500" i18n="facture de solde|">Facture des quantités restantes, facture d'acompte, situation de travaux ou solde.</p>
         <ul class="space-y-3">
           @for (c of liste.contrats; track c.id) {
             <li class="card p-4" [attr.data-contrat]="c.numero">
@@ -83,20 +88,26 @@ import { DateAppPipe } from "../../core/i18n/dates";
                       <span class="ml-1 text-sm font-normal text-zinc-500">· {{ c.objet }}</span>
                     }
                   </p>
-                  <p class="text-xs text-zinc-500">{{ c.type === "devis" ? "Devis" : "Commande" }} du {{ c.date | dateApp: "moyenne" }} · {{ euros(c.totalTtc) | currency }} TTC</p>
+                  <p class="text-xs text-zinc-500">
+                    @if (c.type === "devis") {
+                      <ng-container i18n="Date et montant toutes taxes comprises d'un devis">Devis du {{ c.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ euros(c.totalTtc) | currency // i18n(ph="montant") }} TTC</ng-container>
+                    } @else {
+                      <ng-container i18n="Date et montant toutes taxes comprises d'une commande">Commande du {{ c.date | dateApp: "moyenne" // i18n(ph="date") }} · {{ euros(c.totalTtc) | currency // i18n(ph="montant") }} TTC</ng-container>
+                    }
+                  </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   @if (c.actions.includes("facturer")) {
-                    <button type="button" class="btn btn-secondary" data-action="facturer" [disabled]="envoi()" (click)="facturer(c, 'standard')">Facture</button>
+                    <button type="button" class="btn btn-secondary" data-action="facturer" [disabled]="envoi()" (click)="facturer(c, 'standard')" i18n="Bouton qui crée une facture des quantités restantes">Facture</button>
                   }
                   @if (c.actions.includes("facturer_acompte")) {
-                    <button type="button" class="btn btn-secondary" data-action="facturer_acompte" (click)="acompte.set(c.id)">Acompte…</button>
+                    <button type="button" class="btn btn-secondary" data-action="facturer_acompte" (click)="acompte.set(c.id)" i18n="Bouton qui crée une facture d'acompte">Acompte…</button>
                   }
                   @if (c.actions.includes("facturer_situation")) {
-                    <button type="button" class="btn btn-secondary" data-action="facturer_situation" [disabled]="envoi()" (click)="facturer(c, 'situation')">Situation</button>
+                    <button type="button" class="btn btn-secondary" data-action="facturer_situation" [disabled]="envoi()" (click)="facturer(c, 'situation')" i18n="Bouton qui crée une facture de situation">Situation</button>
                   }
                   @if (c.actions.includes("facturer_solde")) {
-                    <button type="button" class="btn btn-secondary" data-action="facturer_solde" [disabled]="envoi()" (click)="facturer(c, 'solde')">Solde</button>
+                    <button type="button" class="btn btn-secondary" data-action="facturer_solde" [disabled]="envoi()" (click)="facturer(c, 'solde')" i18n="facture de solde|Bouton qui crée une facture de solde">Solde</button>
                   }
                 </div>
               </div>
@@ -104,15 +115,15 @@ import { DateAppPipe } from "../../core/i18n/dates";
                 <form class="mt-3 flex flex-wrap items-end gap-3 border-t border-zinc-100 pt-3" (ngSubmit)="facturerAcompte(c)" data-transition="acompte">
                   <select class="input w-auto" name="mode" [(ngModel)]="acompteMode">
                     <option value="pourcentage">%</option>
-                    <option value="montant">€ TTC</option>
+                    <option value="montant" i18n="Acompte en euros toutes taxes comprises">€ TTC</option>
                   </select>
-                  <input class="input w-32 text-right" inputmode="decimal" name="valeur" [(ngModel)]="acompteValeur" aria-label="Acompte" />
-                  <button type="submit" class="btn btn-primary" [disabled]="envoi()">Créer la facture d'acompte</button>
+                  <input class="input w-32 text-right" inputmode="decimal" name="valeur" [(ngModel)]="acompteValeur" aria-label="Acompte" i18n-aria-label="Valeur de l'acompte" />
+                  <button type="submit" class="btn btn-primary" [disabled]="envoi()" i18n>Créer la facture d'acompte</button>
                 </form>
               }
             </li>
           } @empty {
-            <li class="card px-4 py-6 text-center text-sm text-zinc-500">Aucun devis accepté ni commande à facturer.</li>
+            <li class="card px-4 py-6 text-center text-sm text-zinc-500" i18n>Aucun devis accepté ni commande à facturer.</li>
           }
         </ul>
       </section>
@@ -162,7 +173,7 @@ export class NouvelleFactureComponent {
     this.envoi.set(true);
     try {
       const f = await appel();
-      this.notifications.succes("Facture créée en brouillon.");
+      this.notifications.succes($localize`Facture créée en brouillon.`);
       await this.router.navigate(aSaisir ? ["/factures", f.id, "modifier"] : ["/factures", f.id]);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

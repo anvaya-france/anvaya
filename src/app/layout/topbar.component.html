@@ -5,6 +5,7 @@
     type="button"
     class="btn-icon -ml-2 lg:hidden"
     aria-label="Ouvrir le menu"
+    i18n-aria-label
     (click)="menuToggle.emit()"
   >
     <app-icon name="menu" class="size-5" />
@@ -19,7 +20,9 @@
       type="search"
       class="input border-zinc-200 bg-zinc-50 pl-9 shadow-none focus:bg-white"
       placeholder="Rechercher un client, un devis, un article…"
+      i18n-placeholder
       aria-label="Recherche globale"
+      i18n-aria-label
     />
   </div>
 
@@ -110,7 +113,13 @@
         }
         <span class="hidden leading-tight sm:block">
           <span class="block max-w-48 truncate text-sm font-medium text-zinc-900" data-societes="nom">{{ nomEntreprise() }}</span>
-          <span class="block text-xs text-zinc-500">{{ autres().length ? "Changer de société" : "Société" }}</span>
+          <span class="block text-xs text-zinc-500">
+            @if (autres().length) {
+              <ng-container i18n>Changer de société</ng-container>
+            } @else {
+              <ng-container i18n="société de l'utilisateur|Sous le nom de la société, menu du haut">Société</ng-container>
+            }
+          </span>
         </span>
         <app-icon name="chevron-down" class="hidden size-4 text-zinc-400 transition-transform sm:block" [class.rotate-180]="menuOuvert()" />
       </button>
@@ -120,10 +129,11 @@
           id="menu-societes"
           role="menu"
           aria-label="Sociétés"
+          i18n-aria-label
           class="absolute top-full right-0 z-50 mt-1.5 w-72 rounded-xl border border-zinc-200 bg-white py-1.5 shadow-xl"
           (keydown)="clavier($event)"
         >
-          <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase">Société ouverte</p>
+          <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase" i18n>Société ouverte</p>
           <a
             role="menuitem"
             routerLink="/parametres/societe"
@@ -134,11 +144,11 @@
             <app-icon name="check" class="size-4 text-brand-600" />
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium text-zinc-900">{{ nomEntreprise() }}</span>
-              <span class="block text-xs text-zinc-500">Fiche de l'entreprise</span>
+              <span class="block text-xs text-zinc-500" i18n>Fiche de l'entreprise</span>
             </span>
           </a>
           @if (autres().length) {
-            <p class="mt-1 border-t border-zinc-100 px-3 pt-2 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase">
+            <p class="mt-1 border-t border-zinc-100 px-3 pt-2 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase" i18n="Titre de la liste des autres sociétés">
               Ouvrir
             </p>
             @for (s of autres(); track s.id) {
@@ -172,7 +182,7 @@
             (click)="fermer()"
           >
             <app-icon name="plus" class="size-4 text-zinc-400" />
-            Nouvelle société…
+            <ng-container i18n>Nouvelle société…</ng-container>
           </a>
           <a
             role="menuitem"
@@ -182,7 +192,7 @@
             (click)="fermer()"
           >
             <app-icon name="building-2" class="size-4 text-zinc-400" />
-            Gérer les sociétés
+            <ng-container i18n>Gérer les sociétés</ng-container>
           </a>
         </div>
       }

@@ -105,16 +105,21 @@ pub fn sauvegarder_vers(conn: &Connection, chemin: &Path) -> Resultat<()> {
 
 /// Vérifie qu'un fichier est une sauvegarde anvaya lisible et pas plus récente que l'application.
 pub fn verifier_sauvegarde(chemin: &Path) -> Resultat<i64> {
-    let invalide = || AppError::validation("fichier", format!("Ce fichier n'est pas une sauvegarde {} valide.", crate::application::NOM));
+    let invalide = || {
+        AppError::validation(
+            "fichier",
+            crate::tr!("Ce fichier n'est pas une sauvegarde {application} valide.", application = crate::application::NOM),
+        )
+    };
     if !chemin.is_file() {
-        return Err(AppError::validation("fichier", "Le fichier de sauvegarde est introuvable."));
+        return Err(AppError::validation("fichier", crate::tr!("Le fichier de sauvegarde est introuvable.")));
     }
     let conn = Connection::open_with_flags(chemin, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| invalide())?;
     let integrite: String = conn
         .query_row("PRAGMA integrity_check", [], |r| r.get(0))
         .map_err(|_| invalide())?;
     if integrite != "ok" {
-        return Err(AppError::validation("fichier", "Ce fichier de sauvegarde est endommagé."));
+        return Err(AppError::validation("fichier", crate::tr!("Ce fichier de sauvegarde est endommagé.")));
     }
     let a_des_clients: bool = conn
         .query_row("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clients')", [], |r| r.get(0))
@@ -126,9 +131,9 @@ pub fn verifier_sauvegarde(chemin: &Path) -> Resultat<i64> {
     if version > db::version_schema() {
         return Err(AppError::validation(
             "fichier",
-            format!(
-                "Cette sauvegarde provient d'une version plus récente de {} : mettez l'application à jour avant de la restaurer.",
-                crate::application::NOM
+            crate::tr!(
+                "Cette sauvegarde provient d'une version plus récente de {application} : mettez l'application à jour avant de la restaurer.",
+                application = crate::application::NOM
             ),
         ));
     }
@@ -323,7 +328,7 @@ pub fn sauvegarde_avant_import(conn: &Connection, defaut: &Path) -> Resultat<Pat
         Ok(()) => (dossier.clone(), dossier.join(&nom)),
         Err(_) => {
             let secours = defaut.to_path_buf();
-            sauvegarder_vers(conn, &secours.join(&nom)).map_err(|e| AppError::base(format!("Copie de sécurité impossible : {e}")))?;
+            sauvegarder_vers(conn, &secours.join(&nom)).map_err(|e| AppError::base(crate::tr!("Copie de sécurité impossible : {erreur}", erreur = e)))?;
             (secours.clone(), secours.join(&nom))
         }
     };

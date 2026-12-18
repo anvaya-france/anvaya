@@ -7,6 +7,7 @@ use rusqlite::{Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 
 use super::familles;
+use crate::tr;
 use crate::error::{AppError, Resultat};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -21,7 +22,7 @@ pub struct RemiseClient {
     pub libelle: Option<String>,
 }
 
-fn erreur<T>(champ: String, message: &str) -> Resultat<T> {
+fn erreur<T>(champ: String, message: String) -> Resultat<T> {
     Err(AppError::validation(champ, message))
 }
 
@@ -30,13 +31,13 @@ pub fn valider(remises: &[RemiseClient]) -> Resultat<()> {
     let mut vus = HashSet::new();
     for (i, r) in remises.iter().enumerate() {
         if r.article_id.is_some() == r.famille_id.is_some() {
-            return erreur(format!("remises.{i}.cible"), "Choisissez un article ou une famille.");
+            return erreur(format!("remises.{i}.cible"), tr!("Choisissez un article ou une famille."));
         }
         if !(1..=10_000).contains(&r.remise) {
-            return erreur(format!("remises.{i}.remise"), "La remise va de 0,01 à 100 %.");
+            return erreur(format!("remises.{i}.remise"), tr!("La remise va de 0,01 à 100 %."));
         }
         if !vus.insert((r.article_id, r.famille_id)) {
-            return erreur(format!("remises.{i}.cible"), "Cette remise figure déjà dans la liste.");
+            return erreur(format!("remises.{i}.cible"), tr!("Cette remise figure déjà dans la liste."));
         }
     }
     Ok(())
@@ -57,7 +58,7 @@ pub fn enregistrer(tx: &Transaction<'_>, client_id: i64, remises: &[RemiseClient
             |r| r.get(0),
         )?;
         if !existe {
-            return erreur(format!("remises.{i}.cible"), "Cet article ou cette famille n'existe pas.");
+            return erreur(format!("remises.{i}.cible"), tr!("Cet article ou cette famille n'existe pas."));
         }
     }
     tx.execute("DELETE FROM remises_clients WHERE client_id = ?1", [client_id])?;
@@ -92,7 +93,8 @@ pub fn lire(conn: &Connection, client_id: i64) -> Resultat<Vec<RemiseClient>> {
 
 /// Remise d'un client pour un article : celle de l'article, sinon celle de sa famille,
 /// sinon celle d'une famille parente ; pour un article d'un catalogue fournisseur, celle de sa
-/// famille liée ou d'une de ses parentes (étape C5b). Renvoie la remise et ce sur quoi elle porte.
+/// famille liée ou d'une de ses parentes (étape C5b). Renvoie la remise et son libellé entier
+/// (« Remise client sur l'article », « Remise client sur la famille « X » »).
 pub fn remise_pour(conn: &Connection, client_id: i64, article_id: i64) -> Resultat<Option<(i64, String)>> {
     let sur_article: Option<i64> = conn
         .query_row(
@@ -102,7 +104,7 @@ pub fn remise_pour(conn: &Connection, client_id: i64, article_id: i64) -> Result
         )
         .optional()?;
     if let Some(remise) = sur_article {
-        return Ok(Some((remise, "l'article".into())));
+        return Ok(Some((remise, tr!("Remise client sur l'article"))));
     }
     let famille: Option<i64> = match super::tarif_fournisseur::famille_liee_de(conn, article_id)? {
         Some(lien) => Some(lien),
@@ -118,7 +120,7 @@ pub fn remise_pour(conn: &Connection, client_id: i64, article_id: i64) -> Result
             )
             .optional()?;
         if let Some((remise, nom)) = trouve {
-            return Ok(Some((remise, format!("la famille « {nom} »"))));
+            return Ok(Some((remise, tr!("Remise client sur la famille « {nom} »", nom = nom))));
         }
     }
     Ok(None)

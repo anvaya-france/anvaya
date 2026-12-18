@@ -44,13 +44,14 @@ macro_rules! fournisseurs_repris {
 }
 
 /// Préférences reprises : l'affichage et les réglages sans emplacement ni connexion.
+// i18n-ignorer : SQL
 const PREFERENCES_REPRISES: &str = "cle LIKE 'ui.%' OR cle LIKE 'liste.%'
      OR cle IN ('impression.copieAutomatique', 'clippy.parametres', 'sauvegarde.conserver', 'exports-comptables')";
 
-const IDENTITE: &str = "identité de la société : l'assistant de démarrage la demande";
-const TIERS: &str = "tiers de la société ouverte";
-const ACTIVITE: &str = "activité de la société ouverte";
-const COMPTA: &str = "comptabilité de la société ouverte";
+const IDENTITE: &str = "identité de la société : l'assistant de démarrage la demande"; // i18n-ignorer : documentation interne
+const TIERS: &str = "tiers de la société ouverte"; // i18n-ignorer : documentation interne
+const ACTIVITE: &str = "activité de la société ouverte"; // i18n-ignorer : documentation interne
+const COMPTA: &str = "comptabilité de la société ouverte"; // i18n-ignorer : documentation interne
 
 /// Toutes les tables du schéma, classées.
 pub(crate) const TABLES: &[(&str, Regle)] = &[
@@ -77,7 +78,7 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("unites", Toutes),
     ("eco_contributions", Toutes),
     ("remises_fournisseurs", Toutes),
-    ("catalogues_imports", Non("historique des imports de la société ouverte")),
+    ("catalogues_imports", Non("historique des imports de la société ouverte")), // i18n-ignorer : documentation interne
     // Prix.
     ("baremes", Toutes),
     ("grilles_prix", Toutes),
@@ -127,16 +128,19 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("niveaux_relance", Toutes),
     ("parametres_relances", Toutes),
     ("parametres_reglements", Toutes),
+    // Traductions des textes réglables ci-dessus (e-mails, relances, mentions) : elles les suivent,
+    // identifiants compris ; sauf la signature, puisque les réglages d'e-mail ne sont pas repris.
+    ("textes_traduits", Filtre("table_nom <> 'parametres_email'")),
     ("parametres_comptabilite", APart),
     ("sequences", APart),
     ("preferences", Filtre(PREFERENCES_REPRISES)),
-    ("parametres_email", Non("connexion propre à chaque société")),
+    ("parametres_email", Non("connexion propre à chaque société")), // i18n-ignorer : documentation interne
     // Identité.
     ("societe", Non(IDENTITE)),
     ("societe_qualifications", Non(IDENTITE)),
     ("exercices", Non(IDENTITE)),
     ("banques", Non(IDENTITE)),
-    ("commerciaux", Non("équipe de la société ouverte")),
+    ("commerciaux", Non("équipe de la société ouverte")), // i18n-ignorer : documentation interne
     // Activité.
     ("documents_vente", Non(ACTIVITE)),
     ("documents_vente_lignes", Non(ACTIVITE)),
@@ -167,7 +171,7 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("declarations_pdp", Non(ACTIVITE)),
     ("factures_recues_pdp", Non(ACTIVITE)),
     ("factures_recues_fichiers", Non(ACTIVITE)),
-    ("journal_audit", Non("journal de la société ouverte ; la nouvelle note sa création")),
+    ("journal_audit", Non("journal de la société ouverte ; la nouvelle note sa création")), // i18n-ignorer : documentation interne
     // Comptabilité.
     ("ecritures", Non(COMPTA)),
     ("ecritures_lignes", Non(COMPTA)),
@@ -176,8 +180,8 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("echanges_comptables", Non(COMPTA)),
     ("releves_bancaires", Non(COMPTA)),
     ("releves_lignes", Non(COMPTA)),
-    ("releves_csv", Non("réglages des banques de la société ouverte")),
-    ("releves_contreparties", Non("réglages des banques de la société ouverte")),
+    ("releves_csv", Non("réglages des banques de la société ouverte")), // i18n-ignorer : documentation interne
+    ("releves_contreparties", Non("réglages des banques de la société ouverte")), // i18n-ignorer : documentation interne
     ("pointages", Non(COMPTA)),
 ];
 
@@ -248,7 +252,7 @@ fn copier_a_part(tx: &rusqlite::Transaction<'_>, table: &str) -> Resultat<()> {
                   WHERE id = 1;",
             )?;
         }
-        _ => return Err(AppError::base(format!("Copie de la table {table} non prévue."))),
+        _ => return Err(AppError::base(crate::tr!("Copie de la table {table} non prévue.", table = table))),
     }
     Ok(())
 }
@@ -266,11 +270,11 @@ pub fn copier(conn: &mut Connection, source: &Path, nom_source: &str) -> Resulta
 fn copier_attachee(conn: &mut Connection, nom_source: &str) -> Resultat<BilanCopie> {
     let version: i64 = conn.query_row("PRAGMA source.user_version", [], |r| r.get(0))?;
     if version != db::version_schema() {
-        return Err(AppError::base("La base de la société ouverte n'est pas à jour : rouvrez-la avant de la copier."));
+        return Err(AppError::base(crate::tr!("La base de la société ouverte n'est pas à jour : rouvrez-la avant de la copier.")));
     }
     let inconnues = tables_non_classees(conn, "source")?;
     if !inconnues.is_empty() {
-        return Err(AppError::base(format!("Copie impossible : table(s) non classée(s) {}.", inconnues.join(", "))));
+        return Err(AppError::base(crate::tr!("Copie impossible : table(s) non classée(s) {tables}.", tables = inconnues.join(", "))));
     }
     conn.pragma_update(None, "foreign_keys", "OFF")?;
     let tx = conn.transaction()?;
@@ -291,7 +295,7 @@ fn copier_attachee(conn: &mut Connection, nom_source: &str) -> Resultat<BilanCop
     }
     let violation: Option<String> = tx.query_row("PRAGMA main.foreign_key_check", [], |r| r.get(0)).optional()?;
     if let Some(table) = violation {
-        return Err(AppError::base(format!("Copie impossible : lien rompu dans la table {table}.")));
+        return Err(AppError::base(crate::tr!("Copie impossible : lien rompu dans la table {table}.", table = table)));
     }
     let compter = |sql: &str| -> Resultat<i64> { Ok(tx.query_row(sql, [], |r| r.get(0))?) };
     let bilan = BilanCopie {

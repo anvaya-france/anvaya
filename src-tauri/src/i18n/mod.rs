@@ -60,6 +60,16 @@ impl Langue {
         }
     }
 
+    /// Langue d'un document (devis, facture, relance…), d'un client ou d'un fournisseur : la
+    /// pseudo-langue est réservée à l'interface de développement. `champ` est le nom du champ du
+    /// formulaire qui porte l'erreur.
+    pub fn verifier_pour_documents(self, champ: &str) -> crate::error::Resultat<()> {
+        if self == Langue::Pseudo {
+            return Err(crate::error::AppError::validation(champ, crate::tr!("Cette langue n'est pas proposée pour les documents.")));
+        }
+        Ok(())
+    }
+
     fn index(self) -> u8 {
         match self {
             Langue::Fr => 0,
@@ -75,6 +85,25 @@ impl Langue {
             2 => Langue::EsEs,
             3 => Langue::Pseudo,
             _ => Langue::Fr,
+        }
+    }
+}
+
+/// En base, une langue s'écrit avec son code (`fr`, `en-GB`, `es-ES`) : colonnes `langue` des
+/// clients, fournisseurs, documents et relances (migration 0043).
+impl rusqlite::types::ToSql for Langue {
+    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
+        Ok(rusqlite::types::ToSqlOutput::from(self.code()))
+    }
+}
+
+impl rusqlite::types::FromSql for Langue {
+    fn column_result(v: rusqlite::types::ValueRef<'_>) -> rusqlite::types::FromSqlResult<Self> {
+        match v.as_str()? {
+            "fr" => Ok(Langue::Fr),
+            "en-GB" => Ok(Langue::EnGb),
+            "es-ES" => Ok(Langue::EsEs),
+            _ => Err(rusqlite::types::FromSqlError::InvalidType),
         }
     }
 }
@@ -142,6 +171,16 @@ pub fn traduire(langue: Langue, sens: Option<&str>, source: &'static str) -> Str
             .and_then(|c| c.get(&cle(sens, source)))
             .map(String::clone)
             .unwrap_or_else(|| source.to_string()),
+    }
+}
+
+/// Un texte français connu seulement à l'exécution, sans sens : le message d'un déclencheur SQL
+/// (`RAISE(ABORT, '…')` des migrations, que `scripts/i18n.mjs extraire` relève aussi).
+pub fn traduire_texte(langue: Langue, source: &str) -> String {
+    match langue {
+        Langue::Fr => source.to_string(),
+        Langue::Pseudo => pseudo(source),
+        _ => catalogue(langue).and_then(|c| c.get(source)).cloned().unwrap_or_else(|| source.to_string()),
     }
 }
 

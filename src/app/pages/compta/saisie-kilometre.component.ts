@@ -15,6 +15,7 @@ import {
   tiersSaisi,
 } from "../../core/compta/compta.model";
 import { ComptaService } from "../../core/compta/compta.service";
+import { selonNombre } from "../../core/i18n/pluriel";
 import { jourIso } from "../../core/reglements/reglements.logique";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
@@ -72,8 +73,13 @@ const estVide = (l: LigneGrille) => !l.compte.trim() && !l.debit.trim() && !l.cr
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
   template: `
-    <app-page-header title="Saisie au kilomètre" subtitle="Des écritures à la suite, au clavier, dans un journal et un mois.">
-      <a routerLink="/ecritures/nouvelle" class="btn btn-secondary">Écriture seule</a>
+    <app-page-header
+      title="Saisie au kilomètre"
+      i18n-title="Saisie rapide d'écritures, ligne après ligne"
+      subtitle="Des écritures à la suite, au clavier, dans un journal et un mois."
+      i18n-subtitle="journal comptable|Sous-titre de la saisie au kilomètre"
+    >
+      <a routerLink="/ecritures/nouvelle" class="btn btn-secondary" i18n="écriture comptable|Bouton vers la saisie d'une seule écriture">Écriture seule</a>
     </app-page-header>
     @if (erreur(); as message) {
       <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert" data-saisie="erreur">{{ message }}</div>
@@ -81,7 +87,7 @@ const estVide = (l: LigneGrille) => !l.compte.trim() && !l.debit.trim() && !l.cr
     @if (ref(); as r) {
       <section class="card mb-4 flex flex-wrap items-end gap-4 p-4 text-sm">
         <label class="flex flex-col gap-1 text-zinc-600">
-          Journal
+          <ng-container i18n="journal comptable|Champ">Journal</ng-container>
           <select class="input w-56" data-champ="journal" (change)="journal.set($any($event.target).value)">
             @for (j of journauxActifs(); track j.code) {
               <option [value]="j.code" [selected]="j.code === journal()">{{ j.code }} · {{ j.libelle }}</option>
@@ -89,52 +95,54 @@ const estVide = (l: LigneGrille) => !l.compte.trim() && !l.debit.trim() && !l.cr
           </select>
         </label>
         <label class="flex flex-col gap-1 text-zinc-600">
-          Mois
+          <ng-container i18n="Champ">Mois</ng-container>
           <input type="month" class="input w-auto" data-champ="mois" [value]="mois()" (change)="$any($event.target).value && mois.set($any($event.target).value)" />
         </label>
-        <p class="pb-2 text-xs text-zinc-500">Entrée : champ suivant · ↑ ↓ : ligne précédente ou suivante · une ligne vide est ignorée.</p>
+        <p class="pb-2 text-xs text-zinc-500" i18n="Raccourcis clavier, Entrée est la touche du clavier">Entrée : champ suivant · ↑ ↓ : ligne précédente ou suivante · une ligne vide est ignorée.</p>
       </section>
 
       <section class="card mb-4 overflow-x-auto">
         <table class="data-table" data-saisie="grille">
           <thead>
             <tr>
-              <th scope="col" class="w-16">Jour</th>
-              <th scope="col" class="w-32">Pièce</th>
-              <th scope="col" class="w-32">Compte</th>
-              <th scope="col" class="w-44">Tiers</th>
-              <th scope="col">Libellé</th>
-              <th scope="col" class="w-28 text-right">Débit</th>
-              <th scope="col" class="w-28 text-right">Crédit</th>
-              <th scope="col" class="w-28">État</th>
-              <th scope="col" class="w-10"><span class="sr-only">Actions</span></th>
+              <th scope="col" class="w-16" i18n="Colonne, jour du mois">Jour</th>
+              <th scope="col" class="w-32" i18n="Colonne, pièce comptable">Pièce</th>
+              <th scope="col" class="w-32" i18n="Colonne, numéro de compte">Compte</th>
+              <th scope="col" class="w-44" i18n="Colonne, client ou fournisseur">Tiers</th>
+              <th scope="col" i18n="Colonne">Libellé</th>
+              <th scope="col" class="w-28 text-right" i18n="Colonne">Débit</th>
+              <th scope="col" class="w-28 text-right" i18n="Colonne">Crédit</th>
+              <th scope="col" class="w-28" i18n="Colonne">État</th>
+              <th scope="col" class="w-10"><span class="sr-only" i18n="Colonne des boutons d'action">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             @for (l of lignes(); track l.cle; let i = $index) {
               <tr [attr.data-ligne]="i" [class.bg-rose-50]="ligneErreur() === i" [class.border-t-2]="debutPiece(i)" [class.border-zinc-300]="debutPiece(i)" (keydown)="clavier($event, i)">
-                <td class="py-1"><input class="input px-2 tabular-nums" inputmode="numeric" data-col="jour" [attr.aria-label]="'Jour, ligne ' + (i + 1)" [value]="l.jour" (input)="changer(i, 'jour', $any($event.target).value)" /></td>
-                <td class="py-1"><input class="input px-2" data-col="piece" [attr.aria-label]="'Pièce, ligne ' + (i + 1)" [value]="l.piece" (input)="changer(i, 'piece', $any($event.target).value)" /></td>
+                <td class="py-1"><input class="input px-2 tabular-nums" inputmode="numeric" data-col="jour" [attr.aria-label]="textes.jour(i + 1)" [value]="l.jour" (input)="changer(i, 'jour', $any($event.target).value)" /></td>
+                <td class="py-1"><input class="input px-2" data-col="piece" [attr.aria-label]="textes.piece(i + 1)" [value]="l.piece" (input)="changer(i, 'piece', $any($event.target).value)" /></td>
                 <td class="py-1">
-                  <input class="input px-2 font-mono" list="comptes-grille" autocomplete="off" data-col="compte" [attr.aria-label]="'Compte, ligne ' + (i + 1)" [title]="libelleCompte(l.compte) ?? ''" [class.text-rose-600]="l.compte && !libelleCompte(l.compte)" [value]="l.compte" (input)="changer(i, 'compte', $any($event.target).value)" />
+                  <input class="input px-2 font-mono" list="comptes-grille" autocomplete="off" data-col="compte" [attr.aria-label]="textes.compte(i + 1)" [title]="libelleCompte(l.compte) ?? ''" [class.text-rose-600]="l.compte && !libelleCompte(l.compte)" [value]="l.compte" (input)="changer(i, 'compte', $any($event.target).value)" />
                 </td>
                 <td class="py-1">
-                  <input class="input px-2" autocomplete="off" data-col="tiers" [attr.aria-label]="'Tiers, ligne ' + (i + 1)" [attr.list]="genre(l.compte) === 'client' ? 'clients-grille' : genre(l.compte) === 'fournisseur' ? 'fournisseurs-grille' : null" [disabled]="!genre(l.compte)" [class.text-rose-600]="l.tiers && !tiers(l)" [value]="l.tiers" (input)="changer(i, 'tiers', $any($event.target).value)" />
+                  <input class="input px-2" autocomplete="off" data-col="tiers" [attr.aria-label]="textes.tiers(i + 1)" [attr.list]="genre(l.compte) === 'client' ? 'clients-grille' : genre(l.compte) === 'fournisseur' ? 'fournisseurs-grille' : null" [disabled]="!genre(l.compte)" [class.text-rose-600]="l.tiers && !tiers(l)" [value]="l.tiers" (input)="changer(i, 'tiers', $any($event.target).value)" />
                 </td>
-                <td class="py-1"><input class="input px-2" data-col="libelle" [attr.aria-label]="'Libellé, ligne ' + (i + 1)" [value]="l.libelle" (input)="changer(i, 'libelle', $any($event.target).value)" /></td>
-                <td class="py-1"><input class="input px-2 text-right tabular-nums" inputmode="decimal" autocomplete="off" data-col="debit" [attr.aria-label]="'Débit, ligne ' + (i + 1)" [value]="l.debit" (input)="changer(i, 'debit', $any($event.target).value)" /></td>
-                <td class="py-1"><input class="input px-2 text-right tabular-nums" inputmode="decimal" autocomplete="off" data-col="credit" [attr.aria-label]="'Crédit, ligne ' + (i + 1)" [value]="l.credit" (input)="changer(i, 'credit', $any($event.target).value)" /></td>
+                <td class="py-1"><input class="input px-2" data-col="libelle" [attr.aria-label]="textes.libelle(i + 1)" [value]="l.libelle" (input)="changer(i, 'libelle', $any($event.target).value)" /></td>
+                <td class="py-1"><input class="input px-2 text-right tabular-nums" inputmode="decimal" autocomplete="off" data-col="debit" [attr.aria-label]="textes.debit(i + 1)" [value]="l.debit" (input)="changer(i, 'debit', $any($event.target).value)" /></td>
+                <td class="py-1"><input class="input px-2 text-right tabular-nums" inputmode="decimal" autocomplete="off" data-col="credit" [attr.aria-label]="textes.credit(i + 1)" [value]="l.credit" (input)="changer(i, 'credit', $any($event.target).value)" /></td>
                 <td class="py-1 text-xs">
                   @if (finPiece(i); as p) {
                     @if (p.ecart === 0) {
-                      <span class="text-emerald-700" [attr.data-piece-etat]="'equilibree'">Équilibrée</span>
+                      <span class="text-emerald-700" [attr.data-piece-etat]="'equilibree'" i18n="accord avec « écriture »|Débit égal au crédit">Équilibrée</span>
                     } @else {
-                      <span class="text-rose-700" [attr.data-piece-etat]="'ecart'">Écart {{ euros(abs(p.ecart)) | currency: "EUR" }}</span>
+                      <span class="text-rose-700" [attr.data-piece-etat]="'ecart'" i18n="Écart entre débit et crédit"
+                        >Écart {{ euros(abs(p.ecart)) | currency: "EUR" // i18n(ph="montant") }}</span
+                      >
                     }
                   }
                 </td>
                 <td class="py-1">
-                  <button type="button" class="btn-icon" data-action="supprimer-ligne" [attr.aria-label]="'Supprimer la ligne ' + (i + 1)" (click)="retirer(i)">
+                  <button type="button" class="btn-icon" data-action="supprimer-ligne" [attr.aria-label]="textes.supprimerLigne(i + 1)" (click)="retirer(i)">
                     <app-icon name="trash" class="size-4" />
                   </button>
                 </td>
@@ -144,9 +152,14 @@ const estVide = (l: LigneGrille) => !l.compte.trim() && !l.debit.trim() && !l.cr
           <tfoot>
             <tr>
               <td colspan="5" class="text-sm text-zinc-600" data-saisie="resume">
-                {{ pieces().length }} écriture{{ pieces().length > 1 ? "s" : "" }}
+                <ng-container i18n="écriture comptable|Nombre d'écritures de la grille"
+                  >{pieces().length, plural, one {{{ pieces().length }} écriture} other {{{ pieces().length }} écritures}}</ng-container
+                >
                 @if (desequilibrees() > 0) {
-                  · <span class="text-rose-700">{{ desequilibrees() }} déséquilibrée{{ desequilibrees() > 1 ? "s" : "" }}</span>
+                  ·
+                  <span class="text-rose-700" i18n="accord avec « écriture »|Écritures dont le débit n'égale pas le crédit"
+                    >{desequilibrees(), plural, one {{{ desequilibrees() }} déséquilibrée} other {{{ desequilibrees() }} déséquilibrées}}</span
+                  >
                 }
               </td>
               <td class="text-right font-medium tabular-nums" data-total="debit">{{ euros(totaux().debit) | currency: "EUR" }}</td>
@@ -160,11 +173,13 @@ const estVide = (l: LigneGrille) => !l.compte.trim() && !l.debit.trim() && !l.cr
       <div class="flex flex-wrap items-center justify-end gap-2">
         <button type="button" class="btn btn-secondary mr-auto" data-action="ajouter-ligne" (click)="nouvelleLigne(lignes().length - 1)">
           <app-icon name="plus" class="size-4" />
-          Ajouter une ligne
+          <ng-container i18n>Ajouter une ligne</ng-container>
         </button>
-        <a routerLink="/ecritures" class="btn btn-secondary">Annuler</a>
+        <a routerLink="/ecritures" class="btn btn-secondary" i18n="bouton annuler|Quitte la saisie sans enregistrer">Annuler</a>
         <button type="button" class="btn btn-primary" data-action="enregistrer-saisie" [disabled]="envoi() || !pieces().length || desequilibrees() > 0" (click)="enregistrer()">
-          Enregistrer {{ pieces().length > 1 ? "les " + pieces().length + " écritures" : "l'écriture" }}
+          <ng-container i18n="écriture comptable|Bouton de la saisie au kilomètre"
+            >{pieces().length, plural, one {Enregistrer l'écriture} other {Enregistrer les {{ pieces().length }} écritures}}</ng-container
+          >
         </button>
       </div>
 
@@ -200,6 +215,16 @@ export class SaisieKilometreComponent implements AvecModificationsNonEnregistree
   protected readonly ligneErreur = signal<number | null>(null);
   protected readonly envoi = signal(false);
 
+  protected readonly textes = {
+    jour: (n: number) => $localize`:Libellé accessible d'un champ de la ligne:Jour, ligne ${n}:ligne:`,
+    piece: (n: number) => $localize`:Libellé accessible d'un champ de la ligne:Pièce, ligne ${n}:ligne:`,
+    compte: (n: number) => $localize`:Libellé accessible d'un champ de la ligne:Compte, ligne ${n}:ligne:`,
+    tiers: (n: number) => $localize`:Libellé accessible, le client ou le fournisseur de la ligne:Tiers, ligne ${n}:ligne:`,
+    libelle: (n: number) => $localize`:Libellé accessible d'un champ de la ligne:Libellé, ligne ${n}:ligne:`,
+    debit: (n: number) => $localize`:Libellé accessible d'un champ de la ligne:Débit, ligne ${n}:ligne:`,
+    credit: (n: number) => $localize`:Libellé accessible d'un champ de la ligne:Crédit, ligne ${n}:ligne:`,
+    supprimerLigne: (n: number) => $localize`:Libellé accessible du bouton:Supprimer la ligne ${n}:ligne:`,
+  };
   protected readonly euros = euros;
   protected readonly abs = Math.abs;
   protected readonly texte = texteTiers;
@@ -361,16 +386,22 @@ export class SaisieKilometreComponent implements AvecModificationsNonEnregistree
     const ecritures: SaisieEcriture[] = [];
     for (const p of this.pieces()) {
       const jour = Number(p.jour);
-      if (!Number.isInteger(jour) || jour < 1 || jour > dernierJour) return { message: `Ligne ${p.debut + 1} : jour invalide (1 à ${dernierJour}).`, ligne: p.debut };
+      if (!Number.isInteger(jour) || jour < 1 || jour > dernierJour) return { message: $localize`:Erreur de la saisie au kilomètre:Ligne ${p.debut + 1}:ligne: : jour invalide (1 à ${dernierJour}:dernierJour:).`, ligne: p.debut };
       const lignes = [];
       for (let i = p.debut; i <= p.fin; i++) {
         const l = this.lignes()[i];
         if (estVide(l)) continue;
         const genre = genreTiers(l.compte.trim());
         const t = genre ? this.tiers(l) : null;
-        if (genre && l.tiers.trim() && !t) return { message: `Ligne ${i + 1} : ${genre} inconnu.`, ligne: i };
+        if (genre && l.tiers.trim() && !t) {
+          const message =
+            genre === "client"
+              ? $localize`:Erreur de saisie d'une écriture:Ligne ${i + 1}:ligne: : client inconnu.`
+              : $localize`:Erreur de saisie d'une écriture:Ligne ${i + 1}:ligne: : fournisseur inconnu.`;
+          return { message, ligne: i };
+        }
         const [debit, credit] = [versUnites(l.debit, 2), versUnites(l.credit, 2)];
-        if ((l.debit.trim() && debit === null) || (l.credit.trim() && credit === null)) return { message: `Ligne ${i + 1} : montant illisible.`, ligne: i };
+        if ((l.debit.trim() && debit === null) || (l.credit.trim() && credit === null)) return { message: $localize`:Erreur de saisie d'une écriture:Ligne ${i + 1}:ligne: : montant illisible.`, ligne: i };
         lignes.push({
           compte: l.compte.trim(),
           clientId: t?.genre === "client" ? t.id : null,
@@ -414,8 +445,12 @@ export class SaisieKilometreComponent implements AvecModificationsNonEnregistree
     try {
       const ids = await this.service.creer(s.ecritures);
       const derniere = this.pieces().at(-1);
-      this.notifications.succes(ids.length > 1 ? `${ids.length} écritures enregistrées.` : "Écriture enregistrée.", {
-        libelle: "Voir les écritures",
+      const message = selonNombre(ids.length, {
+        one: $localize`Écriture enregistrée.`,
+        other: $localize`:écriture comptable|Après la saisie au kilomètre:${ids.length}:nombre: écritures enregistrées.`,
+      });
+      this.notifications.succes(message, {
+        libelle: $localize`:écriture comptable|Lien vers la liste des écritures:Voir les écritures`,
         executer: () => void this.router.navigate(["/ecritures"]),
       });
       this.lignes.set([vide({ jour: derniere?.jour ?? "", piece: pieceSuivante(derniere?.piece ?? "") })]);

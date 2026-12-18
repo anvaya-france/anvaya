@@ -9,6 +9,7 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
 
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 pub const TIMEOUT_OAUTH: Duration = Duration::from_secs(180);
 
@@ -22,7 +23,7 @@ pub fn maintenant_unix() -> u64 {
 fn octets_aleatoires(n: usize) -> Resultat<Vec<u8>> {
     let mut buf = vec![0u8; n];
     getrandom::fill(&mut buf)
-        .map_err(|e| AppError::base(format!("Génération aléatoire OAuth impossible : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Génération aléatoire OAuth impossible : {erreur}", erreur = e)))?;
     Ok(buf)
 }
 
@@ -88,7 +89,7 @@ pub fn parser_callback_http(
     let cible = premiere_ligne
         .split_whitespace()
         .nth(1)
-        .ok_or_else(|| AppError::base("Réponse de redirection OAuth invalide."))?;
+        .ok_or_else(|| AppError::base(tr!("Réponse de redirection OAuth invalide.")))?;
     let query = cible.split_once('?').map(|(_, q)| q).unwrap_or("");
     let mut code = None;
     let mut state = None;
@@ -112,26 +113,29 @@ pub fn parser_callback_http(
 
     if let Some(err) = erreur {
         let msg = if err == "access_denied" {
-            format!("Autorisation {nom_service} annulée dans le navigateur.")
+            tr!("Autorisation {service} annulée dans le navigateur.", service = nom_service)
         } else if let Some(desc) = erreur_desc.filter(|s| !s.trim().is_empty()) {
-            format!("{nom_service} a refusé l'autorisation ({err}) : {desc}")
+            tr!("{service} a refusé l'autorisation ({code}) : {description}", service = nom_service, code = err, description = desc)
         } else {
-            format!("{nom_service} a refusé l'autorisation ({err}).")
+            tr!("{service} a refusé l'autorisation ({code}).", service = nom_service, code = err)
         };
         return Err(AppError::validation(champ_erreur, msg));
     }
 
     match (code, state) {
         (Some(c), Some(s)) if !c.is_empty() && !s.is_empty() => Ok((c, s)),
-        _ => Err(AppError::base(format!(
-            "Paramètres d'autorisation OAuth incomplets lors du retour de {nom_service}."
+        _ => Err(AppError::base(tr!(
+            "Paramètres d'autorisation OAuth incomplets lors du retour de {service}.",
+            service = nom_service
         ))),
     }
 }
 
 fn repondre_html(stream: &mut TcpStream, statut: &str, titre: &str, texte: &str) {
+    let langue = crate::i18n::langue_interface().code();
     let corps = format!(
-        "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>{titre}</title>\
+        // i18n-ignorer : gabarit HTML, ses textes arrivent traduits
+        "<!doctype html><html lang=\"{langue}\"><head><meta charset=\"utf-8\"><title>{titre}</title>\
         <style>body{{font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;display:grid;place-items:center;min-height:100vh;margin:0}}\
         main{{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:440px;box-shadow:0 10px 30px -15px rgba(15,23,42,.15)}}\
         h1{{margin:0 0 8px;font-size:18px}}p{{margin:0;color:#475569;line-height:1.5;font-size:14px}}</style></head>\
@@ -155,14 +159,14 @@ pub fn attendre_callback(
 ) -> Resultat<String> {
     listener
         .set_nonblocking(true)
-        .map_err(|e| AppError::base(format!("Écoute locale OAuth impossible : {e}")))?;
+        .map_err(|e| AppError::base(tr!("Écoute locale OAuth impossible : {erreur}", erreur = e)))?;
     let debut = Instant::now();
 
     loop {
         if debut.elapsed() >= timeout {
             return Err(AppError::validation(
                 champ_erreur,
-                format!("Délai dépassé en attendant la validation {nom_service} dans le navigateur. Réessayez."),
+                tr!("Délai dépassé en attendant la validation {service} dans le navigateur. Réessayez.", service = nom_service),
             ));
         }
         match listener.accept() {
@@ -176,7 +180,7 @@ pub fn attendre_callback(
                 }
                 let chemin = premiere_ligne.split_whitespace().nth(1).unwrap_or("");
                 if !chemin.starts_with("/callback") {
-                    repondre_html(&mut stream, "404 Not Found", "anvaya", "Page introuvable.");
+                    repondre_html(&mut stream, "404 Not Found", "anvaya", &tr!("Page introuvable.")); // i18n-ignorer : statut HTTP
                     continue;
                 }
                 match parser_callback_http(&premiere_ligne, champ_erreur, nom_service) {
@@ -184,29 +188,29 @@ pub fn attendre_callback(
                         repondre_html(
                             &mut stream,
                             "200 OK",
-                            &format!("Connexion à {nom_service} réussie"),
-                            "Vous pouvez fermer cet onglet et revenir dans anvaya.",
+                            &tr!("Connexion à {service} réussie", service = nom_service),
+                            &tr!("Vous pouvez fermer cet onglet et revenir dans anvaya."),
                         );
                         return Ok(code);
                     }
                     Ok(_) => {
                         repondre_html(
                             &mut stream,
-                            "400 Bad Request",
-                            "Vérification de sécurité échouée",
-                            "Le jeton d'état OAuth ne correspond pas. Relancez la connexion depuis anvaya.",
+                            "400 Bad Request", // i18n-ignorer : statut HTTP
+                            &tr!("Vérification de sécurité échouée"),
+                            &tr!("Le jeton d'état OAuth ne correspond pas. Relancez la connexion depuis anvaya."),
                         );
                         return Err(AppError::validation(
                             champ_erreur,
-                            "Vérification de sécurité OAuth (state) invalide.",
+                            tr!("Vérification de sécurité OAuth (state) invalide."),
                         ));
                     }
                     Err(e) => {
                         repondre_html(
                             &mut stream,
-                            "400 Bad Request",
-                            "Connexion annulée",
-                            &format!("L'autorisation {nom_service} n'a pas abouti. Vous pouvez fermer cet onglet."),
+                            "400 Bad Request", // i18n-ignorer : statut HTTP
+                            &tr!("Connexion annulée"),
+                            &tr!("L'autorisation {service} n'a pas abouti. Vous pouvez fermer cet onglet.", service = nom_service),
                         );
                         return Err(e);
                     }
@@ -216,7 +220,7 @@ pub fn attendre_callback(
                 std::thread::sleep(Duration::from_millis(80));
             }
             Err(e) => {
-                return Err(AppError::base(format!("Erreur réseau locale OAuth : {e}")));
+                return Err(AppError::base(tr!("Erreur réseau locale OAuth : {erreur}", erreur = e)));
             }
         }
     }

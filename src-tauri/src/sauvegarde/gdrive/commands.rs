@@ -48,7 +48,7 @@ pub fn envoyer_copie_vers_drive(
     let (client_id, _, _) = coffre::client_effectif(pref, secrets).ok_or_else(|| {
         AppError::validation(
             "googleDrive",
-            "Configurez d'abord vos identifiants Google Cloud OAuth dans la section Google Drive.",
+            crate::tr!("Configurez d'abord vos identifiants Google Cloud OAuth dans la section Google Drive."),
         )
     })?;
 
@@ -61,7 +61,7 @@ pub fn envoyer_copie_vers_drive(
             .ok_or_else(|| {
                 AppError::validation(
                     "chiffrement",
-                    "Le chiffrement Google Drive est activé mais aucune phrase secrète n'est enregistrée dans le coffre Windows.",
+                    crate::tr!("Le chiffrement Google Drive est activé mais aucune phrase secrète n'est enregistrée dans le coffre Windows."),
                 )
             })?;
         let parent = chemin_local.parent().unwrap_or_else(|| Path::new("."));
@@ -170,15 +170,15 @@ pub async fn gdrive_connecter(
     let (client_id, client_secret, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
         AppError::validation(
             "googleDrive",
-            "Saisissez d'abord votre Client ID Google Cloud (type Application de bureau) pour connecter Google Drive.",
+            crate::tr!("Saisissez d'abord votre Client ID Google Cloud (type Application de bureau) pour connecter Google Drive."),
         )
     })?;
 
     let listener = TcpListener::bind("127.0.0.1:0")
-        .map_err(|e| AppError::base(format!("Impossible d'ouvrir le port local OAuth : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Impossible d'ouvrir le port local OAuth : {erreur}", erreur = e)))?;
     let port = listener
         .local_addr()
-        .map_err(|e| AppError::base(format!("Adresse locale OAuth illisible : {e}")))?
+        .map_err(|e| AppError::base(crate::tr!("Adresse locale OAuth illisible : {erreur}", erreur = e)))?
         .port();
     let redirect_uri = format!("http://127.0.0.1:{port}/callback");
     let (verifier, challenge) = oauth::generer_pkce()?;
@@ -188,7 +188,7 @@ pub async fn gdrive_connecter(
 
     app.opener()
         .open_url(&auth_url, None::<&str>)
-        .map_err(|e| AppError::base(format!("Impossible d'ouvrir le navigateur système : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Impossible d'ouvrir le navigateur système : {erreur}", erreur = e)))?;
 
     let client_id_bg = client_id.clone();
     let client_secret_bg = client_secret.clone();
@@ -210,12 +210,12 @@ pub async fn gdrive_connecter(
         Ok::<_, AppError>((jeton, profil, folder_id))
     })
     .await
-    .map_err(|e| AppError::base(format!("Connexion Google Drive interrompue : {e}")))??;
+    .map_err(|e| AppError::base(crate::tr!("Connexion Google Drive interrompue : {erreur}", erreur = e)))??;
 
     let refresh = jeton.refresh_token.or_else(|| secrets.refresh_token.clone()).ok_or_else(|| {
         AppError::validation(
             "googleDrive",
-            "Google n'a pas renvoyé de jeton permanent (refresh_token). Révoquez l'accès dans votre compte Google puis réessayez.",
+            crate::tr!("Google n'a pas renvoyé de jeton permanent (refresh_token). Révoquez l'accès dans votre compte Google puis réessayez."),
         )
     })?;
     secrets.refresh_token = Some(refresh);
@@ -303,7 +303,7 @@ pub async fn gdrive_sauvegarder(
     .await
     .map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        AppError::base(format!("Sauvegarde Google Drive interrompue : {e}"))
+        AppError::base(crate::tr!("Sauvegarde Google Drive interrompue : {erreur}", erreur = e))
     })??;
 
     let (creee, folder_id, secrets_maj) = res;
@@ -344,7 +344,7 @@ pub async fn gdrive_lister(
         Ok::<_, AppError>((liste, folder_id, secrets_maj))
     })
     .await
-    .map_err(|e| AppError::base(format!("Lecture de Google Drive interrompue : {e}")))??;
+    .map_err(|e| AppError::base(crate::tr!("Lecture de Google Drive interrompue : {erreur}", erreur = e)))??;
 
     if let Some(maj) = secrets_maj {
         coffre::ecrire_secrets(&etat.chemin_base(), &maj)?;
@@ -375,7 +375,7 @@ pub async fn gdrive_restaurer(
         (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base())?)
     };
     let (client_id, _, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
-        AppError::validation("googleDrive", "Compte Google Drive non configuré.")
+        AppError::validation("googleDrive", crate::tr!("Compte Google Drive non configuré."))
     })?;
     let phrase_coffre = secrets.phrase_chiffrement.clone();
 
@@ -392,7 +392,7 @@ pub async fn gdrive_restaurer(
     .await
     .map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        AppError::base(format!("Téléchargement Google Drive interrompu : {e}"))
+        AppError::base(crate::tr!("Téléchargement Google Drive interrompu : {erreur}", erreur = e))
     })??;
 
     if let Some(maj) = secrets_maj {
@@ -417,7 +417,7 @@ pub async fn gdrive_restaurer(
             let _ = fs::remove_file(&tmp);
             return Err(AppError::validation(
                 "chiffrement",
-                "Cette sauvegarde est chiffrée : saisissez votre phrase secrète ou clé de récupération pour la restaurer.",
+                crate::tr!("Cette sauvegarde est chiffrée : saisissez votre phrase secrète ou clé de récupération pour la restaurer."),
             ));
         };
         let plain = fichier_temp(&etat.dossier_donnees, "restore-plain");
@@ -428,7 +428,7 @@ pub async fn gdrive_restaurer(
             chiffrement::dechiffrer_fichier(&tmp_in, &plain_bg, &phrase_bg)
         })
         .await
-        .map_err(|e| AppError::base(format!("Déchiffrement interrompu : {e}")));
+        .map_err(|e| AppError::base(crate::tr!("Déchiffrement interrompu : {erreur}", erreur = e)));
 
         if let Err(e) = res_dec.and_then(|r| r) {
             let _ = fs::remove_file(&tmp);
@@ -464,7 +464,7 @@ pub async fn gdrive_supprimer(
         (coffre::lire_pref(&conn)?, coffre::lire_secrets(&etat.chemin_base())?)
     };
     let (client_id, _, _) = coffre::client_effectif(&pref, &secrets).ok_or_else(|| {
-        AppError::validation("googleDrive", "Compte Google Drive non configuré.")
+        AppError::validation("googleDrive", crate::tr!("Compte Google Drive non configuré."))
     })?;
 
     let secrets_maj = tauri::async_runtime::spawn_blocking(move || {
@@ -476,7 +476,7 @@ pub async fn gdrive_supprimer(
         Ok::<_, AppError>(secrets_maj)
     })
     .await
-    .map_err(|e| AppError::base(format!("Suppression Google Drive interrompue : {e}")))??;
+    .map_err(|e| AppError::base(crate::tr!("Suppression Google Drive interrompue : {erreur}", erreur = e)))??;
 
     if let Some(maj) = secrets_maj {
         coffre::ecrire_secrets(&etat.chemin_base(), &maj)?;

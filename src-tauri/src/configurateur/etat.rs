@@ -12,6 +12,7 @@ use serde_json::Value as Json;
 
 use super::modele::{ActionConfiguration, ModeleCharge, Question, RegleConfiguration, Reponse, TypeQuestion};
 use super::texte;
+use crate::tr;
 use crate::catalogue::evaluation::Catalogue;
 use crate::catalogue::tarification::ContexteTarif;
 use crate::expression::evaluation::{verite, Contexte, ContexteSimple, Valeur};
@@ -32,7 +33,7 @@ pub fn nombre_max() -> Decimal {
 /// Le nombre s'il reste dans les limites d'une réponse.
 fn dans_les_limites(d: Decimal) -> Result<Decimal, String> {
     if d.abs() >= nombre_max() {
-        Err("Nombre trop grand (moins d'un million de milliards).".into())
+        Err(tr!("Nombre trop grand (moins d'un million de milliards)."))
     } else {
         Ok(d)
     }
@@ -227,13 +228,14 @@ pub fn decimal(texte: &str) -> Option<Decimal> {
         }
     }
     let t = format!("{signe}{}", groupes.concat());
-    t.replace(',', ".").parse::<Decimal>().ok()
+    crate::commun::saisie::point_decimal(&t).parse::<Decimal>().ok()
 }
 
 fn vrai(texte: &str) -> Option<bool> {
     match texte.trim().to_lowercase().as_str() {
-        "1" | "true" | "vrai" | "oui" => Some(true),
-        "0" | "false" | "faux" | "non" => Some(false),
+        // Oui / non dans les trois langues de l'interface (docs/i18n.md).
+        "1" | "true" | "vrai" | "oui" | "yes" | "sí" | "si" | "verdadero" => Some(true), // i18n-ignorer : code
+        "0" | "false" | "faux" | "non" | "no" | "falso" => Some(false),
         _ => None,
     }
 }
@@ -257,7 +259,7 @@ fn depuis_json(q: &Question, v: &Json) -> Result<Valeur, String> {
         )),
         (_, Json::String(t)) => depuis_texte(q, t),
         (TypeQuestion::Nombre, Json::Number(n)) => {
-            n.to_string().parse::<Decimal>().map_err(|_| "Nombre attendu.".to_string()).and_then(dans_les_limites).map(Valeur::Nombre)
+            n.to_string().parse::<Decimal>().map_err(|_| tr!("Nombre attendu.")).and_then(dans_les_limites).map(Valeur::Nombre)
         }
         (TypeQuestion::Booleen, Json::Bool(b)) => Ok(Valeur::Booleen(*b)),
         (TypeQuestion::ChoixUnique | TypeQuestion::Texte, Json::Number(n)) => Ok(Valeur::Texte(n.to_string())),
@@ -265,9 +267,9 @@ fn depuis_json(q: &Question, v: &Json) -> Result<Valeur, String> {
         // texte du devis lisent son nom.
         (TypeQuestion::Fichier, Json::Object(o)) => match (o.get("fichier").and_then(Json::as_i64), o.get("nom").and_then(Json::as_str)) {
             (Some(_), Some(nom)) if !nom.trim().is_empty() => Ok(Valeur::Texte(nom.trim().to_string())),
-            _ => Err("Fichier joint illisible : joignez-le à nouveau.".into()),
+            _ => Err(tr!("Fichier joint illisible : joignez-le à nouveau.")),
         },
-        _ => Err("Valeur inattendue pour cette question.".into()),
+        _ => Err(tr!("Valeur inattendue pour cette question.")),
     }
 }
 
@@ -276,8 +278,8 @@ fn depuis_texte(q: &Question, t: &str) -> Result<Valeur, String> {
         return Ok(Valeur::Null);
     }
     match q.type_question {
-        TypeQuestion::Nombre => decimal(t).ok_or_else(|| "Nombre attendu.".to_string()).and_then(dans_les_limites).map(Valeur::Nombre),
-        TypeQuestion::Booleen => vrai(t).map(Valeur::Booleen).ok_or_else(|| "Oui ou non attendu.".into()),
+        TypeQuestion::Nombre => decimal(t).ok_or_else(|| tr!("Nombre attendu.")).and_then(dans_les_limites).map(Valeur::Nombre),
+        TypeQuestion::Booleen => vrai(t).map(Valeur::Booleen).ok_or_else(|| tr!("Oui ou non attendu.")),
         TypeQuestion::ChoixMultiple => Ok(Valeur::Liste(t.split(';').map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect())),
         _ => Ok(Valeur::Texte(t.trim().to_string())),
     }
@@ -388,7 +390,7 @@ impl<'m> Noeud<'m> {
         match renseignee(&r.condition) {
             None => true,
             Some(t) => self.tester(t).unwrap_or_else(|e| {
-                anomalies.push(format!("Règle « {} » : {e}", r.nom));
+                anomalies.push(tr!("Règle « {regle} » : {erreur}", regle = r.nom, erreur = e));
                 false
             }),
         }
@@ -454,10 +456,14 @@ impl<'m> Noeud<'m> {
         variables.sort_unstable();
         codes.extend(variables);
         codes.dedup();
-        self.boucle = Some(format!(
-            "Les règles de configuration se contredisent{} : vérifiez les règles « fixer la réponse » et « visibilité ».",
-            if codes.is_empty() { String::new() } else { format!(" ({})", codes.join(", ")) }
-        ));
+        self.boucle = Some(if codes.is_empty() {
+            tr!("Les règles de configuration se contredisent : vérifiez les règles « fixer la réponse » et « visibilité ».")
+        } else {
+            tr!(
+                "Les règles de configuration se contredisent ({codes}) : vérifiez les règles « fixer la réponse » et « visibilité ».",
+                codes = codes.join(", ")
+            )
+        });
         true
     }
 
@@ -530,7 +536,7 @@ impl<'m> Noeud<'m> {
             let mut visible = match renseignee(&q.visible_si) {
                 None => true,
                 Some(t) => self.tester(t).unwrap_or_else(|e| {
-                    anomalies.push(format!("« {} », condition d'affichage : {e}", q.libelle));
+                    anomalies.push(tr!("« {question} », condition d'affichage : {erreur}", question = q.libelle, erreur = e));
                     false
                 }),
             };
@@ -543,7 +549,7 @@ impl<'m> Noeud<'m> {
                 visible = match renseignee(&r.expression) {
                     None => false,
                     Some(t) => self.tester(t).unwrap_or_else(|e| {
-                        anomalies.push(format!("Règle « {} » : {e}", r.nom));
+                        anomalies.push(tr!("Règle « {regle} » : {erreur}", regle = r.nom, erreur = e));
                         false
                     }),
                 };
@@ -564,7 +570,7 @@ impl<'m> Noeud<'m> {
             let v = match renseignee(&r.expression) {
                 None => Valeur::Null,
                 Some(t) => self.evaluer_formule(t).unwrap_or_else(|e| {
-                    anomalies.push(format!("Règle « {} » : {e}", r.nom));
+                    anomalies.push(tr!("Règle « {regle} » : {erreur}", regle = r.nom, erreur = e));
                     Valeur::Null
                 }),
             };
@@ -588,14 +594,14 @@ impl<'m> Noeud<'m> {
                         Ok(b) => ok = b,
                         Err(e) if !filtre_signale => {
                             filtre_signale = true;
-                            anomalies.push(format!("« {} », réponses proposées si : {e}", q.libelle));
+                            anomalies.push(tr!("« {question} », réponses proposées si : {erreur}", question = q.libelle, erreur = e));
                         }
                         Err(_) => {}
                     }
                 }
                 if let (true, Some(t)) = (ok, renseignee(&r.disponible_si)) {
                     ok = self.tester_reponse(t, r).unwrap_or_else(|e| {
-                        anomalies.push(format!("« {} », réponse « {} » : {e}", q.libelle, r.libelle));
+                        anomalies.push(tr!("« {question} », réponse « {reponse} » : {erreur}", question = q.libelle, reponse = r.libelle, erreur = e));
                         false
                     });
                 }
@@ -631,19 +637,26 @@ impl<'m> Noeud<'m> {
                 (Valeur::Texte(code), TypeQuestion::ChoixUnique) => match q.reponse(code) {
                     None => {
                         if let Some(regle) = &regle_fixe {
-                            impossibles.push(format!("Règle « {regle} » : « {code} » n'est pas une réponse de « {} » (corrigez les règles du modèle).", q.libelle));
+                            impossibles.push(tr!(
+                                "Règle « {regle} » : « {code} » n'est pas une réponse de « {question} » (corrigez les règles du modèle).",
+                                regle = regle,
+                                code = code,
+                                question = q.libelle
+                            ));
                         }
-                        notices.push(format!("« {code} » n'est pas une réponse de « {} » : la réponse par défaut est reprise.", q.libelle));
+                        notices.push(tr!("« {code} » n'est pas une réponse de « {question} » : la réponse par défaut est reprise.", code = code, question = q.libelle));
                         v = self.defaut(q);
                     }
                     Some(r) if !self.reponse_disponible(q, &r.code) => {
                         if let Some(regle) = &regle_fixe {
-                            impossibles.push(format!(
-                                "Règle « {regle} » : « {} » n'est pas possible pour « {} » avec ces choix (corrigez les règles du modèle).",
-                                r.libelle, q.libelle
+                            impossibles.push(tr!(
+                                "Règle « {regle} » : « {reponse} » n'est pas possible pour « {question} » avec ces choix (corrigez les règles du modèle).",
+                                regle = regle,
+                                reponse = r.libelle,
+                                question = q.libelle
                             ));
                         }
-                        notices.push(format!("« {} » n'est plus possible pour « {} » avec ces choix.", r.libelle, q.libelle));
+                        notices.push(tr!("« {reponse} » n'est plus possible pour « {question} » avec ces choix.", reponse = r.libelle, question = q.libelle));
                         v = self.defaut(q);
                     }
                     Some(r) => v = Valeur::Texte(r.code.clone()),
@@ -654,7 +667,7 @@ impl<'m> Noeud<'m> {
                         .filter_map(|c| match q.reponse(c) {
                             Some(r) if self.reponse_disponible(q, &r.code) => Some(r.code.clone()),
                             Some(r) => {
-                                notices.push(format!("« {} » n'est plus possible pour « {} » avec ces choix.", r.libelle, q.libelle));
+                                notices.push(tr!("« {reponse} » n'est plus possible pour « {question} » avec ces choix.", reponse = r.libelle, question = q.libelle));
                                 None
                             }
                             None => None,
@@ -723,7 +736,7 @@ impl<'m> Noeud<'m> {
                 None => match (&var.valeur_article, renseignee(&var.expression), &var.valeur_defaut) {
                     (Some(t), _, _) => valeur_typee(&var.type_donnee, t),
                     (None, Some(f), _) => self.evaluer_formule(f).unwrap_or_else(|e| {
-                        anomalies.push(format!("Variable « {} » : {e}", var.code));
+                        anomalies.push(tr!("Variable « {variable} » : {erreur}", variable = var.code, erreur = e));
                         Valeur::Null
                     }),
                     (None, None, Some(t)) => valeur_typee(&var.type_donnee, t),
@@ -762,7 +775,7 @@ impl<'m> Noeud<'m> {
                 Ok(Valeur::Texte(t)) => decimal(&t).and_then(|d| d.floor().to_i64()).unwrap_or(sp.nombre_min),
                 Ok(_) => sp.nombre_min,
                 Err(e) => {
-                    self.anomalies_nombre.push(format!("Nombre de « {} » : {e}", sp.libelle));
+                    self.anomalies_nombre.push(tr!("Nombre de « {sous_produit} » : {erreur}", sous_produit = sp.libelle, erreur = e));
                     sp.nombre_min
                 }
             },
@@ -833,15 +846,15 @@ impl<'m> Noeud<'m> {
                 let obligatoire = q.obligatoire
                     || renseignee(&q.obligatoire_si).is_some_and(|t| {
                         self.tester(t).unwrap_or_else(|e| {
-                            anomalies.push(format!("« {} », condition d'obligation : {e}", q.libelle));
+                            anomalies.push(tr!("« {question} », condition d'obligation : {erreur}", question = q.libelle, erreur = e));
                             false
                         })
                     });
                 if obligatoire {
-                    erreurs.push((chemin, "Réponse obligatoire.".into()));
+                    erreurs.push((chemin, tr!("Réponse obligatoire.")));
                 } else if let (TypeQuestion::ChoixMultiple, Some(min)) = (q.type_question, q.choix_min.filter(|m| *m > 0)) {
                     // Aucune réponse : le minimum de choix vaut aussi (audit).
-                    erreurs.push((chemin, format!("Choisissez au moins {min} réponse{}.", if min > 1 { "s" } else { "" })));
+                    erreurs.push((chemin, message_choix_min(min)));
                 }
                 continue;
             };
@@ -852,8 +865,8 @@ impl<'m> Noeud<'m> {
             if let Some(t) = renseignee(&q.validation) {
                 match self.tester(t) {
                     Ok(true) => {}
-                    Ok(false) => erreurs.push((chemin, "Valeur non valide.".into())),
-                    Err(e) => anomalies.push(format!("« {} », validation : {e}", q.libelle)),
+                    Ok(false) => erreurs.push((chemin, tr!("Valeur non valide."))),
+                    Err(e) => anomalies.push(tr!("« {question} », validation : {erreur}", question = q.libelle, erreur = e)),
                 }
             }
         }
@@ -876,10 +889,10 @@ impl<'m> Noeud<'m> {
                 continue;
             }
             let message = texte::rendre(r.message.as_deref().unwrap_or(&r.nom), self).unwrap_or_else(|e| {
-                anomalies.push(format!("Règle « {} », message : {e}", r.nom));
+                anomalies.push(tr!("Règle « {regle} », message : {erreur}", regle = r.nom, erreur = e));
                 r.message.clone().unwrap_or_default()
             });
-            liste.push(if self.libelle.is_empty() { message } else { format!("{} : {message}", self.libelle) });
+            liste.push(if self.libelle.is_empty() { message } else { tr!("{produit} : {message}", produit = self.libelle, message = message) });
         }
         for liste in &self.enfants {
             for e in liste {
@@ -890,7 +903,7 @@ impl<'m> Noeud<'m> {
 
     /// Notices, anomalies et boucles du nœud et de ses sous-produits.
     pub fn remarques(&self, notices: &mut Vec<String>, anomalies: &mut Vec<String>, blocages: &mut Vec<String>) {
-        let prefixe = |m: &String| if self.libelle.is_empty() { m.clone() } else { format!("{} : {m}", self.libelle) };
+        let prefixe = |m: &String| if self.libelle.is_empty() { m.clone() } else { tr!("{produit} : {message}", produit = self.libelle, message = m) };
         notices.extend(self.notices.iter().map(prefixe));
         anomalies.extend(self.anomalies.iter().chain(&self.anomalies_nombre).map(prefixe));
         if let Some(b) = &self.boucle {
@@ -953,6 +966,15 @@ pub fn valeurs_proches(q: &Question, n: Decimal) -> Vec<Decimal> {
     liste
 }
 
+/// « Choisissez au moins N réponse(s). » (singulier jusqu'à 1, comme en français).
+fn message_choix_min(min: i64) -> String {
+    if min > 1 {
+        tr!("Choisissez au moins {nombre} réponses.", nombre = min)
+    } else {
+        tr!("Choisissez au moins {nombre} réponse.", nombre = min)
+    }
+}
+
 /// Bornes, pas, nombre de choix, couleur, date : le message, si la valeur ne convient pas.
 fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
     let unite = q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
@@ -961,12 +983,12 @@ fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
         (TypeQuestion::Nombre, Valeur::Nombre(n)) => {
             if let Some(min) = q.valeur_min.map(d) {
                 if *n < min {
-                    return Some(format!("Au moins {}{unite}.", nombre_lisible(min)));
+                    return Some(tr!("Au moins {valeur}.", valeur = format!("{}{unite}", nombre_lisible(min))));
                 }
             }
             if let Some(max) = q.valeur_max.map(d) {
                 if *n > max {
-                    return Some(format!("Au plus {}{unite}.", nombre_lisible(max)));
+                    return Some(tr!("Au plus {valeur}.", valeur = format!("{}{unite}", nombre_lisible(max))));
                 }
             }
             // Valeurs exactes (étape U3) : la liste remplace le pas.
@@ -977,10 +999,10 @@ fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
                     let liste = match textes.len() {
                         0 => String::new(),
                         1 => textes[0].clone(),
-                        k if k > 8 => format!("{}, … ou {}", textes[..6].join(", "), textes[k - 1]),
-                        k => format!("{} ou {}", textes[..k - 1].join(", "), textes[k - 1]),
+                        k if k > 8 => tr!("{debut}, … ou {dernier}", debut = textes[..6].join(", "), dernier = textes[k - 1]),
+                        k => tr!("{debut} ou {dernier}", debut = textes[..k - 1].join(", "), dernier = textes[k - 1]),
                     };
-                    return Some(format!("Valeurs standard : {liste}{unite}."));
+                    return Some(tr!("Valeurs standard : {liste}.", liste = format!("{liste}{unite}")));
                 }
                 return None;
             }
@@ -988,8 +1010,8 @@ fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
                 let depart = q.valeur_min.map(d).unwrap_or_default();
                 match pas_depuis(*n, depart, pas) {
                     Some(k) if k.fract().is_zero() => {}
-                    Some(_) => return Some(format!("Par pas de {}{unite}.", nombre_lisible(pas))),
-                    None => return Some("Nombre trop grand (moins d'un million de milliards).".into()),
+                    Some(_) => return Some(tr!("Par pas de {valeur}.", valeur = format!("{}{unite}", nombre_lisible(pas)))),
+                    None => return Some(tr!("Nombre trop grand (moins d'un million de milliards).")),
                 }
             }
             None
@@ -997,19 +1019,23 @@ fn message_invalide(q: &Question, v: &Valeur) -> Option<String> {
         (TypeQuestion::ChoixMultiple, Valeur::Liste(l)) => {
             let n = l.len() as i64;
             match (q.choix_min, q.choix_max) {
-                (Some(min), _) if n < min => Some(format!("Choisissez au moins {min} réponse{}.", if min > 1 { "s" } else { "" })),
-                (_, Some(max)) if n > max => Some(format!("Choisissez au plus {max} réponse{}.", if max > 1 { "s" } else { "" })),
+                (Some(min), _) if n < min => Some(message_choix_min(min)),
+                (_, Some(max)) if n > max => Some(if max > 1 {
+                    tr!("Choisissez au plus {nombre} réponses.", nombre = max)
+                } else {
+                    tr!("Choisissez au plus {nombre} réponse.", nombre = max)
+                }),
                 _ => None,
             }
         }
         (TypeQuestion::Couleur, Valeur::Texte(t)) => {
             let ok = t.len() == 7 && t.starts_with('#') && t[1..].chars().all(|c| c.is_ascii_hexdigit());
-            (!ok).then(|| "Couleur attendue, au format #RRVVBB.".into())
+            (!ok).then(|| tr!("Couleur attendue, au format #RRVVBB."))
         }
         (TypeQuestion::Date, Valeur::Texte(t)) => {
             // AAAA-MM-JJ exactement (audit : « 2026-1-5 » passait et se comparait mal).
             let ok = t.len() == 10 && chrono::NaiveDate::parse_from_str(t, "%Y-%m-%d").is_ok();
-            (!ok).then(|| "Date attendue (AAAA-MM-JJ).".into())
+            (!ok).then(|| tr!("Date attendue (AAAA-MM-JJ)."))
         }
         _ => None,
     }

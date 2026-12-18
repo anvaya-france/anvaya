@@ -14,6 +14,7 @@ use super::{Dictionnaire, ErreurExpression};
 use crate::catalogue::catalogue_propre;
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::tr;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -96,7 +97,7 @@ pub fn essayer(texte: &str, usage: Usage, valeurs: &HashMap<String, String>) -> 
         return echec(v.erreur, v.references);
     }
     let Ok(expr) = Expression::analyser(texte) else {
-        return echec(Some(ErreurExpression::new(super::Etendue::new(0, 0), "Saisissez une formule.")), Vec::new());
+        return echec(Some(ErreurExpression::new(super::Etendue::new(0, 0), tr!("Saisissez une formule."))), Vec::new());
     };
     // « parent.largeur » : réponse du produit parent.
     let (du_parent, valeurs): (HashMap<String, Valeur>, HashMap<String, Valeur>) =

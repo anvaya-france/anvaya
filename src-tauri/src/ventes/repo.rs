@@ -26,7 +26,9 @@ use crate::commun::calcul::{self, diviser_arrondi, LigneCalcul, OptionsCalcul, R
 use crate::commun::liens::{self, RefDocument};
 use crate::commun::numerotation;
 use crate::commun::saisie::texte;
+use crate::commun::textes;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::impression::{self, emetteur, facturx, fichiers, fichiers::Origine};
 use crate::parametres::{documents, societe};
 use crate::reglements;
@@ -99,14 +101,14 @@ pub async fn definir_date_du_jour_de_test(jour: Option<String>) -> Resultat<Stri
     if std::env::var_os("ANVAYA_DATA_DIR").is_some() {
         if let Some(j) = &jour {
             if NaiveDate::parse_from_str(j, "%Y-%m-%d").is_err() {
-                return Err(AppError::validation("jour", "Date invalide."));
+                return Err(AppError::validation("jour", tr!("Date invalide.")));
             }
         }
         horloge_de_test::definir(jour);
         return Ok(aujourd_hui());
     }
     let _ = jour;
-    Err(AppError::validation("jour", "Réservé aux tests de bout en bout."))
+    Err(AppError::validation("jour", tr!("Réservé aux tests de bout en bout.")))
 }
 
 fn plus_jours(date: &str, jours: i64) -> Option<String> {
@@ -124,7 +126,7 @@ fn nom_contact(c: &Contact) -> String {
 fn lire_client(conn: &Connection, id: i64) -> Resultat<ClientDetail> {
     let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM clients WHERE id = ?1)", [id], |r| r.get(0))?;
     if !existe {
-        return erreur("clientId", "Ce client n'existe pas.");
+        return erreur("clientId", tr!("Ce client n'existe pas."));
     }
     clients::lire(conn, id)
 }
@@ -177,6 +179,7 @@ pub fn infos_client(conn: &Connection, client_id: i64) -> Resultat<InfosClientDo
         taux_client_id: if regle.franchise { None } else { c.taux_tva_id },
         taux_impose_id: if regle.franchise { None } else { regle.impose },
         franchise: regle.franchise,
+        langue: c.langue,
     })
 }
 
@@ -192,7 +195,7 @@ pub fn nouveau(conn: &Connection, type_document: TypeDocument, client_id: Option
             let source = lire(conn, id)?;
             if source.type_document != type_document {
                 // Passer d'un type à l'autre se fait par un transfert (transferts.rs), qui garde les liens.
-                return erreur("type", "Ce document n'est pas du même type.");
+                return erreur("type", tr!("Ce document n'est pas du même type."));
             }
             copie(&source, Copie::Duplication)
         }
@@ -202,9 +205,6 @@ pub fn nouveau(conn: &Connection, type_document: TypeDocument, client_id: Option
     s.date = date.clone();
     if type_document == TypeDocument::Devis {
         s.date_validite = plus_jours(&date, parametres.validite_devis_jours);
-        if depuis.is_none() && travaux {
-            s.gestion_dechets = texte(Some(parametres.mention_dechets.clone()));
-        }
     }
     if depuis.is_none() && matches!(type_document, TypeDocument::Devis | TypeDocument::CommandeClient) {
         s.acompte_pourcent = Some(parametres.acompte_pourcent).filter(|p| *p > 0);
@@ -221,6 +221,12 @@ pub fn nouveau(conn: &Connection, type_document: TypeDocument, client_id: Option
             s.commercial_id = infos.commercial_id;
             s.tarif_id = infos.tarif_id;
             s.condition_paiement_id = infos.condition_paiement_id;
+            s.langue = infos.langue;
+        }
+        // Gestion des déchets proposée dans la langue du document (celle du client).
+        if type_document == TypeDocument::Devis && travaux {
+            let francais = parametres.mention_dechets.clone();
+            s.gestion_dechets = texte(Some(textes::traduit(conn, "parametres_documents", 1, "mention_dechets", s.langue, &francais)));
         }
     }
     Ok(s)
@@ -299,6 +305,9 @@ pub(super) fn copie(d: &DocumentDetail, mode: Copie) -> SaisieDocument {
         facture_origine_id: None,
         nature_avoir: None,
         situation_numero: None,
+        // La langue suit le document : une copie, une transformation ou un avoir parlent au
+        // client dans la langue du document d'origine.
+        langue: d.langue,
         lignes: rattachement::retenir(
             d.lignes
                 .iter()
@@ -316,7 +325,7 @@ pub(super) fn copie(d: &DocumentDetail, mode: Copie) -> SaisieDocument {
 /// Un avoir ne se saisit pas librement : il se crée depuis une facture émise (transferts::crediter).
 fn verifier_type_disponible(t: TypeDocument) -> Resultat<()> {
     if t == TypeDocument::Avoir {
-        erreur("type", "Un avoir se crée depuis une facture émise.")
+        erreur("type", tr!("Un avoir se crée depuis une facture émise."))
     } else {
         Ok(())
     }
@@ -355,7 +364,7 @@ fn adresse_choisie(c: &ClientDetail, choisie: Option<i64>, type_adresse: TypeAdr
     let adresse = match choisie {
         Some(id) => match toutes_adresses(c).find(|a| a.id == Some(id)) {
             Some(a) => Some(a),
-            None => return erreur(champ, "Cette adresse n'appartient pas au client."),
+            None => return erreur(champ, tr!("Cette adresse n'appartient pas au client.")),
         },
         None => adresses::par_defaut(c.adresse.as_ref(), &c.autres_adresses, type_adresse),
     };
@@ -425,8 +434,9 @@ fn recharger(s: &mut SaisieDocument, a: &DocumentDetail) {
 }
 
 /// Unités offertes livrées ou facturées sans leur article (détachées) : toujours à 0 €, la
-/// désignation suit la quantité. Reconnues par leur ligne de commande (pilote).
-fn offertes_detachees(tx: &Transaction<'_>, lignes: &mut [SaisieLigne]) -> Resultat<()> {
+/// désignation suit la quantité, dans la langue du document. Reconnues par leur ligne de
+/// commande (pilote).
+fn offertes_detachees(tx: &Transaction<'_>, langue: crate::i18n::Langue, lignes: &mut [SaisieLigne]) -> Resultat<()> {
     for l in lignes.iter_mut().filter(|l| l.rattachement.is_none() && l.type_ligne == TypeLigne::Article) {
         let Some(pilote) = l.ligne_pilote_id else { continue };
         let origine: Option<(Option<Rattachement>, Option<String>)> = tx
@@ -441,7 +451,7 @@ fn offertes_detachees(tx: &Transaction<'_>, lignes: &mut [SaisieLigne]) -> Resul
         if let Some((Some(Rattachement::QuantiteOfferte), article)) = origine {
             l.prix_unitaire = 0;
             l.remise = 0;
-            l.designation = rattachement::designation_offerte_detachee(article.as_deref().unwrap_or(""), l.quantite);
+            l.designation = rattachement::designation_offerte_detachee(langue, article.as_deref().unwrap_or(""), l.quantite);
         }
     }
     Ok(())
@@ -483,10 +493,13 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
         // Ce qui vient de l'écran : ni déduction nouvelle, ni avancement hors d'une ligne de contrat.
         for (i, l) in s.lignes.iter().enumerate() {
             if l.type_ligne == TypeLigne::Deduction && l.id.is_none() {
-                return erreur(format!("lignes.{i}"), "Les déductions d'acompte sont ajoutées par la facture finale.");
+                return erreur(format!("lignes.{i}"), tr!("Les déductions d'acompte sont ajoutées par la facture finale."));
             }
             if l.avancement.is_some() && l.ligne_pilote_id.is_none() {
-                return erreur(format!("lignes.{i}.avancement"), format!("Ligne {} : l'avancement ne concerne que les lignes du contrat.", i + 1));
+                return erreur(
+                    format!("lignes.{i}.avancement"),
+                    tr!("Ligne {numero} : l'avancement ne concerne que les lignes du contrat.", numero = i + 1),
+                );
             }
         }
     }
@@ -502,8 +515,8 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
     // d'annulation reprend les lignes de la facture telles quelles.
     rattachement::verifier(&s.lignes)?;
     if s.nature_avoir != Some(NatureAvoir::Annulation) {
-        rattachement::aligner(&mut s.lignes);
-        offertes_detachees(tx, &mut s.lignes)?;
+        rattachement::aligner(s.langue, &mut s.lignes);
+        offertes_detachees(tx, s.langue, &mut s.lignes)?;
     }
     validation::valider(&s, type_document)?;
     let id_document = match base {
@@ -520,11 +533,14 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
     let avant = base.document();
     let nouveau_client = !matches!(base, Base::Modification(a) if a.client_id == client_id);
     if nouveau_client && client.archive && type_document != TypeDocument::Avoir {
-        return erreur("clientId", "Ce client est archivé : restaurez-le avant de lui établir un document.");
+        return erreur("clientId", tr!("Ce client est archivé : restaurez-le avant de lui établir un document."));
     }
     if nouveau_client && client.bloque && type_document != TypeDocument::Avoir {
-        let motif = client.motif_blocage.as_deref().map(|m| format!(" ({m})")).unwrap_or_default();
-        return erreur("clientId", format!("Ce client est bloqué{motif} : aucun nouveau document ne peut lui être établi."));
+        let message = match client.motif_blocage.as_deref() {
+            Some(motif) => tr!("Ce client est bloqué ({motif}) : aucun nouveau document ne peut lui être établi.", motif = motif),
+            None => tr!("Ce client est bloqué : aucun nouveau document ne peut lui être établi."),
+        };
+        return erreur("clientId", message);
     }
 
     // Une valeur désactivée reste acceptée si le document la portait déjà, ou si c'est celle
@@ -553,8 +569,12 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
         s.condition_paiement_id,
         deja(s.condition_paiement_id, avant.and_then(|a| a.condition_paiement_id), client.condition_paiement_id),
     )?;
+    // Libellé copié sur le document, dans sa langue.
     let condition_libelle: Option<String> = match s.condition_paiement_id {
-        Some(id) => tx.query_row("SELECT libelle FROM conditions_paiement WHERE id = ?1", [id], |r| r.get(0)).optional()?,
+        Some(id) => tx
+            .query_row("SELECT libelle FROM conditions_paiement WHERE id = ?1", [id], |r| r.get::<_, String>(0))
+            .optional()?
+            .map(|l| textes::traduit(tx, "conditions_paiement", id, "libelle", s.langue, &l)),
         None => None,
     };
 
@@ -563,7 +583,7 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
     let contact = match s.contact_id {
         Some(id) => match client.contacts.iter().find(|c| c.id == Some(id)) {
             Some(c) => (Some(id), Some(nom_contact(c))),
-            None => return erreur("contactId", "Ce contact n'appartient pas au client."),
+            None => return erreur("contactId", tr!("Ce contact n'appartient pas au client.")),
         },
         None => (None, None),
     };
@@ -582,11 +602,11 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
         };
         let precedente = match (l.id, reference) {
             (Some(_), _) if !matches!(base, Base::Modification(_)) => {
-                return erreur(format!("lignes.{i}"), format!("Ligne {numero} : ligne inconnue sur ce document."));
+                return erreur(format!("lignes.{i}"), tr!("Ligne {numero} : ligne inconnue sur ce document.", numero = numero));
             }
             (_, Some(id)) => match lignes_avant.get(&id) {
                 Some(p) => Some(*p),
-                None => return erreur(format!("lignes.{i}"), format!("Ligne {numero} : ligne inconnue sur ce document.")),
+                None => return erreur(format!("lignes.{i}"), tr!("Ligne {numero} : ligne inconnue sur ce document.", numero = numero)),
             },
             _ => None,
         };
@@ -595,7 +615,7 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
         if let (Base::Modification(_), Some(p)) = (&base, precedente) {
             let parent = l.rattachee_a.and_then(|k| s.lignes.get(k)).and_then(|x| x.id);
             if p.rattachement != l.rattachement || p.ligne_rattachee_id != parent {
-                return erreur(format!("lignes.{i}"), format!("Ligne {numero} : son rattachement ne peut pas changer."));
+                return erreur(format!("lignes.{i}"), tr!("Ligne {numero} : son rattachement ne peut pas changer.", numero = numero));
             }
         }
         let mut l = l.clone();
@@ -608,20 +628,20 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
                 l.taux_tva_id = None;
             } else {
                 let Some(id) = l.taux_tva_id else {
-                    return erreur(format!("lignes.{i}.tauxTvaId"), format!("Ligne {numero} : choisissez un taux de TVA."));
+                    return erreur(format!("lignes.{i}.tauxTvaId"), tr!("Ligne {numero} : choisissez un taux de TVA.", numero = numero));
                 };
                 let Some(info) = taux.get(&id) else {
-                    return erreur(format!("lignes.{i}.tauxTvaId"), format!("Ligne {numero} : ce taux de TVA n'existe pas."));
+                    return erreur(format!("lignes.{i}.tauxTvaId"), tr!("Ligne {numero} : ce taux de TVA n'existe pas.", numero = numero));
                 };
                 if let Some(impose) = regle.impose.filter(|t| *t != id) {
                     let nom = taux.get(&impose).map(|t| t.libelle.as_str()).unwrap_or("?");
                     return erreur(
                         format!("lignes.{i}.tauxTvaId"),
-                        format!("Ligne {numero} : la catégorie comptable du client impose le taux « {nom} »."),
+                        tr!("Ligne {numero} : la catégorie comptable du client impose le taux « {nom} ».", numero = numero, nom = nom),
                     );
                 }
                 if !info.actif && precedente.is_none_or(|p| p.taux_tva_id != Some(id)) {
-                    return erreur(format!("lignes.{i}.tauxTvaId"), format!("Ligne {numero} : le taux « {} » est désactivé.", info.libelle));
+                    return erreur(format!("lignes.{i}.tauxTvaId"), tr!("Ligne {numero} : le taux « {nom} » est désactivé.", numero = numero, nom = info.libelle));
                 }
                 taux_tva = info.taux;
             }
@@ -637,10 +657,13 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
                 .optional()?;
             let nouvel_article = precedente.is_none_or(|p| p.article_id != Some(article_id));
             match article {
-                None => return erreur(format!("lignes.{i}.code"), format!("Ligne {numero} : cet article n'existe pas.")),
+                None => return erreur(format!("lignes.{i}.code"), tr!("Ligne {numero} : cet article n'existe pas.", numero = numero)),
                 Some((_, statut, _, _)) if statut.refus().is_some() && nouvel_article => {
-                    let raison = statut.refus().unwrap_or_default();
-                    return erreur(format!("lignes.{i}.code"), format!("Ligne {numero} : cet article {raison}."));
+                    let message = match statut {
+                        Statut::Brouillon => tr!("Ligne {numero} : cet article est en brouillon.", numero = numero),
+                        _ => tr!("Ligne {numero} : cet article est archivé.", numero = numero),
+                    };
+                    return erreur(format!("lignes.{i}.code"), message);
                 }
                 // Produit configurable (étape C7a) : une ligne nouvelle, ou dont l'article change,
                 // porte la copie de sa configuration (les lignes déjà enregistrées restent telles quelles).
@@ -649,14 +672,18 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
                 {
                     return erreur(
                         format!("lignes.{i}.code"),
-                        format!("Ligne {numero} : « {designation} » se configure : utilisez « Configurer » sur sa ligne."),
+                        tr!(
+                            "Ligne {numero} : « {designation} » se configure : utilisez « Configurer » sur sa ligne.",
+                            numero = numero,
+                            designation = designation
+                        ),
                     );
                 }
                 Some((nature, _, _, _)) => l.nature = Some(nature),
             }
             if let Some(c) = &l.configuration {
                 if !copie_lisible(c, article_id) {
-                    return erreur(format!("lignes.{i}"), format!("Ligne {numero} : configuration illisible."));
+                    return erreur(format!("lignes.{i}"), tr!("Ligne {numero} : configuration illisible.", numero = numero));
                 }
             }
         }
@@ -774,6 +801,7 @@ fn ecrire_entete(tx: &Transaction<'_>, id: Option<i64>, type_document: TypeDocum
         ":facture_origine_id": s.facture_origine_id,
         ":contrat_id": s.contrat_id,
         ":situation_numero": s.situation_numero,
+        ":langue": s.langue,
     };
     const COLONNES: &str = "client_id, client_code, client_nom, client_type, client_siret, client_tva,
         adresse_facturation_id, adresse_facturation, adresse_chantier_id, adresse_chantier, contact_id, contact,
@@ -782,7 +810,7 @@ fn ecrire_entete(tx: &Transaction<'_>, id: Option<i64>, type_document: TypeDocum
         hors_etablissement, gestion_dechets, acompte_pourcent, remise_type, remise_valeur, introduction, pied,
         notes_internes, total_brut_ht, remise_ht, total_deductions_ht, total_ht, total_tva, total_ttc,
         retenue_garantie, net_a_payer, total_cout, retenue_pourcent, date_echeance_retenue, categorie_operation,
-        acompte_montant_ttc, adresse_facturation_detail, adresse_chantier_detail";
+        acompte_montant_ttc, adresse_facturation_detail, adresse_chantier_detail, langue";
     // Écrits à la création seulement (le type et la filiation d'un document ne changent plus).
     const CREATION: &str = "type, numero, etat, nature, nature_avoir, facture_origine_id, contrat_id, situation_numero";
     match id {
@@ -828,7 +856,7 @@ fn ecrire_lignes(tx: &Transaction<'_>, document_id: i64, p: &Prepare, avant: Opt
                 .ligne_rattachee_id
                 .and_then(|id| lignes_avant.iter().find(|x| x.id == id))
                 .map_or_else(|| l.designation.clone(), |parent| format!("{} ({})", l.designation, parent.designation));
-            return erreur("lignes", format!("La ligne « {nom} » a été reprise sur un autre document : elle ne peut pas être supprimée."));
+            return erreur("lignes", tr!("La ligne « {nom} » a été reprise sur un autre document : elle ne peut pas être supprimée.", nom = nom));
         }
     }
     for l in &retirees {
@@ -897,9 +925,10 @@ fn ecrire_lignes(tx: &Transaction<'_>, document_id: i64, p: &Prepare, avant: Opt
 
     tx.execute("DELETE FROM documents_vente_tva WHERE document_id = ?1", [document_id])?;
     for (ordre, t) in p.resultat.taux.iter().enumerate() {
-        let libelle = match t.cle_tva.and_then(|id| p.taux.get(&id)) {
-            Some(info) => info.libelle.clone(),
-            None => "TVA non applicable".into(),
+        // Libellé imprimé dans le tableau de TVA : écrit dans la langue du document.
+        let libelle = match t.cle_tva.and_then(|id| p.taux.get(&id).map(|info| (id, info))) {
+            Some((id, info)) => textes::traduit(tx, "taux_tva", id, "libelle", p.s.langue, &info.libelle),
+            None => tr!(p.s.langue; "TVA non applicable"),
         };
         tx.execute(
             "INSERT INTO documents_vente_tva (document_id, ordre, taux_tva_id, taux_tva, libelle, base_ht, remise,
@@ -961,12 +990,12 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieDocument) -> Resul
     let tx = conn.transaction()?;
     let avant = lire(&tx, id)?;
     if !etats::modifiable(avant.type_document, avant.etat) {
-        return erreur("etat", format!("{} n'est plus modifiable.", majuscule(avant.type_document.avec_article())));
+        return erreur("etat", plus_modifiable(avant.type_document));
     }
     let lie = !avant.liens.is_empty()
         || avant.lignes.iter().any(|l| l.ligne_source_id.is_some() || l.ligne_pilote_id.is_some());
     if saisie.client_id.is_some_and(|c| c != avant.client_id) && lie {
-        return erreur("clientId", "Ce document est lié à d'autres documents : son client ne peut plus changer.");
+        return erreur("clientId", tr!("Ce document est lié à d'autres documents : son client ne peut plus changer."));
     }
     let mut p = preparer(&tx, avant.type_document, saisie, Base::Modification(&avant))?;
     let saisies: Vec<SaisieLigne> = p.lignes.iter().map(|l| l.saisie.clone()).collect();
@@ -997,7 +1026,7 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieDocument) -> Resul
     let apres = lire(&tx, id)?;
     // Devis déjà finalisé : une modification ne peut pas le faire bloquer par une règle.
     if apres.type_document == TypeDocument::Devis && apres.etat == Etat::EnAttente && !apres.blocages.is_empty() {
-        return erreur("regles", format!("Le devis ne peut pas être enregistré ainsi : {}", apres.blocages.join(" ; ")));
+        return erreur("regles", tr!("Le devis ne peut pas être enregistré ainsi : {raisons}", raisons = apres.blocages.join(" ; ")));
     }
     let champs = audit::champs_modifies(
         &serde_json::to_value(&avant).map_err(json_err)?,
@@ -1082,16 +1111,16 @@ fn verifier_configurations_commandees(conn: &Connection, avant: &DocumentDetail,
         // Déjà livrée ou facturée (commande client) : le client a reçu ou payé cette
         // configuration (audit : la facture disait A, la suite de la chaîne B).
         if avant.suivi.iter().any(|s| s.ligne_id == id && s.livre + s.en_preparation > 0) {
-            verrou = Some(format!("Ligne {} : déjà livrée ou en préparation, sa configuration ne peut plus changer.", i + 1));
+            verrou = Some(tr!("Ligne {numero} : déjà livrée ou en préparation, sa configuration ne peut plus changer.", numero = i + 1));
         }
         if verrou.is_none() && avant.type_document == TypeDocument::CommandeClient {
             if contrat.is_none() {
                 contrat = Some(facturation::du_contrat(conn, avant.id, None)?);
             }
             if contrat.as_ref().and_then(|e| e.ligne(id)).is_some_and(|c| c.qte_emise + c.qte_brouillon > 0 || c.ht_emis + c.ht_brouillon > 0) {
-                verrou = Some(format!(
-                    "Ligne {} : déjà facturée, sa configuration ne peut plus changer. Ajoutez une nouvelle ligne pour l'autre configuration.",
-                    i + 1
+                verrou = Some(tr!(
+                    "Ligne {numero} : déjà facturée, sa configuration ne peut plus changer. Ajoutez une nouvelle ligne pour l'autre configuration.",
+                    numero = i + 1
                 ));
             }
         }
@@ -1112,9 +1141,10 @@ fn verifier_configurations_commandees(conn: &Connection, avant: &DocumentDetail,
                 )
                 .optional()?;
             if let Some(numero) = achat {
-                verrou = Some(format!(
-                    "Ligne {} : déjà transmise au fournisseur ({numero}) : sa configuration ne peut plus changer. Annulez d'abord le document fournisseur, ou ajoutez une nouvelle ligne.",
-                    i + 1
+                verrou = Some(tr!(
+                    "Ligne {numero} : déjà transmise au fournisseur ({document}) : sa configuration ne peut plus changer. Annulez d'abord le document fournisseur, ou ajoutez une nouvelle ligne.",
+                    numero = i + 1,
+                    document = numero
                 ));
             }
         }
@@ -1136,22 +1166,60 @@ fn verifier_commande_facturee(conn: &Connection, avant: &DocumentDetail, lignes:
         if e.mode == ModeFacturation::Quantites && l.quantite < engage {
             return erreur(
                 format!("lignes.{i}.quantite"),
-                format!("Ligne {} : {} au moins (déjà facturé).", i + 1, suivi::quantite_lisible(engage)),
+                tr!("Ligne {numero} : {quantite} au moins (déjà facturé).", numero = i + 1, quantite = suivi::quantite_lisible(engage)),
             );
         }
         if e.mode == ModeFacturation::Avancement {
             let total = calcul::total_ligne(&LigneCalcul { quantite: l.quantite, prix_unitaire: l.prix_unitaire, remise: l.remise, ..Default::default() });
             if total < c.ht_emis + c.ht_brouillon {
-                return erreur(format!("lignes.{i}.quantite"), format!("Ligne {} : son montant passerait sous ce qui est déjà facturé.", i + 1));
+                return erreur(format!("lignes.{i}.quantite"), tr!("Ligne {numero} : son montant passerait sous ce qui est déjà facturé.", numero = i + 1));
             }
         }
     }
     Ok(())
 }
 
-fn majuscule(texte: &str) -> String {
-    let mut c = texte.chars();
-    c.next().map(|p| p.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+/// « Ce devis n'est plus modifiable. », une phrase entière par type de document.
+fn plus_modifiable(t: TypeDocument) -> String {
+    match t {
+        TypeDocument::Devis => tr!("Ce devis n'est plus modifiable."),
+        TypeDocument::CommandeClient => tr!("Cette commande n'est plus modifiable."),
+        TypeDocument::BonLivraison => tr!("Ce bon de livraison n'est plus modifiable."),
+        TypeDocument::Facture => tr!("Cette facture n'est plus modifiable."),
+        TypeDocument::Avoir => tr!("Cet avoir n'est plus modifiable."),
+    }
+}
+
+/// Suppression refusée : le document a déjà une suite.
+fn deja_repris(t: TypeDocument) -> String {
+    match t {
+        TypeDocument::Devis => tr!("Ce devis a déjà été repris sur un autre document : il ne peut plus être supprimé."),
+        TypeDocument::CommandeClient => tr!("Cette commande a déjà été reprise sur un autre document : elle ne peut plus être supprimée."),
+        TypeDocument::BonLivraison => tr!("Ce bon de livraison a déjà été repris sur un autre document : il ne peut plus être supprimé."),
+        TypeDocument::Facture => tr!("Cette facture a déjà été reprise sur un autre document : elle ne peut plus être supprimée."),
+        TypeDocument::Avoir => tr!("Cet avoir a déjà été repris sur un autre document : il ne peut plus être supprimé."),
+    }
+}
+
+/// Suppression refusée par l'état du document.
+fn non_supprimable(t: TypeDocument) -> String {
+    match t {
+        TypeDocument::Devis => tr!("Ce devis ne peut pas être supprimé dans son état actuel."),
+        TypeDocument::CommandeClient => tr!("Cette commande ne peut pas être supprimée dans son état actuel."),
+        TypeDocument::BonLivraison => tr!("Ce bon de livraison ne peut pas être supprimé dans son état actuel."),
+        TypeDocument::Facture => tr!("Cette facture ne peut pas être supprimée dans son état actuel."),
+        TypeDocument::Avoir => tr!("Cet avoir ne peut pas être supprimé dans son état actuel."),
+    }
+}
+
+fn non_duplicable(t: TypeDocument) -> String {
+    match t {
+        TypeDocument::Devis => tr!("Ce devis ne peut pas être dupliqué."),
+        TypeDocument::CommandeClient => tr!("Cette commande ne peut pas être dupliquée."),
+        TypeDocument::BonLivraison => tr!("Ce bon de livraison ne peut pas être dupliqué."),
+        TypeDocument::Facture => tr!("Cette facture ne peut pas être dupliquée."),
+        TypeDocument::Avoir => tr!("Cet avoir ne peut pas être dupliqué."),
+    }
 }
 
 /// Fige les mentions et l'identité de l'émetteur dans le document.
@@ -1307,6 +1375,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
                     introduction: r.get("introduction")?,
                     pied: r.get("pied")?,
                     notes_internes: r.get("notes_internes")?,
+                    langue: r.get("langue")?,
                     lignes: Vec::new(),
                     tva: Vec::new(),
                     totaux: Totaux {
@@ -1349,7 +1418,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
             },
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Document introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Document introuvable.")))?;
 
     let mut stmt = conn.prepare("SELECT * FROM documents_vente_lignes WHERE document_id = ?1 ORDER BY ordre, id")?;
     d.lignes = stmt.query_map([id], ligne)?.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -1471,11 +1540,14 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
                 .optional()?;
             if let Some((bloque, motif, alerte)) = client {
                 if bloque {
-                    let motif = motif.map(|m| format!(" : {m}")).unwrap_or_default();
-                    d.avertissements.insert(0, format!("Client bloqué{motif}."));
+                    let message = match motif {
+                        Some(motif) => tr!("Client bloqué : {motif}.", motif = motif),
+                        None => tr!("Client bloqué."),
+                    };
+                    d.avertissements.insert(0, message);
                 }
                 if let Some(alerte) = alerte {
-                    d.avertissements.insert(0, format!("Client : {alerte}"));
+                    d.avertissements.insert(0, tr!("Client : {alerte}", alerte = alerte));
                 }
             }
             // Article « Prix sur demande » laissé à 0 € : le prix est à indiquer (non bloquant).
@@ -1492,7 +1564,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
                         && l.rattachement != Some(Rattachement::QuantiteOfferte)
                         && copie_sur_demande.unwrap_or_else(|| l.article_id.and_then(|a| catalogue.evaluer(a).ok()).is_some_and(|e| e.sur_demande));
                     if sur_demande {
-                        d.avertissements.push(format!("Ligne {} : prix sur demande, à indiquer.", i + 1));
+                        d.avertissements.push(tr!("Ligne {numero} : prix sur demande, à indiquer.", numero = i + 1));
                     }
                 }
             }
@@ -1544,12 +1616,12 @@ fn devis_certifie(conn: &Connection, d: &DocumentDetail) -> Resultat<Option<(Str
 
 /// Ce que les mentions d'une facture ou d'un avoir doivent savoir.
 fn contexte_facture(conn: &Connection, d: &DocumentDetail) -> Resultat<mentions::ContexteFacture> {
-    let contrat: Option<String> = match d.contrat_id {
+    let contrat: Option<(TypeDocument, String)> = match d.contrat_id {
         Some(id) => conn
             .query_row("SELECT type, numero FROM documents_vente WHERE id = ?1", [id], |r| {
                 let t: TypeDocument = r.get(0)?;
                 let n: Option<String> = r.get(1)?;
-                Ok(format!("{} {}", if t == TypeDocument::Devis { "devis" } else { "commande" }, n.unwrap_or_default()))
+                Ok((t, n.unwrap_or_default()))
             })
             .optional()?,
         None => None,
@@ -1615,13 +1687,16 @@ fn contexte_facture(conn: &Connection, d: &DocumentDetail) -> Resultat<mentions:
 }
 
 /// Mentions d'un document d'après les réglages actuels.
-pub(super) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Resultat<MentionsCalculees> {
+pub(crate) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Resultat<MentionsCalculees> {
     let s = societe::lire(conn)?;
-    let parametres = documents::lire(conn)?;
+    // Textes des Préférences, mentions de TVA et de catégorie : dans la langue du document.
+    let parametres = documents::lire_dans(conn, d.langue)?;
     let taux = prix::taux_connus(conn)?;
     let mut utilises: Vec<TauxUtilise> = Vec::new();
     for l in d.lignes.iter().filter(|l| l.type_ligne.a_un_montant()) {
-        let mention = l.taux_tva_id.and_then(|id| taux.get(&id)).and_then(|t| t.mention.clone());
+        let mention = l
+            .taux_tva_id
+            .and_then(|id| taux.get(&id).and_then(|t| textes::traduit_option(conn, "taux_tva", id, "mention", d.langue, t.mention.as_deref())));
         let t = TauxUtilise { taux: l.taux_tva, mention };
         if !utilises.contains(&t) {
             utilises.push(t);
@@ -1629,12 +1704,14 @@ pub(super) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
     }
     let categorie_mention: Option<String> = match d.categorie_comptable_id {
         Some(id) => conn
-            .query_row("SELECT mention FROM categories_comptables WHERE id = ?1", [id], |r| r.get(0))
+            .query_row("SELECT mention FROM categories_comptables WHERE id = ?1", [id], |r| r.get::<_, Option<String>>(0))
             .optional()?
-            .flatten(),
+            .flatten()
+            .map(|m| textes::traduit(conn, "categories_comptables", id, "mention", d.langue, &m)),
         None => None,
     };
     let contexte = mentions::Contexte {
+        langue: d.langue,
         type_document: d.type_document,
         date: Some(d.date.as_str()),
         societe: &s,
@@ -1657,21 +1734,21 @@ pub(super) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
     let mut calculees = mentions::calculer_facture(&contexte, &contexte_facture(conn, d)?);
     // Points d'attention d'une facture en brouillon.
     if d.etat == Etat::Brouillon {
-        let manquantes: Vec<&str> = societe::mentions_manquantes(&s)
+        let manquantes: Vec<String> = societe::mentions_manquantes(&s)
             .into_iter()
             .filter(|m| matches!(m.champ, "raisonSociale" | "adresseLigne1" | "siret" | "tvaIntracom"))
             .map(|m| m.libelle)
             .collect();
         if !manquantes.is_empty() {
-            calculees.avertissements.push(format!("Fiche de l'entreprise incomplète : {}.", manquantes.join(", ")));
+            calculees.avertissements.push(tr!("Fiche de l'entreprise incomplète : {champs}.", champs = manquantes.join(", ")));
         }
         if d.adresse_facturation.is_none() {
-            calculees.avertissements.push("Le client n'a pas d'adresse de facturation.".into());
+            calculees.avertissements.push(tr!("Le client n'a pas d'adresse de facturation."));
         }
         if crate::pdp::circuit::circuit_document(conn, d.id)?.par_plateforme() && crate::pdp::model::extraire_siren(d.client_siret.as_deref()).is_none() {
-            calculees.avertissements.push("SIRET du client non renseigné : le SIREN du client est obligatoire pour émettre cette facture.".into());
+            calculees.avertissements.push(tr!("SIRET du client non renseigné : le SIREN du client est obligatoire pour émettre cette facture."));
         } else if d.client_type != crate::clients::model::TypeClient::Particulier && d.client_siret.is_none() {
-            calculees.avertissements.push("SIRET du client non renseigné (SIREN obligatoire sur les factures).".into());
+            calculees.avertissements.push(tr!("SIRET du client non renseigné (SIREN obligatoire sur les factures)."));
         }
         if d.type_document == TypeDocument::Facture {
             let encours_max: Option<i64> =
@@ -1679,10 +1756,10 @@ pub(super) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
             if let Some(max) = encours_max {
                 let encours = reglements::statut::encours(conn, d.client_id)? + d.totaux.total_ttc;
                 if encours > max {
-                    calculees.avertissements.push(format!(
-                        "Encours du client après cette facture : {} pour un plafond de {}.",
-                        mentions::euros_fr(encours),
-                        mentions::euros_fr(max)
+                    calculees.avertissements.push(tr!(
+                        "Encours du client après cette facture : {encours} pour un plafond de {plafond}.",
+                        encours = mentions::euros_fr(encours),
+                        plafond = mentions::euros_fr(max)
                     ));
                 }
             }
@@ -1691,9 +1768,9 @@ pub(super) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
                 let a_deduire: Vec<String> = e.acomptes_a_deduire().map(|a| a.numero.clone()).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
                 let deduit = d.lignes.iter().any(|l| l.type_ligne == TypeLigne::Deduction);
                 if !a_deduire.is_empty() && !deduit && d.nature != NatureFacture::Acompte {
-                    calculees.avertissements.push(format!(
-                        "Acomptes à déduire sur la facture finale du contrat : {}.",
-                        a_deduire.join(", ")
+                    calculees.avertissements.push(tr!(
+                        "Acomptes à déduire sur la facture finale du contrat : {acomptes}.",
+                        acomptes = a_deduire.join(", ")
                     ));
                 }
             }
@@ -1816,19 +1893,9 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
         return erreur(
             "id",
             if d.liens.iter().any(|l| l.sens == "suite") {
-                format!(
-                    "{} a déjà été {} sur un autre document : {} ne peut plus être {}.",
-                    majuscule(d.type_document.avec_article()),
-                    d.type_document.accorder("repris"),
-                    if d.type_document.feminin() { "elle" } else { "il" },
-                    d.type_document.accorder("supprimé"),
-                )
+                deja_repris(d.type_document)
             } else {
-                format!(
-                    "{} ne peut pas être {} dans son état actuel.",
-                    majuscule(d.type_document.avec_article()),
-                    d.type_document.accorder("supprimé")
-                )
+                non_supprimable(d.type_document)
             },
         );
     }
@@ -1853,22 +1920,25 @@ pub fn changer_etat(conn: &mut Connection, id: i64, action: Action, details: Det
     let d = lire(&tx, id)?;
     let nouvel = match etats::transition(d.type_document, d.etat, action) {
         Some(e) if d.actions.contains(&action) => e,
-        _ => return erreur("action", "Cette action n'est pas possible dans l'état actuel du document."),
+        _ => return erreur("action", tr!("Cette action n'est pas possible dans l'état actuel du document.")),
     };
     match action {
         Action::Finaliser => {
             let (bloque, motif): (bool, Option<String>) =
                 tx.query_row("SELECT bloque, motif_blocage FROM clients WHERE id = ?1", [d.client_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
             if bloque {
-                let motif = motif.map(|m| format!(" ({m})")).unwrap_or_default();
-                return erreur("clientId", format!("Ce client est bloqué{motif} : le devis ne peut pas être finalisé."));
+                let message = match motif {
+                    Some(motif) => tr!("Ce client est bloqué ({motif}) : le devis ne peut pas être finalisé.", motif = motif),
+                    None => tr!("Ce client est bloqué : le devis ne peut pas être finalisé."),
+                };
+                return erreur("clientId", message);
             }
             if !d.lignes.iter().any(|l| l.type_ligne.a_un_montant()) {
-                return erreur("lignes", "Ajoutez au moins une ligne chiffrée avant de finaliser.");
+                return erreur("lignes", tr!("Ajoutez au moins une ligne chiffrée avant de finaliser."));
             }
             // Règles de validation des devis (étape C7b).
             if !d.blocages.is_empty() {
-                return erreur("regles", format!("Le devis ne peut pas être finalisé : {}", d.blocages.join(" ; ")));
+                return erreur("regles", tr!("Le devis ne peut pas être finalisé : {raisons}", raisons = d.blocages.join(" ; ")));
             }
             tx.execute("UPDATE documents_vente SET etat = ?1 WHERE id = ?2", params![nouvel, id])?;
             figer(&tx, &d)?;
@@ -1876,10 +1946,10 @@ pub fn changer_etat(conn: &mut Connection, id: i64, action: Action, details: Det
         Action::Accepter => {
             let date = texte(details.date).unwrap_or_else(aujourd_hui);
             if !validation::date_valide(&date) {
-                return erreur("date", "Date d'acceptation invalide.");
+                return erreur("date", tr!("Date d'acceptation invalide."));
             }
             if date < d.date || date > aujourd_hui() {
-                return erreur("date", "La date d'acceptation va de la date du devis à aujourd'hui.");
+                return erreur("date", tr!("La date d'acceptation va de la date du devis à aujourd'hui."));
             }
             tx.execute("UPDATE documents_vente SET etat = ?1, date_acceptation = ?2 WHERE id = ?3", params![nouvel, date, id])?;
         }
@@ -1912,7 +1982,11 @@ pub fn changer_etat(conn: &mut Connection, id: i64, action: Action, details: Det
                     if let Some(numero) = autre {
                         return erreur(
                             "action",
-                            format!("Le devis {} a désormais une autre commande ({numero}) : cette commande ne peut pas être rouverte.", devis.numero.clone().unwrap_or_default()),
+                            tr!(
+                                "Le devis {devis} a désormais une autre commande ({numero}) : cette commande ne peut pas être rouverte.",
+                                devis = devis.numero.clone().unwrap_or_default(),
+                                numero = numero
+                            ),
                         );
                     }
                 }
@@ -1923,9 +1997,9 @@ pub fn changer_etat(conn: &mut Connection, id: i64, action: Action, details: Det
             if let Some(bon) = d.liens.iter().find(|l| l.sens == "suite" && l.type_document == TypeDocument::BonLivraison && l.etat == Etat::Brouillon) {
                 return erreur(
                     "action",
-                    format!(
-                        "Le bon de livraison {} est en préparation : validez-le ou supprimez-le avant de clôturer la commande.",
-                        bon.numero.clone().unwrap_or_default()
+                    tr!(
+                        "Le bon de livraison {numero} est en préparation : validez-le ou supprimez-le avant de clôturer la commande.",
+                        numero = bon.numero.clone().unwrap_or_default()
                     ),
                 );
             }
@@ -1938,14 +2012,17 @@ pub fn changer_etat(conn: &mut Connection, id: i64, action: Action, details: Det
             let (bloque, motif): (bool, Option<String>) =
                 tx.query_row("SELECT bloque, motif_blocage FROM clients WHERE id = ?1", [d.client_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
             if bloque {
-                let motif = motif.map(|m| format!(" ({m})")).unwrap_or_default();
-                return erreur("clientId", format!("Ce client est bloqué{motif} : la livraison ne peut pas être validée."));
+                let message = match motif {
+                    Some(motif) => tr!("Ce client est bloqué ({motif}) : la livraison ne peut pas être validée.", motif = motif),
+                    None => tr!("Ce client est bloqué : la livraison ne peut pas être validée."),
+                };
+                return erreur("clientId", message);
             }
             if !d.lignes.iter().any(|l| l.type_ligne.a_un_montant() && l.quantite > 0) {
-                return erreur("lignes", "Ajoutez au moins une ligne avec une quantité livrée.");
+                return erreur("lignes", tr!("Ajoutez au moins une ligne avec une quantité livrée."));
             }
             if d.suivi.iter().any(|s| s.livrable && s.disponible < 0) {
-                return erreur("lignes", "Une quantité dépasse ce qui reste à livrer sur la commande.");
+                return erreur("lignes", tr!("Une quantité dépasse ce qui reste à livrer sur la commande."));
             }
             verifier_commande_en_cours(&d)?;
             tx.execute("UPDATE documents_vente SET etat = ?1 WHERE id = ?2", params![nouvel, id])?;
@@ -1954,7 +2031,7 @@ pub fn changer_etat(conn: &mut Connection, id: i64, action: Action, details: Det
             verifier_commande_en_cours(&d)?;
             tx.execute("UPDATE documents_vente SET etat = ?1 WHERE id = ?2", params![nouvel, id])?;
         }
-        _ => return erreur("action", "Action inconnue."),
+        _ => return erreur("action", tr!("Action inconnue.")),
     }
     tx.execute("UPDATE documents_vente SET modifie_le = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?1", [id])?;
     let action_code = serde_json::to_value(action).map_err(json_err)?;
@@ -1974,7 +2051,7 @@ fn verifier_commande_en_cours(bon: &DocumentDetail) -> Resultat<()> {
     match bon.liens.iter().find(|l| l.sens == "source" && l.type_document == TypeDocument::CommandeClient) {
         Some(c) if c.etat != Etat::EnCours => erreur(
             "action",
-            format!("La commande {} est clôturée ou annulée : rouvrez-la d'abord.", c.numero.clone().unwrap_or_default()),
+            tr!("La commande {numero} est clôturée ou annulée : rouvrez-la d'abord.", numero = c.numero.clone().unwrap_or_default()),
         ),
         _ => Ok(()),
     }
@@ -1983,7 +2060,7 @@ fn verifier_commande_en_cours(bon: &DocumentDetail) -> Resultat<()> {
 pub fn dupliquer(conn: &mut Connection, id: i64) -> Resultat<DocumentDetail> {
     let source = lire(conn, id)?;
     if !source.actions.contains(&Action::Dupliquer) {
-        return erreur("action", format!("{} ne peut pas être {}.", majuscule(source.type_document.avec_article()), source.type_document.accorder("dupliqué")));
+        return erreur("action", non_duplicable(source.type_document));
     }
     let saisie = nouveau(conn, source.type_document, None, Some(id))?;
     creer(conn, saisie)

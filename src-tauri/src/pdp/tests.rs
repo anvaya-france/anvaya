@@ -387,9 +387,9 @@ fn gestion_erreurs_http_et_statuts_officiels() {
     handle.join().unwrap();
 
     // Vérifie le mapping des codes officiels français et la priorité sur ppf:*-ack
-    assert_eq!(info_statut("fr:210"), ("Refusée", "erreur"));
-    assert_eq!(info_statut("fr:212"), ("Encaissée", "succes"));
-    assert_eq!(info_statut("ppf:flow-1-rejected"), ("Rejetée par le PPF", "erreur"));
+    assert_eq!(info_statut("fr:210"), ("Refusée".to_string(), "erreur"));
+    assert_eq!(info_statut("fr:212"), ("Encaissée".to_string(), "succes"));
+    assert_eq!(info_statut("ppf:flow-1-rejected"), ("Rejetée par le PPF".to_string(), "erreur"));
 
     let (code, lib) = statut_principal(&[
         EvenementPdp {

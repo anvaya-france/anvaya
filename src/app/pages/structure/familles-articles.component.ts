@@ -9,6 +9,7 @@ import { CatalogueService } from "../../core/catalogue/catalogue.service";
 import { coefficientLisible } from "../../core/catalogue/calcul-catalogue";
 import { proprietesAttendues } from "../../core/catalogue/donnees-article";
 import { versErreurApp } from "../../core/commande";
+import { versDecimaleLocale } from "../../core/i18n/nombres";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
@@ -52,74 +53,85 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
   template: `
     <app-page-header
       title="Familles d'articles"
+      i18n-title="Titre de la page"
       subtitle="Les comptes d'une famille s'appliquent à ses articles et sous-familles ; le coefficient et la TVA sont proposés aux nouveaux articles."
+      i18n-subtitle="Sous-titre de la page"
     >
       <button type="button" class="btn btn-primary" data-famille-action="nouvelle" (click)="nouvelle(null)">
         <app-icon name="plus" class="size-4" />
-        Nouvelle famille
+        <ng-container i18n="Bouton, famille d'articles">Nouvelle famille</ng-container>
       </button>
     </app-page-header>
 
     @if (edition()) {
       <form class="card mb-6 grid gap-5 p-6 sm:grid-cols-6" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate data-famille-action="formulaire">
-        <app-champ class="sm:col-span-4" libelle="Nom" requis>
+        <app-champ class="sm:col-span-4" libelle="Nom" i18n-libelle="Nom d'une famille d'articles" requis>
           <input id="famille-nom" class="input" formControlName="nom" />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Code" aide="Vide : construit à partir du nom.">
+        <app-champ class="sm:col-span-2" libelle="Code" i18n-libelle="Code d'une famille d'articles" aide="Vide : construit à partir du nom." i18n-aide>
           <input id="famille-code" class="input uppercase" formControlName="code" autocomplete="off" />
         </app-champ>
-        <app-champ class="sm:col-span-6" libelle="Famille parente">
+        <app-champ class="sm:col-span-6" libelle="Famille parente" i18n-libelle>
           <select id="famille-parent" class="input" formControlName="parentId">
-            <option [ngValue]="null">- Aucune (famille principale) -</option>
+            <option [ngValue]="null" i18n>- Aucune (famille principale) -</option>
             @for (o of parents(); track o.id) {
               <option [ngValue]="o.id">{{ o.libelle }}</option>
             }
           </select>
         </app-champ>
-        <p class="text-sm text-zinc-500 sm:col-span-6">
+        <p class="text-sm text-zinc-500 sm:col-span-6" i18n>
           Mode de prix, coefficient et TVA valent pour les articles de la famille (et de ses sous-familles) qui ne fixent pas les leurs.
         </p>
-        <app-champ class="sm:col-span-2" libelle="Mode de prix">
+        <app-champ class="sm:col-span-2" libelle="Mode de prix" i18n-libelle>
           <select id="famille-mode" class="input" formControlName="modePrix">
-            <option [ngValue]="null">Celui de la famille parente</option>
-            <option value="fixe">Prix fixe</option>
-            <option value="coefficient">Coût × coefficient</option>
+            <option [ngValue]="null" i18n="Mode de prix hérité de la famille parente">Celui de la famille parente</option>
+            <option value="fixe" i18n="Mode de prix d'un article">Prix fixe</option>
+            <option value="coefficient" i18n="Mode de prix d'un article">Coût × coefficient</option>
           </select>
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Coefficient" aide="Ex. 1,35 (prix de vente = coût × 1,35).">
+        <app-champ class="sm:col-span-2" libelle="Coefficient" i18n-libelle [aide]="textes.aideCoefficient">
           <input id="famille-coef" class="input text-right" formControlName="coefficient" inputmode="decimal" />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="TVA">
+        <app-champ class="sm:col-span-2" libelle="TVA" i18n-libelle>
           <select id="famille-tva" class="input" formControlName="tauxTvaId">
-            <option [ngValue]="null">Celle de la famille parente</option>
+            <option [ngValue]="null" i18n="TVA héritée de la famille parente">Celle de la famille parente</option>
             @for (t of parametres.tauxActifs(); track t.id) {
               <option [ngValue]="t.id">{{ t.libelle }}</option>
             }
           </select>
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Compte de vente">
+        <app-champ class="sm:col-span-3" libelle="Compte de vente" i18n-libelle>
           <app-choix-compte formControlName="compteVente" racine="7" cle="famille-compte-vente" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Compte d'achat">
+        <app-champ class="sm:col-span-3" libelle="Compte d'achat" i18n-libelle>
           <app-choix-compte formControlName="compteAchat" cle="famille-compte-achat" />
         </app-champ>
         <div class="space-y-3 sm:col-span-6" data-famille="proprietes">
-          <p class="label">Propriétés attendues</p>
-          <p class="text-xs text-zinc-500">
+          <p class="label" i18n>Propriétés attendues</p>
+          <p class="text-xs text-zinc-500" i18n="accord avec « propriété »|">
             Proposées sur les articles de la famille et de ses sous-familles ; obligatoires : leur valeur doit être indiquée.
           </p>
           @if (heritees().length) {
             <p class="text-sm text-zinc-600" data-famille="heritees">
-              Héritées :
+              <ng-container i18n="accord avec « propriété »|Propriétés héritées des familles parentes">Héritées :</ng-container>
               @for (h of heritees(); track h.proprieteId; let dernier = $last) {
-                {{ nomPropriete(h.proprieteId) }}{{ h.obligatoire ? " (obligatoire)" : "" }} - {{ h.famille }}{{ dernier ? "" : " · " }}
+                @if (h.obligatoire) {
+                  <ng-container i18n="Propriété obligatoire héritée d'une famille parente"
+                    >{{ nomPropriete(h.proprieteId) // i18n(ph="propriete") }} (obligatoire) - {{ h.famille // i18n(ph="famille") }}</ng-container
+                  >
+                } @else {
+                  {{ nomPropriete(h.proprieteId) }} - {{ h.famille }}
+                }
+                @if (!dernier) {
+                  ·
+                }
               }
             </p>
           }
           <div formArrayName="proprietes" class="space-y-2">
             @for (a of form.controls.proprietes.controls; track a; let i = $index) {
               <div class="flex items-center gap-3" [formGroupName]="i" [attr.data-attendue]="i">
-                <app-champ class="flex-1" libelle="Propriété">
+                <app-champ class="flex-1" libelle="Propriété" i18n-libelle>
                   <select [id]="'famille-prop-' + i" class="input" formControlName="proprieteId">
                     <option [ngValue]="null">-</option>
                     @for (p of service.proprietes(); track p.id) {
@@ -129,9 +141,9 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
                 </app-champ>
                 <label class="mt-6 flex items-center gap-2 text-sm text-zinc-700">
                   <input [id]="'famille-prop-oblig-' + i" type="checkbox" class="size-4 accent-brand-600" formControlName="obligatoire" />
-                  Obligatoire
+                  <ng-container i18n="accord avec « propriété »|">Obligatoire</ng-container>
                 </label>
-                <button type="button" class="btn-icon mt-6" [attr.aria-label]="'Retirer la propriété attendue ' + (i + 1)" (click)="retirerAttendue(i)">
+                <button type="button" class="btn-icon mt-6" [attr.aria-label]="textes.retirer(i + 1)" (click)="retirerAttendue(i)">
                   <app-icon name="trash" class="size-4" />
                 </button>
               </div>
@@ -139,21 +151,22 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
           </div>
           <button type="button" class="btn btn-secondary" data-famille="ajouter-propriete" [disabled]="!service.proprietes().length" (click)="ajouterAttendue()">
             <app-icon name="plus" class="size-4" />
-            Ajouter une propriété attendue
+            <ng-container i18n>Ajouter une propriété attendue</ng-container>
           </button>
         </div>
         <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-6">
           <input type="checkbox" class="size-4 accent-brand-600" formControlName="actif" />
-          Famille active (proposée dans les fiches articles)
+          <ng-container i18n>Famille active (proposée dans les fiches articles)</ng-container>
         </label>
         <div class="flex gap-2 sm:col-span-6">
-          <button type="submit" class="btn btn-primary">Enregistrer</button>
-          <button type="button" class="btn btn-secondary" (click)="edition.set(false)">Annuler</button>
+          <button type="submit" class="btn btn-primary" i18n>Enregistrer</button>
+          <button type="button" class="btn btn-secondary" (click)="edition.set(false)" i18n="bouton annuler|">Annuler</button>
         </div>
       </form>
     }
 
-    <app-liste cle="familles-articles" titreExport="Familles d'articles" [colonnes]="colonnes" [lignes]="lignes()" [cleLigne]="cle">
+    <app-liste cle="familles-articles" titreExport="Familles d'articles"
+      i18n-titreExport="Nom du fichier exporté" [colonnes]="colonnes" [lignes]="lignes()" [cleLigne]="cle">
       <ng-template appCellule="nom" let-f>
         <span [style.padding-left.rem]="f.niveau * 1.25" class="font-medium" [class]="f.actif ? 'text-zinc-900' : 'text-zinc-400'">
           @if (f.niveau) {
@@ -163,7 +176,7 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
         </span>
       </ng-template>
       <ng-template appActionsLigne let-f>
-        <button type="button" class="btn-icon" [attr.aria-label]="'Actions pour ' + f.nom" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: f }">
+        <button type="button" class="btn-icon" [attr.aria-label]="textes.actions(f.nom)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: f }">
           <app-icon name="more-horizontal" class="size-5" />
         </button>
       </ng-template>
@@ -172,13 +185,13 @@ function creerAttendue(proprieteId: number | null = null, obligatoire = false): 
     <ng-template #menu let-f>
       <div cdkMenu class="menu">
         <button cdkMenuItem class="menu-item" data-action="modifier" (cdkMenuItemTriggered)="modifier(f)">
-          <app-icon name="pencil" class="size-4 text-zinc-400" /> Modifier
+          <app-icon name="pencil" class="size-4 text-zinc-400" /> <ng-container i18n>Modifier</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="sous-famille" (cdkMenuItemTriggered)="nouvelle(f.id)">
-          <app-icon name="plus" class="size-4 text-zinc-400" /> Nouvelle sous-famille
+          <app-icon name="plus" class="size-4 text-zinc-400" /> <ng-container i18n>Nouvelle sous-famille</ng-container>
         </button>
         <button cdkMenuItem class="menu-item" data-action="supprimer" (cdkMenuItemTriggered)="supprimer(f)">
-          <app-icon name="trash" class="size-4 text-zinc-400" /> Supprimer
+          <app-icon name="trash" class="size-4 text-zinc-400" /> <ng-container i18n>Supprimer</ng-container>
         </button>
       </div>
     </ng-template>
@@ -190,6 +203,11 @@ export class FamillesArticlesComponent {
   private readonly notifications = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
 
+  protected readonly textes = {
+    actions: (nom: string) => $localize`Actions pour ${nom}:nom:`,
+    retirer: (n: number) => $localize`Retirer la propriété attendue ${n}:numero:`,
+    aideCoefficient: $localize`Ex. ${versDecimaleLocale("1.35")}:coefficient: (prix de vente = coût × ${versDecimaleLocale("1.35")}:coefficient:).`,
+  };
   /** Familles dans l'ordre de l'arbre, avec leur niveau. */
   protected readonly lignes = computed<LigneFamille[]>(() => {
     const familles = this.service.familles();
@@ -205,14 +223,19 @@ export class FamillesArticlesComponent {
   });
   protected readonly cle = (f: LigneFamille) => f.id ?? 0;
   protected readonly colonnes: ColonneListe<LigneFamille>[] = [
-    { id: "nom", libelle: "Famille", valeur: (f) => f.nom, masquable: false },
-    { id: "code", libelle: "Code", valeur: (f) => f.code },
-    { id: "parent", libelle: "Famille parente", valeur: (f) => f.parent, visible: false },
-    { id: "articles", libelle: "Articles", type: "nombre", valeur: (f) => f.articles },
-    { id: "coefficient", libelle: "Coefficient", valeur: (f) => (f.coefficient ? coefficientLisible(f.coefficient) : null) },
-    { id: "compteVente", libelle: "Compte de vente", valeur: (f) => f.compteVente },
-    { id: "compteAchat", libelle: "Compte d'achat", valeur: (f) => f.compteAchat },
-    { id: "actif", libelle: "Statut", type: "statut", valeur: (f) => (f.actif ? "Active" : "Inactive") },
+    { id: "nom", libelle: $localize`:Colonne, famille d'articles:Famille`, valeur: (f) => f.nom, masquable: false },
+    { id: "code", libelle: $localize`:Colonne:Code`, valeur: (f) => f.code },
+    { id: "parent", libelle: $localize`:Colonne:Famille parente`, valeur: (f) => f.parent, visible: false },
+    { id: "articles", libelle: $localize`:Colonne, nombre d'articles:Articles`, type: "nombre", valeur: (f) => f.articles },
+    { id: "coefficient", libelle: $localize`:Colonne:Coefficient`, valeur: (f) => (f.coefficient ? coefficientLisible(f.coefficient) : null) },
+    { id: "compteVente", libelle: $localize`:Colonne:Compte de vente`, valeur: (f) => f.compteVente },
+    { id: "compteAchat", libelle: $localize`:Colonne:Compte d'achat`, valeur: (f) => f.compteAchat },
+    {
+      id: "actif",
+      libelle: $localize`:Colonne:Statut`,
+      type: "statut",
+      valeur: (f) => (f.actif ? $localize`:accord avec « famille »|:Active` : $localize`:accord avec « famille »|:Inactive`),
+    },
   ];
 
   protected readonly edition = signal(false);
@@ -276,7 +299,7 @@ export class FamillesArticlesComponent {
     const v = this.form.getRawValue();
     const coefficient = v.coefficient.trim() ? versUnites(v.coefficient, 3) : null;
     if (v.coefficient.trim() && coefficient === null) {
-      this.form.controls.coefficient.setErrors({ serveur: "Coefficient invalide (ex. 1,35)." });
+      this.form.controls.coefficient.setErrors({ serveur: $localize`Coefficient invalide (ex. ${versDecimaleLocale("1.35")}:exemple:).` });
       return;
     }
     try {
@@ -299,7 +322,7 @@ export class FamillesArticlesComponent {
           .map((a) => ({ proprieteId: a.proprieteId!, obligatoire: a.obligatoire })),
       });
       this.edition.set(false);
-      this.notifications.succes(`Famille « ${v.nom.trim()} » enregistrée.`);
+      this.notifications.succes($localize`Famille « ${v.nom.trim()}:nom: » enregistrée.`);
     } catch (e) {
       const erreur = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, erreur)) this.notifications.erreur(erreur.message);
@@ -322,9 +345,9 @@ export class FamillesArticlesComponent {
 
   protected async supprimer(f: FamilleArticle): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Supprimer cette famille ?",
-      message: `La famille « ${f.nom} » sera supprimée.`,
-      libelleConfirmer: "Supprimer",
+      titre: $localize`Supprimer cette famille ?`,
+      message: $localize`La famille « ${f.nom}:nom: » sera supprimée.`,
+      libelleConfirmer: $localize`Supprimer`,
       danger: true,
     });
     if (!ok || f.id === null) return;

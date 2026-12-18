@@ -21,7 +21,7 @@ use crate::impression::fichiers::empreinte;
 pub const MODE_SMTP: &str = "smtp";
 pub const MODE_MICROSOFT_GRAPH: &str = "microsoft_graph";
 pub const TENANT_DEFAUT: &str = "common";
-pub const SCOPES_GRAPH: &str = "offline_access User.Read Mail.Send";
+pub const SCOPES_GRAPH: &str = "offline_access User.Read Mail.Send"; // i18n-ignorer : code OAuth
 const CLE_PREFERENCE: &str = "email.graph";
 /// Au-delà de 3 Mo, Microsoft Graph exige une session d'upload sur brouillon.
 pub const SEUIL_UPLOAD_SESSION: usize = 3 * 1024 * 1024;
@@ -142,7 +142,7 @@ pub fn lire_pref(conn: &Connection) -> Resultat<PrefGraph> {
 
 pub fn ecrire_pref(conn: &Connection, pref: &PrefGraph) -> Resultat<()> {
     let v = serde_json::to_value(pref)
-        .map_err(|e| AppError::base(format!("Sérialisation des réglages Microsoft Graph : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Sérialisation des réglages Microsoft Graph : {e}", e = e)))?;
     preferences::ecrire(conn, CLE_PREFERENCE, &v)
 }
 
@@ -160,7 +160,7 @@ pub fn ecrire_secrets(chemin_base: &Path, secrets: &SecretsGraph) -> Resultat<()
         coffre::effacer(&cle)
     } else {
         let json = serde_json::to_string(secrets)
-            .map_err(|e| AppError::base(format!("Sérialisation des jetons Microsoft Graph : {e}")))?;
+            .map_err(|e| AppError::base(crate::tr!("Sérialisation des jetons Microsoft Graph : {e}", e = e)))?;
         coffre::ecrire(&cle, &json)
     }
 }
@@ -224,7 +224,7 @@ pub fn enregistrer_config(
                 if tenant.contains(char::is_whitespace) || tenant.contains('/') {
                     return Err(AppError::validation(
                         "tenantId",
-                        "Tenant ID invalide (laissez « common » pour tous les comptes Outlook / Microsoft 365).",
+                        crate::tr!("Tenant ID invalide (laissez « common » pour tous les comptes Outlook / Microsoft 365)."),
                     ));
                 }
                 tenant.to_string()
@@ -241,7 +241,7 @@ pub fn enregistrer_config(
                 if id.len() < 12 || id.contains(char::is_whitespace) {
                     return Err(AppError::validation(
                         "clientId",
-                        "Cet Application (client) ID Microsoft Entra ID semble invalide.",
+                        crate::tr!("Cet Application (client) ID Microsoft Entra ID semble invalide."),
                     ));
                 }
                 if pref.client_id.as_deref() != Some(id) {
@@ -297,7 +297,7 @@ fn poster_token_ms(agent: &ureq::Agent, url: &str, paires: &[(&str, &str)]) -> R
         .post(url)
         .header("Content-Type", "application/x-www-form-urlencoded")
         .send(corps.as_bytes())
-        .map_err(|e| AppError::base(format!("Impossible de joindre Microsoft OAuth : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Impossible de joindre Microsoft OAuth : {e}", e = e)))?;
 
     let statut = rep.status().as_u16();
     let texte = rep.body_mut().read_to_string().unwrap_or_default();
@@ -308,18 +308,18 @@ fn poster_token_ms(agent: &ureq::Agent, url: &str, paires: &[(&str, &str)]) -> R
         let msg = if statut == 400 || statut == 401 {
             match detail {
                 Some(d) if d.contains("AADSTS7000218") => {
-                    "Votre inscription Azure doit être configurée en « Application cliente publique / bureau » (sans secret client).".to_string()
+                    crate::tr!("Votre inscription Azure doit être configurée en « Application cliente publique / bureau » (sans secret client).")
                 }
-                _ => "Session Outlook expirée ou Application ID invalide : vérifiez la configuration Entra ID et reconnectez votre compte Outlook.".to_string(),
+                _ => crate::tr!("Session Outlook expirée ou Application ID invalide : vérifiez la configuration Entra ID et reconnectez votre compte Outlook."),
             }
         } else {
-            format!("Service d'authentification Microsoft indisponible (HTTP {statut}).")
+            crate::tr!("Service d'authentification Microsoft indisponible (HTTP {statut}).", statut = statut)
         };
         return Err(AppError::validation("email", msg));
     }
 
     serde_json::from_str::<ReponseJetonMs>(&texte)
-        .map_err(|e| AppError::base(format!("Réponse OAuth Microsoft illisible : {e}")))
+        .map_err(|e| AppError::base(crate::tr!("Réponse OAuth Microsoft illisible : {e}", e = e)))
 }
 
 pub fn echanger_code(
@@ -386,7 +386,7 @@ pub fn obtenir_access_token_valide(
         .ok_or_else(|| {
             AppError::validation(
                 "email",
-                "Aucun compte Outlook connecté : ouvrez Préférences › Email et connectez Microsoft 365 / Outlook.",
+                crate::tr!("Aucun compte Outlook connecté : ouvrez Préférences › Email et connectez Microsoft 365 / Outlook."),
             )
         })?;
     let rep = rafraichir_jeton(agent, points, tenant_id, client_id, refresh)?;
@@ -416,16 +416,16 @@ pub fn lire_profil(
     let url = format!("{}/me?$select=displayName,mail,userPrincipalName", points.graph_base);
     let mut rep = agent
         .get(&url)
-        .header("Authorization", &format!("Bearer {token}"))
+        .header("Authorization", &format!("Bearer {token}")) // i18n-ignorer : en-tête HTTP
         .call()
-        .map_err(|e| AppError::base(format!("Impossible de lire le profil Outlook : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Impossible de lire le profil Outlook : {e}", e = e)))?;
     let statut = rep.status().as_u16();
     let texte = rep.body_mut().read_to_string().unwrap_or_default();
     if !(200..300).contains(&statut) {
         return Err(AppError::validation("email", erreur_graph_fr(statut, &texte)));
     }
     let me: ProfilMe = serde_json::from_str(&texte)
-        .map_err(|e| AppError::base(format!("Profil Microsoft Graph illisible : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Profil Microsoft Graph illisible : {e}", e = e)))?;
     let email = me
         .mail
         .filter(|s| !s.trim().is_empty())
@@ -446,17 +446,18 @@ fn erreur_graph_fr(statut: u16, corps: &str) -> String {
         .and_then(|v| v["error"]["code"].as_str().map(str::to_string))
         .unwrap_or_default();
     match statut {
-        401 => "Session Outlook expirée ou révoquée : reconnectez votre compte dans Préférences › Email.".into(),
+        401 => crate::tr!("Session Outlook expirée ou révoquée : reconnectez votre compte dans Préférences › Email."),
         403 => {
             if code.contains("MailboxNotEnabled") || code.contains("MailboxNotHosted") {
-                "Cette adresse Microsoft ne dispose pas d'une boîte aux lettres Exchange / Outlook active.".into()
+                crate::tr!("Cette adresse Microsoft ne dispose pas d'une boîte aux lettres Exchange / Outlook active.")
             } else {
-                "Accès refusé par Microsoft Graph : vérifiez que la permission déléguée « Mail.Send » est bien accordée.".into()
+                crate::tr!("Accès refusé par Microsoft Graph : vérifiez que la permission déléguée « Mail.Send » est bien accordée.")
             }
         }
-        413 => "Le message ou sa pièce jointe dépasse la taille maximale autorisée par Outlook.".into(),
-        429 | 500..=599 => format!("Microsoft Outlook est momentanément indisponible (HTTP {statut}) : réessayez dans un instant."),
-        _ => format!("Microsoft Graph a refusé l'envoi (HTTP {statut}{}).", if code.is_empty() { String::new() } else { format!(" · {code}") }),
+        413 => crate::tr!("Le message ou sa pièce jointe dépasse la taille maximale autorisée par Outlook."),
+        429 | 500..=599 => crate::tr!("Microsoft Outlook est momentanément indisponible (HTTP {statut}) : réessayez dans un instant.", statut = statut),
+        _ if code.is_empty() => crate::tr!("Microsoft Graph a refusé l'envoi (HTTP {statut}).", statut = statut),
+        _ => crate::tr!("Microsoft Graph a refusé l'envoi (HTTP {statut} · {code}).", statut = statut, code = code),
     }
 }
 
@@ -464,7 +465,7 @@ fn construire_corps_message(m: &MessageGraph, inclure_piece_jointe: bool) -> Val
     let mut obj = json!({
         "subject": m.objet,
         "body": {
-            "contentType": "Text",
+            "contentType": "Text", // i18n-ignorer : code Microsoft Graph
             "content": m.corps,
         },
         "toRecipients": destinataires_json(&m.a),
@@ -513,9 +514,9 @@ pub fn envoyer_mail(
         });
         let mut rep = agent
             .post(&url)
-            .header("Authorization", &format!("Bearer {token}"))
+            .header("Authorization", &format!("Bearer {token}")) // i18n-ignorer : en-tête HTTP
             .send_json(&payload)
-            .map_err(|e| format!("Impossible de joindre Microsoft Graph (vérifiez votre connexion Internet) : {e}"))?;
+            .map_err(|e| crate::tr!("Impossible de joindre Microsoft Graph (vérifiez votre connexion Internet) : {e}", e = e))?;
         let statut = rep.status().as_u16();
         let texte = rep.body_mut().read_to_string().unwrap_or_default();
         if !(200..300).contains(&statut) {
@@ -528,9 +529,9 @@ pub fn envoyer_mail(
     let url_draft = format!("{}/me/messages", points.graph_base);
     let mut rep_draft = agent
         .post(&url_draft)
-        .header("Authorization", &format!("Bearer {token}"))
+        .header("Authorization", &format!("Bearer {token}")) // i18n-ignorer : en-tête HTTP
         .send_json(&construire_corps_message(message, false))
-        .map_err(|e| format!("Création du brouillon Outlook impossible : {e}"))?;
+        .map_err(|e| crate::tr!("Création du brouillon Outlook impossible : {e}", e = e))?;
     let statut_draft = rep_draft.status().as_u16();
     let texte_draft = rep_draft.body_mut().read_to_string().unwrap_or_default();
     if !(200..300).contains(&statut_draft) {
@@ -539,7 +540,7 @@ pub fn envoyer_mail(
     let msg_id = serde_json::from_str::<Value>(&texte_draft)
         .ok()
         .and_then(|v| v["id"].as_str().map(str::to_string))
-        .ok_or_else(|| "Identifiant de brouillon Microsoft Graph absent.".to_string())?;
+        .ok_or_else(|| crate::tr!("Identifiant de brouillon Microsoft Graph absent."))?;
 
     for (nom_pj, octets_pj) in &message.pieces_jointes {
         let url_session = format!(
@@ -557,9 +558,9 @@ pub fn envoyer_mail(
         });
         let mut rep_sess = agent
             .post(&url_session)
-            .header("Authorization", &format!("Bearer {token}"))
+            .header("Authorization", &format!("Bearer {token}")) // i18n-ignorer : en-tête HTTP
             .send_json(&session_body)
-            .map_err(|e| format!("Initialisation de l'envoi de pièce jointe Outlook impossible : {e}"))?;
+            .map_err(|e| crate::tr!("Initialisation de l'envoi de pièce jointe Outlook impossible : {e}", e = e))?;
         let statut_sess = rep_sess.status().as_u16();
         let texte_sess = rep_sess.body_mut().read_to_string().unwrap_or_default();
         if !(200..300).contains(&statut_sess) {
@@ -568,7 +569,7 @@ pub fn envoyer_mail(
         let upload_url = serde_json::from_str::<Value>(&texte_sess)
             .ok()
             .and_then(|v| v["uploadUrl"].as_str().map(str::to_string))
-            .ok_or_else(|| "URL d'envoi de pièce jointe Microsoft Graph absente.".to_string())?;
+            .ok_or_else(|| crate::tr!("URL d'envoi de pièce jointe Microsoft Graph absente."))?;
 
         let total = octets_pj.len();
         let mut offset = 0usize;
@@ -581,7 +582,7 @@ pub fn envoyer_mail(
                 .header("Content-Type", "application/octet-stream")
                 .header("Content-Range", &range)
                 .send(morceau)
-                .map_err(|e| format!("Téléversement de la pièce jointe vers Outlook impossible : {e}"))?;
+                .map_err(|e| crate::tr!("Téléversement de la pièce jointe vers Outlook impossible : {e}", e = e))?;
             let statut_put = rep_put.status().as_u16();
             let texte_put = rep_put.body_mut().read_to_string().unwrap_or_default();
             if !(200..300).contains(&statut_put) {
@@ -594,9 +595,9 @@ pub fn envoyer_mail(
     let url_send = format!("{}/me/messages/{}/send", points.graph_base, encoder_url(&msg_id));
     let mut rep_send = agent
         .post(&url_send)
-        .header("Authorization", &format!("Bearer {token}"))
+        .header("Authorization", &format!("Bearer {token}")) // i18n-ignorer : en-tête HTTP
         .send_empty()
-        .map_err(|e| format!("Envoi final du message Outlook impossible : {e}"))?;
+        .map_err(|e| crate::tr!("Envoi final du message Outlook impossible : {e}", e = e))?;
     let statut_send = rep_send.status().as_u16();
     let texte_send = rep_send.body_mut().read_to_string().unwrap_or_default();
     if !(200..300).contains(&statut_send) {

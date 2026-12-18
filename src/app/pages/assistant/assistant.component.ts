@@ -6,6 +6,7 @@ import { NOM_APPLICATION } from "../../core/application";
 import { DEPARTS, Depart, departsProposes } from "../../core/catalogue/departs";
 import { appeler, versErreurApp } from "../../core/commande";
 import { choisirFichierAOuvrir } from "../../core/dialogues";
+import { selonNombre } from "../../core/i18n/pluriel";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { bicValidator, ibanValidator } from "../../core/validation/identifiants";
 import { IconComponent } from "../../shared/icon.component";
@@ -47,17 +48,17 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
     <header class="border-b border-zinc-200 bg-white">
       <div class="mx-auto flex max-w-3xl items-center gap-3 px-6 py-5">
         <div class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50 p-1.5">
-          <img src="assets/logo-anvaya.png" alt="Logo ANVAYA" class="h-8 w-auto object-contain" />
+          <img src="assets/logo-anvaya.png" alt="Logo ANVAYA" i18n-alt class="h-8 w-auto object-contain" />
         </div>
         <div>
-          <p class="text-base font-semibold text-zinc-900">Bienvenue dans {{ nomApplication }}</p>
-          <p class="text-sm text-zinc-500">Quelques informations sur votre entreprise pour établir vos devis et factures.</p>
+          <p class="text-base font-semibold text-zinc-900" i18n>Bienvenue dans {{ nomApplication // i18n(ph="application") }}</p>
+          <p class="text-sm text-zinc-500" i18n>Quelques informations sur votre entreprise pour établir vos devis et factures.</p>
         </div>
       </div>
     </header>
 
     <main class="mx-auto max-w-3xl px-6 py-8">
-      <ol class="mb-8 grid grid-cols-4 gap-3" aria-label="Étapes">
+      <ol class="mb-8 grid grid-cols-4 gap-3" aria-label="Étapes" i18n-aria-label="Étapes de l'assistant de démarrage">
         @for (e of etapes; track e.n) {
           <li class="flex flex-col gap-2" [attr.aria-current]="etape() === e.n ? 'step' : null">
             <span class="h-1.5 rounded-full" [class]="etape() >= e.n ? 'bg-brand-500' : 'bg-zinc-200'"></span>
@@ -71,45 +72,49 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
       <div class="card p-6" data-assistant="etape" [attr.data-etape]="etape()">
         @switch (etape()) {
           @case (1) {
-            <h1 class="mb-5 text-lg font-semibold text-zinc-900">Identité de l'entreprise</h1>
+            <h1 class="mb-5 text-lg font-semibold text-zinc-900" i18n>Identité de l'entreprise</h1>
             <app-societe-identite [form]="form" />
           }
           @case (2) {
-            <h1 class="mb-5 text-lg font-semibold text-zinc-900">Coordonnées, assurance et qualifications</h1>
+            <h1 class="mb-5 text-lg font-semibold text-zinc-900" i18n>Coordonnées, assurance et qualifications</h1>
             <app-societe-coordonnees [form]="form" />
             <div class="my-6 border-t border-zinc-100"></div>
             <app-societe-assurance [form]="form" />
             <div class="mt-6 flex flex-wrap items-center gap-4">
               <div class="flex size-16 items-center justify-center overflow-hidden rounded-lg border border-dashed border-zinc-300 bg-zinc-50">
                 @if (service.logo(); as logo) {
-                  <img [src]="logo" alt="Logo" class="max-h-full max-w-full object-contain" data-assistant="apercu-logo" />
+                  <img [src]="logo" alt="Logo" i18n-alt="Logo de l'entreprise" class="max-h-full max-w-full object-contain" data-assistant="apercu-logo" />
                 } @else {
                   <app-icon name="building-2" class="size-6 text-zinc-300" />
                 }
               </div>
               <button type="button" class="btn btn-secondary" data-assistant="logo" (click)="choisirLogo()">
                 <app-icon name="upload" class="size-4" />
-                {{ service.logo() ? "Changer le logo…" : "Ajouter votre logo… (facultatif)" }}
+                @if (service.logo()) {
+                  <ng-container i18n>Changer le logo…</ng-container>
+                } @else {
+                  <ng-container i18n>Ajouter votre logo… (facultatif)</ng-container>
+                }
               </button>
             </div>
           }
           @case (3) {
-            <h1 class="mb-5 text-lg font-semibold text-zinc-900">TVA, exercice et banque</h1>
+            <h1 class="mb-5 text-lg font-semibold text-zinc-900" i18n>TVA, exercice et banque</h1>
             <app-societe-fiscalite [form]="form" />
             <div class="my-6 border-t border-zinc-100"></div>
             <div class="grid gap-5 sm:grid-cols-2" [formGroup]="exercice">
-              <app-champ libelle="Début de l'exercice comptable" requis>
+              <app-champ libelle="Début de l'exercice comptable" i18n-libelle requis>
                 <input id="dateDebut" type="date" class="input" formControlName="dateDebut" />
               </app-champ>
-              <app-champ libelle="Fin de l'exercice comptable" requis aide="Le premier exercice peut durer jusqu'à 24 mois.">
+              <app-champ libelle="Fin de l'exercice comptable" i18n-libelle requis aide="Le premier exercice peut durer jusqu'à 24 mois." i18n-aide>
                 <input id="dateFin" type="date" class="input" formControlName="dateFin" />
               </app-champ>
             </div>
             <div class="my-6 border-t border-zinc-100"></div>
-            <p class="mb-3 text-sm font-medium text-zinc-900">Banque principale <span class="font-normal text-zinc-500">(facultatif)</span></p>
+            <p class="mb-3 text-sm font-medium text-zinc-900" i18n>Banque principale <span class="font-normal text-zinc-500">(facultatif)</span></p>
             <div class="grid gap-5 sm:grid-cols-6" [formGroup]="banque">
-              <app-champ class="sm:col-span-2" libelle="Banque">
-                <input id="banqueNom" class="input" formControlName="nom" placeholder="Ex. Crédit Agricole" />
+              <app-champ class="sm:col-span-2" libelle="Banque" i18n-libelle>
+                <input id="banqueNom" class="input" formControlName="nom" placeholder="Ex. Crédit Agricole" i18n-placeholder />
               </app-champ>
               <app-champ class="sm:col-span-3" libelle="IBAN">
                 <input id="iban" class="input font-mono uppercase" formControlName="iban" autocomplete="off" />
@@ -120,17 +125,17 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
             </div>
           }
           @case (4) {
-            <h1 class="mb-1 text-lg font-semibold text-zinc-900">Catalogues de départ</h1>
-            <p class="mb-5 text-sm text-zinc-500">
+            <h1 class="mb-1 text-lg font-semibold text-zinc-900" i18n>Catalogues de départ</h1>
+            <p class="mb-5 text-sm text-zinc-500" i18n>
               Des articles et des ouvrages d'exemple aux prix indicatifs, à modifier ou à supprimer. Cochez-en un ou plusieurs ;
               sans rien cocher, votre catalogue reste vide. Vous pourrez en ajouter d'autres depuis la Bibliothèque.
             </p>
             @if (catalogueRempli()) {
-              <p class="mb-5 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700" data-assistant="catalogue-rempli">
+              <p class="mb-5 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700" data-assistant="catalogue-rempli" i18n>
                 Votre catalogue contient déjà des articles : n'ajoutez un catalogue de départ que si vous le souhaitez.
               </p>
             }
-            <div class="grid gap-3 sm:grid-cols-2" role="group" aria-label="Catalogues de départ">
+            <div class="grid gap-3 sm:grid-cols-2" role="group" aria-label="Catalogues de départ" i18n-aria-label>
               @for (x of departsAffiches(); track x.code) {
                 <button
                   type="button"
@@ -154,22 +159,26 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
       </div>
 
       <div class="mt-6 flex flex-wrap items-center gap-3">
-        <button type="button" class="text-sm text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline" data-assistant="passer" (click)="passer()">
+        <button type="button" class="text-sm text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline" data-assistant="passer" (click)="passer()" i18n>
           Passer pour l'instant
         </button>
         <div class="ml-auto flex gap-3">
           @if (etape() > 1) {
-            <button type="button" class="btn btn-secondary" (click)="etape.set(etape() - 1)">Précédent</button>
+            <button type="button" class="btn btn-secondary" (click)="etape.set(etape() - 1)" i18n="Étape précédente">Précédent</button>
           }
           @if (etape() < 4) {
             <button type="button" class="btn btn-primary" data-assistant="suivant" (click)="suivant()">
-              Suivant
+              <ng-container i18n="Étape suivante">Suivant</ng-container>
               <app-icon name="arrow-right" class="size-4" />
             </button>
           } @else {
             <button type="button" class="btn btn-primary" data-assistant="terminer" [disabled]="envoi()" (click)="terminer()">
               <app-icon name="check" class="size-4" />
-              {{ envoi() ? "Enregistrement…" : "Terminer" }}
+              @if (envoi()) {
+                <ng-container i18n>Enregistrement…</ng-container>
+              } @else {
+                <ng-container i18n="Fin de l'assistant de démarrage">Terminer</ng-container>
+              }
             </button>
           }
         </div>
@@ -185,10 +194,10 @@ export class AssistantComponent {
   private readonly injector = inject(Injector);
 
   protected readonly etapes = [
-    { n: 1, titre: "Identité" },
-    { n: 2, titre: "Coordonnées et assurance" },
-    { n: 3, titre: "TVA et exercice" },
-    { n: 4, titre: "Catalogue" },
+    { n: 1, titre: $localize`:Étape de l'assistant de démarrage:Identité` },
+    { n: 2, titre: $localize`:Étape de l'assistant de démarrage:Coordonnées et assurance` },
+    { n: 3, titre: $localize`:Étape de l'assistant de démarrage:TVA et exercice` },
+    { n: 4, titre: $localize`:Étape de l'assistant de démarrage:Catalogue` },
   ];
   protected readonly nomApplication = NOM_APPLICATION;
   /** Bâtiment d'abord pour des travaux, les autres exemples d'abord sinon. */
@@ -263,8 +272,8 @@ export class AssistantComponent {
 
   protected async choisirLogo(): Promise<void> {
     const chemin = await choisirFichierAOuvrir({
-      titre: "Logo de l'entreprise",
-      filtres: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }],
+      titre: $localize`Logo de l'entreprise`,
+      filtres: [{ name: $localize`:Filtre de fichiers:Images`, extensions: ["png", "jpg", "jpeg", "webp"] }],
     });
     if (!chemin) return;
     try {
@@ -289,7 +298,7 @@ export class AssistantComponent {
           : null,
       });
       await this.service.chargerEssentiel();
-      this.notifications.succes(`Votre entreprise est prête. Bienvenue dans ${NOM_APPLICATION} !`);
+      this.notifications.succes($localize`Votre entreprise est prête. Bienvenue dans ${NOM_APPLICATION}:application: !`);
       await this.installerDepart();
       await this.router.navigateByUrl("/tableau");
     } catch (err) {
@@ -318,7 +327,12 @@ export class AssistantComponent {
     for (const depart of ordre) {
       try {
         const b = await appeler<{ nom: string; articles: number }>("installer_catalogue_depart", { depart });
-        this.notifications.succes(`Catalogue « ${b.nom} » installé : ${b.articles} articles.`);
+        this.notifications.succes(
+          selonNombre(b.articles, {
+            one: $localize`Catalogue « ${b.nom}:nom: » installé : ${b.articles}:nombre: article.`,
+            other: $localize`Catalogue « ${b.nom}:nom: » installé : ${b.articles}:nombre: articles.`,
+          }),
+        );
       } catch (e) {
         this.notifications.erreur(versErreurApp(e).message);
       }

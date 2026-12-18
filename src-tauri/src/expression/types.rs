@@ -8,6 +8,7 @@ use super::dictionnaire::Dictionnaire;
 use super::evaluation::{arite, FONCTIONS};
 use super::syntaxe::{CibleDans, Expression, Genre, Noeud, OpBinaire, OpUnaire, Reference};
 use super::{plus_proche, Etendue, ErreurExpression, ResultatExpr, MOTS_RESERVES};
+use crate::tr;
 
 /// Type d'une valeur, connu à l'enregistrement (`Inconnu` : tout type, ex. null).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,14 +23,15 @@ pub enum TypeExpr {
 }
 
 impl TypeExpr {
-    pub fn libelle(self) -> &'static str {
+    /// Nom du type, glissé dans les messages (« ici {type_obtenu} »).
+    pub fn libelle(self) -> String {
         match self {
-            Self::Nombre => "un nombre",
-            Self::Texte => "un texte",
-            Self::Booleen => "oui/non",
-            Self::Date => "une date",
-            Self::Liste => "une liste",
-            Self::Inconnu => "une valeur",
+            Self::Nombre => tr!(sens = "nom de type de valeur"; "un nombre"),
+            Self::Texte => tr!(sens = "nom de type de valeur"; "un texte"),
+            Self::Booleen => tr!(sens = "nom de type de valeur"; "oui/non"),
+            Self::Date => tr!(sens = "nom de type de valeur"; "une date"),
+            Self::Liste => tr!(sens = "nom de type de valeur"; "une liste"),
+            Self::Inconnu => tr!(sens = "nom de type de valeur"; "une valeur"),
         }
     }
 
@@ -62,20 +64,20 @@ pub fn verifier(expression: &Expression, usage: Usage, dico: &Dictionnaire) -> R
     if let Some(&virgule) = expression.virgules_decimales.first() {
         return erreur(
             Etendue::new(virgule, virgule + 1),
-            "Les décimales s'écrivent avec un point : 1.5. Pour séparer deux arguments, mettez une espace après la virgule.",
+            tr!("Les décimales s'écrivent avec un point : 1.5. Pour séparer deux arguments, mettez une espace après la virgule."),
         );
     }
     if usage == Usage::Operande && !matches!(racine.genre, Genre::Reference(_)) {
-        return erreur(racine.etendue, "Indiquez une seule référence, ex. largeur ou article.essence.");
+        return erreur(racine.etendue, tr!("Indiquez une seule référence, ex. largeur ou article.essence."));
     }
     let t = v.type_de(racine)?;
     match usage {
         Usage::FormuleGrille | Usage::Nombre if !t.accepte(TypeExpr::Nombre) => {
-            erreur(racine.etendue, format!("Le résultat doit être un nombre ; ici {}.", t.libelle()))
+            erreur(racine.etendue, tr!("Le résultat doit être un nombre ; ici {type_obtenu}.", type_obtenu = t.libelle()))
         }
         Usage::Condition if !t.accepte(TypeExpr::Booleen) => erreur(
             racine.etendue,
-            format!("Le résultat doit être une condition, vraie ou fausse (ex. largeur > 1200) ; ici {}.", t.libelle()),
+            tr!("Le résultat doit être une condition, vraie ou fausse (ex. largeur > 1200) ; ici {type_obtenu}.", type_obtenu = t.libelle()),
         ),
         _ => Ok(t),
     }
@@ -132,26 +134,27 @@ const ALIAS: &[(&str, &str)] = &[
     ("plus_grand", "greatest"),
 ];
 
-/// Signature affichée dans les messages d'arguments.
-fn signature(nom: &str) -> &'static str {
+/// Signature affichée dans les messages d'arguments. Le nom de la fonction et la ponctuation
+/// sont du code (inchangés) ; seuls les mots qui décrivent les arguments se traduisent.
+fn signature(nom: &str) -> String {
     match nom {
-        "if" => "if(condition, si vrai, si faux)",
-        "coalesce" => "coalesce(valeur, valeur si vide…)",
-        "is_null" => "is_null(valeur)",
-        "least" => "least(a, b…)",
-        "greatest" => "greatest(a, b…)",
-        "floor" => "floor(nombre)",
-        "ceil" => "ceil(nombre)",
-        "round" => "round(nombre, décimales)",
-        "label" => "label(question)",
-        "count" => "count(sous-produits ou question) ou count(sous-produits, condition)",
-        "sum" => "sum(sous-produits, nombre)",
-        "min" => "min(sous-produits, nombre)",
-        "max" => "max(sous-produits, nombre)",
-        "est_standard" => "est_standard(question nombre)",
-        "standard_dessous" => "standard_dessous(question nombre)",
-        "standard_dessus" => "standard_dessus(question nombre)",
-        _ => "",
+        "if" => tr!("if(condition, si vrai, si faux)"),
+        "coalesce" => tr!("coalesce(valeur, valeur si vide…)"),
+        "is_null" => tr!("is_null(valeur)"),
+        "least" => "least(a, b…)".to_string(),
+        "greatest" => "greatest(a, b…)".to_string(),
+        "floor" => tr!("floor(nombre)"),
+        "ceil" => tr!("ceil(nombre)"),
+        "round" => tr!("round(nombre, décimales)"),
+        "label" => tr!("label(question)"),
+        "count" => tr!("count(sous-produits ou question) ou count(sous-produits, condition)"),
+        "sum" => tr!("sum(sous-produits, nombre)"),
+        "min" => tr!("min(sous-produits, nombre)"),
+        "max" => tr!("max(sous-produits, nombre)"),
+        "est_standard" => tr!("est_standard(question nombre)"),
+        "standard_dessous" => tr!("standard_dessous(question nombre)"),
+        "standard_dessus" => tr!("standard_dessus(question nombre)"),
+        _ => String::new(),
     }
 }
 
@@ -165,11 +168,11 @@ impl Verificateur<'_> {
     fn code_inconnu(&self, code: &str, etendue: Etendue, candidats: Vec<&str>) -> ErreurExpression {
         let minuscule = code.to_lowercase();
         if minuscule != code && (candidats.contains(&minuscule.as_str()) || self.dico.ouvert) {
-            return ErreurExpression::new(etendue, format!("Les codes s'écrivent en minuscules : « {minuscule} »."));
+            return ErreurExpression::new(etendue, tr!("Les codes s'écrivent en minuscules : « {code_corrige} ».", code_corrige = minuscule));
         }
         match plus_proche(code, candidats) {
-            Some(s) => ErreurExpression::new(etendue, format!("Code inconnu : « {code} ». Vouliez-vous dire « {s} » ?")),
-            None => ErreurExpression::new(etendue, format!("Code inconnu : « {code} » (ni question ni variable du catalogue).")),
+            Some(s) => ErreurExpression::new(etendue, tr!("Code inconnu : « {code} ». Vouliez-vous dire « {suggestion} » ?", code = code, suggestion = s)),
+            None => ErreurExpression::new(etendue, tr!("Code inconnu : « {code} » (ni question ni variable du catalogue).", code = code)),
         }
     }
 
@@ -196,8 +199,8 @@ impl Verificateur<'_> {
             candidats.extend(ATTRIBUTS_ARTICLE);
         }
         Err(match plus_proche(code, candidats) {
-            Some(s) => ErreurExpression::new(etendue, format!("Propriété inconnue : « {code} ». Vouliez-vous dire « {s} » ?")),
-            None => ErreurExpression::new(etendue, format!("Propriété inconnue : « {code} » (Bibliothèque › Référentiel › Propriétés des articles).")),
+            Some(s) => ErreurExpression::new(etendue, tr!("Propriété inconnue : « {code} ». Vouliez-vous dire « {suggestion} » ?", code = code, suggestion = s)),
+            None => ErreurExpression::new(etendue, tr!("Propriété inconnue : « {code} » (Bibliothèque › Référentiel › Propriétés des articles).", code = code)),
         })
     }
 
@@ -217,32 +220,32 @@ impl Verificateur<'_> {
             },
             ("article", ..) => erreur(
                 etendue,
-                "« article » s'utilise avec un point : article.code, article.designation, article.famille, article.familles, article.nature ou article.<propriété>.",
+                tr!("« article » s'utilise avec un point : article.code, article.designation, article.famille, article.familles, article.nature ou article.<propriété>."),
             ),
             ("client", None, Some(("code" | "tarif", _))) => Ok(TypeExpr::Texte),
-            ("client", ..) => erreur(etendue, "« client » s'utilise ainsi : client.code ou client.tarif (nom de sa liste de prix)."),
+            ("client", ..) => erreur(etendue, tr!("« client » s'utilise ainsi : client.code ou client.tarif (nom de sa liste de prix).")),
             ("ligne" | "document", None, Some(_)) if !self.dico.validation && !self.dico.ouvert => erreur(
                 etendue,
-                "ligne.… et document.… s'utilisent dans les règles de validation des devis (Bibliothèque › Référentiel › Règles de prix et de devis).",
+                tr!("ligne.… et document.… s'utilisent dans les règles de validation des devis (Bibliothèque › Référentiel › Règles de prix et de devis)."),
             ),
             ("ligne", None, Some((c, e))) => match c {
                 c if CHIFFRES_LIGNE.contains(&c) => Ok(TypeExpr::Nombre),
                 c => Err(match plus_proche(c, CHIFFRES_LIGNE.to_vec()) {
-                    Some(s) => ErreurExpression::new(e, format!("« ligne.{c} » n'existe pas. Vouliez-vous dire « ligne.{s} » ?")),
-                    None => ErreurExpression::new(e, format!("« ligne.{c} » n'existe pas : ligne.{}.", CHIFFRES_LIGNE.join(", ligne."))),
+                    Some(s) => ErreurExpression::new(e, tr!("« ligne.{champ} » n'existe pas. Vouliez-vous dire « ligne.{suggestion} » ?", champ = c, suggestion = s)),
+                    None => ErreurExpression::new(e, tr!("« ligne.{champ} » n'existe pas : {liste}.", champ = c, liste = format!("ligne.{}", CHIFFRES_LIGNE.join(", ligne.")))),
                 }),
             },
-            ("ligne", ..) => erreur(etendue, format!("« ligne » s'utilise avec un point : ligne.{}.", CHIFFRES_LIGNE.join(", ligne."))),
+            ("ligne", ..) => erreur(etendue, tr!("« ligne » s'utilise avec un point : {liste}.", liste = format!("ligne.{}", CHIFFRES_LIGNE.join(", ligne.")))),
             ("document", None, Some((c, e))) => match c {
                 c if CHIFFRES_DOCUMENT.contains(&c) => Ok(TypeExpr::Nombre),
                 c => Err(match plus_proche(c, CHIFFRES_DOCUMENT.to_vec()) {
-                    Some(s) => ErreurExpression::new(e, format!("« document.{c} » n'existe pas. Vouliez-vous dire « document.{s} » ?")),
-                    None => ErreurExpression::new(e, format!("« document.{c} » n'existe pas : document.{}.", CHIFFRES_DOCUMENT.join(", document."))),
+                    Some(s) => ErreurExpression::new(e, tr!("« document.{champ} » n'existe pas. Vouliez-vous dire « document.{suggestion} » ?", champ = c, suggestion = s)),
+                    None => ErreurExpression::new(e, tr!("« document.{champ} » n'existe pas : {liste}.", champ = c, liste = format!("document.{}", CHIFFRES_DOCUMENT.join(", document.")))),
                 }),
             },
-            ("document", ..) => erreur(etendue, format!("« document » s'utilise avec un point : document.{}.", CHIFFRES_DOCUMENT.join(", document."))),
+            ("document", ..) => erreur(etendue, tr!("« document » s'utilise avec un point : {liste}.", liste = format!("document.{}", CHIFFRES_DOCUMENT.join(", document.")))),
             ("montant", None, Some(_)) if !self.dico.montants && !self.dico.ouvert => {
-                erreur(etendue, "montant.… s'utilise dans une règle « Ajuster le prix » : montant.base, montant.total ou montant.<question>.")
+                erreur(etendue, tr!("montant.… s'utilise dans une règle « Ajuster le prix » : montant.base, montant.total ou montant.<question>."))
             }
             ("montant", None, Some((c, e))) => match c {
                 "base" | "total" => Ok(TypeExpr::Nombre),
@@ -251,17 +254,17 @@ impl Verificateur<'_> {
                     let mut candidats: Vec<&str> = self.dico.questions.iter().filter(|(_, x)| x.choix_unique || x.genre == TypeExpr::Liste).map(|(k, _)| k.as_str()).collect();
                     candidats.extend(["base", "total"]);
                     Err(match plus_proche(q, candidats) {
-                        Some(s) => ErreurExpression::new(e, format!("« montant.{q} » n'existe pas. Vouliez-vous dire « montant.{s} » ?")),
-                        None => ErreurExpression::new(e, format!("« montant.{q} » n'existe pas : montant.base, montant.total ou montant.<question à choix>.")),
+                        Some(s) => ErreurExpression::new(e, tr!("« montant.{champ} » n'existe pas. Vouliez-vous dire « montant.{suggestion} » ?", champ = q, suggestion = s)),
+                        None => ErreurExpression::new(e, tr!("« montant.{champ} » n'existe pas : montant.base, montant.total ou montant.<question à choix>.", champ = q)),
                     })
                 }
             },
-            ("montant", ..) => erreur(etendue, "« montant » s'utilise avec un point : montant.base, montant.total ou montant.<question>."),
+            ("montant", ..) => erreur(etendue, tr!("« montant » s'utilise avec un point : montant.base, montant.total ou montant.<question>.")),
             ("reponse", None, Some((c, e))) => {
                 if !self.dico.reponse && !self.dico.ouvert {
                     return erreur(
                         etendue,
-                        "reponse.… s'utilise dans « Réponses proposées si » ou dans « disponible si » d'une réponse (propriété de son article).",
+                        tr!("reponse.… s'utilise dans « Réponses proposées si » ou dans « disponible si » d'une réponse (propriété de son article)."),
                     );
                 }
                 match c {
@@ -269,41 +272,41 @@ impl Verificateur<'_> {
                     p => self.propriete(p, e, false),
                 }
             }
-            ("reponse", ..) => erreur(etendue, "« reponse » s'utilise avec un point : reponse.<propriété> de son article, ou reponse.code."),
+            ("reponse", ..) => erreur(etendue, tr!("« reponse » s'utilise avec un point : reponse.<propriété> de son article, ou reponse.code.")),
             ("parent", None, Some((c, e))) => self.type_code(c, e),
-            ("parent", ..) => erreur(etendue, "« parent » s'utilise avec un point : parent.<code> (réponse du produit parent)."),
+            ("parent", ..) => erreur(etendue, tr!("« parent » s'utilise avec un point : parent.<code> (réponse du produit parent).")),
             ("quantite", None, None) => Ok(TypeExpr::Nombre),
             ("prix_base", None, None) => {
                 if self.usage == Usage::FormuleGrille || self.dico.ouvert {
                     Ok(TypeExpr::Nombre)
                 } else {
-                    erreur(etendue, "prix_base ne s'utilise que dans une formule de grille de prix.")
+                    erreur(etendue, tr!("prix_base ne s'utilise que dans une formule de grille de prix."))
                 }
             }
-            ("quantite" | "prix_base", ..) => erreur(etendue, format!("« {racine} » s'utilise seul.")),
-            (f, ..) if arite(f).is_some() => erreur(etendue, format!("« {f} » est une fonction : {}.", signature(f))),
+            ("quantite" | "prix_base", ..) => erreur(etendue, tr!("« {code} » s'utilise seul.", code = racine)),
+            (f, ..) if arite(f).is_some() => erreur(etendue, tr!("« {fonction} » est une fonction : {signature}.", fonction = f, signature = signature(f))),
             (slot, Some(index), champ) => {
                 if !self.dico.sous_produits.contains(slot) && !self.dico.ouvert {
                     return Err(self.code_inconnu(slot, r.etendue_racine, self.dico.sous_produits.iter().map(String::as_str).collect()));
                 }
                 let t = self.type_de(index)?;
                 if !t.accepte(TypeExpr::Nombre) {
-                    return erreur(index.etendue, "Le numéro d'un sous-produit est un nombre, ex. vantaux[1].");
+                    return erreur(index.etendue, tr!("Le numéro d'un sous-produit est un nombre, ex. vantaux[1]."));
                 }
                 match champ {
                     Some((c, e)) => self.type_code(c, e),
-                    None => erreur(etendue, format!("Après {slot}[…], indiquez le code voulu, ex. {slot}[1].ouverture.")),
+                    None => erreur(etendue, tr!("Après {racine}[…], indiquez le code voulu, ex. {racine}[1].ouverture.", racine = slot)),
                 }
             }
             (code, None, Some((c, e))) => {
                 if self.dico.sous_produits.contains(code) {
-                    return erreur(etendue, format!("« {code} » est un sous-produit : {code}[1].{c} pour le premier."));
+                    return erreur(etendue, tr!("« {code} » est un sous-produit : {code}[1].{champ} pour le premier.", code = code, champ = c));
                 }
                 match self.dico.questions.get(code) {
                     Some(q) if q.choix_unique => self.propriete(c, e, false),
                     Some(_) => erreur(
                         r.etendue_racine,
-                        format!("« {code} » n'est pas une question à choix unique : elle n'a pas d'article dont lire les propriétés."),
+                        tr!("« {code} » n'est pas une question à choix unique : elle n'a pas d'article dont lire les propriétés.", code = code),
                     ),
                     None if self.dico.ouvert && super::code_valide(code) => Ok(TypeExpr::Inconnu),
                     None => Err(self.code_inconnu(code, r.etendue_racine, self.dico.questions.keys().map(String::as_str).collect())),
@@ -311,10 +314,10 @@ impl Verificateur<'_> {
             }
             (code, None, None) => {
                 if self.dico.sous_produits.contains(code) {
-                    return erreur(etendue, format!("« {code} » est un sous-produit : count({code}), ou {code}[1].<code> pour le premier."));
+                    return erreur(etendue, tr!("« {code} » est un sous-produit : count({code}), ou {code}[1].<code> pour le premier.", code = code));
                 }
                 if MOTS_RESERVES.contains(&code) {
-                    return erreur(etendue, format!("« {code} » est un mot réservé."));
+                    return erreur(etendue, tr!("« {code} » est un mot réservé.", code = code));
                 }
                 self.type_code(code, etendue)
             }
@@ -339,9 +342,14 @@ impl Verificateur<'_> {
         if q.reponses.is_empty() || q.reponses.iter().any(|r| r.to_lowercase() == t.to_lowercase()) {
             return Ok(());
         }
-        let liste = q.reponses.iter().take(8).cloned().collect::<Vec<_>>().join(", ");
-        let suite = if q.reponses.len() > 8 { ", …" } else { "" };
-        erreur(valeur.etendue, format!("« {t} » n'est pas une réponse de la question « {code} » (réponses : {liste}{suite})."))
+        let mut liste = q.reponses.iter().take(8).cloned().collect::<Vec<_>>().join(", ");
+        if q.reponses.len() > 8 {
+            liste.push_str(", …");
+        }
+        erreur(
+            valeur.etendue,
+            tr!("« {texte} » n'est pas une réponse de la question « {code} » (réponses : {liste}).", texte = t, code = code, liste = liste),
+        )
     }
 
     fn type_de(&self, n: &Noeud) -> ResultatExpr<TypeExpr> {
@@ -355,7 +363,7 @@ impl Verificateur<'_> {
             Genre::Unaire(OpUnaire::Moins, x) => {
                 let t = self.type_de(x)?;
                 if !t.accepte(Nombre) {
-                    return erreur(x.etendue, format!("Le signe - s'applique à un nombre ; ici {}.", t.libelle()));
+                    return erreur(x.etendue, tr!("Le signe - s'applique à un nombre ; ici {type_obtenu}.", type_obtenu = t.libelle()));
                 }
                 Nombre
             }
@@ -372,7 +380,7 @@ impl Verificateur<'_> {
                 for x in [g, d] {
                     let t = self.type_de(x)?;
                     if !t.accepte(Nombre) {
-                        return erreur(x.etendue, format!("Calcul impossible : « {} » attend des nombres ; ici {}.", op.symbole(), t.libelle()));
+                        return erreur(x.etendue, tr!("Calcul impossible : « {operateur} » attend des nombres ; ici {type_obtenu}.", operateur = op.symbole(), type_obtenu = t.libelle()));
                     }
                 }
                 Nombre
@@ -383,22 +391,22 @@ impl Verificateur<'_> {
                     let liste = if a == Liste { g } else { d };
                     let code: String =
                         self.expression.texte.chars().skip(liste.etendue.debut).take(liste.etendue.fin - liste.etendue.debut).collect();
-                    return erreur(n.etendue, format!("Une question à choix multiple se teste avec IN, ex. 'ob' IN {code}."));
+                    return erreur(n.etendue, tr!("Une question à choix multiple se teste avec IN, ex. 'ob' IN {code}.", code = code));
                 }
                 if matches!(op, OpBinaire::Egal | OpBinaire::Different) {
                     if !compatibles(a, b) {
-                        return erreur(n.etendue, format!("Comparaison entre {} et {} : toujours fausse.", a.libelle(), b.libelle()));
+                        return erreur(n.etendue, tr!("Comparaison entre {type_gauche} et {type_droite} : toujours fausse.", type_gauche = a.libelle(), type_droite = b.libelle()));
                     }
                     self.verifier_reponse(g, d)?;
                     self.verifier_reponse(d, g)?;
                 } else {
                     for (x, t) in [(g, a), (d, b)] {
                         if matches!(t, Booleen) {
-                            return erreur(x.etendue, format!("« {} » compare des nombres, des textes ou des dates ; ici oui/non.", op.symbole()));
+                            return erreur(x.etendue, tr!("« {operateur} » compare des nombres, des textes ou des dates ; ici oui/non.", operateur = op.symbole()));
                         }
                     }
                     if !compatibles(a, b) || matches!((a, b), (Booleen, Nombre) | (Nombre, Booleen)) {
-                        return erreur(n.etendue, format!("Comparaison impossible entre {} et {}.", a.libelle(), b.libelle()));
+                        return erreur(n.etendue, tr!("Comparaison impossible entre {type_gauche} et {type_droite}.", type_gauche = a.libelle(), type_droite = b.libelle()));
                     }
                 }
                 Booleen
@@ -406,14 +414,14 @@ impl Verificateur<'_> {
             Genre::Dans(g, cible) => {
                 let a = self.type_de(g)?;
                 if matches!(a, Liste | Booleen) {
-                    return erreur(g.etendue, format!("À gauche de IN, une valeur seule est attendue ; ici {}.", a.libelle()));
+                    return erreur(g.etendue, tr!("À gauche de IN, une valeur seule est attendue ; ici {type_obtenu}.", type_obtenu = a.libelle()));
                 }
                 match cible {
                     CibleDans::Liste(elements) => {
                         for e in elements {
                             let t = self.type_de(e)?;
                             if !compatibles(a, t) {
-                                return erreur(e.etendue, format!("Liste : {} comparé à {}.", t.libelle(), a.libelle()));
+                                return erreur(e.etendue, tr!("Liste : {type_element} comparé à {type_attendu}.", type_element = t.libelle(), type_attendu = a.libelle()));
                             }
                             self.verifier_reponse(g, e)?;
                         }
@@ -421,7 +429,7 @@ impl Verificateur<'_> {
                     CibleDans::Valeur(v) => {
                         let t = self.type_de(v)?;
                         if !matches!(t, Liste | Texte | Inconnu) {
-                            return erreur(v.etendue, "Après IN : une liste entre parenthèses, ex. ('ob', 'fixe'), ou une question à choix multiple.");
+                            return erreur(v.etendue, tr!("Après IN : une liste entre parenthèses, ex. ('ob', 'fixe'), ou une question à choix multiple."));
                         }
                         self.verifier_reponse(v, g)?;
                     }
@@ -436,7 +444,7 @@ impl Verificateur<'_> {
     fn condition(&self, n: &Noeud, ou: &str) -> ResultatExpr<()> {
         let t = self.type_de(n)?;
         if !matches!(t, TypeExpr::Booleen | TypeExpr::Inconnu) {
-            return erreur(n.etendue, format!("{ou} : une condition (vrai ou faux) est attendue ; ici {}.", t.libelle()));
+            return erreur(n.etendue, tr!("{fonction_ou_operateur} : une condition (vrai ou faux) est attendue ; ici {type_obtenu}.", fonction_ou_operateur = ou, type_obtenu = t.libelle()));
         }
         Ok(())
     }
@@ -444,7 +452,7 @@ impl Verificateur<'_> {
     fn nombre(&self, n: &Noeud, fonction: &str) -> ResultatExpr<()> {
         let t = self.type_de(n)?;
         if !t.accepte(TypeExpr::Nombre) {
-            return erreur(n.etendue, format!("{fonction}(…) attend un nombre ; ici {}.", t.libelle()));
+            return erreur(n.etendue, tr!("{fonction}(…) attend un nombre ; ici {type_obtenu}.", fonction = fonction, type_obtenu = t.libelle()));
         }
         Ok(())
     }
@@ -470,18 +478,32 @@ impl Verificateur<'_> {
             return erreur(
                 etendue_nom,
                 match suggestion {
-                    Some(f) => format!("Fonction inconnue : « {nom} ». Vouliez-vous dire {} ?", signature(f)),
-                    None => format!("Fonction inconnue : « {nom} »."),
+                    Some(f) => tr!("Fonction inconnue : « {nom} ». Vouliez-vous dire {signature} ?", nom = nom, signature = signature(f)),
+                    None => tr!("Fonction inconnue : « {nom} ».", nom = nom),
                 },
             );
         };
         if args.len() < min || max.is_some_and(|m| args.len() > m) {
-            let attendu = match (min, max) {
-                (a, Some(b)) if a == b => format!("{a} argument{}", if a > 1 { "s" } else { "" }),
-                (a, Some(b)) => format!("{a} ou {b} arguments"),
-                (a, None) => format!("au moins {a} argument{}", if a > 1 { "s" } else { "" }),
+            let signature = signature(nom);
+            // Une phrase entière par cas ; pluriel français : à partir de 2.
+            let message = match (min, max) {
+                (a, Some(b)) if a == b && a > 1 => {
+                    tr!("{nom}(…) attend {nombre} arguments : {signature}.", nom = nom, nombre = a, signature = signature)
+                }
+                (a, Some(b)) if a == b => tr!("{nom}(…) attend {nombre} argument : {signature}.", nom = nom, nombre = a, signature = signature),
+                (a, Some(b)) => tr!(
+                    "{nom}(…) attend {minimum} ou {maximum} arguments : {signature}.",
+                    nom = nom,
+                    minimum = a,
+                    maximum = b,
+                    signature = signature
+                ),
+                (a, None) if a > 1 => {
+                    tr!("{nom}(…) attend au moins {nombre} arguments : {signature}.", nom = nom, nombre = a, signature = signature)
+                }
+                (a, None) => tr!("{nom}(…) attend au moins {nombre} argument : {signature}.", nom = nom, nombre = a, signature = signature),
             };
-            return erreur(etendue, format!("{nom}(…) attend {attendu} : {}.", signature(nom)));
+            return erreur(etendue, message);
         }
         Ok(match nom {
             "if" => {
@@ -490,7 +512,7 @@ impl Verificateur<'_> {
                 if !compatibles(a, b) {
                     return erreur(
                         etendue,
-                        format!("Les deux résultats de if(…) doivent être du même type ; ici {} et {}.", a.libelle(), b.libelle()),
+                        tr!("Les deux résultats de if(…) doivent être du même type ; ici {type_gauche} et {type_droite}.", type_gauche = a.libelle(), type_droite = b.libelle()),
                     );
                 }
                 if a == Inconnu {
@@ -506,7 +528,7 @@ impl Verificateur<'_> {
                     if resultat == Inconnu {
                         resultat = t;
                     } else if !compatibles(resultat, t) {
-                        return erreur(a.etendue, format!("coalesce(…) mélange {} et {}.", resultat.libelle(), t.libelle()));
+                        return erreur(a.etendue, tr!("coalesce(…) mélange {type_gauche} et {type_droite}.", type_gauche = resultat.libelle(), type_droite = t.libelle()));
                     }
                 }
                 resultat
@@ -526,7 +548,7 @@ impl Verificateur<'_> {
                 if let Some(d) = args.get(1) {
                     match &d.genre {
                         Genre::Nombre(n) if !(n.fract().is_zero() && *n <= rust_decimal::Decimal::TEN) => {
-                            return erreur(d.etendue, "Le nombre de décimales va de 0 à 10.");
+                            return erreur(d.etendue, tr!("Le nombre de décimales va de 0 à 10."));
                         }
                         _ => self.nombre(d, nom)?,
                     }
@@ -541,7 +563,7 @@ impl Verificateur<'_> {
                     _ => false,
                 };
                 if !question_nombre {
-                    return erreur(args[0].etendue, format!("{nom}(…) s'applique à une question nombre du produit, ex. {nom}(largeur)."));
+                    return erreur(args[0].etendue, tr!("{nom}(…) s'applique à une question nombre du produit, ex. {nom}(largeur).", nom = nom));
                 }
                 if nom == "est_standard" {
                     Booleen
@@ -553,7 +575,7 @@ impl Verificateur<'_> {
                 let est_choix = self.question_de(&args[0]).is_some_and(|(_, q)| q.choix_unique || q.genre == Liste);
                 let ouvert = self.dico.ouvert && matches!(args[0].genre, Genre::Reference(_));
                 if !est_choix && !ouvert {
-                    return erreur(args[0].etendue, "label(…) s'applique à une question à choix, ex. label(poignee).");
+                    return erreur(args[0].etendue, tr!("label(…) s'applique à une question à choix, ex. label(poignee)."));
                 }
                 self.type_de(&args[0])?;
                 Texte
@@ -568,7 +590,7 @@ impl Verificateur<'_> {
                     if !multiple || args.len() == 2 {
                         return erreur(
                             args[0].etendue,
-                            "count(…) compte des sous-produits, ex. count(vantaux, ouverture = 'ob'), ou les réponses d'une question à choix multiple.",
+                            tr!("count(…) compte des sous-produits, ex. count(vantaux, ouverture = 'ob'), ou les réponses d'une question à choix multiple."),
                         );
                     }
                 }
@@ -576,12 +598,18 @@ impl Verificateur<'_> {
             }
             "sum" | "min" | "max" => {
                 if !self.emplacement(&args[0]) {
-                    let conseil = match nom {
-                        "min" => " Pour le plus petit de deux nombres : least(a, b).",
-                        "max" => " Pour le plus grand de deux nombres : greatest(a, b).",
-                        _ => "",
+                    let message = match nom {
+                        "min" => tr!(
+                            "{nom}(…) s'utilise avec des sous-produits, ex. {nom}(vantaux, largeur). Pour le plus petit de deux nombres : least(a, b).",
+                            nom = nom
+                        ),
+                        "max" => tr!(
+                            "{nom}(…) s'utilise avec des sous-produits, ex. {nom}(vantaux, largeur). Pour le plus grand de deux nombres : greatest(a, b).",
+                            nom = nom
+                        ),
+                        _ => tr!("{nom}(…) s'utilise avec des sous-produits, ex. {nom}(vantaux, largeur).", nom = nom),
                     };
-                    return erreur(args[0].etendue, format!("{nom}(…) s'utilise avec des sous-produits, ex. {nom}(vantaux, largeur).{conseil}"));
+                    return erreur(args[0].etendue, message);
                 }
                 self.nombre(&args[1], nom)?;
                 Nombre

@@ -5,6 +5,7 @@ import { RouterLink } from "@angular/router";
 import { euros } from "../../core/calcul/calcul";
 import { Ecriture, etatEcriture } from "../../core/compta/compta.model";
 import { ComptaService } from "../../core/compta/compta.service";
+import { DateAppPipe } from "../../core/i18n/dates";
 import { IconComponent } from "../icon.component";
 
 /**
@@ -15,20 +16,20 @@ import { IconComponent } from "../icon.component";
 @Component({
   selector: "app-ecritures-source",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CurrencyPipe, IconComponent],
+  imports: [RouterLink, CurrencyPipe, DateAppPipe, IconComponent],
   template: `
     @if (ecritures().length) {
       <section class="card mt-6 p-5" data-ecritures-source>
         <div class="flex items-center gap-2">
           <app-icon name="book-open" class="size-4 text-zinc-500" />
-          <h3 class="font-medium text-zinc-900">{{ ecritures().length > 1 ? "Écritures comptables" : "Écriture comptable" }}</h3>
-          <a routerLink="/ecritures" class="ml-auto text-sm text-brand-700 hover:underline">Écritures</a>
+          <h3 class="font-medium text-zinc-900" i18n="écriture comptable|Titre de la carte des écritures d'une pièce">{ecritures().length, plural, one {Écriture comptable} other {Écritures comptables}}</h3>
+          <a routerLink="/ecritures" class="ml-auto text-sm text-brand-700 hover:underline" i18n="écriture comptable|Lien vers la liste des écritures">Écritures</a>
         </div>
         @for (e of ecritures(); track e.id) {
           <div class="mt-3" [attr.data-ecriture]="e.id">
             <p class="flex flex-wrap items-center gap-2 text-sm">
               <a [routerLink]="['/ecritures', e.id]" class="font-medium text-zinc-900 hover:underline">{{ e.libelle }}</a>
-              <span class="text-xs text-zinc-500">{{ e.journal }} · {{ e.date.split("-").reverse().join("/") }}</span>
+              <span class="text-xs text-zinc-500">{{ e.journal }} · {{ e.date | dateApp }}</span>
               <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset" [class]="etat(e).badge">{{ etat(e).libelle }}</span>
             </p>
             <table class="mt-1 w-full text-sm">

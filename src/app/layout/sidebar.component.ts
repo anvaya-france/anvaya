@@ -45,6 +45,13 @@ const CLE_COMPACT = "ui.menu.compact";
 })
 export class SidebarComponent {
   protected readonly slogan = SLOGAN;
+  /** Infobulles du menu replié. */
+  protected readonly textes = {
+    logo: $localize`:Infobulle du logo, menu replié:ANVAYA® - Mon Tableau`,
+    nouveau: $localize`:Bouton du menu qui crée un document ou une fiche:Nouveau`,
+    monTableau: $localize`:Entrée du menu:Mon Tableau`,
+    ficheEntreprise: (nom: string) => $localize`${nom}:nomEntreprise: - Fiche entreprise`,
+  };
   readonly open = input(false);
   readonly closed = output<void>();
 
@@ -54,7 +61,7 @@ export class SidebarComponent {
   /** Comme la barre du haut : le nom donné à la création tant que l'assistant n'est pas passé. */
   protected readonly nomEntreprise = computed(() => {
     const etat = this.parametres.etat();
-    return (etat?.configuree && etat.nomLegal) || this.societes.active()?.nom || etat?.nomLegal || "Votre entreprise";
+    return (etat?.configuree && etat.nomLegal) || this.societes.active()?.nom || etat?.nomLegal || $localize`Votre entreprise`;
   });
   protected readonly initialesEntreprise = computed(() => initiales(this.nomEntreprise()) || "?");
   private readonly router = inject(Router);

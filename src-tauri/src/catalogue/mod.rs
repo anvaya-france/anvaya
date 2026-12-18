@@ -157,12 +157,13 @@ impl Statut {
         })
     }
 
-    /// Pourquoi l'article ne peut pas être ajouté à un document ou à une composition.
-    pub fn refus(self) -> Option<&'static str> {
+    /// Pourquoi l'article ne peut pas être ajouté à un document ou à une composition (phrase
+    /// entière ; `None` : l'article est utilisable).
+    pub fn refus(self) -> Option<String> {
         match self {
             Self::Actif => None,
-            Self::Brouillon => Some("est en brouillon"),
-            Self::Archive => Some("est archivé"),
+            Self::Brouillon => Some(crate::tr!("Cet article est en brouillon.")),
+            Self::Archive => Some(crate::tr!("Cet article est archivé.")),
         }
     }
 }
@@ -190,7 +191,7 @@ pub fn refuser_article_fournisseur(conn: &Connection, article_id: i64, champ: &s
     match catalogue_fournisseur_de(conn, article_id)? {
         Some(nom) => Err(crate::error::AppError::validation(
             champ,
-            format!("Cet article appartient au catalogue fournisseur « {nom} » : il est en lecture seule et se met à jour par l'import."),
+            crate::tr!("Cet article appartient au catalogue fournisseur « {nom} » : il est en lecture seule et se met à jour par l'import.", nom = nom),
         )),
         None => Ok(()),
     }
@@ -209,7 +210,7 @@ pub fn famille_propre(conn: &Connection, famille_id: i64) -> Resultat<bool> {
 /// composants » (prix_compose) donne `composants`, sinon son mode (fixe ou coefficient).
 /// `alias` : alias SQL de la table articles (ex. « a. »), ou vide.
 pub fn mode_prix_sql(alias: &str) -> String {
-    format!("CASE WHEN {alias}prix_compose = 'somme_composants' THEN 'composants' ELSE {alias}mode_prix END")
+    format!("CASE WHEN {alias}prix_compose = 'somme_composants' THEN 'composants' ELSE {alias}mode_prix END") // i18n-ignorer : SQL
 }
 
 impl ModePrix {

@@ -31,11 +31,15 @@ pub const PRINCIPALE: &str = "principale";
 /// Fichier de la base d'une société.
 pub const BASE: &str = "anvaya.db";
 const REGISTRE: &str = "societes.json";
-const DOSSIER_SOCIETES: &str = "Societes";
-const DOSSIER_RETIREES: &str = "Retirees";
-const DOSSIER_SAUVEGARDES: &str = "Sauvegardes";
-/// Nom affiché de la principale tant que sa fiche n'a pas de nom.
-pub const NOM_PRINCIPALE: &str = "Société principale";
+const DOSSIER_SOCIETES: &str = "Societes"; // i18n-ignorer : nom de dossier
+const DOSSIER_RETIREES: &str = "Retirees"; // i18n-ignorer : nom de dossier
+const DOSSIER_SAUVEGARDES: &str = "Sauvegardes"; // i18n-ignorer : nom de dossier
+
+/// Nom affiché de la principale tant que sa fiche n'a pas de nom (dans la langue de l'interface
+/// au moment de l'ouverture).
+pub fn nom_principale() -> String {
+    crate::tr!(sens = "société de l'utilisateur"; "Société principale")
+}
 
 /// Emplacements de la société ouverte.
 #[derive(Debug, Clone, PartialEq)]
@@ -187,7 +191,7 @@ impl Registre {
         fs::create_dir_all(dossier_donnees).map_err(|e| erreur_fichier(dossier_donnees, e))?;
         let chemin = dossier_donnees.join(REGISTRE);
         let temporaire = dossier_donnees.join(format!("{REGISTRE}.tmp"));
-        let texte = serde_json::to_string_pretty(self).map_err(|e| AppError::base(format!("Registre des sociétés : {e}")))?;
+        let texte = serde_json::to_string_pretty(self).map_err(|e| AppError::base(crate::tr!("Registre des sociétés : {erreur}", erreur = e)))?;
         fs::write(&temporaire, texte).map_err(|e| erreur_fichier(&temporaire, e))?;
         fs::rename(&temporaire, &chemin).map_err(|e| erreur_fichier(&chemin, e))
     }
@@ -279,7 +283,7 @@ impl Emplacements {
         let chemin_base = self.chemin_base(entree);
         let dossier = chemin_base.parent().map(Path::to_path_buf).unwrap_or_else(|| self.dossier_donnees.clone());
         let nom = match entree.nom.trim() {
-            "" if entree.id == PRINCIPALE => NOM_PRINCIPALE.to_string(),
+            "" if entree.id == PRINCIPALE => nom_principale(),
             "" => entree.id.clone(),
             nom => nom.to_string(),
         };
@@ -301,7 +305,7 @@ impl Emplacements {
     fn nouveau_dossier(&self) -> Resultat<(String, PathBuf)> {
         for _ in 0..16 {
             let mut octets = [0u8; 4];
-            getrandom::fill(&mut octets).map_err(|e| AppError::base(format!("Tirage d'un identifiant : {e}")))?;
+            getrandom::fill(&mut octets).map_err(|e| AppError::base(crate::tr!("Tirage d'un identifiant : {erreur}", erreur = e)))?;
             let id: String = octets.iter().map(|o| format!("{o:02x}")).collect();
             let dossier = self.dossier_donnees.join(DOSSIER_SOCIETES).join(&id);
             if !dossier.exists() && id != PRINCIPALE {
@@ -309,7 +313,7 @@ impl Emplacements {
                 return Ok((id, dossier));
             }
         }
-        Err(AppError::base("Impossible de créer le dossier de la société."))
+        Err(AppError::base(crate::tr!("Impossible de créer le dossier de la société.")))
     }
 
     /// Dossier des documents d'une nouvelle société : `Documents\anvaya\<nom>` (un autre s'il est pris).
@@ -366,9 +370,10 @@ pub fn societe_de_demarrage(emplacements: &Emplacements, registre: &Registre) ->
     }
     let principale = registre.entree(PRINCIPALE).cloned().unwrap_or_else(entree_principale);
     let nom = if derniere.nom.is_empty() { derniere.id.clone() } else { derniere.nom.clone() };
-    let message = format!(
-        "La base de « {nom} » est introuvable ({}) : la société principale a été ouverte à la place.",
-        emplacements.chemin_base(&derniere).display()
+    let message = crate::tr!(
+        "La base de « {nom} » est introuvable ({chemin}) : la société principale a été ouverte à la place.",
+        nom = nom,
+        chemin = emplacements.chemin_base(&derniere).display()
     );
     (principale, Some(message))
 }
@@ -404,10 +409,10 @@ pub fn actualiser_identite(registre: &mut Registre, id: &str, conn: &Connection)
 fn nom_valide(nom: &str) -> Resultat<String> {
     let nom = nom.trim();
     if nom.is_empty() {
-        return Err(AppError::validation("nom", "Donnez un nom à la société."));
+        return Err(AppError::validation("nom", crate::tr!("Donnez un nom à la société.")));
     }
     if nom.chars().count() > 100 {
-        return Err(AppError::validation("nom", "100 caractères au plus."));
+        return Err(AppError::validation("nom", crate::tr!("100 caractères au plus.")));
     }
     Ok(nom.to_string())
 }
@@ -494,12 +499,12 @@ pub fn ajouter_depuis_sauvegarde(emplacements: &Emplacements, registre: &mut Reg
 /// (rien si sa base était déjà introuvable).
 pub fn retirer(emplacements: &Emplacements, registre: &mut Registre, id: &str, ouverte: &str) -> Resultat<Option<PathBuf>> {
     if id == ouverte {
-        return Err(AppError::validation("societe", "La société ouverte ne se retire pas : ouvrez-en une autre d'abord."));
+        return Err(AppError::validation("societe", crate::tr!("La société ouverte ne se retire pas : ouvrez-en une autre d'abord.")));
     }
     if id == PRINCIPALE {
-        return Err(AppError::validation("societe", "La société principale ne se retire pas de la liste."));
+        return Err(AppError::validation("societe", crate::tr!("La société principale ne se retire pas de la liste.")));
     }
-    let entree = registre.entree(id).cloned().ok_or_else(|| AppError::validation("societe", "Société inconnue."))?;
+    let entree = registre.entree(id).cloned().ok_or_else(|| AppError::validation("societe", crate::tr!(sens = "société de l'utilisateur"; "Société inconnue.")))?;
     let chemin_base = emplacements.chemin_base(&entree);
     let dossier = chemin_base.parent().map(Path::to_path_buf);
     let destination = match dossier.filter(|d| d.is_dir()) {

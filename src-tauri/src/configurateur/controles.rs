@@ -7,6 +7,7 @@ use super::texte;
 use crate::catalogue::catalogue_propre;
 use crate::commun::saisie::code_depuis_nom;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::{self, refus_code, Dictionnaire, Expression, TypeExpr, Usage};
 
 /// Dictionnaire d'une question ou d'une variable (partagées entre modèles) : le catalogue, plus
@@ -48,13 +49,22 @@ pub fn formule_prix_reponse(dico: &Dictionnaire, t: &Option<String>, champ: &str
                     && !matches!(arguments.first().map(|a| &a.genre), Some(crate::expression::syntaxe::Genre::Reference(r))
                         if r.index.is_none() && r.champ.is_none() && dico.questions.contains_key(&r.racine)) =>
             {
-                Some(format!("{nom}() compte les sous-produits"))
+                Some(tr!(
+                    "Le prix d'une réponse ne voit que les réponses et les dimensions de son produit : {fonction}() compte les sous-produits. Utilisez plutôt une règle « Ajuster le prix » du modèle.",
+                    fonction = nom
+                ))
             }
             crate::expression::syntaxe::Genre::Appel { nom, .. } if nom == "est_standard" || nom.starts_with("standard_") => {
-                Some(format!("{nom}() lit les valeurs standard"))
+                Some(tr!(
+                    "Le prix d'une réponse ne voit que les réponses et les dimensions de son produit : {fonction}() lit les valeurs standard. Utilisez plutôt une règle « Ajuster le prix » du modèle.",
+                    fonction = nom
+                ))
             }
             crate::expression::syntaxe::Genre::Reference(r) if r.index.is_some() || dico.sous_produits.contains(&r.racine) => {
-                Some(format!("« {} » est un sous-produit", r.racine))
+                Some(tr!(
+                    "Le prix d'une réponse ne voit que les réponses et les dimensions de son produit : « {code} » est un sous-produit. Utilisez plutôt une règle « Ajuster le prix » du modèle.",
+                    code = r.racine
+                ))
             }
             _ => None,
         };
@@ -63,10 +73,7 @@ pub fn formule_prix_reponse(dico: &Dictionnaire, t: &Option<String>, champ: &str
         }
     });
     match refus {
-        Some(m) => Err(AppError::validation(
-            champ,
-            format!("Le prix d'une réponse ne voit que les réponses et les dimensions de son produit : {m}. Utilisez plutôt une règle « Ajuster le prix » du modèle."),
-        )),
+        Some(m) => Err(AppError::validation(champ, m)),
         None => Ok(()),
     }
 }
@@ -75,8 +82,11 @@ pub fn formule_prix_reponse(dico: &Dictionnaire, t: &Option<String>, champ: &str
 pub fn modele_texte(dico: &Dictionnaire, t: &Option<String>, champ: &str) -> Resultat<()> {
     let Some(t) = texte(t) else { return Ok(()) };
     for p in texte::parties(&t).map_err(|m| AppError::validation(champ, m))? {
-        let e = Expression::analyser(&p).map_err(|e| AppError::validation(champ, format!("{{{p}}} : {}", e.message)))?;
-        expression::verifier(&e, Usage::Valeur, dico).map_err(|e| AppError::validation(champ, format!("{{{p}}} : {}", e.message)))?;
+        // La partie citée avec ses accolades, telle qu'écrite dans le modèle de texte.
+        let partie = format!("{{{p}}}");
+        let e = Expression::analyser(&p).map_err(|e| AppError::validation(champ, tr!("{partie} : {message}", partie = partie, message = e.message)))?;
+        expression::verifier(&e, Usage::Valeur, dico)
+            .map_err(|e| AppError::validation(champ, tr!("{partie} : {message}", partie = partie, message = e.message)))?;
     }
     Ok(())
 }
@@ -113,7 +123,7 @@ pub fn code_occupe(conn: &Connection, code: &str, sauf_question: Option<i64>, sa
         |r| r.get(0),
     )?;
     if question {
-        return Ok(Some(format!("« {code} » est déjà le code d'une question.")));
+        return Ok(Some(tr!("« {code} » est déjà le code d'une question.", code = code)));
     }
     let variable: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM variables WHERE code = ?1 AND id IS NOT ?2 AND catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre'))",
@@ -121,14 +131,14 @@ pub fn code_occupe(conn: &Connection, code: &str, sauf_question: Option<i64>, sa
         |r| r.get(0),
     )?;
     if variable {
-        return Ok(Some(format!("« {code} » est déjà le code d'une variable.")));
+        return Ok(Some(tr!("« {code} » est déjà le code d'une variable.", code = code)));
     }
     let sous_produit: Option<String> = rusqlite::OptionalExtension::optional(conn.query_row(
         "SELECT m.nom FROM modeles_sous_produits s JOIN modeles_configuration m ON m.id = s.modele_id WHERE s.code = ?1 LIMIT 1",
         [code],
         |r| r.get(0),
     ))?;
-    Ok(sous_produit.map(|m| format!("« {code} » est déjà le code d'un sous-produit (modèle « {m} »).")))
+    Ok(sous_produit.map(|m| tr!("« {code} » est déjà le code d'un sous-produit (modèle « {modele} »).", code = code, modele = m)))
 }
 
 /// Supprime un barème (réponse, réglage d'article, grille) s'il ne sert à rien d'autre.

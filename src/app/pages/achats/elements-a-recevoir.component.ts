@@ -10,7 +10,7 @@ import { ListeComponent } from "../../shared/liste/liste.component";
 import { CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
-import { localeCourante } from "../../core/i18n/langue";
+import { formaterDate } from "../../core/i18n/dates";
 
 const quantite = (q: number) => q / 1000;
 const ROUTE_COMMANDES = INFO_TYPE_ACHAT.commande_fournisseur.route;
@@ -27,7 +27,9 @@ const ROUTE_COMMANDES = INFO_TYPE_ACHAT.commande_fournisseur.route;
   template: `
     <app-page-header
       title="Éléments à recevoir"
+      i18n-title
       subtitle="Marchandises commandées à vos fournisseurs et pas encore arrivées, y compris celles déjà sur une réception en brouillon."
+      i18n-subtitle
     />
 
     @if (erreur(); as message) {
@@ -40,8 +42,10 @@ const ROUTE_COMMANDES = INFO_TYPE_ACHAT.commande_fournisseur.route;
     <app-liste
       cle="elements-a-recevoir"
       titreExport="Éléments à recevoir"
+      i18n-titreExport
       colonneDate="date"
       placeholderRecherche="Commande, fournisseur, article…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="elements()"
       [cleLigne]="cle"
@@ -62,7 +66,7 @@ const ROUTE_COMMANDES = INFO_TYPE_ACHAT.commande_fournisseur.route;
         @if (e.dateLivraison) {
           <span [class.text-rose-700]="e.enRetard" [class.font-medium]="e.enRetard">{{ dateCourte(e.dateLivraison) }}</span>
           @if (e.enRetard) {
-            <span class="ml-1 inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800 ring-1 ring-rose-600/20 ring-inset" data-retard>
+            <span class="ml-1 inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800 ring-1 ring-rose-600/20 ring-inset" data-retard i18n="accord avec « élément à recevoir »|Livraison en retard">
               En retard
             </span>
           }
@@ -80,8 +84,8 @@ const ROUTE_COMMANDES = INFO_TYPE_ACHAT.commande_fournisseur.route;
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="truck" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Rien n'est attendu</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">
+          <p class="mt-4 font-medium text-zinc-900" i18n>Rien n'est attendu</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>
             Les marchandises des commandes envoyées et pas encore reçues apparaissent ici, jusqu'à leur réception ou la clôture de la commande.
           </p>
         </div>
@@ -98,27 +102,27 @@ export class ElementsARecevoirComponent {
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (e: ElementARecevoir) => e.ligneId;
-  protected readonly dateCourte = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(localeCourante());
+  protected readonly dateCourte = (iso: string) => formaterDate(iso, "courte");
 
   protected readonly colonnes: ColonneListe<ElementARecevoir>[] = [
-    { id: "numero", libelle: "Commande", valeur: (e) => e.numero, recherche: (e) => `${e.objet ?? ""} ${e.origineVente ?? ""}`, masquable: false, largeur: "w-32" },
-    { id: "date", libelle: "Date", type: "date", valeur: (e) => e.date, largeur: "w-28", visible: false },
-    { id: "dateLivraison", libelle: "Livraison souhaitée", type: "date", valeur: (e) => e.dateLivraison, largeur: "w-48" },
-    { id: "fournisseur", libelle: "Fournisseur", valeur: (e) => e.fournisseurNom },
-    { id: "origine", libelle: "Pour", valeur: (e) => e.origineVente, largeur: "w-32", visible: false },
-    { id: "designation", libelle: "Article", valeur: (e) => e.designation, recherche: (e) => e.code, masquable: false },
-    { id: "commande", libelle: "Commandé", type: "nombre", valeur: (e) => quantite(e.commande), largeur: "w-24" },
-    { id: "recu", libelle: "Reçu", type: "nombre", valeur: (e) => quantite(e.recu), largeur: "w-20" },
-    { id: "enPreparation", libelle: "En préparation", type: "nombre", valeur: (e) => quantite(e.enPreparation), largeur: "w-28", visible: false },
-    { id: "reste", libelle: "Reste", type: "nombre", valeur: (e) => quantite(e.reste), largeur: "w-20" },
-    { id: "unite", libelle: "Unité", valeur: (e) => e.unite, largeur: "w-16" },
-    { id: "montant", libelle: "Montant HT restant", type: "montant", valeur: (e) => euros(e.montantHtRestant), total: true, largeur: "w-36" },
+    { id: "numero", libelle: $localize`:Colonne, commande fournisseur:Commande`, valeur: (e) => e.numero, recherche: (e) => `${e.objet ?? ""} ${e.origineVente ?? ""}`, masquable: false, largeur: "w-32" },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (e) => e.date, largeur: "w-28", visible: false },
+    { id: "dateLivraison", libelle: $localize`:Colonne:Livraison souhaitée`, type: "date", valeur: (e) => e.dateLivraison, largeur: "w-48" },
+    { id: "fournisseur", libelle: $localize`:Colonne:Fournisseur`, valeur: (e) => e.fournisseurNom },
+    { id: "origine", libelle: $localize`:Colonne, document pour lequel on achète:Pour`, valeur: (e) => e.origineVente, largeur: "w-32", visible: false },
+    { id: "designation", libelle: $localize`:Colonne:Article`, valeur: (e) => e.designation, recherche: (e) => e.code, masquable: false },
+    { id: "commande", libelle: $localize`:Colonne, quantité commandée:Commandé`, type: "nombre", valeur: (e) => quantite(e.commande), largeur: "w-24" },
+    { id: "recu", libelle: $localize`:Colonne, quantité reçue:Reçu`, type: "nombre", valeur: (e) => quantite(e.recu), largeur: "w-20" },
+    { id: "enPreparation", libelle: $localize`:Colonne, quantité sur une réception en brouillon:En préparation`, type: "nombre", valeur: (e) => quantite(e.enPreparation), largeur: "w-28", visible: false },
+    { id: "reste", libelle: $localize`:Colonne, quantité qui reste à recevoir:Reste`, type: "nombre", valeur: (e) => quantite(e.reste), largeur: "w-20" },
+    { id: "unite", libelle: $localize`:Colonne:Unité`, valeur: (e) => e.unite, largeur: "w-16" },
+    { id: "montant", libelle: $localize`:Colonne:Montant HT restant`, type: "montant", valeur: (e) => euros(e.montantHtRestant), total: true, largeur: "w-36" },
   ];
 
   protected readonly filtres: FiltreRapide<ElementARecevoir>[] = [
-    { id: "tous", libelle: "Tous", filtre: () => true },
-    { id: "en_retard", libelle: "En retard", filtre: (e) => e.enRetard },
-    { id: "en_preparation", libelle: "En préparation", filtre: (e) => e.enPreparation > 0 },
+    { id: "tous", libelle: $localize`:accord avec « élément à recevoir »|Onglet de liste qui montre tous les éléments à recevoir:Tous`, filtre: () => true },
+    { id: "en_retard", libelle: $localize`:accord avec « élément à recevoir »|Onglet de liste:En retard`, filtre: (e) => e.enRetard },
+    { id: "en_preparation", libelle: $localize`:accord avec « élément à recevoir »|Onglet de liste, éléments sur une réception en brouillon:En préparation`, filtre: (e) => e.enPreparation > 0 },
   ];
 
   constructor() {

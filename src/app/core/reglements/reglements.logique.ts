@@ -2,6 +2,7 @@
  * Règles de saisie des règlements, côté écran (le serveur refait tous les contrôles) :
  * répartition d'un montant sur les échéances, écarts, pastille du paiement.
  */
+import { selonNombre } from "../i18n/pluriel";
 import type { InfoEtat } from "../ventes/ventes.model";
 import { EtatCheque, INFO_PAIEMENT, INFO_RETARD, PaiementResume, ReglementResume } from "./reglements.model";
 
@@ -45,7 +46,11 @@ export function infoPaiement(p: PaiementResume): InfoEtat {
 
 /** Libellé du retard (« 12 jours de retard »). */
 export function libelleRetard(jours: number): string {
-  return jours <= 0 ? "" : jours === 1 ? "1 jour de retard" : `${jours} jours de retard`;
+  if (jours <= 0) return "";
+  return selonNombre(jours, {
+    one: $localize`${jours}:jours: jour de retard`,
+    other: $localize`${jours}:jours: jours de retard`,
+  });
 }
 
 /** État d'un chèque reçu, à la date `jour` (AAAA-MM-JJ). */

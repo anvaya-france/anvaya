@@ -738,5 +738,43 @@ fn virement_sepa_fichier_pain001() {
     sepa::supprimer(&mut conn, v3.id).unwrap();
     assert_eq!(reste(&conn, f2.id), 40_000);
     assert_eq!(sepa::lister(&conn).unwrap().len(), 1);
-    assert_eq!(sepa::libelle(&[]).as_str(), "Facture ");
+    assert_eq!(sepa::libelle_virement(crate::i18n::Langue::Fr, &[]).as_str(), "Facture ");
+}
+
+#[test]
+fn langue_du_fournisseur_puis_du_document() {
+    use crate::i18n::Langue;
+    let mut conn = base();
+    let t20 = taux(&conn, 2000);
+    // La pseudo-langue de développement n'est pas une langue de documents.
+    let refus = crate::fournisseurs::repo::creer(&mut conn, SaisieFournisseur { raison_sociale: Some("Aserradero".into()), langue: Langue::Pseudo, ..Default::default() });
+    assert!(matches!(refus, Err(crate::error::AppError::Validation { ref champ, .. }) if champ == "langue"), "{refus:?}");
+    let aserradero = crate::fournisseurs::repo::creer(&mut conn, SaisieFournisseur { raison_sociale: Some("Aserradero".into()), langue: Langue::EsEs, ..Default::default() })
+        .unwrap()
+        .id;
+    assert_eq!(crate::fournisseurs::repo::lire(&conn, aserradero).unwrap().langue, Langue::EsEs);
+    let lignes = || vec![SaisieLigneAchat { unite: Some("u".into()), ..SaisieLigneAchat::libre("Équerres 90", 10_000, 125_000, t20) }];
+
+    // Sans langue choisie : celle du fournisseur ; sinon la langue choisie.
+    let dp = repo::creer(&mut conn, saisie(TypeAchat::DemandePrix, aserradero, lignes())).unwrap();
+    assert_eq!(dp.langue, Langue::EsEs);
+    let choisie = repo::creer(&mut conn, SaisieAchat { langue: Some(Langue::EnGb), ..saisie(TypeAchat::DemandePrix, aserradero, lignes()) }).unwrap();
+    assert_eq!(choisie.langue, Langue::EnGb);
+    let refus = repo::creer(&mut conn, SaisieAchat { langue: Some(Langue::Pseudo), ..saisie(TypeAchat::DemandePrix, aserradero, lignes()) });
+    assert!(matches!(refus, Err(crate::error::AppError::Validation { ref champ, .. }) if champ == "langue"), "{refus:?}");
+
+    // Modification : inchangée sans langue, modifiable en brouillon.
+    let dp = repo::modifier(&mut conn, dp.id, saisie_de(&dp)).unwrap();
+    assert_eq!(dp.langue, Langue::EsEs);
+    let dp = repo::modifier(&mut conn, dp.id, SaisieAchat { langue: Some(Langue::EnGb), ..saisie_de(&dp) }).unwrap();
+    assert_eq!(dp.langue, Langue::EnGb);
+
+    // Transformation et duplication : la langue du document d'origine, pas celle du fournisseur.
+    repo::changer_etat(&mut conn, dp.id, ActionAchat::MarquerEnvoyee, None).unwrap();
+    let cf = transferts::accepter_demande(&mut conn, dp.id).unwrap();
+    assert_eq!(cf.langue, Langue::EnGb, "commande");
+    assert_eq!(transferts::dupliquer(&mut conn, cf.id).unwrap().langue, Langue::EnGb, "duplication");
+    repo::changer_etat(&mut conn, cf.id, ActionAchat::MarquerEnvoyee, None).unwrap();
+    let br = transferts::receptionner(&mut conn, cf.id).unwrap();
+    assert_eq!(br.langue, Langue::EnGb, "réception");
 }

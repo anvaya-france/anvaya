@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::catalogue_propre;
+use crate::tr;
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
@@ -80,23 +81,23 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<EcoContribution>> {
 pub fn enregistrer(conn: &Connection, saisie: EcoContribution) -> Resultat<i64> {
     let filiere = saisie.filiere.trim().to_string();
     if !FILIERES.contains(&filiere.as_str()) {
-        return erreur("filiere", "Choisissez la filière.");
+        return erreur("filiere", tr!("Choisissez la filière."));
     }
     let Some(code) = texte(Some(saisie.code.clone())) else {
-        return erreur("code", "Indiquez le code de l'éco-organisme.");
+        return erreur("code", tr!("Indiquez le code de l'éco-organisme."));
     };
     let Some(libelle) = texte(Some(saisie.libelle.clone())) else {
-        return erreur("libelle", "Le libellé est obligatoire.");
+        return erreur("libelle", tr!("Le libellé est obligatoire."));
     };
     if saisie.montant < 0 {
-        return erreur("montant", "Le montant ne peut pas être négatif.");
+        return erreur("montant", tr!("Le montant ne peut pas être négatif."));
     }
     let catalogue = catalogue_propre(conn)?;
     let ancienne = match saisie.id {
         Some(id) => Some(
             conn.query_row("SELECT filiere FROM eco_contributions WHERE id = ?1", [id], |r| r.get::<_, String>(0))
                 .optional()?
-                .ok_or_else(|| AppError::validation("id", "Ligne du barème introuvable."))?,
+                .ok_or_else(|| AppError::validation("id", tr!("Ligne du barème introuvable.")))?,
         ),
         None => None,
     };
@@ -106,12 +107,12 @@ pub fn enregistrer(conn: &Connection, saisie: EcoContribution) -> Resultat<i64> 
         |r| r.get(0),
     )?;
     if pris {
-        return Err(AppError::Doublon { champ: "code".into(), message: "Ce code figure déjà dans le barème de cette filière.".into() });
+        return Err(AppError::Doublon { champ: "code".into(), message: tr!("Ce code figure déjà dans le barème de cette filière.") });
     }
     let id = match (saisie.id, ancienne) {
         (Some(id), Some(avant)) => {
             if avant != filiere && utilisee(conn, id)? > 0 {
-                return erreur("filiere", "Des articles utilisent cette ligne : sa filière ne peut plus changer.");
+                return erreur("filiere", tr!("Des articles utilisent cette ligne : sa filière ne peut plus changer."));
             }
             conn.execute(
                 "UPDATE eco_contributions SET filiere = ?1, code = ?2, libelle = ?3, montant = ?4, actif = ?5 WHERE id = ?6",
@@ -141,10 +142,10 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let tx = conn.transaction()?;
     let ligne: Option<(String, String)> =
         tx.query_row("SELECT code, libelle FROM eco_contributions WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
-    let Some((code, libelle)) = ligne else { return erreur("id", "Ligne du barème introuvable.") };
+    let Some((code, libelle)) = ligne else { return erreur("id", tr!("Ligne du barème introuvable.")) };
     let n = utilisee(&tx, id)?;
     if n > 0 {
-        return erreur("id", format!("Cette ligne sert à {n} article(s) : désactivez-la plutôt."));
+        return erreur("id", tr!("Cette ligne sert à {n} article(s) : désactivez-la plutôt.", n = n));
     }
     tx.execute("DELETE FROM eco_contributions WHERE id = ?1", [id])?;
     audit::tracer(&tx, ENTITE, id, ActionAudit::Suppression, Some(&json!({ "code": code, "libelle": libelle })))?;

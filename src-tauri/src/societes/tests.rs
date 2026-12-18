@@ -324,6 +324,9 @@ fn source_complete(chemin: &Path) -> Connection {
          INSERT INTO modeles_impression (id, nom, reglages) VALUES (2, 'Chantier', '{\"zebre\":true}');
          INSERT INTO modeles_impression_defauts (type_document, modele_id) VALUES ('devis', 2);
          UPDATE charte_impression SET couleur = '#1d4e89', texte_pied = 'Artisan RGE' WHERE id = 1;
+         INSERT INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES
+              ('modeles_email', 1, 'objet', 'en-GB', 'Your quote'), ('charte_impression', 1, 'texte_pied', 'es-ES', 'Artesano RGE'),
+              ('taux_tva', (SELECT max(id) FROM taux_tva), 'libelle', 'en-GB', 'Special rate'), ('parametres_email', 1, 'signature', 'en-GB', 'Regards');
          INSERT INTO charte_labels (ordre, nom, contenu, type) VALUES (1, 'RGE', x'89504E47', 'image/png');
          UPDATE fournisseurs SET modele_impression_id = 2 WHERE id = 7;",
     )
@@ -359,6 +362,12 @@ fn copie_du_catalogue_et_des_reglages() {
     }
     assert_eq!(compter(&copie, "SELECT count(*) FROM charte_impression WHERE couleur = '#1d4e89' AND texte_pied = 'Artisan RGE'"), 1);
     assert_eq!(compter(&copie, "SELECT count(*) FROM modeles_impression_defauts WHERE type_document = 'devis' AND modele_id = 2"), 1);
+    // Les traductions suivent leurs lignes (même identifiant), sauf la signature (réglages d'e-mail non repris).
+    meme("SELECT count(*) FROM textes_traduits t JOIN taux_tva x ON x.id = t.ligne_id WHERE t.table_nom = 'taux_tva' AND x.libelle = 'Taux spécial' AND t.texte = 'Special rate'");
+    assert_eq!(compter(&copie, "SELECT count(*) FROM textes_traduits WHERE table_nom = 'taux_tva'"), 1);
+    assert_eq!(compter(&copie, "SELECT count(*) FROM textes_traduits WHERE table_nom = 'modeles_email' AND ligne_id = 1 AND texte = 'Your quote'"), 1);
+    assert_eq!(compter(&copie, "SELECT count(*) FROM textes_traduits WHERE table_nom = 'charte_impression'"), 1);
+    assert_eq!(compter(&copie, "SELECT count(*) FROM textes_traduits WHERE table_nom = 'parametres_email'"), 0);
     assert_eq!(compter(&copie, "SELECT count(*) FROM fournisseurs WHERE id = 7 AND modele_impression_id = 2"), 1);
 
     // Les fournisseurs des catalogues seulement, avec leur adresse, sans leurs contacts.

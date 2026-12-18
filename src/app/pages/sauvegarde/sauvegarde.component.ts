@@ -24,19 +24,19 @@ import { ConfirmationService } from "../../shared/ui/confirmation";
 import { SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
 import { NotificationService } from "../../shared/ui/notifications";
 import { localeCourante } from "../../core/i18n/langue";
-import { DateAppPipe } from "../../core/i18n/dates";
+import { DateAppPipe, formaterDate } from "../../core/i18n/dates";
 
-const FILTRE_SAUVEGARDE = { name: `Sauvegarde ${NOM_APPLICATION}`, extensions: ["sqlite"] };
+const FILTRE_SAUVEGARDE = { name: $localize`Sauvegarde ${NOM_APPLICATION}:application:`, extensions: ["sqlite"] };
 const CLE_RESTAURATION = "anvaya.restauration";
 
 /** Paramètres › Sauvegarde : sauvegardes manuelles, automatiques, Google Drive et restauration. */
 const LIBELLES_ORIGINE: Record<string, string> = {
-  automatique: "Automatique",
-  avant_restauration: "Avant restauration",
-  avant_mise_a_jour: "Avant mise à jour",
-  avant_import: "Avant import",
-  avant_validation: "Avant validation comptable",
-  avant_prix: "Avant opération sur les prix",
+  automatique: $localize`:accord avec « sauvegarde »|Origine d'une sauvegarde:Automatique`,
+  avant_restauration: $localize`:Origine d'une sauvegarde:Avant restauration`,
+  avant_mise_a_jour: $localize`:Origine d'une sauvegarde:Avant mise à jour`,
+  avant_import: $localize`:Origine d'une sauvegarde:Avant import`,
+  avant_validation: $localize`:Origine d'une sauvegarde:Avant validation comptable`,
+  avant_prix: $localize`:Origine d'une sauvegarde:Avant opération sur les prix`,
 };
 
 @Component({
@@ -88,16 +88,16 @@ export class SauvegardeComponent {
 
   protected readonly cle = (s: InfoSauvegarde) => s.chemin;
   protected readonly colonnes: ColonneListe<InfoSauvegarde>[] = [
-    { id: "date", libelle: "Date", type: "date", valeur: (s) => s.date },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (s) => s.date },
     {
       id: "origine",
-      libelle: "Origine",
+      libelle: $localize`:Colonne:Origine`,
       type: "statut",
       valeur: (s) => s.origine,
       texte: (s) => LIBELLES_ORIGINE[s.origine],
     },
-    { id: "taille", libelle: "Taille (Ko)", type: "nombre", valeur: (s) => Math.max(1, Math.round(s.taille / 1024)) },
-    { id: "nom", libelle: "Fichier", valeur: (s) => s.nom, visible: false },
+    { id: "taille", libelle: $localize`:Colonne:Taille (Ko)`, type: "nombre", valeur: (s) => Math.max(1, Math.round(s.taille / 1024)) },
+    { id: "nom", libelle: $localize`:Colonne:Fichier`, valeur: (s) => s.nom, visible: false },
   ];
 
   constructor() {
@@ -105,7 +105,7 @@ export class SauvegardeComponent {
     const securite = sessionStorage.getItem(CLE_RESTAURATION);
     if (securite) {
       sessionStorage.removeItem(CLE_RESTAURATION);
-      this.notifications.succes(`Sauvegarde restaurée. Copie de sécurité de l'ancienne base : ${nomFichier(securite)}`);
+      this.notifications.succes($localize`Sauvegarde restaurée. Copie de sécurité de l'ancienne base : ${nomFichier(securite)}:fichier:`);
     }
   }
 
@@ -179,14 +179,14 @@ export class SauvegardeComponent {
       const p = (n: number) => String(n).padStart(2, "0");
       const nom = `anvaya-${maintenant.getFullYear()}-${p(maintenant.getMonth() + 1)}-${p(maintenant.getDate())}-${p(maintenant.getHours())}${p(maintenant.getMinutes())}.sqlite`;
       const chemin = await choisirFichierAEnregistrer({
-        titre: "Enregistrer une sauvegarde",
+        titre: $localize`Enregistrer une sauvegarde`,
         nomParDefaut: nom,
         filtres: [FILTRE_SAUVEGARDE],
       });
       if (!chemin) return;
       await this.service.sauvegarder(chemin);
-      this.notifications.succes(`Sauvegarde enregistrée : ${nomFichier(chemin)}`, {
-        libelle: "Afficher",
+      this.notifications.succes($localize`Sauvegarde enregistrée : ${nomFichier(chemin)}:fichier:`, {
+        libelle: $localize`Afficher`,
         executer: () => void afficherDansLeDossier(chemin),
       });
     });
@@ -195,12 +195,12 @@ export class SauvegardeComponent {
   protected sauvegarderMaintenant(): Promise<void> {
     return this.executer(async () => {
       const chemin = await this.service.sauvegarderMaintenant();
-      this.notifications.succes(`Sauvegarde automatique créée : ${nomFichier(chemin)}`);
+      this.notifications.succes($localize`Sauvegarde automatique créée : ${nomFichier(chemin)}:fichier:`);
     });
   }
 
   protected async restaurerFichier(): Promise<void> {
-    const chemin = await choisirFichierAOuvrir({ titre: "Restaurer une sauvegarde", filtres: [FILTRE_SAUVEGARDE] });
+    const chemin = await choisirFichierAOuvrir({ titre: $localize`Restaurer une sauvegarde`, filtres: [FILTRE_SAUVEGARDE] });
     if (chemin) await this.restaurer(chemin);
   }
 
@@ -213,7 +213,8 @@ export class SauvegardeComponent {
       }
       const derniere = await this.comptabilite.derniereValidation();
       if (!derniere || (date && date >= derniere)) return "";
-      return ` Cette sauvegarde date d'avant la dernière validation comptable (le ${derniere.slice(0, 10).split("-").reverse().join("/")}) : les écritures validées depuis seront perdues.`;
+      const le = formaterDate(derniere.slice(0, 10), "courte");
+      return ` ${$localize`Cette sauvegarde date d'avant la dernière validation comptable (le ${le}:date:) : les écritures validées depuis seront perdues.`}`;
     } catch {
       return "";
     }
@@ -222,9 +223,11 @@ export class SauvegardeComponent {
   protected async restaurer(chemin: string): Promise<void> {
     const compta = await this.avertissementCompta(chemin, null);
     const ok = await this.confirmation.confirmer({
-      titre: "Restaurer cette sauvegarde ?",
-      message: `Toutes les données actuelles seront remplacées par celles de « ${nomFichier(chemin)} ». Une copie de sécurité de la base actuelle est faite juste avant.${compta}`,
-      libelleConfirmer: "Restaurer",
+      titre: $localize`Restaurer cette sauvegarde ?`,
+      message:
+        $localize`Toutes les données actuelles seront remplacées par celles de « ${nomFichier(chemin)}:fichier: ». Une copie de sécurité de la base actuelle est faite juste avant.` +
+        compta,
+      libelleConfirmer: $localize`Restaurer`,
       danger: true,
     });
     if (!ok) return;
@@ -238,7 +241,7 @@ export class SauvegardeComponent {
 
   protected changerDossier(): Promise<void> {
     return this.executer(async () => {
-      const dossier = await choisirDossier("Dossier des sauvegardes automatiques");
+      const dossier = await choisirDossier($localize`Dossier des sauvegardes automatiques`);
       if (dossier) await this.preferences.ecrire("sauvegarde.dossier", dossier);
     });
   }
@@ -250,7 +253,7 @@ export class SauvegardeComponent {
   protected changerConserver(valeur: string): Promise<void> {
     const n = Math.round(Number(valeur));
     if (!Number.isFinite(n) || n < 1 || n > 100) {
-      this.notifications.erreur("Indiquez un nombre de sauvegardes entre 1 et 100.");
+      this.notifications.erreur($localize`Indiquez un nombre de sauvegardes entre 1 et 100.`);
       return Promise.resolve();
     }
     return this.executer(() => this.preferences.ecrire("sauvegarde.conserver", n));
@@ -262,7 +265,7 @@ export class SauvegardeComponent {
     const clientId = this.clientIdSaisie().trim();
     const clientSecret = this.clientSecretSaisie().trim();
     if (!clientId) {
-      this.notifications.erreur("Saisissez votre Client ID Google Cloud (type Application de bureau).");
+      this.notifications.erreur($localize`Saisissez votre Client ID Google Cloud (type Application de bureau).`);
       return Promise.resolve();
     }
     return this.executerDrive(async () => {
@@ -273,15 +276,15 @@ export class SauvegardeComponent {
       this.gdrive.set(etat);
       this.clientIdSaisie.set("");
       this.clientSecretSaisie.set("");
-      this.notifications.succes("Identifiants Google Cloud enregistrés dans le coffre Windows.");
+      this.notifications.succes($localize`Identifiants Google Cloud enregistrés dans le coffre Windows.`);
     });
   }
 
   protected async effacerConfigDrive(): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Effacer la configuration Google Drive ?",
-      message: "Les identifiants OAuth et les jetons enregistrés dans le coffre Windows seront supprimés. Vos fichiers déjà présents sur Google Drive ne sont pas touchés.",
-      libelleConfirmer: "Effacer",
+      titre: $localize`Effacer la configuration Google Drive ?`,
+      message: $localize`Les identifiants OAuth et les jetons enregistrés dans le coffre Windows seront supprimés. Vos fichiers déjà présents sur Google Drive ne sont pas touchés.`,
+      libelleConfirmer: $localize`Effacer`,
       danger: true,
     });
     if (!ok) return;
@@ -289,7 +292,7 @@ export class SauvegardeComponent {
       const etat = await this.service.enregistrerConfigGoogleDrive({ effacerConfig: true });
       this.gdrive.set(etat);
       this.sauvegardesDrive.set([]);
-      this.notifications.succes("Configuration Google Drive effacée.");
+      this.notifications.succes($localize`Configuration Google Drive effacée.`);
     });
   }
 
@@ -297,30 +300,32 @@ export class SauvegardeComponent {
     return this.executerDrive(async () => {
       const etat = await this.service.connecterGoogleDrive();
       this.gdrive.set(etat);
-      const qui = etat.compteEmail || etat.compteNom || "votre compte";
-      this.notifications.succes(`Connecté à Google Drive (${qui}).`);
+      const qui = etat.compteEmail || etat.compteNom;
+      this.notifications.succes(
+        qui ? $localize`Connecté à Google Drive (${qui}:compte:).` : $localize`Connecté à Google Drive (votre compte).`,
+      );
     });
   }
 
   protected async deconnecterDrive(): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Déconnecter Google Drive ?",
-      message: "Les jetons d'accès seront retirés du coffre Windows. Vos sauvegardes déjà envoyées restent intactes sur Google Drive.",
-      libelleConfirmer: "Déconnecter",
+      titre: $localize`Déconnecter Google Drive ?`,
+      message: $localize`Les jetons d'accès seront retirés du coffre Windows. Vos sauvegardes déjà envoyées restent intactes sur Google Drive.`,
+      libelleConfirmer: $localize`Déconnecter`,
     });
     if (!ok) return;
     await this.executerDrive(async () => {
       const etat = await this.service.deconnecterGoogleDrive();
       this.gdrive.set(etat);
       this.sauvegardesDrive.set([]);
-      this.notifications.succes("Compte Google Drive déconnecté.");
+      this.notifications.succes($localize`Compte Google Drive déconnecté.`);
     });
   }
 
   protected sauvegarderSurDrive(): Promise<void> {
     return this.executerDrive(async () => {
       const creee = await this.service.sauvegarderSurGoogleDrive();
-      this.notifications.succes(`Sauvegarde envoyée sur Google Drive : ${creee.nom}`);
+      this.notifications.succes($localize`Sauvegarde envoyée sur Google Drive : ${creee.nom}:fichier:`);
     });
   }
 
@@ -340,7 +345,7 @@ export class SauvegardeComponent {
   protected changerConserverDrive(valeur: string): Promise<void> {
     const n = Math.round(Number(valeur));
     if (!Number.isFinite(n) || n < 1 || n > 50) {
-      this.notifications.erreur("Indiquez un nombre de sauvegardes Google Drive entre 1 et 50.");
+      this.notifications.erreur($localize`Indiquez un nombre de sauvegardes Google Drive entre 1 et 50.`);
       return Promise.resolve();
     }
     return this.executerDrive(async () => {
@@ -361,9 +366,11 @@ export class SauvegardeComponent {
 
     const compta = await this.avertissementCompta(null, s.date);
     const ok = await this.confirmation.confirmer({
-      titre: "Restaurer cette sauvegarde Google Drive ?",
-      message: `Toutes les données actuelles seront remplacées par « ${s.nom} » téléchargée depuis Google Drive. Une copie de sécurité locale de la base actuelle est créée juste avant.${compta}`,
-      libelleConfirmer: "Restaurer",
+      titre: $localize`Restaurer cette sauvegarde Google Drive ?`,
+      message:
+        $localize`Toutes les données actuelles seront remplacées par « ${s.nom}:fichier: » téléchargée depuis Google Drive. Une copie de sécurité locale de la base actuelle est créée juste avant.` +
+        compta,
+      libelleConfirmer: $localize`Restaurer`,
       danger: true,
     });
     if (!ok) return;
@@ -380,7 +387,7 @@ export class SauvegardeComponent {
         this.restaurationChiffree.set(s);
         this.phraseRestaurationSaisie.set("");
         this.erreurRestaurationChiffree.set(
-          "La clé actuelle du coffre Windows ne correspond pas à cette sauvegarde. Saisissez la phrase secrète utilisée lors de sa création.",
+          $localize`La clé actuelle du coffre Windows ne correspond pas à cette sauvegarde. Saisissez la phrase secrète utilisée lors de sa création.`,
         );
       } else {
         this.notifications.erreur(err.message);
@@ -395,13 +402,13 @@ export class SauvegardeComponent {
     const phrase = this.phraseRestaurationSaisie().trim();
     if (!s) return;
     if (!phrase) {
-      this.erreurRestaurationChiffree.set("Saisissez votre phrase secrète ou clé de récupération.");
+      this.erreurRestaurationChiffree.set($localize`Saisissez votre phrase secrète ou clé de récupération.`);
       return;
     }
     const ok = await this.confirmation.confirmer({
-      titre: "Déchiffrer et restaurer cette sauvegarde ?",
-      message: `Toutes les données actuelles seront remplacées par « ${s.nom} ». Une copie de sécurité locale de la base actuelle est créée juste avant.`,
-      libelleConfirmer: "Déchiffrer et restaurer",
+      titre: $localize`Déchiffrer et restaurer cette sauvegarde ?`,
+      message: $localize`Toutes les données actuelles seront remplacées par « ${s.nom}:fichier: ». Une copie de sécurité locale de la base actuelle est créée juste avant.`,
+      libelleConfirmer: $localize`Déchiffrer et restaurer`,
       danger: true,
     });
     if (!ok) return;
@@ -452,9 +459,9 @@ export class SauvegardeComponent {
     if (!phrase) return;
     try {
       await navigator.clipboard.writeText(phrase);
-      this.notifications.succes("Phrase secrète copiée dans le presse-papiers.");
+      this.notifications.succes($localize`Phrase secrète copiée dans le presse-papiers.`);
     } catch {
-      this.notifications.erreur("Impossible de copier automatiquement dans le presse-papiers.");
+      this.notifications.erreur($localize`Impossible de copier automatiquement dans le presse-papiers.`);
     }
   }
 
@@ -463,17 +470,17 @@ export class SauvegardeComponent {
     if (!phrase) return;
     const date = new Date().toLocaleDateString(localeCourante());
     const contenu = [
-      `ANVAYA® - FICHE DE SECOURS (CHIFFREMENT GOOGLE DRIVE)`,
-      `Date : ${date}`,
-      `Format : age (age-encryption.org/v1 · fichiers .sqlite.age)`,
+      $localize`:Fiche de secours, titre:ANVAYA® - FICHE DE SECOURS (CHIFFREMENT GOOGLE DRIVE)`,
+      $localize`:Fiche de secours:Date : ${date}:date:`,
+      $localize`:Fiche de secours:Format : age (age-encryption.org/v1 · fichiers .sqlite.age)`,
       ``,
-      `CLÉ / PHRASE SECRÈTE :`,
+      $localize`:Fiche de secours:CLÉ / PHRASE SECRÈTE :`,
       phrase,
       ``,
-      `IMPORTANT :`,
-      `- Conservez cette fiche hors de cet ordinateur (gestionnaire de mots de passe, coffre ou copie papier).`,
-      `- Sans cette clé, personne (ni Google, ni l'équipe anvaya) ne peut déchiffrer vos sauvegardes .sqlite.age.`,
-      `- En dehors d'anvaya, vous pouvez aussi déchiffrer un fichier .sqlite.age avec l'outil libre "age" (age -d).`,
+      $localize`:Fiche de secours:IMPORTANT :`,
+      $localize`:Fiche de secours:- Conservez cette fiche hors de cet ordinateur (gestionnaire de mots de passe, coffre ou copie papier).`,
+      $localize`:Fiche de secours:- Sans cette clé, personne (ni Google, ni l'équipe anvaya) ne peut déchiffrer vos sauvegardes .sqlite.age.`,
+      $localize`:Fiche de secours:- En dehors d'anvaya, vous pouvez aussi déchiffrer un fichier .sqlite.age avec l'outil libre "age" (age -d).`,
     ].join("\r\n");
     const blob = new Blob([contenu], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -482,22 +489,22 @@ export class SauvegardeComponent {
     a.download = "anvaya-cle-recuperation-gdrive.txt";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.notifications.succes("Fiche de secours téléchargée : rangez-la hors de cet ordinateur.");
+    this.notifications.succes($localize`Fiche de secours téléchargée : rangez-la hors de cet ordinateur.`);
   }
 
   protected activerOuMajChiffrementDrive(): Promise<void> {
     const phrase = this.phraseChiffrementSaisie().trim();
     const dejaCle = !!this.gdrive()?.cleChiffrementEnregistree;
     if (!phrase && !dejaCle) {
-      this.notifications.erreur("Saisissez une phrase secrète (12 caractères minimum) ou générez une clé de récupération.");
+      this.notifications.erreur($localize`Saisissez une phrase secrète (12 caractères minimum) ou générez une clé de récupération.`);
       return Promise.resolve();
     }
     if (phrase && phrase.length < 12) {
-      this.notifications.erreur("La phrase secrète doit contenir au moins 12 caractères.");
+      this.notifications.erreur($localize`La phrase secrète doit contenir au moins 12 caractères.`);
       return Promise.resolve();
     }
     if (phrase && !this.confirmationCleSauvee()) {
-      this.notifications.erreur("Confirmez d'abord avoir conservé votre phrase secrète hors de cet ordinateur.");
+      this.notifications.erreur($localize`Confirmez d'abord avoir conservé votre phrase secrète hors de cet ordinateur.`);
       return Promise.resolve();
     }
     return this.executerDrive(async () => {
@@ -510,7 +517,7 @@ export class SauvegardeComponent {
       this.afficherPhraseChiffrement.set(false);
       this.confirmationCleSauvee.set(false);
       this.notifications.succes(
-        "Chiffrement Google Drive activé : vos prochaines sauvegardes seront chiffrées (.sqlite.age) avant l'envoi.",
+        $localize`Chiffrement Google Drive activé : vos prochaines sauvegardes seront chiffrées (.sqlite.age) avant l'envoi.`,
       );
     });
   }
@@ -520,38 +527,37 @@ export class SauvegardeComponent {
       const etat = await this.service.enregistrerConfigGoogleDrive({ chiffrementActif: false });
       this.gdrive.set(etat);
       this.notifications.info(
-        "Chiffrement désactivé pour les prochains envois. La clé reste dans le coffre Windows pour restaurer vos anciennes copies chiffrées.",
+        $localize`Chiffrement désactivé pour les prochains envois. La clé reste dans le coffre Windows pour restaurer vos anciennes copies chiffrées.`,
       );
     });
   }
 
   protected async effacerCleChiffrementDrive(): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Effacer la clé de chiffrement du coffre Windows ?",
-      message:
-        "Le chiffrement sera désactivé et la clé sera retirée de ce poste. Assurez-vous d'avoir conservé votre phrase secrète si vous souhaitez restaurer vos sauvegardes .sqlite.age déjà présentes sur Google Drive.",
-      libelleConfirmer: "Effacer la clé",
+      titre: $localize`Effacer la clé de chiffrement du coffre Windows ?`,
+      message: $localize`Le chiffrement sera désactivé et la clé sera retirée de ce poste. Assurez-vous d'avoir conservé votre phrase secrète si vous souhaitez restaurer vos sauvegardes .sqlite.age déjà présentes sur Google Drive.`,
+      libelleConfirmer: $localize`Effacer la clé`,
       danger: true,
     });
     if (!ok) return;
     await this.executerDrive(async () => {
       const etat = await this.service.enregistrerConfigGoogleDrive({ effacerPhraseChiffrement: true });
       this.gdrive.set(etat);
-      this.notifications.succes("Clé de chiffrement retirée du coffre Windows.");
+      this.notifications.succes($localize`Clé de chiffrement retirée du coffre Windows.`);
     });
   }
 
   protected async supprimerDrive(s: SauvegardeDrive): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: "Supprimer cette sauvegarde de Google Drive ?",
-      message: `Le fichier « ${s.nom} » sera définitivement supprimé de votre dossier Google Drive.`,
-      libelleConfirmer: "Supprimer",
+      titre: $localize`Supprimer cette sauvegarde de Google Drive ?`,
+      message: $localize`Le fichier « ${s.nom}:fichier: » sera définitivement supprimé de votre dossier Google Drive.`,
+      libelleConfirmer: $localize`Supprimer`,
       danger: true,
     });
     if (!ok) return;
     await this.executerDrive(async () => {
       await this.service.supprimerGoogleDrive(s.id);
-      this.notifications.succes(`Sauvegarde supprimée de Google Drive : ${s.nom}`);
+      this.notifications.succes($localize`Sauvegarde supprimée de Google Drive : ${s.nom}:fichier:`);
     });
   }
 }

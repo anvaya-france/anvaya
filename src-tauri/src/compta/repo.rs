@@ -18,6 +18,7 @@ use super::model::{
 };
 use super::parametres::{date_ouverte, exercice_pour};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::repo::aujourd_hui;
 
 /// Traite la file des sources à recalculer (rien à faire : retour immédiat).
@@ -196,7 +197,7 @@ fn appliquer(tx: &Transaction<'_>, ctx: &Contexte, source: &str, voulues: Vec<Ec
                         compte: compte.clone(),
                         client_id: *client_id,
                         fournisseur_id: *fournisseur_id,
-                        libelle: format!("Contre-passation : {libelle}"),
+                        libelle: format!("Contre-passation : {libelle}"), // i18n-ignorer : FEC
                         debit: (-solde).max(0),
                         credit: (*solde).max(0),
                         echeance: None,
@@ -207,7 +208,7 @@ fn appliquer(tx: &Transaction<'_>, ctx: &Contexte, source: &str, voulues: Vec<Ec
                     journal: d.journal.clone(),
                     date: date_correction.clone(),
                     piece_ref: piece,
-                    libelle: format!("Contre-passation : {libelle}"),
+                    libelle: format!("Contre-passation : {libelle}"), // i18n-ignorer : FEC
                     lignes,
                 };
                 ecrire(tx, ctx, source, &e, "contrepassation", Some(d.id), contre, bilan)?;
@@ -346,27 +347,27 @@ fn lien(conn: &Connection, source: &str, cache: &mut HashMap<String, Option<Lien
             .optional()?
             .map(|(t, n)| {
                 if t == "avoir_fournisseur" {
-                    LienSource { route: format!("/avoirs-fournisseurs/{id}"), libelle: format!("Avoir fournisseur {n}") }
+                    LienSource { route: format!("/avoirs-fournisseurs/{id}"), libelle: tr!(sens = "avoir (document)"; "Avoir fournisseur {numero}", numero = n) }
                 } else {
-                    LienSource { route: format!("/factures-fournisseurs/{id}"), libelle: format!("Facture fournisseur {n}") }
+                    LienSource { route: format!("/factures-fournisseurs/{id}"), libelle: tr!("Facture fournisseur {numero}", numero = n) }
                 }
             }),
         ("paiement", Some(id)) => conn
             .query_row("SELECT numero FROM paiements_fournisseurs WHERE id = ?1", [id], |r| r.get::<_, String>(0))
             .optional()?
-            .map(|n| LienSource { route: format!("/paiements-fournisseurs/{id}"), libelle: format!("Paiement {n}") }),
+            .map(|n| LienSource { route: format!("/paiements-fournisseurs/{id}"), libelle: tr!("Paiement {numero}", numero = n) }),
         ("virement", Some(id)) => conn
             .query_row("SELECT numero FROM virements_sepa WHERE id = ?1", [id], |r| r.get::<_, String>(0))
             .optional()?
-            .map(|n| LienSource { route: format!("/virements-sepa/{id}"), libelle: format!("Virement SEPA {n}") }),
+            .map(|n| LienSource { route: format!("/virements-sepa/{id}"), libelle: tr!("Virement SEPA {numero}", numero = n) }),
         ("vente", Some(id)) => conn
             .query_row("SELECT type, coalesce(numero, '') FROM documents_vente WHERE id = ?1", [id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
             .optional()?
             .map(|(t, n)| {
                 if t == "avoir" {
-                    LienSource { route: format!("/avoirs/{id}"), libelle: format!("Avoir {n}") }
+                    LienSource { route: format!("/avoirs/{id}"), libelle: tr!(sens = "avoir (document)"; "Avoir {numero}", numero = n) }
                 } else {
-                    LienSource { route: format!("/factures/{id}"), libelle: format!("Facture {n}") }
+                    LienSource { route: format!("/factures/{id}"), libelle: tr!("Facture {numero}", numero = n) }
                 }
             }),
         ("reglement", Some(id)) => conn
@@ -374,15 +375,15 @@ fn lien(conn: &Connection, source: &str, cache: &mut HashMap<String, Option<Lien
             .optional()?
             .map(|(sens, n)| {
                 if sens == "remboursement" {
-                    LienSource { route: "/remboursements".into(), libelle: format!("Remboursement {n}") }
+                    LienSource { route: "/remboursements".into(), libelle: tr!("Remboursement {numero}", numero = n) }
                 } else {
-                    LienSource { route: format!("/encaissements/{id}"), libelle: format!("Règlement {n}") }
+                    LienSource { route: format!("/encaissements/{id}"), libelle: tr!(sens = "règlement client"; "Règlement {numero}", numero = n) }
                 }
             }),
         ("remise", Some(id)) => conn
             .query_row("SELECT coalesce(numero, '') FROM remises_cheques WHERE id = ?1", [id], |r| r.get::<_, String>(0))
             .optional()?
-            .map(|n| LienSource { route: format!("/remises-cheques/{id}"), libelle: format!("Remise {n}") }),
+            .map(|n| LienSource { route: format!("/remises-cheques/{id}"), libelle: tr!(sens = "remise bancaire"; "Remise {numero}", numero = n) }),
         ("ecart", Some(id)) => conn
             .query_row(
                 "SELECT a.reglement_id, rg.numero, e.document_id, d.numero FROM affectations a
@@ -394,8 +395,8 @@ fn lien(conn: &Connection, source: &str, cache: &mut HashMap<String, Option<Lien
             )
             .optional()?
             .and_then(|(reglement, numero, document, facture)| match (reglement, document) {
-                (Some(r), _) => Some(LienSource { route: format!("/encaissements/{r}"), libelle: format!("Règlement {}", numero.unwrap_or_default()) }),
-                (None, Some(d)) => Some(LienSource { route: format!("/factures/{d}"), libelle: format!("Facture {}", facture.unwrap_or_default()) }),
+                (Some(r), _) => Some(LienSource { route: format!("/encaissements/{r}"), libelle: tr!(sens = "règlement client"; "Règlement {numero}", numero = numero.unwrap_or_default()) }),
+                (None, Some(d)) => Some(LienSource { route: format!("/factures/{d}"), libelle: tr!("Facture {numero}", numero = facture.unwrap_or_default()) }),
                 _ => None,
             }),
         _ => None,
@@ -462,11 +463,12 @@ pub fn anomalies(conn: &Connection) -> Resultat<Vec<Anomalie>> {
         liste.push(Anomalie {
             source: format!("reglement:{id}"),
             gravite: "avertissement".into(),
-            message: format!(
-                "Acompte {numero} reçu sans facture d'acompte ({:.2} € non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte.",
-                libre as f64 / 100.0
+            message: tr!(
+                "Acompte {numero} reçu sans facture d'acompte ({montant} € non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte.",
+                numero = numero,
+                montant = format!("{:.2}", libre as f64 / 100.0)
             ),
-            lien: Some(LienSource { route: format!("/encaissements/{id}"), libelle: format!("Règlement {numero}") }),
+            lien: Some(LienSource { route: format!("/encaissements/{id}"), libelle: tr!(sens = "règlement client"; "Règlement {numero}", numero = numero) }),
         });
     }
     Ok(liste)
@@ -476,7 +478,7 @@ pub fn anomalies(conn: &Connection) -> Resultat<Vec<Anomalie>> {
 pub fn tableau(conn: &mut Connection) -> Resultat<TableauEcritures> {
     let actualisation = actualiser(conn)?;
     let liste = conn
-        .prepare(&format!("{SELECT_RESUME} ORDER BY e.date DESC, e.id DESC"))?
+        .prepare(&format!("{SELECT_RESUME} ORDER BY e.date DESC, e.id DESC"))? // i18n-ignorer : SQL
         .query_map([], resume)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(TableauEcritures { ecritures: avec_liens(conn, liste)?, anomalies: anomalies(conn)?, actualisation })
@@ -486,7 +488,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<Ecriture> {
     let resume = conn
         .query_row(&format!("{SELECT_RESUME} WHERE e.id = ?1"), [id], resume)
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Écriture introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Écriture introuvable.")))?;
     let resume = avec_liens(conn, vec![resume])?.remove(0);
     let (exercice, contrepassation_de, validee_le, cree_le, modifie_le): (String, Option<i64>, Option<String>, String, String) = conn.query_row(
         "SELECT x.date_debut || '|' || x.date_fin, e.contrepassation_de, e.validee_le, e.cree_le, e.modifie_le

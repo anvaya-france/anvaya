@@ -41,11 +41,11 @@ export interface ReglagesImpression {
 }
 
 export const LIBELLES_ORIGINE: Record<FichierDocument["origine"], string> = {
-  emission: "Émission",
-  reconstitution: "Original reconstitué",
-  finalisation: "Finalisation",
-  envoi: "Envoi par email",
-  export: "Enregistré",
+  emission: $localize`:Origine d'un fichier PDF d'un document:Émission`,
+  reconstitution: $localize`:Origine d'un fichier PDF d'un document:Original reconstitué`,
+  finalisation: $localize`:Origine d'un fichier PDF d'un document:Finalisation`,
+  envoi: $localize`:Origine d'un fichier PDF d'un document:Envoi par email`,
+  export: $localize`:accord avec « fichier »|Origine d'un fichier PDF d'un document:Enregistré`,
 };
 
 @Injectable({ providedIn: "root" })

@@ -21,6 +21,7 @@ use serde_json::json;
 use self::tableur::CorrespondanceCsv;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::impression::fichiers::empreinte;
 use crate::ventes::mentions::{date_fr, euros_fr};
 
@@ -169,7 +170,7 @@ pub fn lire(format: FormatReleve, texte: &str, correspondance: Option<&Correspon
         FormatReleve::Camt053 => camt::lire(texte)?,
         FormatReleve::Cfonb120 => cfonb::lire(texte)?,
         FormatReleve::Csv => {
-            let c = correspondance.ok_or_else(|| AppError::validation("correspondance", "Indiquez les colonnes du fichier CSV."))?;
+            let c = correspondance.ok_or_else(|| AppError::validation("correspondance", tr!("Indiquez les colonnes du fichier CSV.")))?;
             vec![tableur::lire(texte, c)?]
         }
     };
@@ -216,11 +217,11 @@ fn nom_fichier(chemin: &Path) -> String {
 }
 
 fn lire_fichier(chemin: &Path) -> Resultat<Vec<u8>> {
-    std::fs::read(chemin).map_err(|e| AppError::validation("fichier", format!("Fichier illisible : {e}")))
+    std::fs::read(chemin).map_err(|e| AppError::validation("fichier", tr!("Fichier illisible : {erreur}", erreur = e)))
 }
 
 fn format_de(texte: &str, nom: &str) -> Resultat<FormatReleve> {
-    detecter(texte, nom).ok_or_else(|| AppError::validation("fichier", "Format inconnu : un relevé OFX, CAMT.053, CFONB 120 ou CSV est attendu."))
+    detecter(texte, nom).ok_or_else(|| AppError::validation("fichier", tr!("Format inconnu : un relevé OFX, CAMT.053, CFONB 120 ou CSV est attendu.")))
 }
 
 /// Correspondance retenue pour les fichiers CSV d'une banque.
@@ -268,16 +269,16 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
     let banque: Option<(String, Option<String>, bool)> =
         conn.query_row("SELECT nom, iban, actif FROM banques WHERE id = ?1", [banque_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
     let Some((nom_banque, iban, actif)) = banque else {
-        return Err(AppError::validation("banqueId", "Banque introuvable."));
+        return Err(AppError::validation("banqueId", tr!("Banque introuvable.")));
     };
     if !actif {
-        return Err(AppError::validation("banqueId", "Cette banque est désactivée."));
+        return Err(AppError::validation("banqueId", tr!("Cette banque est désactivée.")));
     }
     let empreinte = empreinte(octets);
     let deja: Option<String> =
         conn.query_row("SELECT importe_le FROM releves_bancaires WHERE banque_id = ?1 AND empreinte = ?2", params![banque_id, empreinte], |r| r.get(0)).optional()?;
     if let Some(le) = deja {
-        return Err(AppError::validation("fichier", format!("Ce fichier est déjà importé (le {}).", date_fr(le.get(..10).unwrap_or_default()))));
+        return Err(AppError::validation("fichier", tr!("Ce fichier est déjà importé (le {date}).", date = date_fr(le.get(..10).unwrap_or_default()))));
     }
     let texte = decoder(octets);
     let format = format_de(&texte, fichier)?;
@@ -297,14 +298,14 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
                 return Err(AppError::validation(
                     "fichier",
                     match autre {
-                        Some((nom, _)) => format!("Ce relevé est celui de la banque « {nom} », pas de « {nom_banque} »."),
-                        None => format!("Ce relevé est celui du compte {}, pas de « {nom_banque} » ({iban}).", comptes[0]),
+                        Some((nom, _)) => tr!("Ce relevé est celui de la banque « {nom} », pas de « {nom_banque} ».", nom = nom, nom_banque = nom_banque),
+                        None => tr!("Ce relevé est celui du compte {compte}, pas de « {nom_banque} » ({iban}).", compte = comptes[0], nom_banque = nom_banque, iban = iban),
                     },
                 ));
             }
         }
     } else if releves.iter().filter_map(|r| r.compte.as_deref()).collect::<std::collections::BTreeSet<_>>().len() > 1 {
-        return Err(AppError::validation("fichier", "Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banques)."));
+        return Err(AppError::validation("fichier", tr!("Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banques).")));
     }
 
     let mut bilan = BilanImport::default();
@@ -315,17 +316,17 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
         {
             return Err(AppError::validation(
                 "fichier",
-                format!(
-                    "Le relevé ne s'équilibre pas : solde initial {} + opérations {} ≠ solde final {}. Le fichier est peut-être incomplet.",
-                    euros_fr(d),
-                    euros_fr(total),
-                    euros_fr(f)
+                tr!(
+                    "Le relevé ne s'équilibre pas : solde initial {initial} + opérations {operations} ≠ solde final {fin}. Le fichier est peut-être incomplet.",
+                    initial = euros_fr(d),
+                    operations = euros_fr(total),
+                    fin = euros_fr(f)
                 ),
             ));
         }
     }
     if releves.iter().all(|r| r.operations.is_empty()) {
-        return Err(AppError::validation("fichier", "Ce relevé ne contient aucune opération."));
+        return Err(AppError::validation("fichier", tr!("Ce relevé ne contient aucune opération.")));
     }
 
     let tx = conn.transaction()?;
@@ -344,11 +345,11 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
         if let (Some((date, Some(fin))), Some(debut)) = (&precedent, r.solde_debut)
             && *fin != debut
         {
-            bilan.avertissements.push(format!(
-                "Le solde initial ({}) ne suit pas le solde final du relevé précédent du {} ({}) : un relevé manque peut-être.",
-                euros_fr(debut),
-                date_fr(date),
-                euros_fr(*fin)
+            bilan.avertissements.push(tr!(
+                "Le solde initial ({initial}) ne suit pas le solde final du relevé précédent du {date} ({fin}) : un relevé manque peut-être.",
+                initial = euros_fr(debut),
+                date = date_fr(date),
+                fin = euros_fr(*fin)
             ));
         }
         tx.execute(
@@ -389,7 +390,7 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
         )?;
     }
     if bilan.operations == 0 {
-        return Err(AppError::validation("fichier", "Toutes les opérations de ce relevé sont déjà importées."));
+        return Err(AppError::validation("fichier", tr!("Toutes les opérations de ce relevé sont déjà importées.")));
     }
     if let (FormatReleve::Csv, Some(c)) = (format, &correspondance) {
         tx.execute(

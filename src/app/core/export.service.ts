@@ -10,8 +10,8 @@ import { afficherDansLeDossier } from "./externe";
 export type FormatExport = "csv" | "xlsx";
 
 const FILTRES = {
-  csv: { name: "CSV pour Excel", extensions: ["csv"] },
-  xlsx: { name: "Classeur Excel", extensions: ["xlsx"] },
+  csv: { name: $localize`:Type de fichier dans la fenêtre d'enregistrement:CSV pour Excel`, extensions: ["csv"] },
+  xlsx: { name: $localize`:Type de fichier dans la fenêtre d'enregistrement:Classeur Excel`, extensions: ["xlsx"] },
 };
 
 /** Export des colonnes et lignes d'une liste vers un fichier choisi par l'utilisateur. */
@@ -25,7 +25,7 @@ export class ExportService {
       return;
     }
     const chemin = await choisirFichierAEnregistrer({
-      titre: "Exporter la liste",
+      titre: $localize`:Titre de la fenêtre d'enregistrement:Exporter la liste`,
       nomParDefaut: `${titre} ${dateLocale(new Date())}.${format}`,
       filtres: [FILTRES[format]],
     });
@@ -41,8 +41,8 @@ export class ExportService {
           lignes: lignes.map((l) => colonnes.map((c) => valeurExport(c, l))),
         },
       });
-      this.notifications.succes(`Export enregistré : ${nomFichier(chemin)}`, {
-        libelle: "Afficher",
+      this.notifications.succes($localize`Export enregistré : ${nomFichier(chemin)}:fichier:`, {
+        libelle: $localize`:Bouton qui montre le fichier exporté dans son dossier:Afficher`,
         executer: () => void afficherDansLeDossier(chemin),
       });
     } catch (e) {

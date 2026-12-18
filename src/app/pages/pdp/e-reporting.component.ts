@@ -28,9 +28,11 @@ import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { NotificationService } from "../../shared/ui/notifications";
 import { localeCourante } from "../../core/i18n/langue";
+import { formaterDate } from "../../core/i18n/dates";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 const jourIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const dateFr = (iso: string) => iso.split("-").reverse().join("/");
+const dateFr = (iso: string) => formaterDate(iso, "courte");
 
 /**
  * Comptabilité › États › « E-reporting » (étape 12C, docs/facture-electronique.md) : par mois, ce qui
@@ -45,15 +47,20 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, RouterLink, IconComponent, PageHeaderComponent, ListeComponent, CelluleDirective, ListeVideDirective],
   template: `
-    <app-page-header title="E-reporting" subtitle="Encaissements, ventes aux particuliers et opérations internationales à déclarer par la plateforme agréée.">
+    <app-page-header
+      title="E-reporting"
+      i18n-title
+      subtitle="Encaissements, ventes aux particuliers et opérations internationales à déclarer par la plateforme agréée."
+      i18n-subtitle
+    >
       <button type="button" class="btn btn-secondary" data-action="apercu-plateforme" [disabled]="!configure()" (click)="ouvrirApercu()">
         <app-icon name="file-text" class="size-4" />
-        Aperçu de la plateforme…
+        <ng-container i18n>Aperçu de la plateforme…</ng-container>
       </button>
       @if (envoyables().length) {
         <button type="button" class="btn btn-primary" data-action="transmettre-ereporting" [disabled]="envoi() || !configure()" (click)="transmettre()">
           <app-icon name="cloud-upload" class="size-4" />
-          Transmettre la sélection ({{ envoyables().length }})
+          <ng-container i18n>Transmettre la sélection ({{ envoyables().length // i18n(ph="nombre") }})</ng-container>
         </button>
       }
     </app-page-header>
@@ -64,21 +71,21 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <div class="flex items-center gap-1" data-ereporting="mois">
-        <button type="button" class="btn-icon p-2" aria-label="Mois précédent" (click)="decaler(-1)">
+        <button type="button" class="btn-icon p-2" aria-label="Mois précédent" i18n-aria-label (click)="decaler(-1)">
           <app-icon name="arrow-left" class="size-4" />
         </button>
         <span class="min-w-40 text-center font-medium text-zinc-900 first-letter:uppercase" data-ereporting="libelle-mois">{{ libelleMois() }}</span>
-        <button type="button" class="btn-icon p-2" aria-label="Mois suivant" (click)="decaler(1)">
+        <button type="button" class="btn-icon p-2" aria-label="Mois suivant" i18n-aria-label (click)="decaler(1)">
           <app-icon name="arrow-right" class="size-4" />
         </button>
       </div>
       <div class="ml-auto flex flex-wrap items-center gap-2 text-sm" data-ereporting="regime">
-        <label for="regime" class="text-zinc-600">Régime de TVA</label>
+        <label for="regime" class="text-zinc-600" i18n>Régime de TVA</label>
         @if (tableau()?.regime === "franchise") {
           <span class="font-medium text-zinc-900">{{ libellesRegime.franchise }}</span>
         } @else {
           <select id="regime" class="input w-auto" [(ngModel)]="regimeChoisi" name="regime">
-            <option [ngValue]="null" disabled>Choisir…</option>
+            <option [ngValue]="null" disabled i18n>Choisir…</option>
             @for (r of regimesChoisissables; track r) {
               <option [ngValue]="r">{{ libellesRegime[r] }}</option>
             }
@@ -91,7 +98,11 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
           [disabled]="enregistrementRegime() || (tableau()?.regime !== 'franchise' && !regimeChoisi)"
           (click)="enregistrerRegime()"
         >
-          {{ configure() ? "Enregistrer et transmettre" : "Enregistrer" }}
+          @if (configure()) {
+            <ng-container i18n>Enregistrer et transmettre</ng-container>
+          } @else {
+            <ng-container i18n>Enregistrer</ng-container>
+          }
         </button>
       </div>
     </div>
@@ -100,42 +111,42 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
       @if (!t.regime) {
         <div class="mb-4 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-ereporting="sans-regime">
           <app-icon name="alert-circle" class="size-5 text-amber-600" />
-          <p>Choisissez votre régime de TVA : il fixe les périodes de déclaration et leurs dates limites, et la plateforme en a besoin.</p>
+          <p i18n>Choisissez votre régime de TVA : il fixe les périodes de déclaration et leurs dates limites, et la plateforme en a besoin.</p>
         </div>
       }
       @if (avantObligation()) {
         <div class="mb-4 flex gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-ereporting="obligation">
           <app-icon name="info" class="size-5 text-sky-600" />
-          <p>L'e-reporting est obligatoire pour les opérations à partir du 1er septembre 2027. D'ici là, vous pouvez transmettre pour essayer (bac à sable).</p>
+          <p i18n>L'e-reporting est obligatoire pour les opérations à partir du 1er septembre 2027. D'ici là, vous pouvez transmettre pour essayer (bac à sable).</p>
         </div>
       }
       @if (t.tvaSurDebits) {
-        <p class="mb-4 text-sm text-zinc-600" data-ereporting="debits">Option pour la TVA sur les débits : aucun paiement ne se déclare, seulement les factures (ventes et achats à l'étranger).</p>
+        <p class="mb-4 text-sm text-zinc-600" data-ereporting="debits" i18n>Option pour la TVA sur les débits : aucun paiement ne se déclare, seulement les factures (ventes et achats à l'étranger).</p>
       }
     }
     @if (configure() === false) {
       <div class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-ereporting="non-configure">
         <app-icon name="alert-circle" class="size-5 text-amber-600" />
-        <p class="flex-1">Super PDP n'est pas encore configuré : vous pouvez tout revoir ici, la transmission demande votre compte.</p>
-        <a routerLink="/parametres/pdp" class="btn btn-secondary">Préférences › Facture électronique</a>
+        <p class="flex-1" i18n>Super PDP n'est pas encore configuré : vous pouvez tout revoir ici, la transmission demande votre compte.</p>
+        <a routerLink="/parametres/pdp" class="btn btn-secondary" i18n="Chemin de menu">Préférences › Facture électronique</a>
       </div>
     }
 
     <dl class="mb-6 grid gap-4 sm:grid-cols-4" data-ereporting="totaux">
       <div class="card p-5">
-        <dt class="text-sm text-zinc-500">À transmettre</dt>
+        <dt class="text-sm text-zinc-500" i18n="Nombre de déclarations à transmettre">À transmettre</dt>
         <dd class="mt-1 text-xl font-semibold tabular-nums" data-total="a-transmettre">{{ resume().aTransmettre }}</dd>
       </div>
       <div class="card p-5">
-        <dt class="text-sm text-zinc-500">Prochaine date limite</dt>
+        <dt class="text-sm text-zinc-500" i18n>Prochaine date limite</dt>
         <dd class="mt-1 text-xl font-semibold tabular-nums" data-total="limite">{{ resume().prochaineLimite ? dateFr(resume().prochaineLimite!) : "-" }}</dd>
       </div>
       <div class="card p-5">
-        <dt class="text-sm text-zinc-500">En retard</dt>
+        <dt class="text-sm text-zinc-500" i18n="Nombre de déclarations en retard">En retard</dt>
         <dd class="mt-1 text-xl font-semibold tabular-nums" [class.text-rose-700]="resume().enRetard > 0" data-total="retard">{{ resume().enRetard }}</dd>
       </div>
       <div class="card p-5">
-        <dt class="text-sm text-zinc-500">Transmis</dt>
+        <dt class="text-sm text-zinc-500" i18n="Nombre de déclarations transmises">Transmis</dt>
         <dd class="mt-1 text-xl font-semibold text-emerald-700 tabular-nums" data-total="transmis">{{ resume().transmises }}</dd>
       </div>
     </dl>
@@ -143,8 +154,8 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
     @if (resultats().length) {
       <div class="card mb-4 p-4" data-ereporting="resultats">
         <div class="flex items-center justify-between">
-          <p class="font-medium text-zinc-900">Résultat de la transmission</p>
-          <button type="button" class="btn-icon p-1" aria-label="Fermer le résultat" (click)="resultats.set([])">
+          <p class="font-medium text-zinc-900" i18n>Résultat de la transmission</p>
+          <button type="button" class="btn-icon p-1" aria-label="Fermer le résultat" i18n-aria-label (click)="resultats.set([])">
             <app-icon name="x" class="size-4" />
           </button>
         </div>
@@ -152,7 +163,7 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
           @for (r of resultats(); track r.cle) {
             <li class="flex gap-2" [class]="r.ok ? 'text-emerald-800' : 'text-rose-800'" [attr.data-resultat]="r.ok ? 'ok' : 'echec'">
               <app-icon [name]="r.ok ? 'check-circle' : 'alert-circle'" class="mt-0.5 size-4 shrink-0" />
-              <span>{{ libelleCle(r.cle) }} : {{ r.message }}</span>
+              <span i18n="Résultat de la transmission d'une déclaration">{{ libelleCle(r.cle) // i18n(ph="element") }} : {{ r.message // i18n(ph="message") }}</span>
             </li>
           }
         </ul>
@@ -178,8 +189,10 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
     <app-liste
       cle="e-reporting"
       titreExport="E-reporting"
+      i18n-titreExport
       colonneDate="date"
       placeholderRecherche="Document, règlement…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="elementsOnglet()"
       [cleLigne]="cle"
@@ -212,7 +225,7 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
           <span class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
             <app-icon name="landmark" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Rien à déclarer ce mois-ci dans cet onglet</p>
+          <p class="mt-4 font-medium text-zinc-900" i18n>Rien à déclarer ce mois-ci dans cet onglet</p>
         </div>
       </ng-template>
     </app-liste>
@@ -227,12 +240,16 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
       >
         <header class="flex items-center gap-3 border-b border-zinc-200 px-5 py-4">
           <h2 id="donnees-titre" class="font-medium text-zinc-900">{{ libelleNature(e) }} - {{ e.numero }}</h2>
-          <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" (click)="donneesVues.set(null)">
+          <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" i18n-aria-label (click)="donneesVues.set(null)">
             <app-icon name="x" class="size-5" />
           </button>
         </header>
         <div class="max-h-[70vh] space-y-2 overflow-auto p-5 text-sm">
-          <p class="text-zinc-600">Données {{ e.etat === "transmise" ? "transmises" : "qui seront transmises" }} à la plateforme (aucun nom de client ni de fournisseur) :</p>
+          @if (e.etat === "transmise") {
+            <p class="text-zinc-600" i18n>Données transmises à la plateforme (aucun nom de client ni de fournisseur) :</p>
+          } @else {
+            <p class="text-zinc-600" i18n>Données qui seront transmises à la plateforme (aucun nom de client ni de fournisseur) :</p>
+          }
           <pre class="rounded-lg bg-zinc-50 p-3 font-mono text-xs whitespace-pre-wrap text-zinc-800">{{ json(e.donnees) }}</pre>
         </div>
       </dialog>
@@ -246,17 +263,23 @@ const enBase = (e: ElementEreporting) => e.nature === "b2c_transaction" || e.nat
         (keydown.escape)="apercu.set(null)"
       >
         <header class="flex flex-wrap items-center gap-3 border-b border-zinc-200 px-5 py-4">
-          <h2 id="apercu-titre" class="font-medium text-zinc-900">Aperçu de la plateforme{{ a.role === "BY" ? " (achats)" : "" }}</h2>
-          <select class="input w-auto" [ngModel]="a.kind" (ngModelChange)="chargerApercu($event)" name="kind" aria-label="Données">
-            <option value="transaction">Transactions</option>
-            <option value="payment">Paiements</option>
+          <h2 id="apercu-titre" class="font-medium text-zinc-900">
+            @if (a.role === "BY") {
+              <ng-container i18n>Aperçu de la plateforme (achats)</ng-container>
+            } @else {
+              <ng-container i18n>Aperçu de la plateforme</ng-container>
+            }
+          </h2>
+          <select class="input w-auto" [ngModel]="a.kind" (ngModelChange)="chargerApercu($event)" name="kind" aria-label="Données" i18n-aria-label="Données envoyées à la plateforme">
+            <option value="transaction" i18n="Données d'e-reporting">Transactions</option>
+            <option value="payment" i18n="Données d'e-reporting">Paiements</option>
           </select>
-          <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" (click)="apercu.set(null)">
+          <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" i18n-aria-label (click)="apercu.set(null)">
             <app-icon name="x" class="size-5" />
           </button>
         </header>
         <div class="max-h-[70vh] overflow-auto p-5 text-sm">
-          <p class="mb-2 text-zinc-600">Ce que Super PDP enverra à l'administration pour la période du {{ dateFr(debut()) }}.</p>
+          <p class="mb-2 text-zinc-600" i18n>Ce que Super PDP enverra à l'administration pour la période du {{ dateFr(debut()) // i18n(ph="date") }}.</p>
           <pre class="rounded-lg bg-zinc-50 p-3 font-mono text-xs whitespace-pre-wrap text-zinc-800">{{ a.texte }}</pre>
         </div>
       </dialog>
@@ -301,9 +324,16 @@ export class EReportingComponent {
   protected readonly route = (e: ElementEreporting) =>
     e.achat ? (e.typeDocument === "avoir" ? "/avoirs-fournisseurs" : "/factures-fournisseurs") : INFO_TYPE_DOCUMENT[e.typeDocument].route;
   protected readonly etat = (e: ElementEreporting) => INFO_ETAT_DECLARATION[e.etat];
-  protected readonly libelleNature = (e: ElementEreporting) =>
-    `${LIBELLES_NATURE_DECLARATION[e.nature]}${e.regularisation ? " (régularisation)" : ""}`;
-  protected readonly categorie = (e: ElementEreporting) => (e.categorie ? `${e.categorie} : ${LIBELLES_CATEGORIE_TRANSACTION[e.categorie] ?? ""}` : "");
+  protected readonly libelleNature = (e: ElementEreporting) => {
+    const nature = LIBELLES_NATURE_DECLARATION[e.nature];
+    return e.regularisation ? $localize`:Déclaration d'e-reporting:${nature}:nature: (régularisation)` : nature;
+  };
+  protected readonly categorie = (e: ElementEreporting) => {
+    if (!e.categorie) return "";
+    const code = e.categorie;
+    const libelle = LIBELLES_CATEGORIE_TRANSACTION[e.categorie] ?? "";
+    return $localize`:Catégorie de vente, code et libellé:${code}:code: : ${libelle}:libelle:`;
+  };
   protected readonly montants = (e: ElementEreporting) => texteMontants(e.montants, enBase(e) ? "baseHt" : "ttc");
   protected readonly json = (v: unknown) => JSON.stringify(v, null, 2);
 
@@ -320,12 +350,12 @@ export class EReportingComponent {
   };
 
   protected readonly colonnes: ColonneListe<ElementEreporting>[] = [
-    { id: "date", libelle: "Date", type: "date", valeur: (e) => e.date, largeur: "w-28" },
-    { id: "document", libelle: "Document", valeur: (e) => e.numero, masquable: false, largeur: "w-56" },
-    { id: "montants", libelle: "Montants par taux", valeur: (e) => texteMontants(e.montants) },
-    { id: "total", libelle: "Total", type: "montant", valeur: (e) => euros(enBase(e) ? e.totalHt : e.totalTtc), total: true, largeur: "w-32" },
-    { id: "limite", libelle: "Date limite", type: "date", valeur: (e) => e.periode?.limite ?? null, largeur: "w-28" },
-    { id: "etat", libelle: "État", type: "statut", valeur: (e) => e.etat, texte: (e) => INFO_ETAT_DECLARATION[e.etat].libelle, largeur: "w-56" },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (e) => e.date, largeur: "w-28" },
+    { id: "document", libelle: $localize`:Colonne:Document`, valeur: (e) => e.numero, masquable: false, largeur: "w-56" },
+    { id: "montants", libelle: $localize`:Colonne:Montants par taux`, valeur: (e) => texteMontants(e.montants) },
+    { id: "total", libelle: $localize`:Colonne:Total`, type: "montant", valeur: (e) => euros(enBase(e) ? e.totalHt : e.totalTtc), total: true, largeur: "w-32" },
+    { id: "limite", libelle: $localize`:Colonne:Date limite`, type: "date", valeur: (e) => e.periode?.limite ?? null, largeur: "w-28" },
+    { id: "etat", libelle: $localize`:Colonne:État`, type: "statut", valeur: (e) => e.etat, texte: (e) => INFO_ETAT_DECLARATION[e.etat].libelle, largeur: "w-56" },
   ];
 
   constructor() {
@@ -373,8 +403,11 @@ export class EReportingComponent {
     try {
       const franchise = this.tableau()?.regime === "franchise";
       const r = await this.pdp.enregistrerRegime(franchise ? null : this.regimeChoisi);
-      if (r.message) this.notifications.erreur(`Régime enregistré, mais pas transmis à Super PDP : ${r.message}`);
-      else this.notifications.succes(r.synchronise ? "Régime de TVA enregistré et transmis à Super PDP." : "Régime de TVA enregistré.");
+      if (r.message) this.notifications.erreur($localize`Régime enregistré, mais pas transmis à Super PDP : ${r.message}:message:`);
+      else
+        this.notifications.succes(
+          r.synchronise ? $localize`Régime de TVA enregistré et transmis à Super PDP.` : $localize`Régime de TVA enregistré.`,
+        );
       await this.charger();
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -391,8 +424,17 @@ export class EReportingComponent {
       const r = await this.pdp.transmettreEreporting(cles);
       this.resultats.set(r);
       const echecs = r.filter((x) => !x.ok).length;
-      if (echecs) this.notifications.erreur(`${echecs} transmission${echecs > 1 ? "s ont" : " a"} échoué : voir le résultat.`);
-      else this.notifications.succes(`${r.length} élément${r.length > 1 ? "s transmis" : " transmis"}.`);
+      const n = r.length;
+      if (echecs) {
+        this.notifications.erreur(
+          selonNombre(echecs, {
+            one: $localize`${echecs}:nombre: transmission a échoué : voir le résultat.`,
+            other: $localize`${echecs}:nombre: transmissions ont échoué : voir le résultat.`,
+          }),
+        );
+      } else {
+        this.notifications.succes(selonNombre(n, { one: $localize`${n}:nombre: élément transmis.`, other: $localize`${n}:nombre: éléments transmis.` }));
+      }
       await this.charger();
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

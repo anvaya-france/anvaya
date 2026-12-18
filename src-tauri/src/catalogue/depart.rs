@@ -11,6 +11,7 @@ use tauri::State;
 
 use crate::configurateur::exemple::{self as exemples, Exemple};
 use crate::db::Db;
+use crate::tr;
 use crate::error::Resultat;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,16 +28,17 @@ pub enum Depart {
 }
 
 impl Depart {
-    pub fn nom(self) -> &'static str {
+    /// Nom affiché (bilan d'installation, messages).
+    pub fn nom(self) -> String {
         match self {
-            Self::Menuiserie => "Menuiserie",
-            Self::Informatique => "Informatique",
-            Self::Cycles => "Cycles",
-            Self::Electricite => "Électricité",
-            Self::Plomberie => "Plomberie, sanitaire",
-            Self::Chauffage => "Chauffage, climatisation",
-            Self::Maconnerie => "Maçonnerie, gros œuvre",
-            Self::PlatreriePeinture => "Plâtrerie, peinture",
+            Self::Menuiserie => tr!("Menuiserie"),
+            Self::Informatique => tr!("Informatique"),
+            Self::Cycles => tr!("Cycles"),
+            Self::Electricite => tr!("Électricité"),
+            Self::Plomberie => tr!("Plomberie, sanitaire"),
+            Self::Chauffage => tr!("Chauffage, climatisation"),
+            Self::Maconnerie => tr!("Maçonnerie, gros œuvre"),
+            Self::PlatreriePeinture => tr!("Plâtrerie, peinture"),
         }
     }
 
@@ -78,7 +80,7 @@ pub fn installer(conn: &mut Connection, depart: Depart) -> Resultat<BilanDepart>
         _ => None,
     };
     if let Some(json) = depart.donnees() {
-        super::exemple::installer_donnees(conn, depart.nom(), json)?;
+        super::exemple::installer_donnees(conn, &depart.nom(), json)?;
     }
     if let Some(exemple) = exemple {
         exemples::installer_exemple(conn, exemple)?;
@@ -88,7 +90,7 @@ pub fn installer(conn: &mut Connection, depart: Depart) -> Resultat<BilanDepart>
         [],
         |r| r.get(0),
     )?;
-    Ok(BilanDepart { nom: depart.nom().into(), articles: (apres - avant) as usize, produits_configurables: usize::from(exemple.is_some()) })
+    Ok(BilanDepart { nom: depart.nom(), articles: (apres - avant) as usize, produits_configurables: usize::from(exemple.is_some()) })
 }
 
 #[tauri::command]

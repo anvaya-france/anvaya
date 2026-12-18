@@ -54,20 +54,20 @@ export function filtrerParRecherche<T>(lignes: readonly T[], colonnes: ColonneLi
 export function operateursPour(type: TypeColonne): { code: Operateur; libelle: string }[] {
   if (estNumerique(type) || type === "date") {
     return [
-      { code: "egal", libelle: "égal à" },
-      { code: "inf", libelle: type === "date" ? "avant le" : "inférieur à" },
-      { code: "sup", libelle: type === "date" ? "après le" : "supérieur à" },
-      { code: "vide", libelle: "est vide" },
-      { code: "non_vide", libelle: "n'est pas vide" },
+      { code: "egal", libelle: $localize`:Filtre sur un nombre ou une date:égal à` },
+      { code: "inf", libelle: type === "date" ? $localize`:Filtre sur une date:avant le` : $localize`:Filtre sur un nombre:inférieur à` },
+      { code: "sup", libelle: type === "date" ? $localize`:Filtre sur une date:après le` : $localize`:Filtre sur un nombre:supérieur à` },
+      { code: "vide", libelle: $localize`:Filtre:est vide` },
+      { code: "non_vide", libelle: $localize`:Filtre:n'est pas vide` },
     ];
   }
   return [
-    { code: "contient", libelle: "contient" },
-    { code: "ne_contient_pas", libelle: "ne contient pas" },
-    { code: "egal", libelle: "est égal à" },
-    { code: "different", libelle: "est différent de" },
-    { code: "vide", libelle: "est vide" },
-    { code: "non_vide", libelle: "n'est pas vide" },
+    { code: "contient", libelle: $localize`:Filtre sur un texte:contient` },
+    { code: "ne_contient_pas", libelle: $localize`:Filtre sur un texte:ne contient pas` },
+    { code: "egal", libelle: $localize`:Filtre sur un texte:est égal à` },
+    { code: "different", libelle: $localize`:Filtre sur un texte:est différent de` },
+    { code: "vide", libelle: $localize`:Filtre:est vide` },
+    { code: "non_vide", libelle: $localize`:Filtre:n'est pas vide` },
   ];
 }
 
@@ -124,13 +124,13 @@ export function appliquerCriteres<T>(lignes: readonly T[], colonnes: ColonneList
 }
 
 export const LIBELLES_PERIODE: Record<CodePeriode, string> = {
-  toutes: "Toutes les dates",
-  mois: "Ce mois-ci",
-  mois_dernier: "Le mois dernier",
-  trimestre: "Ce trimestre",
-  annee: "Cette année",
-  annee_derniere: "L'année dernière",
-  personnalisee: "Période personnalisée…",
+  toutes: $localize`:Période d'une liste:Toutes les dates`,
+  mois: $localize`:Période d'une liste:Ce mois-ci`,
+  mois_dernier: $localize`:Période d'une liste:Le mois dernier`,
+  trimestre: $localize`:Période d'une liste:Ce trimestre`,
+  annee: $localize`:Période d'une liste:Cette année`,
+  annee_derniere: $localize`:Période d'une liste:L'année dernière`,
+  personnalisee: $localize`:Période d'une liste:Période personnalisée…`,
 };
 
 /** Bornes incluses `[du, au]` d'une période, relativement à `aujourdHui`. */

@@ -1,6 +1,7 @@
 //! Nettoyage et validation de la saisie d'un fournisseur.
 
 use super::model::SaisieFournisseur;
+use crate::tr;
 use crate::commun::identifiants::{bic_valide, email_valide, iban_valide, siret_valide, verifier_tva};
 use crate::commun::saisie::{compact, email, texte};
 use crate::error::{AppError, Resultat};
@@ -34,50 +35,51 @@ fn nettoyer(mut f: SaisieFournisseur) -> SaisieFournisseur {
     f
 }
 
-fn erreur<T>(champ: &str, message: &str) -> Resultat<T> {
+fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
 }
 
 fn valider(f: &SaisieFournisseur) -> Resultat<()> {
     if f.raison_sociale.is_none() {
-        return erreur("raisonSociale", "La raison sociale est obligatoire.");
+        return erreur("raisonSociale", tr!("La raison sociale est obligatoire."));
     }
     if let Some(siret) = &f.siret {
         if siret.len() != 14 || !siret.bytes().all(|b| b.is_ascii_digit()) {
-            return erreur("siret", "Le SIRET doit comporter 14 chiffres.");
+            return erreur("siret", tr!("Le SIRET doit comporter 14 chiffres."));
         }
         if !siret_valide(siret) {
-            return erreur("siret", "Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte).");
+            return erreur("siret", tr!("Ce numéro SIRET n'est pas valide (clé de contrôle incorrecte)."));
         }
     }
     if let Some(tva) = &f.tva_intracom {
         if let Err(message) = verifier_tva(tva, f.siret.as_deref()) {
-            return erreur("tvaIntracom", message);
+            return erreur("tvaIntracom", &message);
         }
     }
     if let Some(e) = &f.email {
         if !email_valide(e) {
-            return erreur("email", "Adresse email invalide.");
+            return erreur("email", tr!("Adresse email invalide."));
         }
     }
+    f.langue.verifier_pour_documents("langue")?;
     adresses::valider(TypeTiers::Fournisseur, f.adresse.as_ref(), &f.autres_adresses)?;
     contacts::valider(&f.contacts)?;
     if let Some(compte) = &f.compte_charge {
         if !(compte.starts_with('6') || compte.starts_with('2')) {
             return erreur(
                 "compteCharge",
-                "Choisissez un compte de charge (classe 6, ex. 601 ou 607) ou d'immobilisation (classe 2).",
+                tr!("Choisissez un compte de charge (classe 6, ex. 601 ou 607) ou d'immobilisation (classe 2)."),
             );
         }
     }
     if let Some(iban) = &f.iban {
         if !iban_valide(iban) {
-            return erreur("iban", "Cet IBAN n'est pas valide (vérifiez les caractères et la clé).");
+            return erreur("iban", tr!("Cet IBAN n'est pas valide (vérifiez les caractères et la clé)."));
         }
     }
     if let Some(bic) = &f.bic {
         if !bic_valide(bic) {
-            return erreur("bic", "Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882).");
+            return erreur("bic", tr!("Le BIC comporte 8 ou 11 caractères (ex. AGRIFRPP882)."));
         }
     }
     Ok(())

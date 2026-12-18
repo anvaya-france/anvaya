@@ -18,6 +18,7 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::commun::preferences;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::societes::Courante;
 use crate::ventes::model::DocumentDetail;
 use crate::ventes::repo;
@@ -135,7 +136,7 @@ pub fn copier_si_demande(conn: &Connection, etat: &EtatImpression, d: &DocumentD
         }
         Ok(())
     };
-    essai().err().map(|e| format!("Le PDF n'a pas été copié dans le dossier des documents : {e}"))
+    essai().err().map(|e| tr!("Le PDF n'a pas été copié dans le dossier des documents : {erreur}", erreur = e))
 }
 
 #[derive(Debug, Serialize)]
@@ -190,7 +191,7 @@ pub async fn ouvrir_pdf_document_vente(app: AppHandle, db: State<'_, Db>, etat: 
     };
     app.opener()
         .open_path(chemin.display().to_string(), None::<&str>)
-        .map_err(|e| AppError::validation("pdf", format!("Le PDF n'a pas pu être ouvert : {e}")))?;
+        .map_err(|e| AppError::validation("pdf", tr!("Le PDF n'a pas pu être ouvert : {erreur}", erreur = e)))?;
     Ok(chemin.display().to_string())
 }
 
@@ -221,7 +222,7 @@ pub async fn enregistrer_reglages_impression(
     let dossier = reglages_saisis.dossier.map(|d| d.trim().to_string()).filter(|d| !d.is_empty());
     if let Some(d) = &dossier {
         if !Path::new(d).is_absolute() {
-            return Err(AppError::validation("dossier", "Choisissez un dossier complet (avec sa lettre de lecteur)."));
+            return Err(AppError::validation("dossier", tr!("Choisissez un dossier complet (avec sa lettre de lecteur).")));
         }
     }
     preferences::ecrire(&conn, CLE_DOSSIER, &dossier.map(Value::String).unwrap_or(Value::Null))?;
@@ -242,7 +243,7 @@ pub fn copier_piece_si_demande(conn: &Connection, etat: &EtatImpression, t: Type
         }
         Ok(())
     };
-    essai().err().map(|e| format!("Le PDF n'a pas été copié dans le dossier des documents : {e}"))
+    essai().err().map(|e| tr!("Le PDF n'a pas été copié dans le dossier des documents : {erreur}", erreur = e))
 }
 
 #[tauri::command]
@@ -256,7 +257,7 @@ pub async fn apercu_piece(db: State<'_, Db>, etat: State<'_, EtatImpression>, ty
 /// archivé : ces états se recalculent à la demande.
 #[tauri::command]
 pub async fn enregistrer_apercu(etat: State<'_, EtatImpression>, jeton: String, chemin: String) -> Resultat<()> {
-    let octets = etat.apercu(&jeton).ok_or_else(|| AppError::validation("jeton", "Cet aperçu n'est plus disponible : rouvrez-le."))?;
+    let octets = etat.apercu(&jeton).ok_or_else(|| AppError::validation("jeton", tr!("Cet aperçu n'est plus disponible : rouvrez-le.")))?;
     ecrire(Path::new(&chemin), &octets)
 }
 
@@ -288,7 +289,7 @@ pub async fn ouvrir_pdf_piece(app: AppHandle, db: State<'_, Db>, etat: State<'_,
     };
     app.opener()
         .open_path(chemin.display().to_string(), None::<&str>)
-        .map_err(|e| AppError::validation("pdf", format!("Le PDF n'a pas pu être ouvert : {e}")))?;
+        .map_err(|e| AppError::validation("pdf", tr!("Le PDF n'a pas pu être ouvert : {erreur}", erreur = e)))?;
     Ok(chemin.display().to_string())
 }
 

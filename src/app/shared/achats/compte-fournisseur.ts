@@ -28,12 +28,12 @@ const aujourdHui = () => {
     <div class="space-y-4" data-compte-fournisseur>
       <div class="flex flex-wrap items-end gap-4">
         <label class="block">
-          <span class="label">Au</span>
+          <span class="label" i18n="Date du compte fournisseur">Au</span>
           <input type="date" class="input" name="au" [(ngModel)]="au" (ngModelChange)="charger()" data-compte="au" />
         </label>
         <a [routerLink]="['/paiements-fournisseurs', 'nouveau']" [queryParams]="{ fournisseur: fournisseurId() }" class="btn btn-primary ml-auto" data-action="payer_fournisseur">
           <app-icon name="euro" class="size-4" />
-          Payer…
+          <ng-container i18n="Bouton qui paie le fournisseur">Payer…</ng-container>
         </a>
       </div>
       @if (erreur(); as message) {
@@ -41,21 +41,21 @@ const aujourdHui = () => {
       }
       @if (compte(); as c) {
         <div class="grid gap-3 sm:grid-cols-4">
-          <div class="card p-4"><p class="text-xs text-zinc-500">Reste à payer</p><p class="text-lg font-semibold tabular-nums" data-compte="a-payer">{{ euros(c.aPayer) | currency: "EUR" }}</p></div>
-          <div class="card p-4"><p class="text-xs text-zinc-500">Dont en retard</p><p class="text-lg font-semibold text-rose-700 tabular-nums">{{ euros(c.enRetard) | currency: "EUR" }}</p></div>
-          <div class="card p-4"><p class="text-xs text-zinc-500">Avoirs à imputer</p><p class="text-lg font-semibold text-emerald-700 tabular-nums">{{ euros(c.avoirs) | currency: "EUR" }}</p></div>
-          <div class="card p-4"><p class="text-xs text-zinc-500">Solde dû</p><p class="text-lg font-semibold tabular-nums" data-compte="solde">{{ euros(c.solde) | currency: "EUR" }}</p></div>
+          <div class="card p-4"><p class="text-xs text-zinc-500" i18n>Reste à payer</p><p class="text-lg font-semibold tabular-nums" data-compte="a-payer">{{ euros(c.aPayer) | currency: "EUR" }}</p></div>
+          <div class="card p-4"><p class="text-xs text-zinc-500" i18n>Dont en retard</p><p class="text-lg font-semibold text-rose-700 tabular-nums">{{ euros(c.enRetard) | currency: "EUR" }}</p></div>
+          <div class="card p-4"><p class="text-xs text-zinc-500" i18n>Avoirs à imputer</p><p class="text-lg font-semibold text-emerald-700 tabular-nums">{{ euros(c.avoirs) | currency: "EUR" }}</p></div>
+          <div class="card p-4"><p class="text-xs text-zinc-500" i18n="solde comptable|Solde dû au fournisseur">Solde dû</p><p class="text-lg font-semibold tabular-nums" data-compte="solde">{{ euros(c.solde) | currency: "EUR" }}</p></div>
         </div>
         <section class="card overflow-hidden">
           <table class="w-full text-sm" data-compte="mouvements">
             <thead class="bg-zinc-50 text-left text-xs text-zinc-500">
               <tr>
-                <th class="px-3 py-2">Date</th>
-                <th class="px-3 py-2">Pièce</th>
-                <th class="px-3 py-2">Libellé</th>
-                <th class="px-3 py-2 text-right">Dû</th>
-                <th class="px-3 py-2 text-right">Réglé</th>
-                <th class="px-3 py-2 text-right">Solde</th>
+                <th class="px-3 py-2" i18n="Colonne">Date</th>
+                <th class="px-3 py-2" i18n="Colonne, numéro de la pièce">Pièce</th>
+                <th class="px-3 py-2" i18n="Colonne">Libellé</th>
+                <th class="px-3 py-2 text-right" i18n="Colonne, montant dû">Dû</th>
+                <th class="px-3 py-2 text-right" i18n="Colonne, montant réglé">Réglé</th>
+                <th class="px-3 py-2 text-right" i18n="solde comptable|Colonne">Solde</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-zinc-100">
@@ -69,7 +69,7 @@ const aujourdHui = () => {
                   <td class="px-3 py-2 text-right font-medium tabular-nums">{{ euros(m.solde) | currency: "EUR" }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="px-3 py-8 text-center text-zinc-500">Aucune facture ni paiement à cette date.</td></tr>
+                <tr><td colspan="6" class="px-3 py-8 text-center text-zinc-500" i18n>Aucune facture ni paiement à cette date.</td></tr>
               }
             </tbody>
           </table>

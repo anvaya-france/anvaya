@@ -80,7 +80,7 @@ pub fn lire_pref(conn: &Connection) -> Resultat<PrefGdrive> {
 
 pub fn ecrire_pref(conn: &Connection, pref: &PrefGdrive) -> Resultat<()> {
     let v = serde_json::to_value(pref)
-        .map_err(|e| AppError::base(format!("Sérialisation des réglages Google Drive : {e}")))?;
+        .map_err(|e| AppError::base(crate::tr!("Sérialisation des réglages Google Drive : {erreur}", erreur = e)))?;
     preferences::ecrire(conn, CLE_PREFERENCE, &v)
 }
 
@@ -101,7 +101,7 @@ pub fn ecrire_secrets(chemin_base: &Path, secrets: &SecretsGdrive) -> Resultat<(
         coffre::effacer(&cle)
     } else {
         let json = serde_json::to_string(secrets)
-            .map_err(|e| AppError::base(format!("Sérialisation des jetons Google Drive : {e}")))?;
+            .map_err(|e| AppError::base(crate::tr!("Sérialisation des jetons Google Drive : {erreur}", erreur = e)))?;
         coffre::ecrire(&cle, &json)
     }
 }
@@ -182,7 +182,7 @@ pub fn enregistrer_config(
         if !(1..=50).contains(&conserver) {
             return Err(AppError::validation(
                 "conserver",
-                "Indiquez un nombre de sauvegardes Google Drive entre 1 et 50.",
+                crate::tr!("Indiquez un nombre de sauvegardes Google Drive entre 1 et 50."),
             ));
         }
         pref.conserver = conserver;
@@ -201,7 +201,7 @@ pub fn enregistrer_config(
                 if id.len() < 12 {
                     return Err(AppError::validation(
                         "clientId",
-                        "Cet identifiant client OAuth Google semble trop court.",
+                        crate::tr!("Cet identifiant client OAuth Google semble trop court."),
                     ));
                 }
                 let change = pref.client_id.as_deref() != Some(id);
@@ -236,7 +236,7 @@ pub fn enregistrer_config(
             if actif && secrets.phrase_chiffrement.as_deref().map(str::trim).unwrap_or("").is_empty() {
                 return Err(AppError::validation(
                     "chiffrement",
-                    "Saisissez ou générez d'abord une phrase secrète pour activer le chiffrement Google Drive.",
+                    crate::tr!("Saisissez ou générez d'abord une phrase secrète pour activer le chiffrement Google Drive."),
                 ));
             }
             pref.chiffrement_actif = actif;

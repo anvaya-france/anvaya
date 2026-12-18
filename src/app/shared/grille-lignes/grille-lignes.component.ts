@@ -62,14 +62,14 @@ type Colonne = "code" | "designation" | "quantite" | "unite" | "prixUnitaire" | 
 export const OPTIONS_TVA_SIMPLES: OptionTva[] = [2000, 1000, 550, 0].map((taux) => ({
   id: null,
   taux,
-  libelle: `${versDecimaleLocale(String(taux / 100))} %`,
+  libelle: $localize`:Pourcentage:${versDecimaleLocale(String(taux / 100))}:valeur: %`,
 }));
 
 /** Libellé d'un taux dans les totaux : « TVA 20 % », ou le nom du taux (« Autoliquidation… »). */
 export function libelleTotalTva(taux: number, libelle: string | null | undefined): string {
   if (libelle?.startsWith("TVA")) return libelle;
   if (libelle && !/^\d/.test(libelle)) return libelle;
-  return `TVA ${versDecimaleLocale(String(taux / 100))} %`;
+  return $localize`:Ligne de total par taux de TVA:TVA ${versDecimaleLocale(String(taux / 100))}:taux: %`;
 }
 
 const POSITIONS: ConnectedPosition[] = [
@@ -180,6 +180,14 @@ export class GrilleLignesComponent {
   private readonly configurables = computed(() => new Set((this.articles() ?? []).filter((a) => a.configurable).map((a) => a.id)));
 
   protected readonly memeTva = memeTva;
+  protected readonly textes = {
+    produitConfigure: $localize`Produit configuré : reconfigurez-le, ou supprimez la ligne pour changer d'article.`,
+    chercher: $localize`:Recherche d'un article par son code:Chercher…`,
+    deplacer: (n: number) => $localize`Déplacer la ligne ${n}:numero:`,
+    configurer: (n: number) => $localize`Configurer la ligne ${n}:numero:`,
+    voirConfiguration: (n: number) => $localize`Voir la configuration de la ligne ${n}:numero:`,
+    supprimer: (n: number) => $localize`Supprimer la ligne ${n}:numero:`,
+  };
   protected readonly euros = euros;
   protected readonly positions = POSITIONS;
 
@@ -220,12 +228,12 @@ export class GrilleLignesComponent {
     const actuel = ligne.controls.tva.value;
     const options = this.optionsTva();
     if (options.some((o) => memeTva(o, actuel))) return options;
-    return [...options, { ...actuel, libelle: `${versDecimaleLocale(String(actuel.taux / 100))} % (désactivé)` }];
+    return [...options, { ...actuel, libelle: $localize`:accord avec « taux »|Taux de TVA désactivé:${versDecimaleLocale(String(actuel.taux / 100))}:taux: % (désactivé)` }];
   }
 
   protected libelleTva(ligne: GroupeLigne): string {
     const tva = ligne.controls.tva.value;
-    return this.optionsTva().find((o) => memeTva(o, tva))?.libelle ?? `${versDecimaleLocale(String(tva.taux / 100))} %`;
+    return this.optionsTva().find((o) => memeTva(o, tva))?.libelle ?? $localize`:Pourcentage:${versDecimaleLocale(String(tva.taux / 100))}:valeur: %`;
   }
 
   protected totalLigne(i: number): number | null {

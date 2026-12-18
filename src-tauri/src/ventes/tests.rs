@@ -1464,3 +1464,72 @@ mod sous_lignes {
         assert_eq!(repo::lire(&conn, d.id).unwrap().lignes.len(), 2, "rien n'est supprimé");
     }
 }
+
+#[test]
+fn langue_du_document_copiee_du_client_puis_du_document() {
+    use crate::i18n::Langue;
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let t20 = taux(&conn, 2000);
+    let client = particulier(&mut conn, "Smith", None);
+    let fiche = clients::lire(&conn, client).unwrap();
+    assert_eq!(fiche.langue, Langue::Fr, "français par défaut");
+    let mut saisie = SaisieClient {
+        type_client: fiche.type_client,
+        nom: fiche.nom.clone(),
+        prenom: fiche.prenom.clone(),
+        adresse: fiche.adresse.clone(),
+        langue: Langue::EnGb,
+        ..Default::default()
+    };
+    assert_eq!(clients::modifier(&mut conn, client, saisie.clone()).unwrap().langue, Langue::EnGb);
+
+    // Un nouveau document prend la langue du client.
+    assert_eq!(repo::infos_client(&conn, client).unwrap().langue, Langue::EnGb);
+    let s = repo::nouveau(&conn, TypeDocument::Devis, Some(client), None).unwrap();
+    assert_eq!(s.langue, Langue::EnGb);
+    let d = repo::creer(&mut conn, SaisieDocument { lignes: vec![SaisieLigne::libre("Bookcase", 1_000, 1_000_000, t20)], ..s }).unwrap();
+    assert_eq!(d.langue, Langue::EnGb);
+
+    // Modifiable en brouillon, comme le reste de l'en-tête ; jamais la pseudo-langue.
+    let d = repo::modifier(&mut conn, d.id, SaisieDocument { langue: Langue::EsEs, ..SaisieDocument::depuis(&d) }).unwrap();
+    assert_eq!(d.langue, Langue::EsEs);
+    let refus = repo::modifier(&mut conn, d.id, SaisieDocument { langue: Langue::Pseudo, ..SaisieDocument::depuis(&d) });
+    assert_eq!(champ(refus.unwrap_err()), "langue");
+
+    // Changer la langue du client ne touche pas les documents existants.
+    saisie.langue = Langue::Fr;
+    clients::modifier(&mut conn, client, saisie).unwrap();
+    assert_eq!(repo::lire(&conn, d.id).unwrap().langue, Langue::EsEs);
+
+    // Duplication, transformation, facture, avoir : la langue du document d'origine.
+    assert_eq!(repo::dupliquer(&mut conn, d.id).unwrap().langue, Langue::EsEs, "duplication");
+    etat(&mut conn, d.id, Action::Finaliser).unwrap();
+    let c = transferts::transformer(&mut conn, d.id, TypeDocument::CommandeClient).unwrap();
+    assert_eq!(c.langue, Langue::EsEs, "commande");
+    let f = transferts::facturer(&mut conn, c.id, demande(NatureFacture::Standard)).unwrap();
+    assert_eq!(f.langue, Langue::EsEs, "facture");
+    let f = emettre(&mut conn, f.id).unwrap();
+    assert_eq!(f.langue, Langue::EsEs, "l'émission garde la langue");
+    assert!(conn.execute("UPDATE documents_vente SET langue = 'fr' WHERE id = ?1", [f.id]).is_err(), "figée à l'émission");
+    let av = transferts::crediter(&mut conn, f.id, NatureAvoir::Annulation).unwrap();
+    assert_eq!(av.langue, Langue::EsEs, "avoir");
+}
+
+#[test]
+fn langue_d_un_acompte_et_d_une_situation() {
+    use crate::i18n::Langue;
+    let mut conn = ouvrir_en_memoire();
+    let d = devis_tilleuls(&mut conn);
+    // Devis en anglais pour un client passé depuis à l'espagnol : les factures suivent le devis.
+    conn.execute("UPDATE documents_vente SET langue = 'en-GB' WHERE id = ?1", [d.id]).unwrap();
+    conn.execute("UPDATE clients SET langue = 'es-ES' WHERE id = ?1", [d.client_id]).unwrap();
+    let a = transferts::facturer(&mut conn, d.id, DemandeFacture { acompte_pourcent: Some(3000), ..demande(NatureFacture::Acompte) }).unwrap();
+    assert_eq!(a.langue, Langue::EnGb, "acompte");
+    emettre(&mut conn, a.id).unwrap();
+    let s = transferts::facturer(&mut conn, d.id, DemandeFacture { avancement: Some(5000), ..demande(NatureFacture::Situation) }).unwrap();
+    assert_eq!(s.langue, Langue::EnGb, "situation");
+    emettre(&mut conn, s.id).unwrap();
+    let solde = transferts::facturer(&mut conn, d.id, demande(NatureFacture::Solde)).unwrap();
+    assert_eq!(solde.langue, Langue::EnGb, "solde");
+}

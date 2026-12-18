@@ -24,7 +24,11 @@ interface LigneEcheance {
   factureEtat: Echeance["factureEtat"];
 }
 
-const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situation", solde: "Solde" };
+const LIBELLES: Record<string, string> = {
+  acompte: $localize`:Nature d'une échéance de facturation:Acompte`,
+  situation: $localize`:Nature d'une échéance de facturation:Situation`,
+  solde: $localize`:facture de solde|Nature d'une échéance de facturation:Solde`,
+};
 
 /**
  * Échéancier de facturation d'un devis ou d'une commande : acomptes, situations (avancement
@@ -41,11 +45,11 @@ const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situa
         <table class="w-full min-w-[48rem] text-sm">
           <thead>
             <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
-              <th class="px-3 py-2.5">Libellé</th>
-              <th class="w-36 px-3 py-2.5">Nature</th>
-              <th class="w-40 px-3 py-2.5">Montant</th>
-              <th class="w-40 px-3 py-2.5">Date prévue</th>
-              <th class="w-48 px-3 py-2.5">Facture</th>
+              <th class="px-3 py-2.5" i18n="Colonne">Libellé</th>
+              <th class="w-36 px-3 py-2.5" i18n="Colonne, nature d'une échéance de facturation">Nature</th>
+              <th class="w-40 px-3 py-2.5" i18n="Colonne">Montant</th>
+              <th class="w-40 px-3 py-2.5" i18n="Colonne">Date prévue</th>
+              <th class="w-48 px-3 py-2.5" i18n="Colonne">Facture</th>
               <th class="w-10"></th>
             </tr>
           </thead>
@@ -59,26 +63,36 @@ const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situa
                   <td class="px-3 py-2">{{ l.datePrevue | dateApp: "moyenne" }}</td>
                   <td class="px-3 py-2">
                     <a [routerLink]="['/factures', l.factureId]" class="font-medium text-zinc-900 hover:underline">
-                      {{ l.factureNumero ?? "Prévisionnelle" }}
+                      @if (l.factureNumero) {
+                        {{ l.factureNumero }}
+                      } @else {
+                        <ng-container i18n="accord avec « facture »|Facture prévisionnelle sans numéro">Prévisionnelle</ng-container>
+                      }
                     </a>
-                    <span class="ml-1 text-xs text-zinc-500">{{ l.factureEtat === "emis" ? "émise" : "brouillon" }}</span>
+                    <span class="ml-1 text-xs text-zinc-500">
+                      @if (l.factureEtat === "emis") {
+                        <ng-container i18n="accord avec « facture »|État d'une facture, en minuscules">émise</ng-container>
+                      } @else {
+                        <ng-container i18n="État d'une facture, en minuscules">brouillon</ng-container>
+                      }
+                    </span>
                   </td>
                   <td></td>
                 } @else {
-                  <td class="px-1 py-1"><input class="cellule" [(ngModel)]="l.libelle" [disabled]="!modifiable()" aria-label="Libellé" /></td>
+                  <td class="px-1 py-1"><input class="cellule" [(ngModel)]="l.libelle" [disabled]="!modifiable()" aria-label="Libellé" i18n-aria-label="Colonne" /></td>
                   <td class="px-1 py-1">
-                    <select class="cellule" [(ngModel)]="l.nature" [disabled]="!modifiable()" aria-label="Nature">
-                      <option value="acompte">Acompte</option>
-                      <option value="situation">Situation</option>
-                      <option value="solde">Solde</option>
+                    <select class="cellule" [(ngModel)]="l.nature" [disabled]="!modifiable()" aria-label="Nature" i18n-aria-label="Colonne, nature d'une échéance de facturation">
+                      <option value="acompte" i18n="Nature d'une échéance de facturation">Acompte</option>
+                      <option value="situation" i18n="Nature d'une échéance de facturation">Situation</option>
+                      <option value="solde" i18n="facture de solde|Nature d'une échéance de facturation">Solde</option>
                     </select>
                   </td>
                   <td class="px-1 py-1">
                     @if (l.nature !== "solde") {
                       <span class="flex items-center gap-1">
-                        <input class="cellule text-right" inputmode="decimal" [(ngModel)]="l.valeur" [disabled]="!modifiable()" aria-label="Valeur" />
+                        <input class="cellule text-right" inputmode="decimal" [(ngModel)]="l.valeur" [disabled]="!modifiable()" aria-label="Valeur" i18n-aria-label="Valeur d'une échéance, pourcentage ou montant" />
                         @if (l.nature === "acompte") {
-                          <select class="cellule w-16" [(ngModel)]="l.enMontant" [disabled]="!modifiable()" aria-label="Unité">
+                          <select class="cellule w-16" [(ngModel)]="l.enMontant" [disabled]="!modifiable()" aria-label="Unité" i18n-aria-label="Unité d'une échéance, pourcentage ou euros">
                             <option [ngValue]="false">%</option>
                             <option [ngValue]="true">€</option>
                           </select>
@@ -88,11 +102,11 @@ const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situa
                       </span>
                     }
                   </td>
-                  <td class="px-1 py-1"><input type="date" class="cellule" [(ngModel)]="l.datePrevue" [disabled]="!modifiable()" aria-label="Date prévue" /></td>
-                  <td class="px-3 py-2 text-xs text-zinc-500">À facturer</td>
+                  <td class="px-1 py-1"><input type="date" class="cellule" [(ngModel)]="l.datePrevue" [disabled]="!modifiable()" aria-label="Date prévue" i18n-aria-label="Colonne" /></td>
+                  <td class="px-3 py-2 text-xs text-zinc-500" i18n="Échéance pas encore facturée">À facturer</td>
                   <td class="px-1 text-right">
                     @if (modifiable()) {
-                      <button type="button" class="btn-icon p-1.5" [attr.aria-label]="'Retirer l\\'échéance ' + (i + 1)" (click)="retirer(i)">
+                      <button type="button" class="btn-icon p-1.5" [attr.aria-label]="libelleRetirer(i + 1)" (click)="retirer(i)">
                         <app-icon name="trash" class="size-4" />
                       </button>
                     }
@@ -100,7 +114,7 @@ const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situa
                 }
               </tr>
             } @empty {
-              <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-500">Aucune échéance. Ajoutez un acompte, des situations et le solde.</td></tr>
+              <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-500" i18n="Échéancier de facturation vide">Aucune échéance. Ajoutez un acompte, des situations et le solde.</td></tr>
             }
           </tbody>
         </table>
@@ -109,13 +123,13 @@ const LIBELLES: Record<string, string> = { acompte: "Acompte", situation: "Situa
         <div class="flex flex-wrap justify-between gap-2 border-t border-zinc-200 p-4">
           <button type="button" class="btn btn-secondary" data-echeancier="ajouter" (click)="ajouter()">
             <app-icon name="plus" class="size-4" />
-            Échéance
+            <ng-container i18n="Bouton qui ajoute une étape à l'échéancier de facturation">Échéance</ng-container>
           </button>
           <div class="flex gap-2">
-            <button type="button" class="btn btn-secondary" data-echeancier="enregistrer" [disabled]="envoi()" (click)="enregistrer()">Enregistrer</button>
+            <button type="button" class="btn btn-secondary" data-echeancier="enregistrer" [disabled]="envoi()" (click)="enregistrer()" i18n>Enregistrer</button>
             <button type="button" class="btn btn-primary" data-echeancier="generer" [disabled]="envoi()" (click)="generer()">
               <app-icon name="file-check" class="size-4" />
-              Générer les factures prévisionnelles
+              <ng-container i18n>Générer les factures prévisionnelles</ng-container>
             </button>
           </div>
         </div>
@@ -168,8 +182,12 @@ export class EcheancierDocumentComponent {
   }
 
   protected texteValeur(l: LigneEcheance): string {
-    if (l.nature === "solde") return "Reste";
-    return l.enMontant ? `${l.valeur} € TTC` : `${l.valeur} %`;
+    if (l.nature === "solde") return $localize`:Montant de l'échéance de solde, ce qui reste à facturer:Reste`;
+    return l.enMontant ? $localize`:Montant toutes taxes comprises:${l.valeur}:montant: € TTC` : $localize`:Pourcentage:${l.valeur}:valeur: %`;
+  }
+
+  protected libelleRetirer(n: number): string {
+    return $localize`:Bouton qui retire une étape de l'échéancier de facturation:Retirer l'échéance ${n}:numero:`;
   }
 
   protected ajouter(): void {
@@ -204,7 +222,7 @@ export class EcheancierDocumentComponent {
     this.envoi.set(true);
     try {
       this.remplir(await this.service.enregistrerEcheancier(this.documentId(), this.versEcheances()));
-      this.notifications.succes("Échéancier enregistré.");
+      this.notifications.succes($localize`Échéancier enregistré.`);
       return true;
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
@@ -219,7 +237,7 @@ export class EcheancierDocumentComponent {
     this.envoi.set(true);
     try {
       this.remplir(await this.service.genererPrevisionnelles(this.documentId()));
-      this.notifications.succes("Factures prévisionnelles créées (brouillons datés).");
+      this.notifications.succes($localize`Factures prévisionnelles créées (brouillons datés).`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {

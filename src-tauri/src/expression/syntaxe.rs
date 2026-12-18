@@ -5,6 +5,7 @@ use rust_decimal::Decimal;
 
 use super::lexique::{decouper, Jeton, JetonPos};
 use super::{Etendue, ErreurExpression, ResultatExpr, LONGUEUR_MAX, PROFONDEUR_MAX};
+use crate::tr;
 
 /// Opérateurs binaires enchaînés au plus dans une formule (la profondeur de l'arbre).
 pub const CHAINE_MAX: usize = 200;
@@ -115,12 +116,12 @@ impl Expression {
     pub fn analyser(texte: &str) -> ResultatExpr<Self> {
         let longueur = texte.chars().count();
         if texte.trim().is_empty() {
-            return Err(ErreurExpression::new(Etendue::new(0, 0), "Saisissez une formule."));
+            return Err(ErreurExpression::new(Etendue::new(0, 0), tr!("Saisissez une formule.")));
         }
         if longueur > LONGUEUR_MAX {
             return Err(ErreurExpression::new(
                 Etendue::new(LONGUEUR_MAX, longueur),
-                format!("Formule trop longue : {LONGUEUR_MAX} caractères au plus."),
+                tr!("Formule trop longue : {longueur_max} caractères au plus.", longueur_max = LONGUEUR_MAX),
             ));
         }
         let jetons = decouper(texte)?;
@@ -143,7 +144,7 @@ impl Expression {
         // au total refusaient des formules ordinaires). Une chaîne `a OR b OR …` reste bornée à
         // 200 maillons, comme avant.
         if hauteur(&racine) > CHAINE_MAX {
-            return erreur(racine.etendue, format!("Formule trop longue : {CHAINE_MAX} opérations enchaînées au plus."));
+            return erreur(racine.etendue, tr!("Formule trop longue : {chaine_max} opérations enchaînées au plus.", chaine_max = CHAINE_MAX));
         }
         Ok(Self { texte: texte.to_string(), racine, virgules_decimales })
     }
@@ -258,7 +259,7 @@ impl Analyseur {
     fn entrer(&mut self) -> ResultatExpr<()> {
         self.profondeur += 1;
         if self.profondeur > PROFONDEUR_MAX {
-            return erreur(self.courant().etendue, "Formule trop imbriquée.");
+            return erreur(self.courant().etendue, tr!("Formule trop imbriquée."));
         }
         Ok(())
     }
@@ -273,13 +274,13 @@ impl Analyseur {
     fn enchainer(&mut self) -> ResultatExpr<()> {
         self.chaine += 1;
         if self.chaine > super::LONGUEUR_MAX {
-            return erreur(self.courant().etendue, format!("Formule trop longue : {CHAINE_MAX} opérations enchaînées au plus."));
+            return erreur(self.courant().etendue, tr!("Formule trop longue : {chaine_max} opérations enchaînées au plus.", chaine_max = CHAINE_MAX));
         }
         Ok(())
     }
 
     /// Message pour une virgule mal placée : décimale écrite à la française, ou virgule en trop.
-    fn message_virgule(&self) -> &'static str {
+    fn message_virgule(&self) -> String {
         let i = self.position;
         let colle = |a: &JetonPos, b: &JetonPos| a.etendue.fin == b.etendue.debut;
         if i > 0
@@ -289,9 +290,9 @@ impl Analyseur {
             && colle(&self.jetons[i - 1], &self.jetons[i])
             && colle(&self.jetons[i], &self.jetons[i + 1])
         {
-            "Les décimales s'écrivent avec un point : 1.5 (la virgule sépare les arguments d'une fonction)."
+            tr!("Les décimales s'écrivent avec un point : 1.5 (la virgule sépare les arguments d'une fonction).")
         } else {
-            "Virgule inattendue : les virgules séparent les arguments d'une fonction, ex. round(x, 2)."
+            tr!("Virgule inattendue : les virgules séparent les arguments d'une fonction, ex. round(x, 2).")
         }
     }
 
@@ -300,10 +301,10 @@ impl Analyseur {
         let j = self.courant();
         match &j.jeton {
             Jeton::Fin => Ok(()),
-            Jeton::ParenD => erreur(j.etendue, "Parenthèse fermante en trop."),
+            Jeton::ParenD => erreur(j.etendue, tr!("Parenthèse fermante en trop.")),
             Jeton::Virgule => erreur(j.etendue, self.message_virgule()),
-            Jeton::CrochetD => erreur(j.etendue, "Crochet fermant en trop."),
-            _ => erreur(j.etendue, "Opération manquante entre deux valeurs (ex. +, *, =, AND)."),
+            Jeton::CrochetD => erreur(j.etendue, tr!("Crochet fermant en trop.")),
+            _ => erreur(j.etendue, tr!("Opération manquante entre deux valeurs (ex. +, *, =, AND).")),
         }
     }
 
@@ -375,7 +376,7 @@ impl Analyseur {
         if self.operateur_comparaison().is_some() || self.voir() == &Jeton::Dans {
             return erreur(
                 self.courant().etendue,
-                "Une seule comparaison à la fois : reliez-les avec AND (ex. largeur >= 400 AND largeur <= 1600).",
+                tr!("Une seule comparaison à la fois : reliez-les avec AND (ex. largeur >= 400 AND largeur <= 1600)."),
             );
         }
         Ok(resultat)
@@ -388,7 +389,7 @@ impl Analyseur {
             self.entrer()?;
             let mut elements = Vec::new();
             if self.voir() == &Jeton::ParenD {
-                return erreur(self.courant().etendue, "Liste vide : indiquez au moins une valeur, ex. ('ob', 'fixe').");
+                return erreur(self.courant().etendue, tr!("Liste vide : indiquez au moins une valeur, ex. ('ob', 'fixe')."));
             }
             loop {
                 elements.push(self.ou()?);
@@ -397,7 +398,7 @@ impl Analyseur {
                         self.avancer();
                     }
                     Jeton::ParenD => break,
-                    _ => return erreur(self.courant().etendue, "Parenthèse fermante attendue à la fin de la liste."),
+                    _ => return erreur(self.courant().etendue, tr!("Parenthèse fermante attendue à la fin de la liste.")),
                 }
             }
             let fermante = self.avancer();
@@ -468,7 +469,7 @@ impl Analyseur {
                 if self.voir() != &Jeton::ParenD {
                     return match self.voir() {
                         Jeton::Virgule => erreur(self.courant().etendue, self.message_virgule()),
-                        _ => erreur(self.courant().etendue, "Parenthèse fermante attendue."),
+                        _ => erreur(self.courant().etendue, tr!("Parenthèse fermante attendue.")),
                     };
                 }
                 let fermante = self.avancer();
@@ -481,13 +482,13 @@ impl Analyseur {
                 self.avancer();
                 return if self.voir() == &Jeton::ParenG { self.appel(m, j.etendue) } else { self.reference(m, j.etendue) };
             }
-            Jeton::Fin => return erreur(j.etendue, "Formule incomplète : une valeur est attendue."),
-            Jeton::ParenD => return erreur(j.etendue, "Une valeur est attendue avant la parenthèse fermante."),
+            Jeton::Fin => return erreur(j.etendue, tr!("Formule incomplète : une valeur est attendue.")),
+            Jeton::ParenD => return erreur(j.etendue, tr!("Une valeur est attendue avant la parenthèse fermante.")),
             Jeton::Virgule => return erreur(j.etendue, self.message_virgule()),
             Jeton::Et | Jeton::Ou | Jeton::Dans => {
-                return erreur(j.etendue, "Une valeur est attendue avant ce mot-clé.");
+                return erreur(j.etendue, tr!("Une valeur est attendue avant ce mot-clé."));
             }
-            _ => return erreur(j.etendue, "Une valeur est attendue ici (nombre, texte, code ou parenthèse)."),
+            _ => return erreur(j.etendue, tr!("Une valeur est attendue ici (nombre, texte, code ou parenthèse).")),
         };
         self.avancer();
         Ok(noeud(genre, j.etendue))
@@ -508,7 +509,7 @@ impl Analyseur {
                     _ => {
                         return erreur(
                             self.courant().etendue,
-                            format!("Parenthèse fermante attendue après les arguments de {}(…).", nom.to_lowercase()),
+                            tr!("Parenthèse fermante attendue après les arguments de {fonction}(…).", fonction = nom.to_lowercase()),
                         )
                     }
                 }
@@ -527,7 +528,7 @@ impl Analyseur {
             self.entrer()?;
             let i = self.ou()?;
             if self.voir() != &Jeton::CrochetD {
-                return erreur(self.courant().etendue, "Crochet fermant ] attendu.");
+                return erreur(self.courant().etendue, tr!("Crochet fermant ] attendu."));
             }
             fin = self.avancer().etendue;
             self.sortir();
@@ -535,7 +536,7 @@ impl Analyseur {
             if self.voir() != &Jeton::Point {
                 return erreur(
                     fin,
-                    format!("Après {racine}[…], indiquez le code voulu, ex. {racine}[1].ouverture."),
+                    tr!("Après {racine}[…], indiquez le code voulu, ex. {racine}[1].ouverture.", racine = racine),
                 );
             }
         }
@@ -548,10 +549,10 @@ impl Analyseur {
                     champ = Some((c, e));
                     fin = e;
                 }
-                _ => return erreur(point.etendue, "Un code est attendu après le point (ex. article.essence)."),
+                _ => return erreur(point.etendue, tr!("Un code est attendu après le point (ex. article.essence).")),
             }
             if self.voir() == &Jeton::Point {
-                return erreur(self.courant().etendue, "Une référence a au plus deux parties (ex. article.essence).");
+                return erreur(self.courant().etendue, tr!("Une référence a au plus deux parties (ex. article.essence)."));
             }
         }
         Ok(noeud(Genre::Reference(Reference { racine, etendue_racine, index, champ }), etendue_racine.jusqua(fin)))

@@ -27,26 +27,28 @@ import { DateAppPipe } from "../../core/i18n/dates";
   template: `
     <app-page-header
       title="Sociétés"
+      i18n-title="société de l'utilisateur|"
       subtitle="Une base par société : chacune a ses clients, ses documents, sa comptabilité, ses réglages et ses sauvegardes."
+      i18n-subtitle
     >
       <button type="button" class="btn btn-secondary" data-societes="ajouter" data-action="ajouter-societe-sauvegarde" [disabled]="occupe() || !!horsTauri" (click)="ajouter()">
         <app-icon name="upload" class="size-4" />
-        Ajouter depuis une sauvegarde…
+        <ng-container i18n>Ajouter depuis une sauvegarde…</ng-container>
       </button>
       <button type="button" class="btn btn-primary" data-societes="creer" [disabled]="occupe() || !!horsTauri" (click)="ouvrirCreation()">
         <app-icon name="plus" class="size-4" />
-        Nouvelle société…
+        <ng-container i18n="société de l'utilisateur|">Nouvelle société…</ng-container>
       </button>
     </app-page-header>
 
     @if (horsTauri) {
       <div class="mb-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
         <app-icon name="info" class="size-5 text-amber-600" />
-        <p>Mode navigateur : {{ horsTauri }}</p>
+        <p i18n>Mode navigateur : {{ horsTauri // i18n(ph="message") }}</p>
       </div>
     }
 
-    <ul class="card divide-y divide-zinc-100" data-societes="liste" aria-label="Sociétés">
+    <ul class="card divide-y divide-zinc-100" data-societes="liste" aria-label="Sociétés" i18n-aria-label="société de l'utilisateur|">
       @for (s of societes.liste(); track s.id) {
         <li class="flex flex-wrap items-center gap-4 p-5" [attr.data-societe-ligne]="s.id">
           @if (s.logo) {
@@ -69,27 +71,27 @@ import { DateAppPipe } from "../../core/i18n/dates";
             <p class="flex flex-wrap items-center gap-2">
               <span class="truncate font-medium text-zinc-900" data-societes="nom-ligne">{{ s.nom }}</span>
               @if (s.ouverte) {
-                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20">Ouverte</span>
+                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20" i18n="accord avec « société »|">Ouverte</span>
               }
               @if (s.introuvable) {
-                <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-rose-600/20">Introuvable</span>
+                <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-rose-600/20" i18n="accord avec « société »|">Introuvable</span>
               }
             </p>
             <p class="mt-1 text-sm text-zinc-500">
               @if (s.siren) {
-                SIREN {{ s.siren }} ·
+                <ng-container i18n>SIREN {{ s.siren // i18n(ph="siren") }}</ng-container> ·
               }
               @if (s.ouverteLe) {
-                Ouverte le {{ s.ouverteLe | dateApp: "longueHeure" }}
+                <ng-container i18n="accord avec « société »|">Ouverte le {{ s.ouverteLe | dateApp: "longueHeure" // i18n(ph="date") }}</ng-container>
               } @else {
-                Jamais ouverte
+                <ng-container i18n="accord avec « société »|">Jamais ouverte</ng-container>
               }
               @if (!s.introuvable) {
                 · {{ tailleLisible(s.taille) }} ·
                 @if (s.derniereSauvegarde; as d) {
-                  dernière sauvegarde le {{ d | dateApp: "longue" }}
+                  <ng-container i18n>dernière sauvegarde le {{ d | dateApp: "longue" // i18n(ph="date") }}</ng-container>
                 } @else {
-                  aucune sauvegarde
+                  <ng-container i18n>aucune sauvegarde</ng-container>
                 }
               }
             </p>
@@ -97,17 +99,17 @@ import { DateAppPipe } from "../../core/i18n/dates";
           </div>
           <div class="flex items-center gap-2">
             @if (!s.introuvable) {
-              <button type="button" class="btn-icon p-2" aria-label="Afficher dans le dossier" (click)="afficherDansLeDossier(s.cheminBase)">
+              <button type="button" class="btn-icon p-2" aria-label="Afficher dans le dossier" i18n-aria-label (click)="afficherDansLeDossier(s.cheminBase)">
                 <app-icon name="folder" class="size-4" />
               </button>
             }
             @if (!s.ouverte && !s.principale) {
-              <button type="button" class="btn btn-secondary" data-action="retirer-societe" [attr.data-retirer]="s.id" [disabled]="occupe()" (click)="retirer(s)">
+              <button type="button" class="btn btn-secondary" data-action="retirer-societe" [attr.data-retirer]="s.id" [disabled]="occupe()" (click)="retirer(s)" i18n>
                 Retirer…
               </button>
             }
             @if (!s.ouverte && !s.introuvable) {
-              <button type="button" class="btn btn-primary" data-action="changer-societe" [attr.data-ouvrir]="s.id" [disabled]="occupe()" (click)="ouvrir(s)">
+              <button type="button" class="btn btn-primary" data-action="changer-societe" [attr.data-ouvrir]="s.id" [disabled]="occupe()" (click)="ouvrir(s)" i18n>
                 Ouvrir
               </button>
             }
@@ -116,8 +118,8 @@ import { DateAppPipe } from "../../core/i18n/dates";
       }
     </ul>
 
-    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-zinc-500">
-      Changer de société ferme celle qui est ouverte (avec une sauvegarde si elle a changé) et recharge {{ nom }}. Les mots de
+    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-zinc-500" i18n>
+      Changer de société ferme celle qui est ouverte (avec une sauvegarde si elle a changé) et recharge {{ nom // i18n(ph="application") }}. Les mots de
       passe (e-mail, Super PDP, Google Drive) sont propres à chaque société ; la clé de Clippy est commune. Retirer une société
       met son dossier de côté sans rien supprimer : pour la remettre, « Ajouter depuis une sauvegarde… » avec le fichier
       anvaya.db de ce dossier.
@@ -132,9 +134,9 @@ import { DateAppPipe } from "../../core/i18n/dates";
     >
       <form (ngSubmit)="creer()">
         <div class="space-y-4 p-6">
-          <h2 id="nouvelle-societe-titre" class="text-base font-semibold text-zinc-900">Nouvelle société</h2>
+          <h2 id="nouvelle-societe-titre" class="text-base font-semibold text-zinc-900" i18n="société de l'utilisateur|">Nouvelle société</h2>
           <div>
-            <label for="nouvelle-societe-nom" class="label">Nom</label>
+            <label for="nouvelle-societe-nom" class="label" i18n>Nom</label>
             <input
               #champNom
               id="nouvelle-societe-nom"
@@ -151,20 +153,20 @@ import { DateAppPipe } from "../../core/i18n/dates";
             }
           </div>
           <fieldset>
-            <legend class="label">Partir de</legend>
+            <legend class="label" i18n>Partir de</legend>
             <div class="mt-1 space-y-3">
               <label class="flex items-start gap-2.5 text-sm">
                 <input type="radio" name="depart" value="vide" class="mt-0.5" data-depart-societe="vide" [ngModel]="depart()" (ngModelChange)="depart.set($event)" />
                 <span>
-                  <span class="font-medium text-zinc-900">Une société vide</span>
-                  <span class="block text-zinc-500">L'assistant de démarrage demandera son identité, son exercice et proposera un catalogue de départ.</span>
+                  <span class="font-medium text-zinc-900" i18n>Une société vide</span>
+                  <span class="block text-zinc-500" i18n>L'assistant de démarrage demandera son identité, son exercice et proposera un catalogue de départ.</span>
                 </span>
               </label>
               <label class="flex items-start gap-2.5 text-sm">
                 <input type="radio" name="depart" value="catalogue" class="mt-0.5" data-depart-societe="catalogue" [ngModel]="depart()" (ngModelChange)="depart.set($event)" />
                 <span>
-                  <span class="font-medium text-zinc-900">Le catalogue et les réglages de « {{ societes.active()?.nom }} »</span>
-                  <span class="block text-zinc-500">
+                  <span class="font-medium text-zinc-900" i18n>Le catalogue et les réglages de « {{ societes.active()?.nom // i18n(ph="societe") }} »</span>
+                  <span class="block text-zinc-500" i18n>
                     Articles, ouvrages, produits configurables, catalogues fournisseurs et leurs fournisseurs, tarifs, règles de prix, TVA,
                     plan comptable, journaux, paiements, modèles d'email, relances, formats de numérotation. Ni clients, ni documents, ni
                     banques, ni comptabilité, ni connexions : l'assistant demandera son identité.
@@ -175,13 +177,17 @@ import { DateAppPipe } from "../../core/i18n/dates";
           </fieldset>
           <label class="flex items-center gap-2 text-sm text-zinc-700">
             <input type="checkbox" name="ouvrir" [ngModel]="ouvrirApres()" (ngModelChange)="ouvrirApres.set($event)" />
-            Ouvrir maintenant
+            <ng-container i18n>Ouvrir maintenant</ng-container>
           </label>
         </div>
         <div class="flex justify-end gap-3 rounded-b-xl border-t border-zinc-200 bg-zinc-50 px-6 py-4">
-          <button type="button" class="btn btn-secondary" (click)="fermerCreation()">Annuler</button>
+          <button type="button" class="btn btn-secondary" (click)="fermerCreation()" i18n="bouton annuler|">Annuler</button>
           <button type="submit" class="btn btn-primary" data-societes="valider" data-action="creer-societe" [disabled]="occupe()">
-            {{ occupe() ? "Création…" : "Créer" }}
+            @if (occupe()) {
+              <ng-container i18n>Création…</ng-container>
+            } @else {
+              <ng-container i18n>Créer</ng-container>
+            }
           </button>
         </div>
       </form>
@@ -259,7 +265,8 @@ export class SocietesComponent {
       // Ouverte aussitôt : l'application se recharge ; sinon (ou si l'on reste sur l'écran), ajoutée à la liste.
       if (this.ouvrirApres() && (await this.societes.changer(societe.id, complement))) return;
       this.creation.set(false);
-      this.notifications.succes(`« ${societe.nom} » ajoutée à la liste.${complement ? ` ${complement}` : ""}`);
+      const message = $localize`:accord avec « société »|:« ${societe.nom}:nom: » ajoutée à la liste.`;
+      this.notifications.succes(complement ? `${message} ${complement}` : message);
     } catch (e) {
       const erreur = versErreurApp(e);
       if (erreur.champ === "nom") {
@@ -285,15 +292,15 @@ export class SocietesComponent {
 
   protected async ajouter(): Promise<void> {
     const chemin = await choisirFichierAOuvrir({
-      titre: "Ajouter une société depuis une sauvegarde",
-      filtres: [{ name: `Sauvegarde ${NOM_APPLICATION}`, extensions: ["sqlite", "db"] }],
+      titre: $localize`Ajouter une société depuis une sauvegarde`,
+      filtres: [{ name: $localize`Sauvegarde ${NOM_APPLICATION}:application:`, extensions: ["sqlite", "db"] }],
     });
     if (!chemin) return;
     this.occupe.set(true);
     try {
       const ajoutee = await this.societes.ajouterDepuisSauvegarde(chemin);
-      this.notifications.succes(`« ${ajoutee.nom} » ajoutée à la liste.`, {
-        libelle: "Ouvrir",
+      this.notifications.succes($localize`:accord avec « société »|:« ${ajoutee.nom}:nom: » ajoutée à la liste.`, {
+        libelle: $localize`Ouvrir`,
         executer: () => void this.ouvrir(ajoutee),
       });
     } catch (e) {
@@ -305,10 +312,9 @@ export class SocietesComponent {
 
   protected async retirer(s: InfoSociete): Promise<void> {
     const ok = await this.confirmation.confirmer({
-      titre: `Retirer « ${s.nom} » de la liste ?`,
-      message:
-        "Son dossier est mis de côté dans Societes\\Retirees, rien n'est supprimé. Pour la remettre : « Ajouter depuis une sauvegarde… » avec le fichier anvaya.db de ce dossier.",
-      libelleConfirmer: "Retirer",
+      titre: $localize`Retirer « ${s.nom}:nom: » de la liste ?`,
+      message: $localize`:accord avec « société »|:Son dossier est mis de côté dans Societes\\Retirees, rien n'est supprimé. Pour la remettre : « Ajouter depuis une sauvegarde… » avec le fichier anvaya.db de ce dossier.`,
+      libelleConfirmer: $localize`Retirer`,
       danger: true,
     });
     if (!ok) return;
@@ -316,8 +322,10 @@ export class SocietesComponent {
     try {
       const destination = await this.societes.retirer(s.id);
       this.notifications.succes(
-        destination ? `« ${s.nom} » retirée : son dossier est mis de côté dans Societes\\Retirees.` : `« ${s.nom} » retirée de la liste.`,
-        destination ? { libelle: "Afficher", executer: () => void afficherDansLeDossier(destination) } : undefined,
+        destination
+          ? $localize`:accord avec « société »|:« ${s.nom}:nom: » retirée : son dossier est mis de côté dans Societes\\Retirees.`
+          : $localize`:accord avec « société »|:« ${s.nom}:nom: » retirée de la liste.`,
+        destination ? { libelle: $localize`Afficher`, executer: () => void afficherDansLeDossier(destination) } : undefined,
       );
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

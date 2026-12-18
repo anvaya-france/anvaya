@@ -2,6 +2,7 @@
  *  réceptions et reste à recevoir (7B), factures et avoirs fournisseurs (7C). */
 import { DECIMALES, TypeLigne, depuisUnites } from "../calcul/calcul";
 import { TypeDocument } from "../ventes/ventes.model";
+import type { LangueDocument } from "../i18n/langue";
 
 export type TypeAchat = "demande_prix" | "commande_fournisseur" | "bon_reception" | "facture_fournisseur" | "avoir_fournisseur";
 export type EtatAchat = "brouillon" | "envoyee" | "acceptee" | "refusee" | "cloturee" | "annulee" | "valide" | "enregistree";
@@ -148,6 +149,8 @@ export interface SaisieAchat {
   numeroFournisseur?: string | null;
   dateReception?: string | null;
   dateEcheance?: string | null;
+  /** Langue du document ; absente, celle du fournisseur (nouveau document) ou inchangée. */
+  langue?: LangueDocument | null;
   lignes: SaisieLigneAchat[];
 }
 
@@ -227,6 +230,8 @@ export interface DocumentAchat {
   introduction: string | null;
   notes: string | null;
   notesInternes: string | null;
+  /** Langue du document (PDF, e-mails), copiée du fournisseur à la création. */
+  langue: LangueDocument;
   totalHt: number;
   totalTva: number;
   totalTtc: number;
@@ -330,31 +335,146 @@ export interface InfoTypeAchat {
   pluriel: string;
   route: string;
   nouveau: string;
-  aucun: string;
-  feminin: boolean;
+  /**
+   * Phrases entières accordées au type (docs/i18n.md) : l'accord en genre change d'une langue à
+   * l'autre (une commande, un pedido ; un avoir, una factura rectificativa).
+   */
+  textes: TextesTypeAchat;
+}
+
+export interface TextesTypeAchat {
+  /** « Aucune demande de prix pour le moment » */
+  aucunPourLeMoment: string;
+  /** Onglet de la liste : « Toutes », « Tous ». */
+  tous: string;
+  /** « Demande de prix DP-1 enregistrée. » */
+  enregistre: (numero: string) => string;
+  /** Copie : « DP-2 créée à partir de DP-1. » */
+  copieCreee: (numero: string, source: string) => string;
+  /** « DP-1 supprimée. » */
+  supprime: (numero: string) => string;
+  /** « Demande de prix envoyée au fournisseur. » */
+  envoye: string;
+  /** « Rouverte : elle se modifie de nouveau. » */
+  rouvert: string;
+  /**
+   * Devant le numéro du document d'achat dont celui-ci est issu : « Issue de demande de prix ».
+   * Seuls les enchaînements possibles (demande → commande → réception → facture → avoir).
+   */
+  issuDe: Partial<Record<TypeAchat, string>>;
 }
 
 export const INFO_TYPE_ACHAT: Record<TypeAchat, InfoTypeAchat> = {
-  demande_prix: { libelle: "Demande de prix", pluriel: "Demandes de prix", route: "/demandes-prix", nouveau: "Nouvelle demande de prix", aucun: "Aucune demande de prix", feminin: true },
+  demande_prix: {
+    libelle: $localize`:Type de document d'achat:Demande de prix`,
+    pluriel: $localize`:Type de document d'achat, au pluriel:Demandes de prix`,
+    route: "/demandes-prix",
+    nouveau: $localize`Nouvelle demande de prix`,
+    textes: {
+      aucunPourLeMoment: $localize`Aucune demande de prix pour le moment`,
+      tous: $localize`:accord avec « demande de prix »|Onglet de liste qui montre toutes les demandes de prix:Toutes`,
+      enregistre: (n) => $localize`Demande de prix ${n}:numero: enregistrée.`,
+      copieCreee: (n, source) => $localize`:accord avec « demande de prix »|Copie d'une demande de prix:${n}:numero: créée à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « demande de prix »|Demande de prix supprimée:${n}:numero: supprimée.`,
+      envoye: $localize`Demande de prix envoyée au fournisseur.`,
+      rouvert: $localize`:accord avec « demande de prix »|Demande de prix rouverte:Rouverte : elle se modifie de nouveau.`,
+      issuDe: {},
+    },
+  },
   commande_fournisseur: {
-    libelle: "Commande fournisseur",
-    pluriel: "Commandes fournisseurs",
+    libelle: $localize`:Type de document d'achat:Commande fournisseur`,
+    pluriel: $localize`:Type de document d'achat, au pluriel:Commandes fournisseurs`,
     route: "/commandes-fournisseurs",
-    nouveau: "Nouvelle commande",
-    aucun: "Aucune commande fournisseur",
-    feminin: true,
+    nouveau: $localize`Nouvelle commande`,
+    textes: {
+      aucunPourLeMoment: $localize`Aucune commande fournisseur pour le moment`,
+      tous: $localize`:accord avec « commande fournisseur »|Onglet de liste qui montre toutes les commandes fournisseurs:Toutes`,
+      enregistre: (n) => $localize`Commande fournisseur ${n}:numero: enregistrée.`,
+      copieCreee: (n, source) => $localize`:accord avec « commande fournisseur »|Copie d'une commande fournisseur:${n}:numero: créée à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « commande fournisseur »|Commande fournisseur supprimée:${n}:numero: supprimée.`,
+      envoye: $localize`Commande fournisseur envoyée au fournisseur.`,
+      rouvert: $localize`:accord avec « commande fournisseur »|Commande fournisseur rouverte:Rouverte : elle se modifie de nouveau.`,
+      issuDe: {
+        demande_prix: $localize`:accord avec « commande fournisseur »|Devant le numéro de la demande de prix d'origine:Issue de demande de prix`,
+      },
+    },
   },
-  bon_reception: { libelle: "Bon de réception", pluriel: "Réceptions", route: "/receptions", nouveau: "Nouvelle réception", aucun: "Aucune réception", feminin: false },
+  bon_reception: {
+    libelle: $localize`:Type de document d'achat:Bon de réception`,
+    pluriel: $localize`:Type de document d'achat, au pluriel:Réceptions`,
+    route: "/receptions",
+    nouveau: $localize`Nouvelle réception`,
+    textes: {
+      aucunPourLeMoment: $localize`Aucune réception pour le moment`,
+      tous: $localize`:accord avec « réception »|Onglet de liste qui montre toutes les réceptions:Toutes`,
+      enregistre: (n) => $localize`Bon de réception ${n}:numero: enregistré.`,
+      copieCreee: (n, source) => $localize`:accord avec « bon de réception »|Copie d'un bon de réception:${n}:numero: créé à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « bon de réception »|Bon de réception supprimé:${n}:numero: supprimé.`,
+      envoye: $localize`Bon de réception envoyé au fournisseur.`,
+      rouvert: $localize`:accord avec « bon de réception »|Bon de réception rouvert:Rouvert : il se modifie de nouveau.`,
+      issuDe: {
+        commande_fournisseur: $localize`:accord avec « bon de réception »|Devant le numéro de la commande fournisseur d'origine:Issu de commande fournisseur`,
+      },
+    },
+  },
   facture_fournisseur: {
-    libelle: "Facture fournisseur",
-    pluriel: "Factures fournisseurs",
+    libelle: $localize`:Type de document d'achat:Facture fournisseur`,
+    pluriel: $localize`:Type de document d'achat, au pluriel:Factures fournisseurs`,
     route: "/factures-fournisseurs",
-    nouveau: "Nouvelle facture",
-    aucun: "Aucune facture fournisseur",
-    feminin: true,
+    nouveau: $localize`Nouvelle facture`,
+    textes: {
+      aucunPourLeMoment: $localize`Aucune facture fournisseur pour le moment`,
+      tous: $localize`:accord avec « facture fournisseur »|Onglet de liste qui montre toutes les factures fournisseurs:Toutes`,
+      enregistre: (n) => $localize`Facture fournisseur ${n}:numero: enregistrée.`,
+      copieCreee: (n, source) => $localize`:accord avec « facture fournisseur »|Copie d'une facture fournisseur:${n}:numero: créée à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « facture fournisseur »|Facture fournisseur supprimée:${n}:numero: supprimée.`,
+      envoye: $localize`Facture fournisseur envoyée au fournisseur.`,
+      rouvert: $localize`:accord avec « facture fournisseur »|Facture fournisseur rouverte:Rouverte : elle se modifie de nouveau.`,
+      issuDe: {
+        commande_fournisseur: $localize`:accord avec « facture fournisseur »|Devant le numéro de la commande fournisseur d'origine:Issue de commande fournisseur`,
+        bon_reception: $localize`:accord avec « facture fournisseur »|Devant le numéro de la réception d'origine:Issue de réception`,
+      },
+    },
   },
-  avoir_fournisseur: { libelle: "Avoir fournisseur", pluriel: "Avoirs fournisseurs", route: "/avoirs-fournisseurs", nouveau: "Nouvel avoir", aucun: "Aucun avoir fournisseur", feminin: false },
+  avoir_fournisseur: {
+    libelle: $localize`:avoir (document)|Type de document d'achat:Avoir fournisseur`,
+    pluriel: $localize`:avoir (document)|Type de document d'achat, au pluriel:Avoirs fournisseurs`,
+    route: "/avoirs-fournisseurs",
+    nouveau: $localize`Nouvel avoir`,
+    textes: {
+      aucunPourLeMoment: $localize`Aucun avoir fournisseur pour le moment`,
+      tous: $localize`:accord avec « avoir fournisseur »|Onglet de liste qui montre tous les avoirs fournisseurs:Tous`,
+      enregistre: (n) => $localize`Avoir fournisseur ${n}:numero: enregistré.`,
+      copieCreee: (n, source) => $localize`:accord avec « avoir fournisseur »|Copie d'un avoir fournisseur:${n}:numero: créé à partir de ${source}:source:.`,
+      supprime: (n) => $localize`:accord avec « avoir fournisseur »|Avoir fournisseur supprimé:${n}:numero: supprimé.`,
+      envoye: $localize`Avoir fournisseur envoyé au fournisseur.`,
+      rouvert: $localize`:accord avec « avoir fournisseur »|Avoir fournisseur rouvert:Rouvert : il se modifie de nouveau.`,
+      issuDe: {
+        facture_fournisseur: $localize`:accord avec « avoir fournisseur »|Devant le numéro de la facture fournisseur d'origine:Issu de facture fournisseur`,
+      },
+    },
+  },
 };
+
+/**
+ * Devant le numéro d'un document d'achat lié : « Issue de demande de prix » (`source`) ou
+ * « Suite : réception » (`suite`), accordé au document affiché (`courant`).
+ */
+export function texteLienAchat(courant: TypeAchat, sens: LienAchat["sens"], lie: TypeAchat): string {
+  if (sens === "source") return INFO_TYPE_ACHAT[courant].textes.issuDe[lie] ?? INFO_TYPE_ACHAT[lie].libelle;
+  switch (lie) {
+    case "demande_prix":
+      return $localize`:Devant le numéro du document d'achat qui suit celui-ci:Suite : demande de prix`;
+    case "commande_fournisseur":
+      return $localize`:Devant le numéro du document d'achat qui suit celui-ci:Suite : commande fournisseur`;
+    case "bon_reception":
+      return $localize`:Devant le numéro du document d'achat qui suit celui-ci:Suite : réception`;
+    case "facture_fournisseur":
+      return $localize`:Devant le numéro du document d'achat qui suit celui-ci:Suite : facture fournisseur`;
+    case "avoir_fournisseur":
+      return $localize`:Devant le numéro du document d'achat qui suit celui-ci:Suite : avoir fournisseur`;
+  }
+}
 
 const gris = "bg-zinc-100 text-zinc-700 ring-zinc-500/20";
 const bleu = "bg-sky-50 text-sky-800 ring-sky-600/20";
@@ -362,28 +482,45 @@ const vert = "bg-emerald-50 text-emerald-800 ring-emerald-600/20";
 const rouge = "bg-rose-50 text-rose-800 ring-rose-600/20";
 const ambre = "bg-amber-50 text-amber-800 ring-amber-600/20";
 
+/** États d'un document d'achat ; `libelle` sert aux onglets de liste (accordé au document : `libelleEtatAchat`). */
 export const INFO_ETAT_ACHAT: Record<EtatAchat, { libelle: string; badge: string }> = {
-  brouillon: { libelle: "Brouillon", badge: gris },
-  envoyee: { libelle: "Envoyée", badge: bleu },
-  acceptee: { libelle: "Acceptée", badge: vert },
-  refusee: { libelle: "Refusée", badge: rouge },
-  cloturee: { libelle: "Clôturée", badge: gris },
-  annulee: { libelle: "Annulée", badge: rouge },
-  valide: { libelle: "Validé", badge: vert },
-  enregistree: { libelle: "Enregistrée", badge: vert },
+  brouillon: { libelle: $localize`:État d'un document:Brouillon`, badge: gris },
+  envoyee: { libelle: $localize`:accord avec « demande de prix »|État d'une demande de prix ou d'une commande fournisseur:Envoyée`, badge: bleu },
+  acceptee: { libelle: $localize`:accord avec « demande de prix »|État d'une demande de prix:Acceptée`, badge: vert },
+  refusee: { libelle: $localize`:accord avec « demande de prix »|État d'une demande de prix:Refusée`, badge: rouge },
+  cloturee: { libelle: $localize`:accord avec « commande fournisseur »|État d'une commande fournisseur:Clôturée`, badge: gris },
+  annulee: { libelle: $localize`:accord avec « commande fournisseur »|État d'une commande fournisseur:Annulée`, badge: rouge },
+  valide: { libelle: $localize`:accord avec « bon de réception »|État d'un bon de réception:Validé`, badge: vert },
+  enregistree: { libelle: $localize`:accord avec « facture fournisseur »|État d'une facture fournisseur:Enregistrée`, badge: vert },
+};
+
+/**
+ * État accordé au type de document, quand il diffère de `INFO_ETAT_ACHAT` (« Envoyée » pour une
+ * commande fournisseur, « Enregistré » pour un avoir fournisseur) : chaque type a les siens.
+ */
+const ETATS_ACCORDES: Record<TypeAchat, Partial<Record<EtatAchat, string>>> = {
+  demande_prix: {},
+  commande_fournisseur: {
+    envoyee: $localize`:accord avec « commande fournisseur »|État d'une commande fournisseur:Envoyée`,
+  },
+  bon_reception: {},
+  facture_fournisseur: {},
+  avoir_fournisseur: {
+    enregistree: $localize`:accord avec « avoir fournisseur »|État d'un avoir fournisseur:Enregistré`,
+  },
 };
 
 export const LIBELLES_LIEU_LIVRAISON: Record<LieuLivraison, string> = {
-  entreprise: "À l'entreprise",
-  chantier: "Sur le chantier",
-  autre: "Autre adresse",
+  entreprise: $localize`:Lieu de livraison:À l'entreprise`,
+  chantier: $localize`:Lieu de livraison:Sur le chantier`,
+  autre: $localize`:Lieu de livraison:Autre adresse`,
 };
 
 export const INFO_RECEPTION: Record<EtatReception, { libelle: string; badge: string }> = {
-  aucune: { libelle: "Non reçue", badge: gris },
-  partielle: { libelle: "Partiellement reçue", badge: ambre },
-  complete: { libelle: "Reçue", badge: vert },
-  sans_objet: { libelle: "Rien à recevoir", badge: gris },
+  aucune: { libelle: $localize`:accord avec « commande fournisseur »|Réception d'une commande fournisseur:Non reçue`, badge: gris },
+  partielle: { libelle: $localize`:accord avec « commande fournisseur »|Réception d'une commande fournisseur:Partiellement reçue`, badge: ambre },
+  complete: { libelle: $localize`:accord avec « commande fournisseur »|Réception d'une commande fournisseur:Reçue`, badge: vert },
+  sans_objet: { libelle: $localize`:Réception d'une commande fournisseur:Rien à recevoir`, badge: gris },
 };
 
 /** « Cdé 4 · reçu 2 · reste 2 » sous une ligne de commande ; sur une réception, ce qui est déjà
@@ -392,19 +529,16 @@ export function texteSuiviAchat(s: SuiviLigneAchat, quantiteLigne: number, recep
   const q = (x: number) => depuisUnites(x, DECIMALES.quantite);
   if (reception) {
     const autres = Math.max(s.recu - (valide ? quantiteLigne : 0), 0);
-    return `Cdé ${q(s.commande)} · déjà reçu ${q(autres)} · reste ${q(Math.max(s.commande - autres, 0))}`;
+    return $localize`:Suivi d'une ligne de réception, Cdé = commandé:Cdé ${q(s.commande)}:commande: · déjà reçu ${q(autres)}:dejaRecu: · reste ${q(Math.max(s.commande - autres, 0))}:reste:`;
   }
-  const parties = [`Cdé ${q(s.commande)}`, `reçu ${q(s.recu)}`];
-  if (s.enPreparation) parties.push(`en préparation ${q(s.enPreparation)}`);
-  parties.push(`reste ${q(s.reste)}`);
-  return parties.join(" · ");
+  if (s.enPreparation) {
+    return $localize`:Suivi d'une ligne de commande fournisseur, Cdé = commandé:Cdé ${q(s.commande)}:commande: · reçu ${q(s.recu)}:recu: · en préparation ${q(s.enPreparation)}:enPreparation: · reste ${q(s.reste)}:reste:`;
+  }
+  return $localize`:Suivi d'une ligne de commande fournisseur, Cdé = commandé:Cdé ${q(s.commande)}:commande: · reçu ${q(s.recu)}:recu: · reste ${q(s.reste)}:reste:`;
 }
 
-/** Libellé de l'état, accordé : « Envoyé » pour un bon de réception. */
-export const libelleEtatAchat = (etat: EtatAchat, type: TypeAchat) => {
-  const l = INFO_ETAT_ACHAT[etat].libelle;
-  return INFO_TYPE_ACHAT[type].feminin || !l.endsWith("e") || etat === "valide" ? l : l.slice(0, -1);
-};
+/** Libellé de l'état, accordé au type de document : « Enregistré » pour un avoir fournisseur. */
+export const libelleEtatAchat = (etat: EtatAchat, type: TypeAchat) => ETATS_ACCORDES[type][etat] ?? INFO_ETAT_ACHAT[etat].libelle;
 
 /** Quantité arrondie au multiple supérieur du conditionnement (millièmes). */
 export const arrondirAuConditionnement = (quantite: number, conditionnement: number | null) =>

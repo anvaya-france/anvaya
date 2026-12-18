@@ -17,6 +17,7 @@ use super::{ActionAchat, EtatAchat, LieuLivraison, TypeAchat};
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::calcul::TypeLigne;
 use crate::commun::liens::RefDocument;
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::ventes::repo::aujourd_hui;
 use crate::ventes::suivi::quantite_lisible;
@@ -68,6 +69,7 @@ fn saisie_depuis(d: &DocumentAchat, type_document: TypeAchat, source: bool) -> S
         notes: d.notes.clone(),
         notes_internes: d.notes_internes.clone(),
         document_vente_id: d.document_vente_id,
+        langue: Some(d.langue),
         lignes: copier_lignes(d, source),
         ..Default::default()
     }
@@ -78,7 +80,7 @@ fn saisie_depuis(d: &DocumentAchat, type_document: TypeAchat, source: bool) -> S
 pub fn accepter_demande(conn: &mut Connection, id: i64) -> Resultat<DocumentAchat> {
     let d = repo::lire(conn, id)?;
     if d.type_document != TypeAchat::DemandePrix || !d.actions.contains(&ActionAchat::Accepter) {
-        return erreur("action", "Seule une demande de prix envoyée peut être acceptée.");
+        return erreur("action", tr!("Seule une demande de prix envoyée peut être acceptée."));
     }
     let tx = conn.transaction()?;
     tx.execute(
@@ -95,7 +97,7 @@ pub fn accepter_demande(conn: &mut Connection, id: i64) -> Resultat<DocumentAcha
 pub fn dupliquer(conn: &mut Connection, id: i64) -> Resultat<DocumentAchat> {
     let d = repo::lire(conn, id)?;
     if !d.actions.contains(&ActionAchat::Dupliquer) {
-        return erreur("action", "Ce document ne peut pas être dupliqué.");
+        return erreur("action", tr!("Ce document ne peut pas être dupliqué."));
     }
     let mut s = saisie_depuis(&d, d.type_document, false);
     for l in &mut s.lignes {
@@ -263,7 +265,7 @@ fn document_vente(conn: &Connection, id: i64) -> Resultat<crate::ventes::model::
     let d = crate::ventes::repo::lire(conn, id)?;
     match (d.type_document, d.etat) {
         (TypeDocument::Devis, Etat::Accepte) | (TypeDocument::CommandeClient, Etat::EnCours) => Ok(d),
-        _ => erreur("documentVenteId", "On commande aux fournisseurs depuis un devis accepté ou une commande client en cours."),
+        _ => erreur("documentVenteId", tr!("On commande aux fournisseurs depuis un devis accepté ou une commande client en cours.")),
     }
 }
 
@@ -364,7 +366,7 @@ pub fn proposer_commandes(conn: &Connection, document_vente_id: i64) -> Resultat
                 ajouter(conn, l.id, composant, quantite, Some(ouvrage.clone()), None)?;
             }
             if a_la_main {
-                avertissements.push(format!("« {ouvrage} » : des composants dépendent de formules ou d'options, ajoutez-les à la main sur la commande."));
+                avertissements.push(a_ajouter_a_la_main(&ouvrage));
             }
         } else if type_article == "compose" {
             let (composants, a_la_main) = composants(conn, article_id, l.quantite, 0)?;
@@ -373,12 +375,12 @@ pub fn proposer_commandes(conn: &Connection, document_vente_id: i64) -> Resultat
                 ajouter(conn, l.id, composant, quantite, Some(ouvrage.clone()), None)?;
             }
             if a_la_main {
-                avertissements.push(format!("« {ouvrage} » : des composants dépendent de formules ou d'options, ajoutez-les à la main sur la commande."));
+                avertissements.push(a_ajouter_a_la_main(&ouvrage));
             }
         }
     }
     if lignes.is_empty() && avertissements.is_empty() {
-        avertissements.push("Rien à commander : les fournitures de ce document sont déjà commandées, ou il n'en a pas.".into());
+        avertissements.push(tr!("Rien à commander : les fournitures de ce document sont déjà commandées, ou il n'en a pas."));
     }
     Ok(PropositionCommandes {
         document_vente_id,
@@ -390,16 +392,21 @@ pub fn proposer_commandes(conn: &Connection, document_vente_id: i64) -> Resultat
     })
 }
 
+/// Avertissement : un ouvrage dont des composants sont à ajouter à la main.
+fn a_ajouter_a_la_main(ouvrage: &str) -> String {
+    tr!("« {ouvrage} » : des composants dépendent de formules ou d'options, ajoutez-les à la main sur la commande.", ouvrage = ouvrage)
+}
+
 /// Crée une commande en brouillon par fournisseur, reliée au document de vente et à ses lignes.
 pub fn creer_commandes(conn: &mut Connection, demande: DemandeCommandes) -> Resultat<Vec<DocumentAchatResume>> {
     let d = document_vente(conn, demande.document_vente_id)?;
     if demande.lignes.is_empty() {
-        return erreur("lignes", "Choisissez au moins un article à commander.");
+        return erreur("lignes", tr!("Choisissez au moins un article à commander."));
     }
     let adresse = match demande.lieu_livraison {
         LieuLivraison::Chantier => match d.adresse_chantier.clone().filter(|a| !a.trim().is_empty()) {
             Some(a) => Some(a),
-            None => return erreur("lieuLivraison", "Ce document n'a pas d'adresse de chantier."),
+            None => return erreur("lieuLivraison", tr!("Ce document n'a pas d'adresse de chantier.")),
         },
         _ => None,
     };
@@ -409,10 +416,10 @@ pub fn creer_commandes(conn: &mut Connection, demande: DemandeCommandes) -> Resu
     let mut rang: HashMap<i64, usize> = HashMap::new();
     for c in &demande.lignes {
         if !lignes_vente.contains(&c.ligne_vente_id) {
-            return erreur("lignes", "Une ligne choisie n'appartient pas à ce document.");
+            return erreur("lignes", tr!("Une ligne choisie n'appartient pas à ce document."));
         }
         if c.quantite <= 0 {
-            return erreur("lignes", "Chaque quantité commandée doit être positive.");
+            return erreur("lignes", tr!("Chaque quantité commandée doit être positive."));
         }
         let n = rang.len();
         let r = *rang.entry(c.fournisseur_id).or_insert(n);
@@ -507,7 +514,7 @@ pub fn commandes_du_document_vente(conn: &Connection, document_vente_id: i64) ->
 pub fn receptionner(conn: &mut Connection, commande_id: i64) -> Resultat<DocumentAchat> {
     let d = repo::lire(conn, commande_id)?;
     if d.type_document != TypeAchat::CommandeFournisseur || !d.actions.contains(&ActionAchat::Receptionner) {
-        return erreur("action", "Rien à réceptionner : la commande doit être envoyée et avoir un reste à recevoir hors réceptions en brouillon.");
+        return erreur("action", tr!("Rien à réceptionner : la commande doit être envoyée et avoir un reste à recevoir hors réceptions en brouillon."));
     }
     let mut lignes = Vec::new();
     for l in &d.lignes {
@@ -541,6 +548,7 @@ pub fn receptionner(conn: &mut Connection, commande_id: i64) -> Resultat<Documen
         lieu_livraison: d.lieu_livraison,
         adresse_livraison: d.adresse_livraison.clone(),
         document_vente_id: d.document_vente_id,
+        langue: Some(d.langue),
         lignes,
         ..Default::default()
     };
@@ -555,10 +563,10 @@ pub fn receptionner(conn: &mut Connection, commande_id: i64) -> Resultat<Documen
 pub fn valider_reception(conn: &mut Connection, id: i64, confirmer: bool) -> Resultat<DocumentAchat> {
     let d = repo::lire(conn, id)?;
     if d.type_document != TypeAchat::BonReception || !d.actions.contains(&ActionAchat::Valider) {
-        return erreur("action", "Seule une réception en brouillon se valide.");
+        return erreur("action", tr!("Seule une réception en brouillon se valide."));
     }
     if !d.lignes.iter().any(|l| l.type_ligne.a_un_montant() && l.quantite > 0) {
-        return erreur("lignes", "Aucune quantité reçue : ajoutez ce qui est arrivé.");
+        return erreur("lignes", tr!("Aucune quantité reçue : ajoutez ce qui est arrivé."));
     }
     // Par ligne de commande : déjà reçu (réceptions validées) + reçu ici, face au commandé.
     let mut par_ligne: Vec<(i64, i64, i64, i64, String)> = Vec::new();
@@ -572,10 +580,10 @@ pub fn valider_reception(conn: &mut Connection, id: i64, confirmer: bool) -> Res
     let depassements: Vec<String> = par_ligne
         .iter()
         .filter(|(_, commande, recu, ici, _)| recu + ici > *commande)
-        .map(|(_, commande, recu, ici, designation)| format!("{designation} : {} reçus pour {} commandés", quantite_lisible(recu + ici), quantite_lisible(*commande)))
+        .map(|(_, commande, recu, ici, designation)| tr!("{designation} : {recu} reçus pour {commande} commandés", designation = designation, recu = quantite_lisible(recu + ici), commande = quantite_lisible(*commande)))
         .collect();
     if !depassements.is_empty() && !confirmer {
-        return erreur("depassement", format!("Plus que commandé : {}.", depassements.join(" ; ")));
+        return erreur("depassement", tr!("Plus que commandé : {lignes}.", lignes = depassements.join(" ; ")));
     }
     let tx = conn.transaction()?;
     tx.execute(

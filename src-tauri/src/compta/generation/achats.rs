@@ -11,6 +11,7 @@
 //! Un avoir est l'inverse d'une facture.
 
 use rusqlite::{Connection, OptionalExtension};
+use crate::tr;
 
 use super::{prorata, Contexte, Sortie};
 use crate::commun::calcul::pourcentage_de;
@@ -136,7 +137,7 @@ pub fn achat(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
     if d.date < ctx.debut {
         return Ok(Ok(Vec::new()));
     }
-    let quoi = if d.avoir { "Avoir fournisseur" } else { "Facture fournisseur" };
+    let quoi = if d.avoir { "Avoir fournisseur" } else { "Facture fournisseur" }; // i18n-ignorer : FEC
     let piece_fournisseur = d.numero_fournisseur.as_deref().map(|n| format!(" (n° {n})")).unwrap_or_default();
     let libelle = format!("{quoi} {}{piece_fournisseur} - {}", d.numero, d.fournisseur_nom);
     let (compte_fournisseur, compte_charge): (Option<String>, Option<String>) = conn
@@ -145,7 +146,7 @@ pub fn achat(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
         .unwrap_or((None, None));
     let compte_fournisseur = match compte_fournisseur {
         Some(c) => c,
-        None => ou_message!(ctx.defaut("fournisseurs", "Fournisseurs")),
+        None => ou_message!(ctx.defaut("fournisseurs", || tr!("Fournisseurs"))),
     };
     // Montants au débit d'une facture ; un avoir les inverse.
     let signe = if d.avoir { -1 } else { 1 };
@@ -155,8 +156,12 @@ pub fn achat(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
             (Some(c), _) => c.clone(),
             (None, Some(c)) => c.clone(),
             (None, None) => {
-                let c = ou_message!(ctx.defaut("achats_matieres", "Achats de matières premières"));
-                avertissements.push(format!("{quoi} {} : une ligne sans compte d'achat, passée en {c}.", d.numero));
+                let c = ou_message!(ctx.defaut("achats_matieres", || tr!("Achats de matières premières")));
+                avertissements.push(if d.avoir {
+                    tr!("Avoir fournisseur {numero} : une ligne sans compte d'achat, passée en {compte}.", numero = d.numero, compte = c)
+                } else {
+                    tr!("Facture fournisseur {numero} : une ligne sans compte d'achat, passée en {compte}.", numero = d.numero, compte = c)
+                });
                 c
             }
         };
@@ -171,12 +176,12 @@ pub fn achat(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
     for g in groupes_tva(conn, &d)? {
         let deductible = ou_message!(ctx.tva_deductible(g.taux_tva_id));
         if g.immobilisations != 0 {
-            let immo = ou_message!(ctx.defaut("tva_immobilisations", "TVA déductible sur immobilisations"));
+            let immo = ou_message!(ctx.defaut("tva_immobilisations", || tr!("TVA déductible sur immobilisations")));
             m.debit(&immo, Tiers::AUCUN, None, &libelle, g.immobilisations * signe);
         }
         m.debit(&deductible, Tiers::AUCUN, None, &libelle, (g.tva - g.immobilisations - g.attente) * signe);
         if g.attente != 0 {
-            let attente = ou_message!(ctx.defaut("tva_deductible_attente", "TVA déductible en attente"));
+            let attente = ou_message!(ctx.defaut("tva_deductible_attente", || tr!("TVA déductible en attente")));
             m.debit(&attente, Tiers::AUCUN, None, &libelle, g.attente * signe);
         }
         let autoliquidation = match (categorie_tva.as_deref(), ctx.categorie_taux(g.taux_tva_id).as_str()) {
@@ -187,17 +192,17 @@ pub fn achat(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
         if let Some(nature) = autoliquidation.filter(|_| g.tva == 0 && g.base != 0) {
             let due = pourcentage_de(g.base, taux_autoliquidation);
             let compte_due = if nature == "K" {
-                ou_message!(ctx.defaut("tva_intracom", "TVA due intracommunautaire"))
+                ou_message!(ctx.defaut("tva_intracom", || tr!("TVA due intracommunautaire")))
             } else {
-                ou_message!(ctx.defaut("tva_autoliquidee", "TVA autoliquidée"))
+                ou_message!(ctx.defaut("tva_autoliquidee", || tr!("TVA autoliquidée")))
             };
-            let libelle_auto = format!("{libelle} - TVA autoliquidée");
+            let libelle_auto = format!("{libelle} - TVA autoliquidée"); // i18n-ignorer : FEC
             let sur_immobilisations = prorata(due, g.base_immobilisations, g.base);
             if sur_immobilisations != 0 {
-                let immo = ou_message!(ctx.defaut("tva_immobilisations", "TVA déductible sur immobilisations"));
+                let immo = ou_message!(ctx.defaut("tva_immobilisations", || tr!("TVA déductible sur immobilisations")));
                 m.debit(&immo, Tiers::AUCUN, None, &libelle_auto, sur_immobilisations * signe);
             }
-            let deductible_auto = ou_message!(ctx.defaut("tva_deductible", "TVA déductible"));
+            let deductible_auto = ou_message!(ctx.defaut("tva_deductible", || tr!("TVA déductible")));
             m.debit(&deductible_auto, Tiers::AUCUN, None, &libelle_auto, (due - sur_immobilisations) * signe);
             m.credit(&compte_due, Tiers::AUCUN, None, &libelle_auto, due * signe);
         }
@@ -205,11 +210,12 @@ pub fn achat(conn: &Connection, ctx: &Contexte, id: i64, avertissements: &mut Ve
     let echeance: Option<String> = conn.query_row("SELECT date_echeance FROM echeances_fournisseurs WHERE document_id = ?1", [id], |r| r.get(0)).optional()?;
     m.credit(&compte_fournisseur, Tiers::fournisseur(d.fournisseur_id), echeance.as_deref(), &libelle, d.total_ttc * signe);
     if m.solde() != 0 {
-        return Ok(Err(format!(
-            "{quoi} {} : écriture déséquilibrée de {:.2} € ; vérifiez les totaux du document.",
-            d.numero,
-            m.solde() as f64 / 100.0
-        )));
+        let ecart = format!("{:.2}", m.solde() as f64 / 100.0);
+        return Ok(Err(if d.avoir {
+            tr!("Avoir fournisseur {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.", numero = d.numero, ecart = ecart)
+        } else {
+            tr!("Facture fournisseur {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.", numero = d.numero, ecart = ecart)
+        }));
     }
     Ok(Ok(vec![EcritureCalculee {
         cle: format!("achat:{id}"),

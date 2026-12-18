@@ -3,4 +3,4 @@
  * Rust le vérifie). Les identifiants internes (stockage, dossiers, base) ne changent pas.
  */
 export const NOM_APPLICATION = "anvaya";
-export const SLOGAN = "Devis et gestion commerciale";
+export const SLOGAN = $localize`:Slogan sous le logo:Devis et gestion commerciale`;

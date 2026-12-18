@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 const ANCIEN_IDENTIFIANT: &str = "com.carpentrius.app";
 const ANCIENNE_BASE: &str = "carpentrius.db";
 /// Dossier des PDF d'avant, dans Documents.
-const ANCIEN_DOSSIER_DOCUMENTS: &str = "Carpentrius";
+const ANCIEN_DOSSIER_DOCUMENTS: &str = "Carpentrius"; // i18n-ignorer : nom de dossier
 /// Format des modèles du configurateur exportés avant le renommage (toujours accepté à l'import).
 pub const ANCIEN_FORMAT_CONFIGURATEUR: &str = "carpentrius-configurateur";
 
@@ -19,7 +19,9 @@ pub const ANCIEN_FORMAT_CONFIGURATEUR: &str = "carpentrius-configurateur";
 /// déplacé (ou fusionné si `nouveau` existe déjà), puis la base renommée en `base`, son journal
 /// WAL reversé d'abord. Rien n'est fait si `nouveau` a déjà sa base ou s'il n'y a rien d'avant.
 pub fn migrer_donnees(nouveau: &Path, base: &str) -> io::Result<()> {
-    let contexte = |e: io::Error| io::Error::new(e.kind(), format!("Reprise des données de Carpentrius impossible : {e}"));
+    // Au démarrage, avant la lecture de la langue de l'interface : ces messages sortent en français.
+    let contexte =
+        |e: io::Error| io::Error::new(e.kind(), crate::tr!("Reprise des données de Carpentrius impossible : {erreur}", erreur = e));
     if nouveau.join(base).exists() {
         return Ok(());
     }
@@ -65,11 +67,16 @@ fn renommer_base(ancienne: &Path, nouvelle: &Path) -> io::Result<()> {
     let occupe: i64 = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |r| r.get(0)).map_err(sqlite)?;
     conn.close().map_err(|(_, e)| sqlite(e))?;
     if occupe != 0 {
-        return Err(io::Error::other("la base est utilisée par une autre fenêtre de l'application : fermez-la puis relancez"));
+        return Err(io::Error::other(crate::tr!(
+            "la base est utilisée par une autre fenêtre de l'application : fermez-la puis relancez"
+        )));
     }
     let journal = ancienne.with_file_name(format!("{ANCIENNE_BASE}-wal"));
     if fs::metadata(&journal).map(|m| m.len() > 0).unwrap_or(false) {
-        return Err(io::Error::other(format!("{} n'a pas pu être reversé dans la base", journal.display())));
+        return Err(io::Error::other(crate::tr!(
+            "{fichier} n'a pas pu être reversé dans la base",
+            fichier = journal.display()
+        )));
     }
     fs::rename(ancienne, nouvelle)?;
     for reste in [journal, ancienne.with_file_name(format!("{ANCIENNE_BASE}-shm"))] {

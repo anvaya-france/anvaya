@@ -1,18 +1,60 @@
 import { ElementEcran, EtatEcran, NatureElement } from "./clippy.model";
+import { langueCourante } from "../i18n/langue";
 import { libelleFiche, masquerRoute, masquerTexte } from "./masquer";
 
 const ATTR_REF = "data-clippy-ref";
 
-/** Libellés de boutons qui écrivent, émettent, envoient ou suppriment. */
-const MOTIF_MUTATION =
-  /\b(enregistrer|valider|émettre|emettre|supprimer|archiver|restaurer|envoyer|transmettre|confirmer|importer|clôturer|cloturer|finaliser|sauvegarder|effacer|annuler la facture|facturer la sélection|créer la|creer la|créer le|creer le|dupliquer|livrer|désactiver|desactiver|réactiver|reactiver|installer|publier|republier|annuler la publication|accepter le nouveau prix)\b/i;
+/**
+ * Libellés de boutons, par langue de l'interface (docs/i18n.md) : un bouton sans `data-action`
+ * connu est classé d'après son texte. Le français vaut toujours ; la langue de l'interface s'y
+ * ajoute. `observateur-langues.spec.ts` vérifie que chaque libellé français « écriture » reste
+ * « écriture » une fois traduit : un traducteur ne peut pas ouvrir une brèche sans faire échouer
+ * les tests.
+ */
+export interface MotifsBoutons {
+  /** Boutons qui écrivent, émettent, envoient ou suppriment. */
+  mutation: RegExp;
+  /** Sûrs même s'ils contiennent un verbe d'écriture (« Valider avant envoi » ne fait que vérifier). */
+  ouverturePrioritaire: RegExp;
+  /** Ouvrent seulement un formulaire, un panneau, une boîte de dialogue ou un menu. */
+  ouvertureSure: RegExp;
+}
 
-/** Libellés sûrs même s'ils contiennent un verbe d'écriture (« Valider avant envoi » ne fait que vérifier). */
-const MOTIF_OUVERTURE_PRIORITAIRE = /^(valider avant envoi|vérifier l'annuaire|verifier l'annuaire)/i;
+export const MOTIFS_BOUTONS: Record<"fr" | "en-GB" | "es-ES", MotifsBoutons> = {
+  fr: {
+    mutation:
+      /\b(enregistrer|valider|émettre|emettre|supprimer|archiver|restaurer|envoyer|transmettre|confirmer|importer|clôturer|cloturer|finaliser|sauvegarder|effacer|annuler la facture|facturer la sélection|créer la|creer la|créer le|creer le|dupliquer|livrer|désactiver|desactiver|réactiver|reactiver|installer|publier|republier|annuler la publication|accepter le nouveau prix)\b/i,
+    ouverturePrioritaire: /^(valider avant envoi|vérifier l'annuaire|verifier l'annuaire)/i,
+    ouvertureSure:
+      /((…|\.\.\.)$|^nouveau\b|^nouvelle\b|^modifier\b|^essayer\b|^configurer\b|^aperçu|^apercu|^rejouer|^voir\b|^ajouter une ligne|^ajouter un titre|^sous-total|^vérifier l'annuaire|^valider avant envoi|^actualiser)/i,
+  },
+  "en-GB": {
+    mutation:
+      /\b(save|validate|issue|delete|remove|archive|restore|send|submit|confirm|import|close|finalise|finalize|back up|erase|clear|cancel the invoice|invoice the selection|create the|create a|create an|duplicate|deliver|deactivate|reactivate|install|publish|republish|unpublish|accept the new price|apply|post)\b/i,
+    ouverturePrioritaire: /^(validate before sending|check the directory)/i,
+    ouvertureSure: /((…|\.\.\.)$|^new\b|^edit\b|^try\b|^configure\b|^set up\b|^preview|^replay|^view\b|^see\b|^add a line|^add a heading|^subtotal|^check the directory|^validate before sending|^refresh)/i,
+  },
+  "es-ES": {
+    mutation:
+      /(?<![\p{L}])(guardar|validar|emitir|eliminar|borrar|archivar|restaurar|enviar|transmitir|confirmar|importar|cerrar|finalizar|hacer copia|anular la factura|facturar la selección|crear el|crear la|crear los|crear las|duplicar|entregar|desactivar|reactivar|instalar|publicar|volver a publicar|anular la publicación|aceptar el nuevo precio|aplicar|contabilizar)(?![\p{L}])/iu,
+    ouverturePrioritaire: /^(validar antes del envío|comprobar el directorio)/i,
+    ouvertureSure: /((…|\.\.\.)$|^nuevo\b|^nueva\b|^editar\b|^modificar\b|^probar\b|^configurar\b|^vista previa|^repetir|^ver\b|^añadir una línea|^añadir un título|^subtotal|^comprobar el directorio|^validar antes del envío|^actualizar)/iu,
+  },
+};
 
-/** Libellés de boutons qui ouvrent seulement un formulaire, un panneau, une boîte de dialogue ou un menu. */
-const MOTIF_OUVERTURE_SURE =
-  /((…|\.\.\.)$|^nouveau\b|^nouvelle\b|^modifier\b|^essayer\b|^configurer\b|^aperçu|^apercu|^rejouer|^voir\b|^ajouter une ligne|^ajouter un titre|^sous-total|^vérifier l'annuaire|^valider avant envoi|^actualiser)/i;
+/** Les motifs du français et de la langue de l'interface. */
+function motifs(): MotifsBoutons[] {
+  const langue = langueCourante();
+  return langue === "en-GB" || langue === "es-ES" ? [MOTIFS_BOUTONS.fr, MOTIFS_BOUTONS[langue]] : [MOTIFS_BOUTONS.fr];
+}
+
+/** Classe un libellé de bouton seul : écriture, ouverture, ou inconnu (`null`). */
+export function natureLibelle(texte: string, liste: MotifsBoutons[] = motifs()): "ecriture" | "ouverture" | null {
+  if (liste.some((m) => m.ouverturePrioritaire.test(texte))) return "ouverture";
+  if (liste.some((m) => m.mutation.test(texte))) return "ecriture";
+  if (liste.some((m) => m.ouvertureSure.test(texte))) return "ouverture";
+  return null;
+}
 
 /** Actions qui écrivent (même dans un formulaire). */
 const ACTIONS_MUTATION = new Set([
@@ -170,9 +212,8 @@ export function natureElement(el: HTMLElement): NatureElement {
   if (dataAction && ACTIONS_OUVERTURE_SURE.has(dataAction)) return "ouverture";
   if (el.hasAttribute("aria-haspopup") || el.hasAttribute("aria-expanded")) return "ouverture";
   const texte = nettoyerTexte(el.textContent || el.getAttribute("aria-label") || (el instanceof HTMLInputElement ? el.value : ""));
-  if (MOTIF_OUVERTURE_PRIORITAIRE.test(texte)) return "ouverture";
-  if (MOTIF_MUTATION.test(texte)) return "ecriture";
-  if (MOTIF_OUVERTURE_SURE.test(texte)) return "ouverture";
+  const parLibelle = natureLibelle(texte);
+  if (parLibelle) return parLibelle;
   // Dans un formulaire, un bouton qui n'envoie pas change seulement la saisie (ajouter une adresse…).
   if (el.closest("form")) return "ouverture";
   return "ecriture";
@@ -318,7 +359,7 @@ export function observerEcran(route: string): EtatEcran {
   const titreModale = modale ? nettoyerTexte(modale.querySelector("h2, h1")?.textContent ?? "") : "";
   // Une fiche (client, facture…) est désignée par son type, jamais par le nom affiché.
   const titreBase = libelleFiche(route) ?? nettoyerTexte(racine.querySelector("h1")?.textContent ?? document.title ?? "");
-  const titrePage = titreModale ? `${titreModale} (modale sur ${titreBase})` : titreBase;
+  const titrePage = titreModale ? $localize`:Description de l'écran envoyée à l'assistant:${titreModale}:modale: (modale sur ${titreBase}:page:)` : titreBase;
   const erreursVisibles = detecterErreursVisibles();
 
   const morceauxResume: string[] = [];
@@ -473,9 +514,9 @@ function libelleElement(el: HTMLElement): string {
     if (el.id) return el.id;
   }
 
-  if (el.matches("[data-formulaire='prix']")) return "Récapitulatif coût, prix de vente et marge";
-  if (el.matches("app-grille-lignes")) return "Grille de lignes du document";
-  if (el.matches("app-choix-client")) return "Sélecteur de client";
+  if (el.matches("[data-formulaire='prix']")) return $localize`:Description de l'écran envoyée à l'assistant:Récapitulatif coût, prix de vente et marge`;
+  if (el.matches("app-grille-lignes")) return $localize`:Description de l'écran envoyée à l'assistant:Grille de lignes du document`;
+  if (el.matches("app-choix-client")) return $localize`:Description de l'écran envoyée à l'assistant:Sélecteur de client`;
   if (el.matches("section[data-facture]")) {
     const h2 = el.querySelector("h2")?.textContent;
     if (h2) return `Section : ${nettoyerTexte(h2)}`;

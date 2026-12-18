@@ -21,6 +21,7 @@ use super::tarification::ContexteTarif;
 use super::ModePrix;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::dictionnaire::Dictionnaire;
 use crate::expression::evaluation::{Contexte, Valeur};
 use crate::expression::types::{TypeExpr, Usage};
@@ -226,7 +227,7 @@ fn texte(t: &Option<String>) -> Option<String> {
 
 /// Nombre tapé à la française (« -2,5 ») ; `None` s'il ne se lit pas.
 fn decimal(t: &str) -> Option<Decimal> {
-    t.trim().replace([' ', '\u{a0}', '\u{202f}'], "").replace(',', ".").parse().ok()
+    crate::commun::saisie::point_decimal(&t.trim().replace([' ', '\u{a0}', '\u{202f}'], "")).parse().ok()
 }
 
 fn catalogue_propre(conn: &Connection) -> Resultat<i64> {
@@ -261,18 +262,18 @@ impl Contexte for ContexteOperation<'_> {
 /// Contrôle de la saisie (sans rien lire des prix).
 fn verifier(conn: &Connection, s: &SaisieOperation) -> Resultat<()> {
     if s.libelle.trim().is_empty() {
-        return erreur("libelle", "Donnez un nom à l'opération (ex. Hausse menuiseries 2027).");
+        return erreur("libelle", tr!("Donnez un nom à l'opération (ex. Hausse menuiseries 2027)."));
     }
     let sel = &s.selection;
     if sel.famille_id.is_none() && sel.article_ids.is_empty() && sel.modele_id.is_none() && texte(&sel.condition).is_none() {
-        return erreur("selection", "Choisissez les articles : une famille, une sélection, un modèle ou une condition.");
+        return erreur("selection", tr!("Choisissez les articles : une famille, une sélection, un modèle ou une condition."));
     }
     let c = &s.cibles;
     if !(c.vente || c.achat || c.coefficient || c.baremes || c.listes || c.reponses) {
-        return erreur("cibles", "Choisissez au moins un prix à changer.");
+        return erreur("cibles", tr!("Choisissez au moins un prix à changer."));
     }
     if c.reponses && sel.modele_id.is_none() {
-        return erreur("cibles.reponses", "Les plus-values des réponses se changent pour un modèle de configuration : choisissez-le.");
+        return erreur("cibles.reponses", tr!("Les plus-values des réponses se changent pour un modèle de configuration : choisissez-le."));
     }
     let dico = dictionnaire(conn)?;
     if let Some(t) = texte(&sel.condition) {
@@ -282,23 +283,23 @@ fn verifier(conn: &Connection, s: &SaisieOperation) -> Resultat<()> {
     match s.calcul.mode {
         ModeCalcul::Pourcent | ModeCalcul::Montant => {
             let Some(v) = s.calcul.valeur.as_deref().and_then(decimal) else {
-                return erreur("calcul.valeur", "Indiquez un nombre (ex. 5 ou -2,5).");
+                return erreur("calcul.valeur", tr!("Indiquez un nombre (ex. 5 ou -2,5)."));
             };
             if s.calcul.mode == ModeCalcul::Pourcent && !(Decimal::from(-90)..=Decimal::from(1000)).contains(&v) {
-                return erreur("calcul.valeur", "Entre -90 et 1000 %.");
+                return erreur("calcul.valeur", tr!("Entre -90 et 1000 %."));
             }
             // Un montant au plus d'un million d'euros (audit : un nombre géant arrêtait
             // l'application au calcul).
             if s.calcul.mode == ModeCalcul::Montant && v.abs() > Decimal::from(1_000_000) {
-                return erreur("calcul.valeur", "Un montant d'au plus 1 000 000 €.");
+                return erreur("calcul.valeur", tr!("Un montant d'au plus 1 000 000 €."));
             }
             if v.is_zero() && s.calcul.arrondi == Arrondi::Aucun {
-                return erreur("calcul.valeur", "Rien ne changerait : indiquez un nombre autre que 0, ou un arrondi.");
+                return erreur("calcul.valeur", tr!("Rien ne changerait : indiquez un nombre autre que 0, ou un arrondi."));
             }
         }
         ModeCalcul::Formule => {
             let Some(t) = texte(&s.calcul.formule) else {
-                return erreur("calcul.formule", "Écrivez la formule du nouveau prix (ex. round(prix * 1.04, 1) - 0.10).");
+                return erreur("calcul.formule", tr!("Écrivez la formule du nouveau prix (ex. round(prix * 1.04, 1) - 0.10)."));
             };
             let e = Expression::analyser(&t).map_err(|e| AppError::validation("calcul.formule", e.message))?;
             crate::expression::types::verifier(&e, Usage::Nombre, &dico).map_err(|e| AppError::validation("calcul.formule", e.message))?;
@@ -306,7 +307,7 @@ fn verifier(conn: &Connection, s: &SaisieOperation) -> Resultat<()> {
     }
     if let Some(d) = texte(&s.date_effet) {
         if chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").is_err() {
-            return erreur("dateEffet", "Date invalide.");
+            return erreur("dateEffet", tr!("Date invalide."));
         }
     }
     Ok(())
@@ -344,7 +345,7 @@ fn articles(conn: &Connection, sel: &Selection, catalogue: &Catalogue) -> Result
             match e.condition(&ctx) {
                 Ok(true) => gardes.push(id),
                 Ok(false) => {}
-                Err(x) => return erreur("selection.condition", format!("« {} » : {}", ctx.article_code.unwrap_or_default(), x.message)),
+                Err(x) => return erreur("selection.condition", tr!("« {article} » : {erreur}", article = ctx.article_code.unwrap_or_default(), erreur = x.message)),
             }
         }
         ids = gardes;
@@ -378,33 +379,33 @@ fn recenser(conn: &Connection, s: &SaisieOperation, ids: &[i64]) -> Resultat<(Ve
         )?;
         let mode_effectif = mode.as_deref().and_then(ModePrix::parse).or_else(|| familles.mode(famille));
         let par_coefficient = mode_effectif == Some(ModePrix::Coefficient);
-        let mut ecarter = |quoi: &str, motif: &str| ecartes.push(Ecarte { libelle: format!("{code} · {quoi}"), motif: motif.into() });
+        let mut ecarter = |quoi: String, motif: String| ecartes.push(Ecarte { libelle: format!("{code} · {quoi}"), motif });
         if c.vente {
             if compose == "somme_composants" {
-                ecarter("prix de vente", "ouvrage : son prix suit ses composants");
+                ecarter(tr!("prix de vente"), tr!("ouvrage : son prix suit ses composants"));
             } else if par_coefficient {
-                ecarter("prix de vente", "calculé par coefficient : changez le coefficient ou le prix d'achat");
+                ecarter(tr!("prix de vente"), tr!("calculé par coefficient : changez le coefficient ou le prix d'achat"));
             } else if let Some(p) = prix_vente {
-                trouves.push(Trouve { genre: "prix_vente", objet_id: id, article_id: Some(id), libelle: format!("{code} · prix de vente"), valeur: p, modele_id: None, pour: 1000 });
+                trouves.push(Trouve { genre: "prix_vente", objet_id: id, article_id: Some(id), libelle: tr!("{code} · prix de vente", code = code), valeur: p, modele_id: None, pour: 1000 });
             } else if modele.is_some() {
-                ecarter("prix de vente", "produit configurable : son prix vient de son tableau et de ses réponses (« Barèmes et tableaux »)");
+                ecarter(tr!("prix de vente"), tr!("produit configurable : son prix vient de son tableau et de ses réponses (« Barèmes et tableaux »)"));
             } else {
-                ecarter("prix de vente", "prix sur demande");
+                ecarter(tr!("prix de vente"), tr!("prix sur demande"));
             }
         }
         if c.coefficient && par_coefficient {
             match coef {
                 Some(k) if s.calcul.mode == ModeCalcul::Montant => {
                     let _ = k;
-                    ecarter("coefficient", "un montant en euros ne s'ajoute pas à un coefficient");
+                    ecarter(tr!("coefficient"), tr!("un montant en euros ne s'ajoute pas à un coefficient"));
                 }
-                Some(k) => trouves.push(Trouve { genre: "coefficient", objet_id: id, article_id: Some(id), libelle: format!("{code} · coefficient"), valeur: k, modele_id: None, pour: 1000 }),
-                None => ecarter("coefficient", "hérité de sa famille : changez-le sur la famille"),
+                Some(k) => trouves.push(Trouve { genre: "coefficient", objet_id: id, article_id: Some(id), libelle: tr!("{code} · coefficient", code = code), valeur: k, modele_id: None, pour: 1000 }),
+                None => ecarter(tr!("coefficient"), tr!("hérité de sa famille : changez-le sur la famille")),
             }
         }
         if c.achat {
             if let Some(p) = prix_achat {
-                trouves.push(Trouve { genre: "prix_achat", objet_id: id, article_id: Some(id), libelle: format!("{code} · prix d'achat"), valeur: p, modele_id: None, pour: 1000 });
+                trouves.push(Trouve { genre: "prix_achat", objet_id: id, article_id: Some(id), libelle: tr!("{code} · prix d'achat", code = code), valeur: p, modele_id: None, pour: 1000 });
             }
             let fournisseur: Option<(i64, i64, String)> = conn
                 .query_row(
@@ -415,7 +416,7 @@ fn recenser(conn: &Connection, s: &SaisieOperation, ids: &[i64]) -> Resultat<(Ve
                 )
                 .optional()?;
             if let Some((af, p, nom)) = fournisseur {
-                trouves.push(Trouve { genre: "prix_fournisseur", objet_id: af, article_id: Some(id), libelle: format!("{code} · prix de {nom}"), valeur: p, modele_id: None, pour: 1000 });
+                trouves.push(Trouve { genre: "prix_fournisseur", objet_id: af, article_id: Some(id), libelle: tr!("{code} · prix de {fournisseur}", code = code, fournisseur = nom), valeur: p, modele_id: None, pour: 1000 });
             }
         }
         if c.baremes {
@@ -431,7 +432,7 @@ fn recenser(conn: &Connection, s: &SaisieOperation, ids: &[i64]) -> Resultat<(Ve
                     continue;
                 }
                 if let Some(motif) = bareme_partage(conn, b, &selection)? {
-                    ecartes.push(Ecarte { libelle: format!("{code} · barème « {nom} »"), motif });
+                    ecartes.push(Ecarte { libelle: tr!("{code} · barème « {bareme} »", code = code, bareme = nom), motif });
                     continue;
                 }
                 bareme_trouve(conn, &mut trouves, &mut ecartes, b, &format!("{code} · « {nom} »"), prix_base, grille, Some(id), modele, pour)?;
@@ -446,11 +447,14 @@ fn recenser(conn: &Connection, s: &SaisieOperation, ids: &[i64]) -> Resultat<(Ve
                 .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
                 .collect::<rusqlite::Result<_>>()?;
             for (p, tarif, qmin, prix) in lignes {
-                let des = if qmin > 1000 { format!(" dès {}", crate::ventes::suivi::quantite_lisible(qmin)) } else { String::new() };
-                let libelle = format!("{code} · liste « {tarif} »{des}");
+                let libelle = if qmin > 1000 {
+                    tr!("{code} · liste « {liste} » dès {quantite}", code = code, liste = tarif, quantite = crate::ventes::suivi::quantite_lisible(qmin))
+                } else {
+                    tr!("{code} · liste « {liste} »", code = code, liste = tarif)
+                };
                 match prix {
                     Some(v) => trouves.push(Trouve { genre: "liste", objet_id: p, article_id: Some(id), libelle, valeur: v, modele_id: None, pour: 1000 }),
-                    None => ecartes.push(Ecarte { libelle, motif: REMISE.into() }),
+                    None => ecartes.push(Ecarte { libelle, motif: motif_remise() }),
                 }
             }
         }
@@ -505,7 +509,7 @@ fn recenser(conn: &Connection, s: &SaisieOperation, ids: &[i64]) -> Resultat<(Ve
                 .collect::<rusqlite::Result<_>>()?;
             if !autres.is_empty() {
                 let noms = autres.iter().map(|n| format!("« {n} »")).collect::<Vec<_>>().join(", ");
-                ecartes.push(Ecarte { libelle: format!("{q} › {r}"), motif: format!("question partagée avec {noms}") });
+                ecartes.push(Ecarte { libelle: format!("{q} › {r}"), motif: tr!("question partagée avec {modeles}", modeles = noms) });
                 continue;
             }
             if let Some(motif) = bareme_partage(conn, b, &selection)? {
@@ -524,7 +528,7 @@ fn bareme_partage(conn: &Connection, bareme: i64, selection: &HashSet<i64>) -> R
     let articles: Vec<i64> =
         conn.prepare("SELECT article_id FROM articles_baremes WHERE bareme_id = ?1")?.query_map([bareme], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
     if articles.iter().any(|a| !selection.contains(a)) {
-        return Ok(Some("partagé avec des articles hors de la sélection".into()));
+        return Ok(Some(tr!("partagé avec des articles hors de la sélection")));
     }
     let (regles, reponses): (i64, i64) = conn.query_row(
         "SELECT (SELECT count(*) FROM regles WHERE bareme_id = ?1),
@@ -533,10 +537,10 @@ fn bareme_partage(conn: &Connection, bareme: i64, selection: &HashSet<i64>) -> R
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
     if regles > 0 {
-        return Ok(Some("utilisé aussi par une règle de prix".into()));
+        return Ok(Some(tr!("utilisé aussi par une règle de prix")));
     }
     if reponses > 1 || (reponses > 0 && !articles.is_empty()) {
-        return Ok(Some("partagé avec d'autres prix (réponses, articles)".into()));
+        return Ok(Some(tr!("partagé avec d'autres prix (réponses, articles)")));
     }
     Ok(None)
 }
@@ -559,7 +563,7 @@ fn bareme_trouve(
     match grille {
         None => match prix_base {
             Some(p) => trouves.push(Trouve { genre: "bareme", objet_id: bareme, article_id, libelle: libelle.to_string(), valeur: p, modele_id, pour }),
-            None => ecartes.push(Ecarte { libelle: libelle.to_string(), motif: REMISE.into() }),
+            None => ecartes.push(Ecarte { libelle: libelle.to_string(), motif: motif_remise() }),
         },
         Some(g) => {
             let lignes: Vec<(i64, Option<i64>, Option<i64>, Option<String>)> = conn
@@ -568,13 +572,13 @@ fn bareme_trouve(
                 .collect::<rusqlite::Result<_>>()?;
             let n = lignes.len();
             for (k, (l, prix, remise, formule)) in lignes.into_iter().enumerate() {
-                let quoi = if n > 1 { format!("{libelle}, ligne {}", k + 1) } else { libelle.to_string() };
+                let quoi = if n > 1 { tr!("{libelle}, ligne {ligne}", libelle = libelle, ligne = k + 1) } else { libelle.to_string() };
                 match (prix, remise, formule) {
                     (Some(p), ..) => trouves.push(Trouve { genre: "grille", objet_id: l, article_id, libelle: quoi, valeur: p, modele_id, pour }),
-                    (None, Some(_), _) => ecartes.push(Ecarte { libelle: quoi, motif: REMISE.into() }),
+                    (None, Some(_), _) => ecartes.push(Ecarte { libelle: quoi, motif: motif_remise() }),
                     // Case vide d'un tableau de prix : rien à changer.
                     (None, None, Some(f)) if f.trim() == crate::configurateur::grille::CASE_VIDE => {}
-                    (None, None, Some(_)) => ecartes.push(Ecarte { libelle: quoi, motif: "formule : elle suit ce qu'elle lit".into() }),
+                    (None, None, Some(_)) => ecartes.push(Ecarte { libelle: quoi, motif: tr!("formule : elle suit ce qu'elle lit") }),
                     (None, None, None) => {}
                 }
             }
@@ -583,7 +587,9 @@ fn bareme_trouve(
     Ok(())
 }
 
-const REMISE: &str = "remise en % : elle suit le prix de base";
+fn motif_remise() -> String {
+    tr!("remise en % : elle suit le prix de base")
+}
 
 /// Arrondi d'un prix en euros.
 fn arrondir(x: Decimal, a: Arrondi) -> Decimal {
@@ -616,9 +622,9 @@ fn nouvelle_valeur(t: &Trouve, s: &SaisieOperation, formule: Option<&Expression>
     let calcule = match s.calcul.mode {
         ModeCalcul::Pourcent => {
             let p = s.calcul.valeur.as_deref().and_then(decimal).unwrap_or_default();
-            ancien.checked_mul(Decimal::ONE + p / Decimal::from(100)).ok_or("prix trop grand")?
+            ancien.checked_mul(Decimal::ONE + p / Decimal::from(100)).ok_or_else(prix_trop_grand)?
         }
-        ModeCalcul::Montant => ancien.checked_add(s.calcul.valeur.as_deref().and_then(decimal).unwrap_or_default()).ok_or("montant trop grand")?,
+        ModeCalcul::Montant => ancien.checked_add(s.calcul.valeur.as_deref().and_then(decimal).unwrap_or_default()).ok_or_else(|| tr!("montant trop grand"))?,
         ModeCalcul::Formule => {
             let vide = ContexteTarif::default();
             let article = t.article_id.map(|a| catalogue.contexte(a, 1000));
@@ -629,8 +635,8 @@ fn nouvelle_valeur(t: &Trouve, s: &SaisieOperation, formule: Option<&Expression>
             };
             match formule.map(|f| f.evaluer(&ctx)) {
                 Some(Ok(Valeur::Nombre(x))) => x,
-                Some(Ok(Valeur::Null)) => return Err("la formule ne donne rien (une valeur lue est vide)".into()),
-                Some(Ok(autre)) => return Err(format!("la formule donne {}, pas un nombre", autre.nom_type())),
+                Some(Ok(Valeur::Null)) => return Err(tr!("la formule ne donne rien (une valeur lue est vide)")),
+                Some(Ok(autre)) => return Err(tr!("la formule donne {genre}, pas un nombre", genre = autre.nom_type())),
                 Some(Err(e)) => return Err(e.message),
                 None => ancien,
             }
@@ -639,25 +645,33 @@ fn nouvelle_valeur(t: &Trouve, s: &SaisieOperation, formule: Option<&Expression>
     let calcule = calcule.max(Decimal::ZERO);
     // Au-delà, les arrondis et conversions déborderaient (une formule peut donner n'importe quoi).
     if calcule > Decimal::from(1_000_000_000_000i64) {
-        return Err(if coefficient { "coefficient trop grand".into() } else { "prix trop grand".into() });
+        return Err(if coefficient { coefficient_trop_grand() } else { prix_trop_grand() });
     }
     if coefficient {
         let k = calcule
             .checked_mul(Decimal::from(1000))
-            .ok_or("coefficient trop grand")?
+            .ok_or_else(coefficient_trop_grand)?
             .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
             .to_i64()
-            .ok_or("coefficient trop grand")?;
-        return if k <= 0 { Err("un coefficient reste positif".into()) } else { Ok(k) };
+            .ok_or_else(coefficient_trop_grand)?;
+        return if k <= 0 { Err(tr!("un coefficient reste positif")) } else { Ok(k) };
     }
     // L'arrondi porte sur le prix tel qu'il s'écrit, pour `prix_pour` unités (« 13 € le cent ») :
     // arrondi à l'unité, un prix de 0,12 € devenait 0 € (audit).
-    let pour_n = calcule.checked_mul(pour).ok_or("prix trop grand")?;
+    let pour_n = calcule.checked_mul(pour).ok_or_else(prix_trop_grand)?;
     let euros = arrondir(pour_n, s.calcul.arrondi).max(Decimal::ZERO);
     euros
         .checked_mul(Decimal::from(10_000))
         .and_then(|x| x.round().to_i64())
-        .ok_or_else(|| "prix trop grand".to_string())
+        .ok_or_else(prix_trop_grand)
+}
+
+fn prix_trop_grand() -> String {
+    tr!("prix trop grand")
+}
+
+fn coefficient_trop_grand() -> String {
+    tr!("coefficient trop grand")
 }
 
 /// Ce que l'opération changerait, sans rien écrire.
@@ -828,7 +842,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<OperationPrix> {
     let mut o = conn
         .query_row(&format!("SELECT {COLONNES} FROM operations_prix WHERE id = ?1"), [id], lire_ligne)
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Opération introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Opération introuvable.")))?;
     o.lignes = conn
         .prepare("SELECT genre, objet_id, article_id, libelle, ancien, nouveau, etat, motif FROM operations_prix_lignes WHERE operation_id = ?1 ORDER BY id")?
         .query_map([id], |r| {
@@ -853,11 +867,11 @@ pub fn creer(conn: &mut Connection, s: SaisieOperation, dossier_sauvegardes: Opt
     let aujourdhui = aujourd_hui();
     let date = texte(&s.date_effet).unwrap_or_else(|| aujourdhui.clone());
     if date < aujourdhui {
-        return erreur("dateEffet", "Une opération ne s'applique pas dans le passé : aujourd'hui ou plus tard.");
+        return erreur("dateEffet", tr!("Une opération ne s'applique pas dans le passé : aujourd'hui ou plus tard."));
     }
     let a = apercu(conn, &s)?;
     if a.nombre == 0 {
-        return erreur("selection", "Aucun prix ne change avec ces choix (voir les prix écartés).");
+        return erreur("selection", tr!("Aucun prix ne change avec ces choix (voir les prix écartés)."));
     }
     let tx = conn.transaction()?;
     tx.execute(
@@ -897,7 +911,7 @@ fn saisie_de(o: &OperationPrix) -> SaisieOperation {
 pub fn appliquer(conn: &mut Connection, id: i64, dossier_sauvegardes: Option<&Path>) -> Resultat<OperationPrix> {
     let o = lire(conn, id)?;
     if o.etat != "programmee" {
-        return erreur("etat", "Cette opération n'est plus à appliquer.");
+        return erreur("etat", tr!("Cette opération n'est plus à appliquer."));
     }
     let saisie = saisie_de(&o);
     // Calculé sur les prix d'aujourd'hui (ceux d'une opération programmée ont pu changer).
@@ -952,12 +966,12 @@ pub fn appliquer(conn: &mut Connection, id: i64, dossier_sauvegardes: Option<&Pa
     // L'opération est réservée dans la transaction : une autre fenêtre (ou l'ouverture) qui
     // l'appliquerait en même temps ne l'applique pas une seconde fois (C7).
     if tx.execute("UPDATE operations_prix SET etat = 'appliquee' WHERE id = ?1 AND etat = 'programmee'", [id])? == 0 {
-        return erreur("etat", "Cette opération vient d'être appliquée.");
+        return erreur("etat", tr!("Cette opération vient d'être appliquée."));
     }
     let mut appliques = 0;
     let mut articles_touches: BTreeMap<i64, Vec<Json>> = BTreeMap::new();
     for l in &tous {
-        let (table, colonne) = emplacement(&l.genre).ok_or_else(|| AppError::base("Genre de prix inconnu."))?;
+        let (table, colonne) = emplacement(&l.genre).ok_or_else(|| AppError::base(tr!("Genre de prix inconnu.")))?;
         let n = tx.execute(&format!("UPDATE {table} SET {colonne} = ?1 WHERE id = ?2 AND {colonne} = ?3"), params![l.nouveau, l.objet_id, l.ancien])?;
         let (etat, motif) = if n == 1 {
             appliques += 1;
@@ -966,7 +980,7 @@ pub fn appliquer(conn: &mut Connection, id: i64, dossier_sauvegardes: Option<&Pa
             }
             ("appliquee", None)
         } else {
-            ("ignoree", Some("changé entre l'aperçu et l'écriture"))
+            ("ignoree", Some(tr!("changé entre l'aperçu et l'écriture")))
         };
         tx.execute(
             "INSERT INTO operations_prix_lignes (operation_id, genre, objet_id, article_id, libelle, ancien, nouveau, etat, motif, cle)
@@ -1236,14 +1250,14 @@ fn brouillon_propre(conn: &Connection, modele: i64) -> Resultat<Option<String>> 
     // Une version programmée : publier aujourd'hui avancerait ses prix, et elle effacerait
     // ensuite ceux de l'opération (relecture du sixième audit).
     if etat.versions.iter().any(|v| v.etat == crate::configurateur::publication::EtatVersion::Programmee) {
-        return Ok(Some(format!("« {nom} » a une version programmée : publiez les nouveaux prix après sa date d'effet, ou annulez-la d'abord.")));
+        return Ok(Some(tr!("« {nom} » a une version programmée : publiez les nouveaux prix après sa date d'effet, ou annulez-la d'abord.", nom = nom)));
     }
     if etat.articles.iter().any(|a| a.version.is_some() && a.modifie) {
-        return Ok(Some(format!("« {nom} » : son brouillon a déjà des changements non publiés ; publiez-le (ou annulez-les), puis publiez les nouveaux prix.")));
+        return Ok(Some(tr!("« {nom} » : son brouillon a déjà des changements non publiés ; publiez-le (ou annulez-les), puis publiez les nouveaux prix.", nom = nom)));
     }
     let cas = crate::configurateur::cas_test::lancer(conn, modele, None)?;
     if cas.iter().any(|r| r.statut.bloque()) {
-        return Ok(Some(format!("« {nom} » : des cas de test ne donnent pas leur prix attendu avant l'opération ; corrigez-les d'abord (onglet « Tests »).")));
+        return Ok(Some(tr!("« {nom} » : des cas de test ne donnent pas leur prix attendu avant l'opération ; corrigez-les d'abord (onglet « Tests »).", nom = nom)));
     }
     Ok(None)
 }
@@ -1266,7 +1280,7 @@ fn publier_modele(conn: &mut Connection, modele: i64, o: &OperationPrix) -> Resu
     let resultats = crate::configurateur::cas_test::lancer(conn, modele, None)?;
     let resultats: Vec<_> = resultats.into_iter().filter(|r| r.statut != crate::configurateur::cas_test::StatutCas::HorsModele).collect();
     if let Some(r) = resultats.iter().find(|r| r.prix_obtenu.is_none()) {
-        return erreur("tests", format!("« {nom} » : le cas « {} » ne s'évalue pas avec les nouveaux prix ; rien n'est publié.", r.nom));
+        return erreur("tests", tr!("« {nom} » : le cas « {cas} » ne s'évalue pas avec les nouveaux prix ; rien n'est publié.", nom = nom, cas = r.nom));
     }
     let avant = version_du_jour(conn, modele)?;
     let mut cas = Vec::new();
@@ -1281,8 +1295,8 @@ fn publier_modele(conn: &mut Connection, modele: i64, o: &OperationPrix) -> Resu
     audit::tracer(&tx, "modele_configuration", modele, ActionAudit::Modification, Some(&json!({ "operationPrix": o.libelle, "casDeTest": cas })))?;
     tx.commit()?;
     let date = std::cmp::max(o.date_effet.clone(), aujourd_hui());
-    match crate::configurateur::publication::publier(conn, modele, Some(&date), Some(&format!("Opération sur les prix « {} »", o.libelle))) {
-        Ok(v) => Ok((format!("« {nom} », version {}", v.numero), json!({ "modele": modele, "avant": avant, "version": v.id, "cas": cas }))),
+    match crate::configurateur::publication::publier(conn, modele, Some(&date), Some(&tr!("Opération sur les prix « {operation} »", operation = o.libelle))) {
+        Ok(v) => Ok((tr!("« {nom} », version {version}", nom = nom, version = v.numero), json!({ "modele": modele, "avant": avant, "version": v.id, "cas": cas }))),
         Err(e) => {
             // Publication refusée : les cas de test reprennent leurs prix d'avant.
             for c in &cas {
@@ -1347,7 +1361,7 @@ pub fn annuler(conn: &mut Connection, id: i64) -> Resultat<BilanAnnulation> {
             return Ok(BilanAnnulation { supprimee: true, retablis: 0, gardes: Vec::new(), republies: Vec::new(), refus: Vec::new() });
         }
         "appliquee" => {}
-        _ => return erreur("etat", "Cette opération est déjà annulée."),
+        _ => return erreur("etat", tr!("Cette opération est déjà annulée.")),
     }
     let mut retablis = 0;
     let mut gardes = Vec::new();
@@ -1377,8 +1391,9 @@ pub fn annuler(conn: &mut Connection, id: i64) -> Resultat<BilanAnnulation> {
         } else {
             let actuel: Option<i64> = tx.query_row(&format!("SELECT {colonne} FROM {table} WHERE id = ?1"), [l.objet_id], |r| r.get(0)).optional()?.flatten();
             let motif = match actuel {
-                Some(v) => format!("changé depuis ({}) : gardé", if l.genre == "coefficient" { format!("coefficient {}", unites::quantite(v).normalize()) } else { crate::ventes::mentions::euros_fr(v / 100) }),
-                None => "supprimé depuis".to_string(),
+                Some(v) if l.genre == "coefficient" => tr!("changé depuis (coefficient {coefficient}) : gardé", coefficient = unites::quantite(v).normalize()),
+                Some(v) => tr!("changé depuis ({montant}) : gardé", montant = crate::ventes::mentions::euros_fr(v / 100)),
+                None => tr!("supprimé depuis"),
             };
             tx.execute("UPDATE operations_prix_lignes SET etat = 'gardee', motif = ?2 WHERE id = ?1", params![lid, motif])?;
             gardes.push(LigneOperation { etat: Some("gardee".into()), motif: Some(motif), ..l });
@@ -1402,7 +1417,7 @@ pub fn annuler(conn: &mut Connection, id: i64) -> Resultat<BilanAnnulation> {
                 params![c["id"].as_i64(), c["ancien"].as_i64(), c["nouveau"].as_i64()],
             )?;
         }
-        let note = format!("Annulation de l'opération sur les prix « {} »", o.libelle);
+        let note = tr!("Annulation de l'opération sur les prix « {operation} »", operation = o.libelle);
         // La version publiée par l'opération : encore programmée (« Appliquer maintenant » d'une
         // opération datée), elle est simplement annulée ; en vigueur, la version d'avant est
         // republiée, sauf si une autre a été publiée depuis (audit : ses changements auraient
@@ -1422,19 +1437,20 @@ pub fn annuler(conn: &mut Connection, id: i64) -> Resultat<BilanAnnulation> {
         let resultat = match (sienne, etat_sienne) {
             (Some(v), Some((date, _))) if date > aujourd_hui() => match crate::configurateur::publication::annuler_programmee(conn, v) {
                 Ok(()) => {
-                    republies.push(format!("« {nom} » : sa version programmée par l'opération est annulée"));
+                    republies.push(tr!("« {nom} » : sa version programmée par l'opération est annulée", nom = nom));
                     continue;
                 }
                 Err(e) => Err(e),
             },
             (Some(_), Some((_, true))) => {
-                refus.push(format!(
-                    "« {nom} » : une version a été publiée depuis l'opération ; publiez le brouillon (il a repris les anciens prix) pour que les devis les retrouvent."
+                refus.push(tr!(
+                    "« {nom} » : une version a été publiée depuis l'opération ; publiez le brouillon (il a repris les anciens prix) pour que les devis les retrouvent.",
+                    nom = nom
                 ));
                 continue;
             }
             (Some(_), None) => {
-                refus.push(format!("« {nom} » : la version publiée par l'opération n'existe plus ; publiez le brouillon si besoin."));
+                refus.push(tr!("« {nom} » : la version publiée par l'opération n'existe plus ; publiez le brouillon si besoin.", nom = nom));
                 continue;
             }
             _ => match p.get("avant").and_then(Json::as_i64) {
@@ -1443,7 +1459,7 @@ pub fn annuler(conn: &mut Connection, id: i64) -> Resultat<BilanAnnulation> {
             },
         };
         match resultat {
-            Ok(v) => republies.push(format!("« {nom} » republié (version {})", v.numero)),
+            Ok(v) => republies.push(tr!("« {nom} » republié (version {version})", nom = nom, version = v.numero)),
             Err(e) => refus.push(format!("« {nom} » : {e}")),
         }
     }

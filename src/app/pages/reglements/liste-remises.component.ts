@@ -17,10 +17,15 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, PageHeaderComponent, ListeComponent, CelluleDirective, ListeVideDirective],
   template: `
-    <app-page-header title="Remises de chèques" subtitle="Bordereaux de remise en banque : en préparation, puis validés et imprimés.">
+    <app-page-header
+      title="Remises de chèques"
+      i18n-title="remise bancaire|Titre de la page"
+      subtitle="Bordereaux de remise en banque : en préparation, puis validés et imprimés."
+      i18n-subtitle="remise bancaire|Sous-titre de la page"
+    >
       <a routerLink="/remises-cheques/nouvelle" class="btn btn-primary" data-liste="nouveau">
         <app-icon name="plus" class="size-4" />
-        Nouvelle remise
+        <ng-container i18n="remise bancaire|Bouton qui crée une remise de chèques">Nouvelle remise</ng-container>
       </a>
     </app-page-header>
     @if (erreur(); as message) {
@@ -29,8 +34,10 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
     <app-liste
       cle="remises-cheques"
       titreExport="Remises de chèques"
+      i18n-titreExport="remise bancaire|Titre du fichier exporté"
       colonneDate="date"
       placeholderRecherche="Numéro, banque…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="remises()"
       [cleLigne]="cle"
@@ -41,7 +48,11 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
     >
       <ng-template appCellule="numero" let-r>
         <a [routerLink]="['/remises-cheques', r.id]" class="font-mono text-sm font-medium text-zinc-900 hover:underline" data-remise-lien (click)="$event.stopPropagation()">
-          {{ r.numero ?? "Brouillon" }}
+          @if (r.numero) {
+            {{ r.numero }}
+          } @else {
+            <ng-container i18n="remise bancaire|Remise de chèques pas encore numérotée">Brouillon</ng-container>
+          }
         </a>
       </ng-template>
       <ng-template appListeVide>
@@ -49,8 +60,8 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
           <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <app-icon name="landmark" class="size-6" />
           </span>
-          <p class="mt-4 font-medium text-zinc-900">Aucune remise de chèques</p>
-          <p class="mt-1 max-w-sm text-sm text-zinc-500">Regroupez les chèques reçus sur un bordereau à déposer à votre banque.</p>
+          <p class="mt-4 font-medium text-zinc-900" i18n="remise bancaire|Liste vide">Aucune remise de chèques</p>
+          <p class="mt-1 max-w-sm text-sm text-zinc-500" i18n>Regroupez les chèques reçus sur un bordereau à déposer à votre banque.</p>
         </div>
       </ng-template>
     </app-liste>
@@ -65,19 +76,23 @@ export class ListeRemisesComponent {
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (r: RemiseResume) => r.id;
 
+  private readonly brouillon = $localize`:remise bancaire|Remise de chèques pas encore numérotée:Brouillon`;
+  private readonly validee = $localize`:remise bancaire|État d'une remise de chèques:Validée`;
+  private readonly enPreparation = $localize`:remise bancaire|État d'une remise de chèques:En préparation`;
+
   protected readonly colonnes: ColonneListe<RemiseResume>[] = [
-    { id: "date", libelle: "Date", type: "date", valeur: (r) => r.date, largeur: "w-28" },
-    { id: "numero", libelle: "Numéro", valeur: (r) => r.numero ?? "Brouillon", masquable: false, largeur: "w-36" },
-    { id: "banque", libelle: "Banque", valeur: (r) => r.banque },
-    { id: "nombre", libelle: "Chèques", type: "nombre", valeur: (r) => r.nombre, total: true, largeur: "w-24" },
-    { id: "total", libelle: "Total", type: "montant", valeur: (r) => euros(r.total), total: true, largeur: "w-32" },
-    { id: "etat", libelle: "État", type: "statut", valeur: (r) => (r.etat === "validee" ? "Validée" : "En préparation"), largeur: "w-36" },
+    { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (r) => r.date, largeur: "w-28" },
+    { id: "numero", libelle: $localize`:Colonne:Numéro`, valeur: (r) => r.numero ?? this.brouillon, masquable: false, largeur: "w-36" },
+    { id: "banque", libelle: $localize`:Colonne:Banque`, valeur: (r) => r.banque },
+    { id: "nombre", libelle: $localize`:Colonne, nombre de chèques de la remise:Chèques`, type: "nombre", valeur: (r) => r.nombre, total: true, largeur: "w-24" },
+    { id: "total", libelle: $localize`:Colonne:Total`, type: "montant", valeur: (r) => euros(r.total), total: true, largeur: "w-32" },
+    { id: "etat", libelle: $localize`:Colonne:État`, type: "statut", valeur: (r) => (r.etat === "validee" ? this.validee : this.enPreparation), largeur: "w-36" },
   ];
 
   protected readonly filtres: FiltreRapide<RemiseResume>[] = [
-    { id: "toutes", libelle: "Toutes", filtre: () => true },
-    { id: "brouillon", libelle: "En préparation", filtre: (r) => r.etat === "brouillon" },
-    { id: "validee", libelle: "Validées", filtre: (r) => r.etat === "validee" },
+    { id: "toutes", libelle: $localize`:accord avec « remise »|Filtre qui montre toutes les remises de chèques:Toutes`, filtre: () => true },
+    { id: "brouillon", libelle: this.enPreparation, filtre: (r) => r.etat === "brouillon" },
+    { id: "validee", libelle: $localize`:remise bancaire|Filtre, remises de chèques validées:Validées`, filtre: (r) => r.etat === "validee" },
   ];
 
   constructor() {

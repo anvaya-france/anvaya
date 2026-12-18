@@ -79,7 +79,7 @@ impl ErreurExpression {
 
 impl std::fmt::Display for ErreurExpression {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} (caractère {})", self.message, self.debut + 1)
+        f.write_str(&crate::tr!("{message} (caractère {position})", message = self.message, position = self.debut + 1))
     }
 }
 
@@ -95,10 +95,10 @@ pub fn code_valide(code: &str) -> bool {
 /// Message si `code` ne peut pas servir de code d'expression ; `None` s'il convient.
 pub fn refus_code(code: &str) -> Option<String> {
     if !code_valide(code) {
-        return Some("Le code s'écrit en minuscules sans accents : lettres, chiffres et _ (ex. largeur, nb_vantaux).".into());
+        return Some(crate::tr!("Le code s'écrit en minuscules sans accents : lettres, chiffres et _ (ex. largeur, nb_vantaux)."));
     }
     if MOTS_RESERVES.contains(&code) {
-        return Some(format!("« {code} » est un mot réservé du langage des formules : choisissez un autre code."));
+        return Some(crate::tr!("« {code} » est un mot réservé du langage des formules : choisissez un autre code.", code = code));
     }
     None
 }

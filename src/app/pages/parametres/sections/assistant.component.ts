@@ -23,12 +23,15 @@ import { NotificationService } from "../../../shared/ui/notifications";
     <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8" data-clippy-param="formulaire">
       <app-section-formulaire
         titre="Connexion à l'API Google Gemini"
+        i18n-titre
         description="Votre clé API reste enregistrée uniquement dans le gestionnaire d'identifiants de Windows : jamais dans la base SQLite ni dans vos sauvegardes."
+        i18n-description
       >
         <div class="card grid gap-5 p-6 sm:grid-cols-6">
           <app-champ
             class="sm:col-span-6"
             libelle="Clé API Gemini"
+            i18n-libelle
             [aide]="aideCle()"
           >
             <div class="flex gap-2">
@@ -38,7 +41,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
                 class="input font-mono"
                 formControlName="cleApi"
                 autocomplete="new-password"
-                [placeholder]="lus()?.cleEnregistree && !effacer() ? '•••••••••••• (enregistrée dans le coffre Windows)' : 'AIza…'"
+                [placeholder]="lus()?.cleEnregistree && !effacer() ? textes.cleEnregistree : 'AIza…'"
               />
               @if (lus()?.cleEnregistree && !effacer()) {
                 <button
@@ -46,6 +49,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
                   class="btn btn-secondary whitespace-nowrap"
                   data-clippy-param="effacer-cle"
                   (click)="effacerCle()"
+                  i18n="Bouton, supprime la clé API enregistrée"
                 >
                   Supprimer
                 </button>
@@ -56,7 +60,8 @@ import { NotificationService } from "../../../shared/ui/notifications";
           <app-champ
             class="sm:col-span-3"
             libelle="Modèle Gemini"
-            [aide]="modelesLus() ? 'Modèles disponibles pour votre clé.' : 'Cliquez sur « Tester la connexion » pour voir les modèles disponibles pour votre clé.'"
+            i18n-libelle
+            [aide]="modelesLus() ? textes.modelesDisponibles : textes.testerPourModeles"
           >
             <select id="clippy-modele" class="input" formControlName="modele" data-clippy-param="modele">
               @for (m of modeles(); track m.valeur) {
@@ -65,11 +70,11 @@ import { NotificationService } from "../../../shared/ui/notifications";
             </select>
           </app-champ>
 
-          <app-champ class="sm:col-span-3" libelle="Rythme des simulations guidées">
+          <app-champ class="sm:col-span-3" libelle="Rythme des simulations guidées" i18n-libelle>
             <select id="clippy-vitesse" class="input" formControlName="vitesse">
-              <option value="normale">Automatique - rythme normal</option>
-              <option value="rapide">Automatique - rapide</option>
-              <option value="manuel">Pas à pas manuel (clic « Suivant »)</option>
+              <option value="normale" i18n="Rythme des simulations guidées">Automatique - rythme normal</option>
+              <option value="rapide" i18n="Rythme des simulations guidées">Automatique - rapide</option>
+              <option value="manuel" i18n="Rythme des simulations guidées ; « Suivant » est le bouton de Clippy">Pas à pas manuel (clic « Suivant »)</option>
             </select>
           </app-champ>
         </div>
@@ -77,21 +82,23 @@ import { NotificationService } from "../../../shared/ui/notifications";
 
       <app-section-formulaire
         titre="Ce que Clippy envoie à Google"
+        i18n-titre
         description="Seulement avec une clé API : sans clé, Clippy répond sur votre ordinateur et rien ne sort."
+        i18n-description
       >
         <div class="card space-y-2 p-6 text-sm text-zinc-700" data-clippy-param="confidentialite">
-          <p>À chaque question, Clippy envoie à Google Gemini :</p>
+          <p i18n>À chaque question, Clippy envoie à Google Gemini :</p>
           <ul class="list-disc space-y-1 pl-5">
-            <li>votre question, telle que vous l'avez écrite ;</li>
-            <li>
+            <li i18n="Élément d'une liste">votre question, telle que vous l'avez écrite ;</li>
+            <li i18n="Élément d'une liste ; « Fiche client » est le titre d'écran affiché à la place d'un nom">
               la structure de l'écran affiché : titres, libellés des boutons, des liens et des champs. Les noms des clients et
               des documents sont remplacés par leur type (« Fiche client »), les montants, emails, téléphones et numéros
               (SIRET, IBAN) par des repères ;
             </li>
-            <li>des compteurs (nombre de clients, de devis…), jamais de nom ni de montant.</li>
+            <li i18n="Élément d'une liste">des compteurs (nombre de clients, de devis…), jamais de nom ni de montant.</li>
           </ul>
-          <p>Le contenu des champs que vous remplissez n'est jamais envoyé.</p>
-          <p class="text-zinc-500">
+          <p i18n>Le contenu des champs que vous remplissez n'est jamais envoyé.</p>
+          <p class="text-zinc-500" i18n>
             Avec une clé gratuite, Google peut utiliser les échanges pour améliorer ses services (conditions de l'API Gemini).
             Pour des questions sensibles, utilisez une clé d'un projet avec facturation activée.
           </p>
@@ -107,11 +114,11 @@ import { NotificationService } from "../../../shared/ui/notifications";
           (click)="tester()"
         >
           <app-icon name="send" class="size-4" />
-          Tester la connexion
+          <ng-container i18n>Tester la connexion</ng-container>
         </button>
         <button type="submit" class="btn btn-primary" [disabled]="envoi()">
           <app-icon name="check" class="size-4" />
-          Enregistrer
+          <ng-container i18n>Enregistrer</ng-container>
         </button>
       </app-barre-actions>
     </form>
@@ -132,6 +139,11 @@ export class AssistantParamComponent implements AvecModificationsNonEnregistrees
     return liste;
   });
   protected readonly effacer = signal(false);
+  protected readonly textes = {
+    cleEnregistree: $localize`:Exemple de champ, clé API masquée:•••••••••••• (enregistrée dans le coffre Windows)`,
+    modelesDisponibles: $localize`Modèles disponibles pour votre clé.`,
+    testerPourModeles: $localize`Cliquez sur « Tester la connexion » pour voir les modèles disponibles pour votre clé.`,
+  };
   protected readonly envoi = signal(false);
 
   protected readonly form = new FormGroup({
@@ -145,11 +157,11 @@ export class AssistantParamComponent implements AvecModificationsNonEnregistrees
   }
 
   protected aideCle(): string {
-    if (this.effacer()) return "La clé API sera supprimée du coffre Windows à l'enregistrement.";
+    if (this.effacer()) return $localize`La clé API sera supprimée du coffre Windows à l'enregistrement.`;
     if (this.lus()?.cleEnregistree) {
-      return "Laissez vide pour conserver la clé enregistrée, ou saisissez une nouvelle clé pour la remplacer.";
+      return $localize`Laissez vide pour conserver la clé enregistrée, ou saisissez une nouvelle clé pour la remplacer.`;
     }
-    return "Créez une clé gratuite ou payante sur Google AI Studio (aistudio.google.com).";
+    return $localize`Créez une clé gratuite ou payante sur Google AI Studio (aistudio.google.com).`;
   }
 
   protected effacerCle(): void {
@@ -170,7 +182,7 @@ export class AssistantParamComponent implements AvecModificationsNonEnregistrees
         effacerCle: this.effacer(),
       });
       this.appliquer(maj);
-      this.notifications.succes("Réglages de Clippy enregistrés.");
+      this.notifications.succes($localize`Réglages de Clippy enregistrés.`);
     } catch (e) {
       const err = versErreurApp(e);
       if (!appliquerErreurServeur(this.form, err)) {

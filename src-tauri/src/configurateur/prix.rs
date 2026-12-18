@@ -19,6 +19,7 @@ use crate::catalogue::evaluation::{Catalogue, EcoDetail};
 use crate::catalogue::tarification::{self, Bareme, ContexteTarif};
 use crate::catalogue::Nature;
 use crate::error::Resultat;
+use crate::tr;
 use crate::expression::evaluation::{verite, Contexte, Valeur};
 use crate::expression::{unites, Etendue, Expression};
 
@@ -106,7 +107,7 @@ impl Chiffrage {
         }
         for f in echecs {
             let code = catalogue.contexte(article, 1000).article_code.unwrap_or_default();
-            let a = format!("Éco-contribution « {f} » de « {code} » : la formule ne donne pas de montant (comptée 0 €).");
+            let a = tr!("Éco-contribution « {filiere} » de « {code} » : la formule ne donne pas de montant (comptée 0 €).", filiere = f, code = code);
             if !self.avertissements.contains(&a) {
                 self.avertissements.push(a);
             }
@@ -253,29 +254,29 @@ fn somme(montants: impl Iterator<Item = i64>) -> i64 {
 pub fn quantite_reponse(n: &Noeud, r: &Reponse) -> Result<i64, String> {
     let Some(f) = r.quantite.as_deref() else { return Ok(1000) };
     match n.evaluer_formule(f)? {
-        Valeur::Nombre(q) if q >= rust_decimal::Decimal::ZERO => unites::vers_quantite(q).ok_or_else(|| "la quantité est trop grande".to_string()),
+        Valeur::Nombre(q) if q >= rust_decimal::Decimal::ZERO => unites::vers_quantite(q).ok_or_else(|| tr!("la quantité est trop grande")),
         Valeur::Null => Ok(0),
-        Valeur::Nombre(_) => Err("la quantité est négative".into()),
-        autre => Err(format!("la quantité doit être un nombre ; ici {}", autre.nom_type())),
+        Valeur::Nombre(_) => Err(tr!("la quantité est négative")),
+        autre => Err(tr!("la quantité doit être un nombre ; ici {type_obtenu}", type_obtenu = autre.nom_type())),
     }
 }
 
 fn montant_reponse(n: &Noeud, sources: &Sources, ctx: &ContexteTarif, q: &str, r: &Reponse, avertissements: &mut Vec<String>) -> MontantReponse {
     let catalogue = n.catalogue;
     let quantite = quantite_reponse(n, r).unwrap_or_else(|e| {
-        avertissements.push(format!("« {q} », réponse « {} » : {e} (compté 1).", r.libelle));
+        avertissements.push(tr!("« {question} », réponse « {reponse} » : {erreur} (compté 1).", question = q, reponse = r.libelle, erreur = e));
         1000
     });
     let prix = if r.prix_article {
         let article = r.article_id.unwrap_or_default();
         prix_de_l_article(catalogue, article, ctx).unwrap_or_else(|| {
-            avertissements.push(format!("« {q} », réponse « {} » : l'article est sur demande, compté 0 €.", r.libelle));
+            avertissements.push(tr!("« {question} », réponse « {reponse} » : l'article est sur demande, compté 0 €.", question = q, reponse = r.libelle));
             0
         })
     } else {
         sources.valeur(r, ctx).unwrap_or_else(|| {
             if let Some(e) = sources.erreur(r, ctx) {
-                avertissements.push(format!("« {q} », réponse « {} » : prix : {e} (compté 0 €).", r.libelle));
+                avertissements.push(tr!("« {question} », réponse « {reponse} » : prix : {erreur} (compté 0 €).", question = q, reponse = r.libelle, erreur = e));
             }
             0
         })
@@ -350,7 +351,7 @@ fn ajustement(r: &RegleConfiguration, ctx: &ContexteMontants, avertissements: &m
             Ok(true) => {}
             Ok(false) => return None,
             Err(e) => {
-                avertissements.push(format!("Règle « {} », condition : {e}", r.nom));
+                avertissements.push(tr!("Règle « {regle} », condition : {erreur}", regle = r.nom, erreur = e));
                 return None;
             }
         }
@@ -359,17 +360,17 @@ fn ajustement(r: &RegleConfiguration, ctx: &ContexteMontants, avertissements: &m
         Ok(Valeur::Nombre(x)) => match unites::vers_prix(x) {
             Some(m) => Some(m),
             None => {
-                avertissements.push(format!("Règle « {} » : le montant est trop grand, il n'est pas compté.", r.nom));
+                avertissements.push(tr!("Règle « {regle} » : le montant est trop grand, il n'est pas compté.", regle = r.nom));
                 return None;
             }
         },
         Ok(Valeur::Null) => return None,
         Ok(autre) => {
-            avertissements.push(format!("Règle « {} » : le montant doit être un nombre ; ici {}.", r.nom, autre.nom_type()));
+            avertissements.push(tr!("Règle « {regle} » : le montant doit être un nombre ; ici {type_obtenu}.", regle = r.nom, type_obtenu = autre.nom_type()));
             return None;
         }
         Err(e) => {
-            avertissements.push(format!("Règle « {} » : {e}", r.nom));
+            avertissements.push(tr!("Règle « {regle} » : {erreur}", regle = r.nom, erreur = e));
             return None;
         }
     }?;
@@ -421,7 +422,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
             for (composant, quantite, formule, inclure_si, perte, facultatif, code_c, designation_c) in composants {
                 if let Some(t) = inclure_si.as_deref().filter(|t| !t.trim().is_empty()) {
                     if !n.tester(t).unwrap_or_else(|e| {
-                        c.avertissements.push(format!("Composant « {code_c} », condition : {e}"));
+                        c.avertissements.push(tr!("Composant « {code} », condition : {erreur}", code = code_c, erreur = e));
                         false
                     }) {
                         continue;
@@ -432,7 +433,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
                         c.retires.push(code_c);
                         continue;
                     }
-                    c.avertissements.push(format!("« {code_c} » n'est pas un composant facultatif : il ne peut pas être retiré."));
+                    c.avertissements.push(tr!("« {code} » n'est pas un composant facultatif : il ne peut pas être retiré.", code = code_c));
                 }
                 let quantite = match formule.as_deref().filter(|t| !t.trim().is_empty()) {
                     None => quantite,
@@ -440,12 +441,12 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
                         Ok(Valeur::Nombre(q)) => match unites::vers_quantite(q) {
                             Some(q) => q,
                             None => {
-                                c.avertissements.push(format!("Quantité de « {code_c} » : trop grande, la quantité du catalogue est gardée."));
+                                c.avertissements.push(tr!("Quantité de « {code} » : trop grande, la quantité du catalogue est gardée.", code = code_c));
                                 quantite
                             }
                         },
                         Ok(_) | Err(_) => {
-                            c.avertissements.push(format!("Quantité de « {code_c} » : la formule ne donne pas un nombre."));
+                            c.avertissements.push(tr!("Quantité de « {code} » : la formule ne donne pas un nombre.", code = code_c));
                             quantite
                         }
                     },
@@ -459,7 +460,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
                 let (details, echecs) = catalogue.eco_detail_au(composant, Some(&ctx.reponses))?;
                 let eco_unitaire = somme(details.iter().map(|d| d.montant));
                 for f in echecs {
-                    let a = format!("Éco-contribution « {f} » de « {code_c} » : la formule ne donne pas de montant (comptée 0 €).");
+                    let a = tr!("Éco-contribution « {filiere} » de « {code} » : la formule ne donne pas de montant (comptée 0 €).", filiere = f, code = code_c);
                     if !c.avertissements.contains(&a) {
                         c.avertissements.push(a);
                     }
@@ -472,7 +473,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
                     designation: designation_c,
                     unite: sources.unite(composant)?,
                     quantite: montant_ligne(1000, quantite, perte),
-                    origine: "Composition".into(),
+                    origine: "Composition".into(), // i18n-ignorer : donnée (figée dans la configuration de la ligne, pas affichée)
                     ajout: false,
                 });
             }
@@ -483,7 +484,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
                 designation: designation.clone(),
                 unite: sources.unite(article)?,
                 quantite: 1000,
-                origine: "Article".into(),
+                origine: "Article".into(), // i18n-ignorer : donnée (figée dans la configuration de la ligne, pas affichée)
                 ajout: false,
             });
         }
@@ -602,14 +603,18 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
             }
         }
         if !ajoutees.is_empty() || !remplacees.is_empty() {
-            let mut libelle = format!(
-                "{} : {}",
-                q.libelle_devis.as_deref().unwrap_or(&q.libelle),
-                choisies.iter().map(|r| libelle_quantite(r, montant_de(r).quantite)).collect::<Vec<_>>().join(", ")
-            );
-            if !remplacees.is_empty() {
-                libelle.push_str(&format!(" (au lieu de {})", remplacees.iter().map(|r| r.libelle.as_str()).collect::<Vec<_>>().join(", ")));
-            }
+            let question = q.libelle_devis.as_deref().unwrap_or(&q.libelle);
+            let reponses = choisies.iter().map(|r| libelle_quantite(r, montant_de(r).quantite)).collect::<Vec<_>>().join(", ");
+            let libelle = if remplacees.is_empty() {
+                tr!("{question} : {reponses}", question = question, reponses = reponses)
+            } else {
+                tr!(
+                    "{question} : {reponses} (au lieu de {remplacees})",
+                    question = question,
+                    reponses = reponses,
+                    remplacees = remplacees.iter().map(|r| r.libelle.as_str()).collect::<Vec<_>>().join(", ")
+                )
+            };
             // Une réponse sans prix (ni barème ni série remplacée) ne charge pas le détail.
             if montant != 0 || ajoutees.iter().chain(remplacees.iter()).any(|r| a_un_prix(r)) {
                 c.options.push(LigneOption { libelle, montant });
@@ -644,17 +649,17 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
         }
         let Some(code) = r.cible.as_deref() else { continue };
         let Some((article, actif, configurable)) = sources.article_par_code(code)? else {
-            c.avertissements.push(format!("Règle « {} » : l'article « {code} » n'existe pas.", r.nom));
+            c.avertissements.push(tr!("Règle « {regle} » : l'article « {code} » n'existe pas.", regle = r.nom, code = code));
             continue;
         };
         // Archivé, ou à configurer lui-même : il ne deviendrait pas une sous-ligne valable
         // (audit : le devis refusait ensuite de s'enregistrer).
         if !actif {
-            c.avertissements.push(format!("Règle « {} » : l'article « {code} » n'est plus actif, il n'est pas ajouté.", r.nom));
+            c.avertissements.push(tr!("Règle « {regle} » : l'article « {code} » n'est plus actif, il n'est pas ajouté.", regle = r.nom, code = code));
             continue;
         }
         if configurable {
-            c.avertissements.push(format!("Règle « {} » : l'article « {code} » se configure, il ne s'ajoute pas par une règle.", r.nom));
+            c.avertissements.push(tr!("Règle « {regle} » : l'article « {code} » se configure, il ne s'ajoute pas par une règle.", regle = r.nom, code = code));
             continue;
         }
         let (quantite, exacte) = match r.expression.as_deref().filter(|t| !t.trim().is_empty()) {
@@ -662,11 +667,11 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
             Some(f) => match n.evaluer_formule(f) {
                 Ok(Valeur::Nombre(q)) if unites::vers_quantite(q).is_some() => (unites::vers_quantite(q).unwrap_or_default(), q),
                 Ok(Valeur::Nombre(_)) => {
-                    c.avertissements.push(format!("Règle « {} » : la quantité est trop grande.", r.nom));
+                    c.avertissements.push(tr!("Règle « {regle} » : la quantité est trop grande.", regle = r.nom));
                     continue;
                 }
                 _ => {
-                    c.avertissements.push(format!("Règle « {} » : la quantité ne donne pas un nombre.", r.nom));
+                    c.avertissements.push(tr!("Règle « {regle} » : la quantité ne donne pas un nombre.", regle = r.nom));
                     continue;
                 }
             },
@@ -678,7 +683,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
         }
         let e = catalogue.evaluer(article)?;
         if e.sur_demande {
-            c.avertissements.push(format!("Règle « {} » : « {code} » est sur demande, son prix sera à indiquer sur sa ligne.", r.nom));
+            c.avertissements.push(tr!("Règle « {regle} » : « {code} » est sur demande, son prix sera à indiquer sur sa ligne.", regle = r.nom, code = code));
         }
         let (code, designation, _) = infos(catalogue, article);
         let unite = sources.unite(article)?;
@@ -688,7 +693,7 @@ pub fn chiffrer(n: &Noeud, sources: &Sources) -> Resultat<Chiffrage> {
             designation: designation.clone(),
             unite: unite.clone(),
             quantite,
-            origine: format!("Règle « {} »", r.nom),
+            origine: format!("Règle « {} »", r.nom), // i18n-ignorer : donnée (figée dans la configuration de la ligne, pas affichée)
             ajout: true,
         });
         c.ajouter(Ajout {
@@ -757,9 +762,9 @@ pub fn plancher(c: &mut Chiffrage) -> Option<String> {
     }
     let negatif = c.prix;
     c.prix = 0;
-    Some(format!(
-        "Le prix calculé était négatif ({} € HT) : il est compté 0 €. Revoyez les règles « Ajuster le prix » ou les prix des réponses.",
-        unites::prix(negatif).round_dp(2)
+    Some(tr!(
+        "Le prix calculé était négatif ({montant} € HT) : il est compté 0 €. Revoyez les règles « Ajuster le prix » ou les prix des réponses.",
+        montant = unites::prix(negatif).round_dp(2)
     ))
 }
 

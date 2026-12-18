@@ -18,22 +18,22 @@ export function messageErreur(
     if (typeof valeur === "string") return valeur;
     switch (cle) {
       case "required":
-        return "Ce champ est obligatoire.";
+        return $localize`Ce champ est obligatoire.`;
       case "email":
-        return "Adresse email invalide.";
+        return $localize`Adresse email invalide.`;
       case "min":
-        return `La valeur minimale est ${valeur.min}.`;
+        return $localize`La valeur minimale est ${valeur.min}:minimum:.`;
       case "max":
-        return `La valeur maximale est ${valeur.max}.`;
+        return $localize`La valeur maximale est ${valeur.max}:maximum:.`;
       case "minlength":
-        return `${valeur.requiredLength} caractères minimum.`;
+        return $localize`${valeur.requiredLength}:nombre: caractères minimum.`;
       case "maxlength":
-        return `${valeur.requiredLength} caractères maximum.`;
+        return $localize`${valeur.requiredLength}:nombre: caractères maximum.`;
       case "pattern":
-        return "Format invalide.";
+        return $localize`Format invalide.`;
     }
   }
-  return "Valeur invalide.";
+  return $localize`Valeur invalide.`;
 }
 
 /**

@@ -243,7 +243,7 @@ fn taux_tva(tx: &Transaction<'_>, pourcent: &str) -> Resultat<i64> {
         |r| r.get(0),
     )
     .optional()?
-    .ok_or_else(|| AppError::validation("tva", format!("Aucun taux de TVA actif à {pourcent} % : le catalogue d'exemple ne peut pas être installé.")))
+    .ok_or_else(|| AppError::validation("tva", crate::tr!("Aucun taux de TVA actif à {pourcent} % : le catalogue d'exemple ne peut pas être installé.", pourcent = pourcent)))
 }
 
 /// Installe le catalogue d'exemple de menuiserie.
@@ -287,11 +287,12 @@ pub fn installer_donnees(conn: &mut Connection, nom: &str, json: &str) -> Result
     let pris = conflits(&tx, &donnees)?;
     if !pris.is_empty() {
         let liste = pris.iter().take(5).cloned().collect::<Vec<_>>().join(", ");
-        let suite = if pris.len() > 5 { format!(" et {} autres", pris.len() - 5) } else { String::new() };
-        return Err(AppError::validation(
-            "catalogue",
-            format!("Le catalogue « {nom} » est déjà installé, ou ses codes sont déjà pris : {liste}{suite}."),
-        ));
+        let message = if pris.len() > 5 {
+            crate::tr!("Le catalogue « {nom} » est déjà installé, ou ses codes sont déjà pris : {liste} et {autres} autres.", nom = nom, liste = liste, autres = pris.len() - 5)
+        } else {
+            crate::tr!("Le catalogue « {nom} » est déjà installé, ou ses codes sont déjà pris : {liste}.", nom = nom, liste = liste)
+        };
+        return Err(AppError::validation("catalogue", message));
     }
     let existant = |table: &str, condition: &str, valeurs: &[&str]| -> Resultat<Option<i64>> {
         let sql = format!(

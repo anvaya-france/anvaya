@@ -11,6 +11,7 @@
 //! Une traite ou LCR reçue va directement en banque : anvaya ne la remet pas à l'encaissement.
 
 use rusqlite::{params, Connection, OptionalExtension};
+use crate::tr;
 
 use super::{Contexte, Sortie};
 use crate::compta::model::{EcritureCalculee, Mouvements, Tiers};
@@ -43,10 +44,10 @@ macro_rules! ou_message {
 /// Compte et journal de trésorerie d'un règlement.
 fn tresorerie(ctx: &Contexte, moyen: &str, banque_id: Option<i64>, remboursement: bool) -> Result<(String, String), String> {
     match moyen {
-        "especes" => Ok((ctx.moyen("especes", "caisse", "Caisse")?, ctx.journal_caisse.clone())),
+        "especes" => Ok((ctx.moyen("especes", "caisse", || tr!("Caisse"))?, ctx.journal_caisse.clone())),
         "cheque" if !remboursement => {
             let (_, journal) = ctx.banque(banque_id)?;
-            Ok((ctx.moyen("cheque", "cheques_a_encaisser", "Chèques à encaisser")?, journal))
+            Ok((ctx.moyen("cheque", "cheques_a_encaisser", || tr!("Chèques à encaisser"))?, journal))
         }
         _ => ctx.banque(banque_id),
     }
@@ -102,7 +103,7 @@ pub fn reglement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
         [id],
         |x| x.get(0),
     )?;
-    let compte_retenue = if retenue != 0 { Some(ou_message!(ctx.defaut("retenues_garantie", "Retenues de garantie"))) } else { None };
+    let compte_retenue = if retenue != 0 { Some(ou_message!(ctx.defaut("retenues_garantie", || tr!("Retenues de garantie")))) } else { None };
     let credits = |m: &mut Mouvements, libelle: &str, sens: i64| {
         m.credit(&r.compte_client, client, None, libelle, (r.montant - retenue) * sens);
         if let Some(c) = &compte_retenue {
@@ -111,7 +112,7 @@ pub fn reglement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     };
 
     if r.date >= ctx.debut {
-        let libelle = format!("Règlement {} - {}", r.numero, r.client_nom);
+        let libelle = format!("Règlement {} - {}", r.numero, r.client_nom); // i18n-ignorer : FEC
         let mut m = Mouvements::default();
         m.debit(&compte, Tiers::AUCUN, None, &libelle, r.montant);
         credits(&mut m, &libelle, 1);
@@ -134,7 +135,7 @@ pub fn reglement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
             Some(banque) => ou_message!(ctx.banque(banque)),
             None => (compte.clone(), journal.clone()),
         };
-        let libelle = format!("Rejet du règlement {} - {}", r.numero, r.client_nom);
+        let libelle = format!("Rejet du règlement {} - {}", r.numero, r.client_nom); // i18n-ignorer : FEC
         let mut m = Mouvements::default();
         credits(&mut m, &libelle, -1);
         m.credit(&compte_rejet, Tiers::AUCUN, None, &libelle, r.montant);
@@ -163,18 +164,18 @@ pub fn remise(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     }
     let numero = numero.unwrap_or_default();
     let (banque, journal) = ou_message!(ctx.banque(Some(banque_id)));
-    let cheques_compte = ou_message!(ctx.moyen("cheque", "cheques_a_encaisser", "Chèques à encaisser"));
+    let cheques_compte = ou_message!(ctx.moyen("cheque", "cheques_a_encaisser", || tr!("Chèques à encaisser")));
     let cheques: Vec<(String, Option<String>, i64)> = conn
         .prepare("SELECT numero, reference, montant FROM reglements_clients WHERE remise_id = ?1 ORDER BY id")?
         .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    let libelle = format!("Remise de chèques {numero}");
+    let libelle = format!("Remise de chèques {numero}"); // i18n-ignorer : FEC
     let mut m = Mouvements::default();
     let total: i64 = cheques.iter().map(|c| c.2).sum();
     m.debit(&banque, Tiers::AUCUN, None, &libelle, total);
     for (reglement, reference, montant) in cheques {
         let ligne = match reference {
-            Some(n) => format!("{libelle} - chèque n° {n} ({reglement})"),
+            Some(n) => format!("{libelle} - chèque n° {n} ({reglement})"), // i18n-ignorer : FEC
             None => format!("{libelle} - {reglement}"),
         };
         m.credit(&cheques_compte, Tiers::AUCUN, None, &ligne, montant);
@@ -213,14 +214,14 @@ pub fn ecart(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     let piece = piece.unwrap_or_default();
     let perte = credit_type == "ecart";
     let compte_tiers = if nature.as_deref() == Some("retenue") {
-        ou_message!(ctx.defaut("retenues_garantie", "Retenues de garantie"))
+        ou_message!(ctx.defaut("retenues_garantie", || tr!("Retenues de garantie")))
     } else {
         compte_client
     };
     let compte_ecart = if perte {
-        ou_message!(ctx.defaut("ecarts_reglement_charge", "Écarts de règlement (charge)"))
+        ou_message!(ctx.defaut("ecarts_reglement_charge", || tr!("Écarts de règlement (charge)")))
     } else {
-        ou_message!(ctx.defaut("ecarts_reglement_produit", "Écarts de règlement (produit)"))
+        ou_message!(ctx.defaut("ecarts_reglement_produit", || tr!("Écarts de règlement (produit)")))
     };
     let ecriture = |cle: String, date: &str, sens: i64, libelle: String| {
         let mut m = Mouvements::default();
@@ -233,7 +234,7 @@ pub fn ecart(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
         }
         EcritureCalculee { cle, journal: ctx.journal_od.clone(), date: date.to_string(), piece_ref: piece.clone(), libelle, lignes: m.en_lignes() }
     };
-    let quoi = if perte { "Écart de règlement (perte)" } else { "Écart de règlement (trop-perçu)" };
+    let quoi = if perte { "Écart de règlement (perte)" } else { "Écart de règlement (trop-perçu)" }; // i18n-ignorer : FEC
     let mut ecritures = Vec::new();
     if date >= ctx.debut {
         ecritures.push(ecriture(format!("ecart:{id}"), &date, 1, format!("{quoi} {piece}")));

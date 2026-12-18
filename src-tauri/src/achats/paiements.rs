@@ -20,6 +20,7 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::commun::identifiants::iban_valide;
 use crate::commun::numerotation;
 use crate::commun::saisie::texte;
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::ventes::mentions::euros_fr;
 use crate::ventes::repo::aujourd_hui;
@@ -219,7 +220,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<PaiementDetail> {
     let resume = conn
         .query_row(&format!("{} WHERE p.id = ?1", select_resume()), [id], resume)
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Paiement introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Paiement introuvable.")))?;
     let (banque_id, remarque, etat_virement): (Option<i64>, Option<String>, Option<String>) = conn.query_row(
         "SELECT p.banque_id, p.remarque, v.etat FROM paiements_fournisseurs p LEFT JOIN virements_sepa v ON v.id = p.virement_id WHERE p.id = ?1",
         [id],
@@ -241,8 +242,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<PaiementDetail> {
 fn controler_moyen_banque(conn: &Connection, moyen: &str, banque_id: Option<i64>) -> Resultat<Option<i64>> {
     let actif: Option<bool> = conn.query_row("SELECT actif FROM moyens_paiement WHERE code = ?1", [moyen], |r| r.get(0)).optional()?;
     match actif {
-        None => return erreur("moyen", "Choisissez le moyen de paiement."),
-        Some(false) => return erreur("moyen", "Ce moyen de paiement est désactivé (Préférences › Règlements)."),
+        None => return erreur("moyen", tr!("Choisissez le moyen de paiement.")),
+        Some(false) => return erreur("moyen", tr!("Ce moyen de paiement est désactivé (Préférences › Règlements).")),
         Some(true) => {}
     }
     if moyen == "especes" {
@@ -255,7 +256,7 @@ fn controler_moyen_banque(conn: &Connection, moyen: &str, banque_id: Option<i64>
     if let Some(b) = banque {
         let active: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM banques WHERE id = ?1 AND actif = 1)", [b], |r| r.get(0))?;
         if !active {
-            return erreur("banqueId", "Banque inconnue ou désactivée.");
+            return erreur("banqueId", tr!("Banque inconnue ou désactivée."));
         }
     }
     Ok(banque)
@@ -263,10 +264,10 @@ fn controler_moyen_banque(conn: &Connection, moyen: &str, banque_id: Option<i64>
 
 fn controler_date(champ: &str, date: &str) -> Resultat<()> {
     if !date_valide(date) {
-        return erreur(champ, "Date invalide.");
+        return erreur(champ, tr!("Date invalide."));
     }
     if date > aujourd_hui().as_str() {
-        return erreur(champ, "Un paiement ne peut pas être daté d'un jour à venir.");
+        return erreur(champ, tr!("Un paiement ne peut pas être daté d'un jour à venir."));
     }
     Ok(())
 }
@@ -274,21 +275,21 @@ fn controler_date(champ: &str, date: &str) -> Resultat<()> {
 /// « Payer » : les avoirs du fournisseur s'imputent d'abord sur les factures choisies, le
 /// paiement solde le reste ; tout le paiement est réparti sur des factures.
 pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatPaiement> {
-    let Some(fournisseur_id) = s.fournisseur_id else { return erreur("fournisseurId", "Choisissez le fournisseur.") };
+    let Some(fournisseur_id) = s.fournisseur_id else { return erreur("fournisseurId", tr!("Choisissez le fournisseur.")) };
     let existe: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM fournisseurs WHERE id = ?1)", [fournisseur_id], |r| r.get(0))?;
     if !existe {
-        return erreur("fournisseurId", "Fournisseur introuvable.");
+        return erreur("fournisseurId", tr!("Fournisseur introuvable."));
     }
     s.date = s.date.trim().to_string();
     controler_date("date", &s.date)?;
     if s.montant < 0 {
-        return erreur("montant", "Le montant ne peut pas être négatif.");
+        return erreur("montant", tr!("Le montant ne peut pas être négatif."));
     }
     if s.montant == 0 && (s.avoirs.is_empty() || !s.affectations.is_empty()) {
-        return erreur("montant", "Indiquez le montant payé.");
+        return erreur("montant", tr!("Indiquez le montant payé."));
     }
     if s.montant > 100_000_000_000 {
-        return erreur("montant", "Montant trop élevé.");
+        return erreur("montant", tr!("Montant trop élevé."));
     }
     let banque_id = if s.montant > 0 { controler_moyen_banque(conn, &s.moyen, s.banque_id)? } else { None };
     s.reference = texte(s.reference.take());
@@ -298,10 +299,10 @@ pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatP
     let date_debit = match s.moyen.as_str() {
         "virement" | "prelevement" | "carte" => Some(s.date.clone()),
         "traite" => match texte(s.date_debit.take()) {
-            Some(d) if !date_valide(&d) => return erreur("dateDebit", "Date d'échéance de la traite invalide."),
-            Some(d) if d < s.date => return erreur("dateDebit", "L'échéance de la traite ne peut pas précéder le paiement."),
+            Some(d) if !date_valide(&d) => return erreur("dateDebit", tr!("Date d'échéance de la traite invalide.")),
+            Some(d) if d < s.date => return erreur("dateDebit", tr!("L'échéance de la traite ne peut pas précéder le paiement.")),
             Some(d) => Some(d),
-            None => return erreur("dateDebit", "Indiquez l'échéance de la traite."),
+            None => return erreur("dateDebit", tr!("Indiquez l'échéance de la traite.")),
         },
         _ => None,
     };
@@ -314,31 +315,36 @@ pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatP
     let mut par_avoir: HashMap<i64, i64> = HashMap::new();
     for (i, a) in s.avoirs.iter().enumerate() {
         if a.montant <= 0 {
-            return erreur(&format!("avoirs.{i}.montant"), "Le montant imputé doit être positif.");
+            return erreur(&format!("avoirs.{i}.montant"), tr!("Le montant imputé doit être positif."));
         }
         *par_avoir.entry(a.avoir_id).or_default() += a.montant;
         *par_echeance.entry(a.echeance_id).or_default() += a.montant;
     }
     for (avoir, montant) in &par_avoir {
-        let Some(libre) = libres.get(avoir) else { return erreur("avoirs", "Cet avoir n'est pas un avoir disponible de ce fournisseur.") };
+        let Some(libre) = libres.get(avoir) else { return erreur("avoirs", tr!("Cet avoir n'est pas un avoir disponible de ce fournisseur.")) };
         if montant > libre {
-            return erreur("avoirs", format!("L'imputation dépasse ce qui reste de l'avoir ({}).", euros_fr(*libre)));
+            return erreur("avoirs", tr!("L'imputation dépasse ce qui reste de l'avoir ({reste}).", reste = euros_fr(*libre)));
         }
     }
     let mut affecte = 0;
     for (i, a) in s.affectations.iter().enumerate() {
         if a.montant <= 0 {
-            return erreur(&format!("affectations.{i}.montant"), "Le montant affecté doit être positif.");
+            return erreur(&format!("affectations.{i}.montant"), tr!("Le montant affecté doit être positif."));
         }
         affecte += a.montant;
         *par_echeance.entry(a.echeance_id).or_default() += a.montant;
     }
     for (echeance, montant) in &par_echeance {
-        let Some(e) = ouvertes.get(echeance) else { return erreur("affectations", "Cette facture est déjà payée, ou n'est pas de ce fournisseur.") };
+        let Some(e) = ouvertes.get(echeance) else { return erreur("affectations", tr!("Cette facture est déjà payée, ou n'est pas de ce fournisseur.")) };
         if montant > &e.reste {
             return erreur(
                 "affectations",
-                format!("Facture {} : {} dépassent le reste à payer ({}).", e.numero_fournisseur.clone().unwrap_or_default(), euros_fr(*montant), euros_fr(e.reste)),
+                tr!(
+                    "Facture {facture} : {montant} dépassent le reste à payer ({reste}).",
+                    facture = e.numero_fournisseur.clone().unwrap_or_default(),
+                    montant = euros_fr(*montant),
+                    reste = euros_fr(e.reste)
+                ),
             );
         }
     }
@@ -346,7 +352,7 @@ pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatP
     if affecte != s.montant {
         return erreur(
             "montant",
-            format!("Le montant payé ({}) doit être réparti sur les factures ({} affectés).", euros_fr(s.montant), euros_fr(affecte)),
+            tr!("Le montant payé ({montant}) doit être réparti sur les factures ({affecte} affectés).", montant = euros_fr(s.montant), affecte = euros_fr(affecte)),
         );
     }
 
@@ -393,13 +399,13 @@ pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatP
 pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let p = lire(conn, id)?;
     if p.virement_exporte {
-        return erreur("id", "Ce paiement fait partie d'un virement SEPA exporté : il ne se supprime pas.");
+        return erreur("id", tr!("Ce paiement fait partie d'un virement SEPA exporté : il ne se supprime pas."));
     }
     if let Some(v) = &p.resume.virement_numero {
-        return erreur("id", format!("Ce paiement fait partie du virement {v} préparé : supprimez le virement."));
+        return erreur("id", tr!("Ce paiement fait partie du virement {virement} préparé : supprimez le virement.", virement = v));
     }
     if crate::pdp::ereporting::paiement_fournisseur_declare(conn, id)? {
-        return erreur("id", "Ce paiement a été déclaré à la plateforme (e-reporting des achats à l'étranger) : il ne se supprime plus.");
+        return erreur("id", tr!("Ce paiement a été déclaré à la plateforme (e-reporting des achats à l'étranger) : il ne se supprime plus."));
     }
     let tx = conn.transaction()?;
     // Les imputations d'avoirs faites avec ce paiement partent avec lui.
@@ -414,15 +420,15 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
 pub fn debiter(conn: &mut Connection, id: i64, date: Option<String>) -> Resultat<PaiementDetail> {
     let p = lire(conn, id)?;
     if p.resume.moyen != "cheque" || p.resume.sens != "paiement" {
-        return erreur("id", "« Débité le » se saisit pour un chèque émis.");
+        return erreur("id", tr!("« Débité le » se saisit pour un chèque émis."));
     }
     let date = texte(date);
     if let Some(d) = &date {
         if !date_valide(d) {
-            return erreur("date", "Date invalide.");
+            return erreur("date", tr!("Date invalide."));
         }
         if d.as_str() < p.resume.date.as_str() {
-            return erreur("date", "Le chèque ne peut pas être débité avant d'avoir été émis.");
+            return erreur("date", tr!("Le chèque ne peut pas être débité avant d'avoir été émis."));
         }
     }
     let tx = conn.transaction()?;
@@ -444,15 +450,15 @@ pub fn rembourser(conn: &mut Connection, mut s: SaisieRemboursement) -> Resultat
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
-    let Some((fournisseur_id, etat)) = avoir else { return erreur("avoirId", "Avoir fournisseur introuvable.") };
+    let Some((fournisseur_id, etat)) = avoir else { return erreur("avoirId", tr!("Avoir fournisseur introuvable.")) };
     if etat != "enregistree" {
-        return erreur("avoirId", "Seul un avoir enregistré se rembourse.");
+        return erreur("avoirId", tr!("Seul un avoir enregistré se rembourse."));
     }
     s.date = s.date.trim().to_string();
     controler_date("date", &s.date)?;
     let libre = avoirs_disponibles(conn, fournisseur_id)?.into_iter().find(|a| a.id == s.avoir_id).map_or(0, |a| a.libre);
     if s.montant <= 0 || s.montant > libre {
-        return erreur("montant", format!("Le remboursement va de 0 à ce qui reste de l'avoir ({}).", euros_fr(libre)));
+        return erreur("montant", tr!("Le remboursement va de 0 à ce qui reste de l'avoir ({reste}).", reste = euros_fr(libre)));
     }
     let banque_id = controler_moyen_banque(conn, &s.moyen, s.banque_id)?;
     let tx = conn.transaction()?;
@@ -483,7 +489,7 @@ pub fn rembourser(conn: &mut Connection, mut s: SaisieRemboursement) -> Resultat
 /// imputer à cette date.
 pub fn compte(conn: &Connection, fournisseur_id: i64, au: &str) -> Resultat<CompteFournisseur> {
     if !date_valide(au) {
-        return erreur("au", "Date invalide.");
+        return erreur("au", tr!("Date invalide."));
     }
     let mut mouvements: Vec<(String, u8, MouvementFournisseur)> = Vec::new();
     let mut stmt = conn.prepare(
@@ -495,7 +501,12 @@ pub fn compte(conn: &Connection, fournisseur_id: i64, au: &str) -> Resultat<Comp
     })? {
         let (id, type_document, numero, numero_fournisseur, date, ttc) = r?;
         let facture = type_document == "facture_fournisseur";
-        let libelle = format!("{} n° {}", if facture { "Facture" } else { "Avoir" }, numero_fournisseur.unwrap_or_default());
+        let numero_fournisseur = numero_fournisseur.unwrap_or_default();
+        let libelle = if facture {
+            tr!("Facture n° {numero}", numero = numero_fournisseur)
+        } else {
+            tr!(sens = "avoir (document)"; "Avoir n° {numero}", numero = numero_fournisseur)
+        };
         mouvements.push((
             date.clone(),
             if facture { 0 } else { 1 },
@@ -530,7 +541,11 @@ pub fn compte(conn: &Connection, fournisseur_id: i64, au: &str) -> Resultat<Comp
                 type_mouvement: if rembourse { "remboursement" } else { "paiement" }.into(),
                 id,
                 numero: Some(numero),
-                libelle: if rembourse { format!("Remboursement reçu ({moyen}{reference})") } else { format!("Paiement ({moyen}{reference})") },
+                libelle: if rembourse {
+                    tr!("Remboursement reçu ({moyen}{reference})", moyen = moyen, reference = reference)
+                } else {
+                    tr!("Paiement ({moyen}{reference})", moyen = moyen, reference = reference)
+                },
                 du: if rembourse { montant } else { 0 },
                 regle: if rembourse { 0 } else { montant },
                 solde: 0,

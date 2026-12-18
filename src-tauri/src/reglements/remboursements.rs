@@ -17,6 +17,7 @@ use crate::error::{AppError, Resultat};
 use crate::parametres::exercices;
 use crate::ventes::mentions::euros_fr;
 use crate::ventes::repo::aujourd_hui;
+use crate::tr;
 
 /// Moyens d'un remboursement.
 pub const MOYENS: [&str; 3] = ["cheque", "virement", "especes"];
@@ -77,30 +78,30 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<RemboursementResume>> {
 
 /// Rembourse au client tout ou partie de ses crédits libres.
 pub fn creer(conn: &mut Connection, s: SaisieRemboursement) -> Resultat<RemboursementResume> {
-    let Some(client_id) = s.client_id else { return erreur("clientId", "Choisissez le client.") };
+    let Some(client_id) = s.client_id else { return erreur("clientId", tr!("Choisissez le client.")) };
     let date = s.date.trim().to_string();
     if NaiveDate::parse_from_str(&date, "%Y-%m-%d").is_err() {
-        return erreur("date", "Date invalide.");
+        return erreur("date", tr!("Date invalide."));
     }
     if date > aujourd_hui() {
-        return erreur("date", "Un remboursement ne peut pas être daté d'un jour à venir.");
+        return erreur("date", tr!("Un remboursement ne peut pas être daté d'un jour à venir."));
     }
     exercices::verifier_ouvert(conn, "date", &date)?;
     if !MOYENS.contains(&s.moyen.as_str()) {
-        return erreur("moyen", "Un remboursement se fait par chèque, virement ou espèces.");
+        return erreur("moyen", tr!("Un remboursement se fait par chèque, virement ou espèces."));
     }
     if s.montant <= 0 {
-        return erreur("montant", "Le montant doit être positif.");
+        return erreur("montant", tr!("Le montant doit être positif."));
     }
     let banque_id = if s.moyen == "especes" { None } else { s.banque_id };
     if let Some(b) = banque_id {
         let active: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM banques WHERE id = ?1 AND actif = 1)", [b], |r| r.get(0))?;
         if !active {
-            return erreur("banqueId", "Banque inconnue ou désactivée.");
+            return erreur("banqueId", tr!("Banque inconnue ou désactivée."));
         }
     }
     if s.credits.is_empty() {
-        return erreur("credits", "Choisissez le crédit à rembourser (avoir ou règlement non affecté).");
+        return erreur("credits", tr!("Choisissez le crédit à rembourser (avoir ou règlement non affecté)."));
     }
     // Crédits libres du client, par (type, id).
     let mut libres: HashMap<(String, i64), (i64, Option<String>)> = HashMap::new();
@@ -113,22 +114,22 @@ pub fn creer(conn: &mut Connection, s: SaisieRemboursement) -> Resultat<Rembours
     let mut total = 0;
     for (i, c) in s.credits.iter().enumerate() {
         if c.montant <= 0 {
-            return erreur(&format!("credits.{i}.montant"), "Le montant remboursé doit être positif.");
+            return erreur(&format!("credits.{i}.montant"), tr!("Le montant remboursé doit être positif."));
         }
         match libres.get(&(c.type_credit.clone(), c.id)) {
             Some((libre, _)) if c.montant <= *libre => {}
             Some((libre, numero)) => {
                 return erreur(
                     &format!("credits.{i}.montant"),
-                    format!("Le crédit de {} est de {} au plus.", numero.clone().unwrap_or_default(), euros_fr(*libre)),
+                    tr!("Le crédit de {numero} est de {montant} au plus.", numero = numero.clone().unwrap_or_default(), montant = euros_fr(*libre)),
                 )
             }
-            None => return erreur("credits", "Ce crédit n'est pas libre, ou n'est pas à ce client."),
+            None => return erreur("credits", tr!("Ce crédit n'est pas libre, ou n'est pas à ce client.")),
         }
         total += c.montant;
     }
     if total != s.montant {
-        return erreur("montant", format!("Le montant remboursé doit être celui des crédits choisis ({}).", euros_fr(total)));
+        return erreur("montant", tr!("Le montant remboursé doit être celui des crédits choisis ({total}).", total = euros_fr(total)));
     }
     let tx = conn.transaction()?;
     let numero = numerotation::prochain_numero(&tx, "remboursement_client", &date)?;
@@ -160,7 +161,7 @@ pub fn creer(conn: &mut Connection, s: SaisieRemboursement) -> Resultat<Rembours
         })),
     )?;
     tx.commit()?;
-    lister(conn)?.into_iter().find(|r| r.id == id).ok_or_else(|| AppError::base("Remboursement introuvable."))
+    lister(conn)?.into_iter().find(|r| r.id == id).ok_or_else(|| AppError::base(tr!("Remboursement introuvable.")))
 }
 
 /// Supprime un remboursement (erreur de saisie) : le crédit redevient libre.
@@ -168,7 +169,7 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let ligne: Option<(String, String)> = conn
         .query_row("SELECT numero, date FROM reglements_clients WHERE id = ?1 AND sens = 'remboursement'", [id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
-    let Some((numero, date)) = ligne else { return erreur("id", "Remboursement introuvable.") };
+    let Some((numero, date)) = ligne else { return erreur("id", tr!("Remboursement introuvable.")) };
     exercices::verifier_ouvert(conn, "date", &date)?;
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM affectations WHERE remboursement_id = ?1", [id])?;

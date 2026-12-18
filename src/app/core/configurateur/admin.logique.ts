@@ -43,17 +43,17 @@ export function champsDeLAction(action: ActionRegle): {
       return {
         cible: null,
         valeur: "nombre",
-        libelleValeur: "Montant ajouté, en euros (ex. montant.base * 0.10)",
+        libelleValeur: $localize`:Champ d'une règle « ajuster le prix »:Montant ajouté, en euros (ex. ${"montant.base * 0.10"}:exemple:)`,
         message: true,
-        libelleMessage: "Libellé dans le détail du prix (vide : le nom de la règle)",
+        libelleMessage: $localize`:Champ d'une règle « ajuster le prix »:Libellé dans le détail du prix (vide : le nom de la règle)`,
         montants: true,
       };
     case "fixer_reponse":
-      return { cible: "question", valeur: "valeur", libelleValeur: "Réponse fixée (ex. 'cle')", message: false };
+      return { cible: "question", valeur: "valeur", libelleValeur: $localize`:Champ d'une règle « fixer la réponse »:Réponse fixée (ex. ${"'cle'"}:exemple:)`, message: false };
     case "visibilite":
-      return { cible: "question", valeur: "condition", libelleValeur: "Visible si (vide : masquée)", message: false };
+      return { cible: "question", valeur: "condition", libelleValeur: $localize`:Champ d'une règle « afficher / masquer une question »:Visible si (vide : masquée)`, message: false };
     case "ajouter_article":
-      return { cible: "article", valeur: "nombre", libelleValeur: "Quantité (vide : 1)", message: false };
+      return { cible: "article", valeur: "nombre", libelleValeur: $localize`:Champ d'une règle « ajouter un article »:Quantité (vide : 1)`, message: false };
     case "retirer_article":
       return { cible: "article", valeur: null, libelleValeur: "", message: false };
     default:

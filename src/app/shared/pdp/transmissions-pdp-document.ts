@@ -20,9 +20,11 @@ import { DateAppPipe } from "../../core/i18n/dates";
   template: `
     <div class="card overflow-hidden" data-transmissions-pdp>
       <div class="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5">
-        <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase">Facture électronique (PDP)</h2>
+        <h2 class="text-xs font-medium tracking-wide text-zinc-500 uppercase" i18n>Facture électronique (PDP)</h2>
         @if (transmissions().length) {
-          <span class="text-xs text-zinc-500">{{ transmissions().length }} transmission{{ transmissions().length > 1 ? "s" : "" }}</span>
+          <span class="text-xs text-zinc-500" i18n
+            >{transmissions().length, plural, one {{{ transmissions().length // i18n(ph="nombre") }} transmission} other {{{ transmissions().length // i18n(ph="nombre") }} transmissions}}</span
+          >
         }
       </div>
       <ul class="divide-y divide-zinc-100 text-sm">
@@ -32,7 +34,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
               <span class="w-40 text-zinc-600">{{ t.envoyeLe | dateApp: "moyenneHeure" }}</span>
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-medium text-zinc-900">Super PDP</span>
+                  <span class="font-medium text-zinc-900" i18n="Nom de la plateforme">Super PDP</span>
                   <span
                     class="rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset"
                     [class]="classesEnv(t.environnement)"
@@ -67,7 +69,11 @@ import { DateAppPipe } from "../../core/i18n/dates";
                     (click)="actualiser(t)"
                   >
                     <app-icon name="rotate-ccw" class="size-3.5" />
-                    {{ actualisationId() === t.id ? "Actualisation…" : "Actualiser" }}
+                    @if (actualisationId() === t.id) {
+                      <ng-container i18n>Actualisation…</ng-container>
+                    } @else {
+                      <ng-container i18n>Actualiser</ng-container>
+                    }
                   </button>
                 }
                 @if (t.evenements.length) {
@@ -76,6 +82,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
                     class="btn-icon p-1 text-zinc-500 hover:text-zinc-900"
                     [attr.aria-expanded]="ouvert() === t.id"
                     aria-label="Afficher la chronologie"
+                    i18n-aria-label
                     (click)="basculer(t.id)"
                   >
                     <app-icon [name]="ouvert() === t.id ? 'chevron-up' : 'chevron-down'" class="size-4" />
@@ -86,7 +93,9 @@ import { DateAppPipe } from "../../core/i18n/dates";
 
             @if (ouvert() === t.id && t.evenements.length) {
               <div class="ml-0 rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 text-xs sm:ml-44">
-                <p class="mb-1.5 font-medium text-zinc-700">Cycle de vie ({{ t.evenements.length }} événement{{ t.evenements.length > 1 ? "s" : "" }})</p>
+                <p class="mb-1.5 font-medium text-zinc-700" i18n>
+                  {t.evenements.length, plural, one {Cycle de vie ({{ t.evenements.length // i18n(ph="nombre") }} événement)} other {Cycle de vie ({{ t.evenements.length // i18n(ph="nombre") }} événements)}}
+                </p>
                 <ol class="space-y-1.5">
                   @for (ev of t.evenements; track ev.id) {
                     <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -106,7 +115,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
             }
           </li>
         } @empty {
-          <li class="px-4 py-6 text-center text-zinc-500">Aucune transmission vers un PDP.</li>
+          <li class="px-4 py-6 text-center text-zinc-500" i18n>Aucune transmission vers un PDP.</li>
         }
       </ul>
     </div>
@@ -153,7 +162,7 @@ export class TransmissionsPdpDocumentComponent {
     try {
       const maj = await this.service.actualiserStatut(t.id);
       this.transmissions.update((liste) => liste.map((x) => (x.id === maj.id ? maj : x)));
-      this.notifications.succes(`Statut PDP actualisé : ${maj.statutLibelle}.`);
+      this.notifications.succes($localize`Statut PDP actualisé : ${maj.statutLibelle}:statut:.`);
       this.misAJour.emit(maj);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);

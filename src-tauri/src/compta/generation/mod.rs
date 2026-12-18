@@ -12,6 +12,7 @@ pub mod ventes;
 use std::collections::{BTreeSet, HashMap};
 
 use rusqlite::{Connection, OptionalExtension};
+use crate::tr;
 
 use super::model::EcritureCalculee;
 use crate::commun::calcul::diviser_arrondi;
@@ -116,19 +117,18 @@ impl Contexte {
         })
     }
 
-    /// Compte par défaut (Préférences › Comptes par défaut).
-    pub fn defaut(&self, cle: &str, libelle: &str) -> Result<String, String> {
-        self.defauts
-            .get(cle)
-            .cloned()
-            .ok_or_else(|| format!("Compte par défaut « {libelle} » manquant : réglez-le dans Préférences › Comptes par défaut."))
+    /// Compte par défaut (Préférences › Comptes par défaut) ; `libelle` : son nom affiché, s'il manque.
+    pub fn defaut(&self, cle: &str, libelle: fn() -> String) -> Result<String, String> {
+        self.defauts.get(cle).cloned().ok_or_else(|| {
+            tr!("Compte par défaut « {libelle} » manquant : réglez-le dans Préférences › Comptes par défaut.", libelle = libelle())
+        })
     }
 
     /// Compte de TVA collectée d'un taux (sinon celui par défaut).
     pub fn tva_collectee(&self, taux_tva_id: Option<i64>) -> Result<String, String> {
         match taux_tva_id.and_then(|id| self.taux.get(&id)).and_then(|t| t.0.clone()) {
             Some(c) => Ok(c),
-            None => self.defaut("tva_collectee", "TVA collectée"),
+            None => self.defaut("tva_collectee", || tr!("TVA collectée")),
         }
     }
 
@@ -136,7 +136,7 @@ impl Contexte {
     pub fn tva_deductible(&self, taux_tva_id: Option<i64>) -> Result<String, String> {
         match taux_tva_id.and_then(|id| self.taux.get(&id)).and_then(|t| t.1.clone()) {
             Some(c) => Ok(c),
-            None => self.defaut("tva_deductible", "TVA déductible"),
+            None => self.defaut("tva_deductible", || tr!("TVA déductible")),
         }
     }
 
@@ -151,13 +151,13 @@ impl Contexte {
         let (compte, journal) = id.and_then(|i| self.banques.get(&i)).cloned().unwrap_or((None, None));
         let compte = match compte {
             Some(c) => c,
-            None => self.defaut("banque", "Banque")?,
+            None => self.defaut("banque", || tr!("Banque"))?,
         };
         Ok((compte, journal.unwrap_or_else(|| self.journal_banque.clone())))
     }
 
     /// Compte d'un moyen de paiement (chèques à encaisser, caisse…), sinon `defaut`.
-    pub fn moyen(&self, code: &str, defaut: &str, libelle: &str) -> Result<String, String> {
+    pub fn moyen(&self, code: &str, defaut: &str, libelle: fn() -> String) -> Result<String, String> {
         match self.moyens.get(code).cloned().flatten() {
             Some(c) => Ok(c),
             None => self.defaut(defaut, libelle),

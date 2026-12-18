@@ -15,6 +15,7 @@ use super::etat::{decimal_de, emplacement, nombre_max, renseignee, valeurs_proch
 use super::modele::{ActionConfiguration, Question, TypeQuestion};
 use super::{preparer, texte, DemandeConfiguration, Preparation};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::evaluation::Valeur;
 use crate::expression::syntaxe::{parcourir, Genre};
 use crate::expression::Expression;
@@ -197,6 +198,8 @@ impl Recherche<'_> {
 /// « Largeur : 700 mm », « Vantail 2 · Ouverture : Fixe », « Accessoires : sans Porte-bagages ».
 fn texte_de(n: &Noeud, q: &Question, valeur: &Json) -> String {
     let libelle = |c: &str| q.reponse(c).map_or_else(|| c.to_string(), |r| r.libelle.clone());
+    let prefixe = if n.libelle.is_empty() { String::new() } else { format!("{} · ", n.libelle) };
+    let question = format!("{prefixe}{}", q.libelle);
     let ecrite = match (q.type_question, valeur) {
         (TypeQuestion::ChoixMultiple, Json::Array(l)) => {
             let avant: Vec<String> = match n.valeurs.get(&q.code) {
@@ -205,21 +208,20 @@ fn texte_de(n: &Noeud, q: &Question, valeur: &Json) -> String {
             };
             let apres: Vec<&str> = l.iter().filter_map(Json::as_str).collect();
             match (apres.iter().find(|c| !avant.iter().any(|a| a == *c)), avant.iter().find(|a| !apres.contains(&a.as_str()))) {
-                (Some(ajoute), _) => format!("avec {}", libelle(ajoute)),
-                (None, Some(retire)) => format!("sans {}", libelle(retire)),
+                (Some(ajoute), _) => return tr!("{question} : avec {reponse}", question = question, reponse = libelle(ajoute)),
+                (None, Some(retire)) => return tr!("{question} : sans {reponse}", question = question, reponse = libelle(retire)),
                 _ => apres.iter().map(|c| libelle(c)).collect::<Vec<_>>().join(", "),
             }
         }
         (_, Json::String(c)) => libelle(c),
-        (_, Json::Bool(b)) => if *b { "Oui" } else { "Non" }.into(),
+        (_, Json::Bool(b)) => if *b { tr!("Oui") } else { tr!("Non") },
         (_, Json::Number(x)) => {
             let unite = q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
             format!("{}{unite}", x.to_string().parse::<Decimal>().map(texte::nombre_fr).unwrap_or_else(|_| x.to_string()))
         }
         (_, autre) => autre.to_string(),
     };
-    let prefixe = if n.libelle.is_empty() { String::new() } else { format!("{} · ", n.libelle) };
-    format!("{prefixe}{} : {ecrite}", q.libelle)
+    tr!("{question} : {valeur}", question = question, valeur = ecrite)
 }
 
 /// Nombres écrits dans une formule (seuils à essayer : 700 dans « largeur >= 700 »).
@@ -363,7 +365,7 @@ fn ordonner(mut valeurs: Vec<Decimal>, actuel: Option<Decimal>, q: &Question) ->
 pub fn debloquer(conn: &Connection, demande: &DemandeConfiguration, chemin: &str, reponse: Option<&str>) -> Resultat<ResultatDeblocage> {
     let preparation = preparer(conn, demande)?;
     let racine = preparation.racine(demande.saisie.clone());
-    let introuvable = || AppError::validation("chemin", "Question introuvable dans cette configuration.");
+    let introuvable = || AppError::validation("chemin", tr!("Question introuvable dans cette configuration."));
     let (chemin_noeud, code) = decouper(chemin);
     let noeud = noeud_au(&racine, chemin_noeud).ok_or_else(introuvable)?;
     let q = noeud.modele.question(code).ok_or_else(introuvable)?;

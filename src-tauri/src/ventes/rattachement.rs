@@ -22,8 +22,11 @@ use serde::{Deserialize, Serialize};
 
 use super::model::{Ligne, SaisieLigne};
 use crate::commun::calcul::TypeLigne;
+use crate::commun::format;
 use crate::commun::saisie::texte_sql;
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -56,8 +59,9 @@ impl Rattachement {
 }
 texte_sql!(Rattachement);
 
-fn erreur<T>(i: usize, message: impl Into<String>) -> Resultat<T> {
-    Err(AppError::validation(format!("lignes.{i}"), format!("Ligne {} : {}", i + 1, message.into())))
+/// `message` : la phrase entière, avec son « Ligne {numero} : ».
+fn erreur<T>(i: usize, message: String) -> Resultat<T> {
+    Err(AppError::validation(format!("lignes.{i}"), message))
 }
 
 /// Ancêtres d'une ligne (parent, grand-parent), positions dans la saisie.
@@ -81,15 +85,15 @@ pub fn verifier(lignes: &[SaisieLigne]) -> Resultat<()> {
         let (r, p) = match (l.rattachement, l.rattachee_a) {
             (None, None) => continue,
             (Some(r), Some(p)) => (r, p),
-            _ => return erreur(i, "sous-ligne sans sa ligne."),
+            _ => return erreur(i, tr!("Ligne {numero} : sous-ligne sans sa ligne.", numero = i + 1)),
         };
         if p >= i {
-            return erreur(i, "une sous-ligne suit la ligne à laquelle elle se rattache.");
+            return erreur(i, tr!("Ligne {numero} : une sous-ligne suit la ligne à laquelle elle se rattache.", numero = i + 1));
         }
         // Toutes les lignes entre la ligne et sa sous-ligne font partie du même groupe.
         for j in p + 1..i {
             if !ancetres(lignes, j).contains(&p) {
-                return erreur(j, "elle sépare une ligne de ses sous-lignes.");
+                return erreur(j, tr!("Ligne {numero} : elle sépare une ligne de ses sous-lignes.", numero = j + 1));
             }
         }
         let parent = &lignes[p];
@@ -97,28 +101,28 @@ pub fn verifier(lignes: &[SaisieLigne]) -> Resultat<()> {
         match r {
             Rattachement::EcoContribution => {
                 if l.type_ligne != TypeLigne::Libre {
-                    return erreur(i, "une éco-contribution est une ligne libre.");
+                    return erreur(i, tr!("Ligne {numero} : une éco-contribution est une ligne libre.", numero = i + 1));
                 }
                 if !parent_article || !matches!(parent.rattachement, None | Some(Rattachement::Obligatoire | Rattachement::AjoutConfiguration)) {
-                    return erreur(i, "une éco-contribution se rattache à une ligne d'article.");
+                    return erreur(i, tr!("Ligne {numero} : une éco-contribution se rattache à une ligne d'article.", numero = i + 1));
                 }
             }
             Rattachement::QuantiteOfferte => {
                 if l.type_ligne != TypeLigne::Article || !parent_article || parent.rattachement.is_some() {
-                    return erreur(i, "des unités offertes se rattachent à une ligne d'article.");
+                    return erreur(i, tr!("Ligne {numero} : des unités offertes se rattachent à une ligne d'article.", numero = i + 1));
                 }
                 if l.article_id != parent.article_id {
-                    return erreur(i, "les unités offertes sont du même article que leur ligne.");
+                    return erreur(i, tr!("Ligne {numero} : les unités offertes sont du même article que leur ligne.", numero = i + 1));
                 }
             }
             Rattachement::Obligatoire => {
                 if l.type_ligne != TypeLigne::Article || !parent_article || parent.rattachement.is_some() {
-                    return erreur(i, "un article obligatoire se rattache à une ligne d'article.");
+                    return erreur(i, tr!("Ligne {numero} : un article obligatoire se rattache à une ligne d'article.", numero = i + 1));
                 }
             }
             Rattachement::AjoutConfiguration => {
                 if l.type_ligne != TypeLigne::Article || !parent_article || parent.rattachement.is_some() || parent.configuration.is_none() {
-                    return erreur(i, "un article ajouté par la configuration se rattache à une ligne d'article configurée.");
+                    return erreur(i, tr!("Ligne {numero} : un article ajouté par la configuration se rattache à une ligne d'article configurée.", numero = i + 1));
                 }
             }
         }
@@ -126,30 +130,34 @@ pub fn verifier(lignes: &[SaisieLigne]) -> Resultat<()> {
     Ok(())
 }
 
-fn offerts(quantite: i64) -> String {
-    let n = super::suivi::quantite_lisible(quantite);
-    format!("{n} offert{}", if quantite > 1000 { "s" } else { "" })
-}
-
-/// « dont 1 offert », « dont 2 offerts », « dont 0,5 offert ».
-pub fn designation_offerte(quantite: i64) -> String {
-    format!("dont {}", offerts(quantite))
-}
-
-/// Unités offertes détachées de leur ligne : « Vis inox 5×50 (boîte) - 1 offert ».
-pub fn designation_offerte_detachee(article: &str, quantite: i64) -> String {
-    let article = article.lines().next().unwrap_or("").trim();
-    if article.is_empty() {
-        format!("Unités offertes - {}", offerts(quantite))
+/// « dont 1 offert », « dont 2 offerts », « dont 0,5 offert », dans la langue du document.
+pub fn designation_offerte(langue: Langue, quantite: i64) -> String {
+    let n = format::quantite(langue, quantite);
+    if quantite > 1000 {
+        tr!(langue; "dont {quantite} offerts", quantite = n)
     } else {
-        format!("{article} - {}", offerts(quantite))
+        tr!(langue; "dont {quantite} offert", quantite = n)
+    }
+}
+
+/// Unités offertes détachées de leur ligne : « Vis inox 5×50 (boîte) - 1 offert », dans la
+/// langue du document.
+pub fn designation_offerte_detachee(langue: Langue, article: &str, quantite: i64) -> String {
+    let article = article.lines().next().unwrap_or("").trim();
+    let n = format::quantite(langue, quantite);
+    match (article.is_empty(), quantite > 1000) {
+        (true, false) => tr!(langue; "Unités offertes - {quantite} offert", quantite = n),
+        (true, true) => tr!(langue; "Unités offertes - {quantite} offerts", quantite = n),
+        (false, false) => tr!(langue; "{article} - {quantite} offert", article = article, quantite = n),
+        (false, true) => tr!(langue; "{article} - {quantite} offerts", article = article, quantite = n),
     }
 }
 
 /// Aligne les sous-lignes sur leur ligne : l'éco-contribution prend la quantité de la ligne et
 /// de ses unités offertes, sa TVA, son avancement et son unité, sans remise, au coût de son
-/// prix (la marge ne bouge pas) ; les unités offertes sont à 0 €, sans remise.
-pub fn aligner(lignes: &mut [SaisieLigne]) {
+/// prix (la marge ne bouge pas) ; les unités offertes sont à 0 €, sans remise, désignées dans
+/// la langue du document (`langue`).
+pub fn aligner(langue: Langue, lignes: &mut [SaisieLigne]) {
     for i in 0..lignes.len() {
         let (Some(r), Some(p)) = (lignes[i].rattachement, lignes[i].rattachee_a) else { continue };
         if p >= lignes.len() {
@@ -182,7 +190,7 @@ pub fn aligner(lignes: &mut [SaisieLigne]) {
                 }
                 l.prix_unitaire = 0;
                 l.remise = 0;
-                l.designation = designation_offerte(l.quantite);
+                l.designation = designation_offerte(langue, l.quantite);
             }
             Rattachement::Obligatoire | Rattachement::AjoutConfiguration => {}
         }
@@ -284,7 +292,9 @@ pub fn reprendre(sources: &[Ligne], titres: Titres, mut choix: impl FnMut(&Ligne
                     if r == Rattachement::QuantiteOfferte {
                         l.prix_unitaire = 0;
                         l.remise = 0;
-                        l.designation = designation_offerte_detachee(&sources[p].designation, l.quantite);
+                        // Désignation provisoire en français : l'enregistrement la récrit dans la
+                        // langue du document (`repo::offertes_detachees`).
+                        l.designation = designation_offerte_detachee(Langue::Fr, &sources[p].designation, l.quantite);
                     }
                 }
             }
@@ -465,7 +475,7 @@ mod tests {
         assert!(verifier(&sans_p).is_ok());
         // Après alignement, l'éco des unités détachées porte sur leur seule quantité.
         let mut alignees = sans_p.clone();
-        aligner(&mut alignees);
+        aligner(Langue::Fr, &mut alignees);
         assert_eq!(alignees[2].quantite, 1000);
         // Unités offertes laissées : l'éco reste sous sa ligne.
         let sans_f = reprendre(&sources, Titres::Tous, |l| (l.id != 3).then(|| copie(l)));
@@ -480,7 +490,7 @@ mod tests {
         assert_eq!(deux.len(), 13);
         assert_eq!(deux[9].rattachee_a, Some(8));
         assert!(verifier(&deux).is_ok());
-        assert_eq!(designation_offerte_detachee("", 2000), "Unités offertes - 2 offerts");
+        assert_eq!(designation_offerte_detachee(Langue::Fr, "", 2000), "Unités offertes - 2 offerts");
     }
 
     #[test]
@@ -492,13 +502,13 @@ mod tests {
         ];
         lignes[0].unite = Some("u".into());
         lignes[0].avancement = Some(5000);
-        aligner(&mut lignes);
+        aligner(Langue::Fr, &mut lignes);
         // Unités offertes à 0 €, désignation depuis la quantité ; éco sur payées + offertes.
         assert_eq!((lignes[1].prix_unitaire, lignes[1].remise, lignes[1].designation.as_str()), (0, 0, "dont 1 offert"));
         let eco = &lignes[2];
         assert_eq!((eco.quantite, eco.remise, eco.taux_tva_id, eco.avancement, eco.cout_unitaire), (11_000, 0, Some(1), Some(5000), Some(5_000)));
         assert_eq!(eco.unite.as_deref(), Some("u"));
-        assert_eq!(designation_offerte(2000), "dont 2 offerts");
+        assert_eq!(designation_offerte(Langue::Fr, 2000), "dont 2 offerts");
         // Retirer une ligne emporte ses sous-lignes ; les positions sont renumérotées.
         let avec_tete = [vec![article(9, 1000)], lignes].concat();
         let avec_tete: Vec<SaisieLigne> = avec_tete

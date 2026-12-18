@@ -18,22 +18,22 @@ export interface Unite {
 
 /** Codes d'unité UN/ECE usuels (facture électronique), proposés dans la fiche d'une unité. */
 export const CODES_UNECE: [string, string][] = [
-  ["C62", "unité"],
-  ["H87", "pièce"],
-  ["PR", "paire"],
-  ["XBX", "boîte"],
-  ["LO", "lot"],
-  ["SET", "ensemble"],
-  ["MTR", "mètre"],
-  ["LM", "mètre linéaire"],
-  ["MTK", "mètre carré"],
-  ["MTQ", "mètre cube"],
-  ["KGM", "kilogramme"],
-  ["TNE", "tonne"],
-  ["LTR", "litre"],
-  ["HUR", "heure"],
-  ["DAY", "jour"],
-  ["LS", "forfait"],
+  ["C62", $localize`:Nom d'une unité UN/ECE:unité`],
+  ["H87", $localize`:Nom d'une unité UN/ECE:pièce`],
+  ["PR", $localize`:Nom d'une unité UN/ECE:paire`],
+  ["XBX", $localize`:Nom d'une unité UN/ECE:boîte`],
+  ["LO", $localize`:Nom d'une unité UN/ECE:lot`],
+  ["SET", $localize`:Nom d'une unité UN/ECE:ensemble`],
+  ["MTR", $localize`:Nom d'une unité UN/ECE:mètre`],
+  ["LM", $localize`:Nom d'une unité UN/ECE:mètre linéaire`],
+  ["MTK", $localize`:Nom d'une unité UN/ECE:mètre carré`],
+  ["MTQ", $localize`:Nom d'une unité UN/ECE:mètre cube`],
+  ["KGM", $localize`:Nom d'une unité UN/ECE:kilogramme`],
+  ["TNE", $localize`:Nom d'une unité UN/ECE:tonne`],
+  ["LTR", $localize`:Nom d'une unité UN/ECE:litre`],
+  ["HUR", $localize`:Nom d'une unité UN/ECE:heure`],
+  ["DAY", $localize`:Nom d'une unité UN/ECE:jour`],
+  ["LS", $localize`:Nom d'une unité UN/ECE:forfait`],
 ];
 
 /** Cycle de vie d'un article : seul un article actif se propose dans les documents. */
@@ -70,11 +70,11 @@ export interface ProprieteAttendue {
 export type TypeDonnee = "texte" | "nombre" | "booleen" | "date" | "liste";
 
 export const LIBELLES_TYPE_DONNEE: Record<TypeDonnee, string> = {
-  texte: "Texte",
-  nombre: "Nombre",
-  booleen: "Oui / non",
-  date: "Date",
-  liste: "Liste de valeurs",
+  texte: $localize`:Type de donnée d'une propriété:Texte`,
+  nombre: $localize`:Type de donnée d'une propriété:Nombre`,
+  booleen: $localize`:Type de donnée d'une propriété:Oui / non`,
+  date: $localize`:Type de donnée d'une propriété:Date`,
+  liste: $localize`:Type de donnée d'une propriété:Liste de valeurs`,
 };
 
 export interface ValeurPropriete {
@@ -130,10 +130,10 @@ export interface ProprieteArticle {
 export type TypeReference = "fabricant" | "ancien_code" | "ean_secondaire" | "autre";
 
 export const LIBELLES_TYPE_REFERENCE: Record<TypeReference, string> = {
-  fabricant: "Fabricant",
-  ancien_code: "Ancien code",
-  ean_secondaire: "EAN secondaire",
-  autre: "Autre",
+  fabricant: $localize`:Type de référence d'un article:Fabricant`,
+  ancien_code: $localize`:Type de référence d'un article:Ancien code`,
+  ean_secondaire: $localize`:Type de référence d'un article:EAN secondaire`,
+  autre: $localize`:Type de référence d'un article:Autre`,
 };
 
 export interface ReferenceArticle {
@@ -156,13 +156,13 @@ export type TypeAssociation =
   | "obligatoire";
 
 export const LIBELLES_TYPE_ASSOCIATION: Record<TypeAssociation, string> = {
-  associe: "Associé",
-  accessoire: "Accessoire",
-  obligatoire: "Obligatoire",
-  vente_croisee: "Vente croisée",
-  montee_en_gamme: "Montée en gamme",
-  piece_detachee: "Pièce détachée",
-  substitut: "Substitut",
+  associe: $localize`:Type de lien entre articles:Associé`,
+  accessoire: $localize`:Type de lien entre articles:Accessoire`,
+  obligatoire: $localize`:Type de lien entre articles, article à vendre avec:Obligatoire`,
+  vente_croisee: $localize`:Type de lien entre articles:Vente croisée`,
+  montee_en_gamme: $localize`:Type de lien entre articles:Montée en gamme`,
+  piece_detachee: $localize`:Type de lien entre articles:Pièce détachée`,
+  substitut: $localize`:Type de lien entre articles:Substitut`,
 };
 
 export interface SaisieAssociation {
@@ -185,10 +185,10 @@ export interface AssociationArticle {
 export type Filiere = "ameublement" | "pmcb" | "deee" | "autre";
 
 export const LIBELLES_FILIERE: Record<Filiere, string> = {
-  ameublement: "Ameublement",
-  pmcb: "Produits et matériaux du bâtiment (PMCB)",
-  deee: "Équipements électriques (DEEE)",
-  autre: "Autre",
+  ameublement: $localize`:Filière d'éco-contribution:Ameublement`,
+  pmcb: $localize`:Filière d'éco-contribution:Produits et matériaux du bâtiment (PMCB)`,
+  deee: $localize`:Filière d'éco-contribution:Équipements électriques (DEEE)`,
+  autre: $localize`:Filière d'éco-contribution:Autre`,
 };
 
 /** Ligne du barème d'éco-contribution (Bibliothèque › Référentiel › Barème éco-contribution). */
@@ -235,15 +235,15 @@ export type RoleMedia =
   | "nuancier";
 
 export const LIBELLES_ROLE_MEDIA: Record<RoleMedia, string> = {
-  principal: "Image principale",
-  galerie: "Galerie",
-  fiche_technique: "Fiche technique",
-  notice: "Notice",
-  guide_pose: "Guide d'installation",
-  certificat: "Certificat",
-  marketing: "Marketing",
-  vignette: "Vignette",
-  nuancier: "Nuancier",
+  principal: $localize`:Rôle d'un média d'article:Image principale`,
+  galerie: $localize`:Rôle d'un média d'article:Galerie`,
+  fiche_technique: $localize`:Rôle d'un média d'article:Fiche technique`,
+  notice: $localize`:Rôle d'un média d'article, mode d'emploi:Notice`,
+  guide_pose: $localize`:Rôle d'un média d'article:Guide d'installation`,
+  certificat: $localize`:Rôle d'un média d'article:Certificat`,
+  marketing: $localize`:Rôle d'un média d'article:Marketing`,
+  vignette: $localize`:Rôle d'un média d'article, petite image:Vignette`,
+  nuancier: $localize`:Rôle d'un média d'article, échantillons de couleurs:Nuancier`,
 };
 
 /** Rôles qui demandent une image embarquée. */
@@ -415,14 +415,14 @@ export interface SaisieBareme {
 export type OperateurCondition = "egal" | "different" | "sup" | "sup_egal" | "inf" | "inf_egal" | "entre" | "dans";
 
 export const LIBELLES_OPERATEUR: Record<OperateurCondition, string> = {
-  egal: "égal à",
-  different: "différent de",
+  egal: $localize`:Opérateur d'une condition de barème:égal à`,
+  different: $localize`:Opérateur d'une condition de barème:différent de`,
   sup: ">",
   sup_egal: "≥",
   inf: "<",
   inf_egal: "≤",
-  entre: "entre",
-  dans: "dans la liste",
+  entre: $localize`:Opérateur d'une condition de barème, entre deux valeurs:entre`,
+  dans: $localize`:Opérateur d'une condition de barème:dans la liste`,
 };
 
 /** Condition d'une ligne de grille : valeur en unités courantes ; « dans » : tableau JSON. */
@@ -454,10 +454,10 @@ export interface BaremeDetail extends Omit<SaisieBareme, "id" | "nom" | "prixPou
 export type ActionPrix = "fixer_prix" | "remise_pourcent" | "remise_montant" | "quantite_offerte";
 
 export const LIBELLES_ACTION_PRIX: Record<ActionPrix, string> = {
-  fixer_prix: "Fixer le prix (€)",
-  remise_pourcent: "Remise (%)",
-  remise_montant: "Remise (€)",
-  quantite_offerte: "Quantité offerte (unités)",
+  fixer_prix: $localize`:Action d'une règle de prix:Fixer le prix (€)`,
+  remise_pourcent: $localize`:remise de prix|Action d'une règle de prix:Remise (%)`,
+  remise_montant: $localize`:remise de prix|Action d'une règle de prix:Remise (€)`,
+  quantite_offerte: $localize`:Action d'une règle de prix:Quantité offerte (unités)`,
 };
 
 /** Règle de prix (Bibliothèque › Référentiel › Règles de prix et de devis) ; expressions en unités courantes. */
@@ -476,8 +476,8 @@ export interface RegleDePrix {
 export type ActionValidation = "bloquer" | "avertir";
 
 export const LIBELLES_ACTION_VALIDATION: Record<ActionValidation, string> = {
-  bloquer: "Bloquer la finalisation",
-  avertir: "Avertir",
+  bloquer: $localize`:Action d'une règle de validation des devis:Bloquer la finalisation`,
+  avertir: $localize`:Action d'une règle de validation des devis:Avertir`,
 };
 
 /** Règle de validation des devis : une condition (ligne.…, document.…, article, client, réponses) et un message avec des {formules}. */
@@ -524,10 +524,10 @@ export interface Reglages {
 export type SourceCout = "prix_achat" | "fournisseur" | "bareme" | "composants";
 
 export const LIBELLES_SOURCE_COUT: Record<SourceCout, string> = {
-  prix_achat: "prix d'achat saisi",
-  fournisseur: "fournisseur principal",
-  bareme: "barème d'achat",
-  composants: "somme des composants",
+  prix_achat: $localize`:Origine du coût d'un article:prix d'achat saisi`,
+  fournisseur: $localize`:Origine du coût d'un article:fournisseur principal`,
+  bareme: $localize`:Origine du coût d'un article:barème d'achat`,
+  composants: $localize`:Origine du coût d'un article:somme des composants`,
 };
 
 export interface ComposantDetail {
@@ -680,70 +680,70 @@ export interface RemiseClient {
 // --- Libellés --------------------------------------------------------------------
 
 export const NATURES: readonly { valeur: Nature; libelle: string; pluriel: string; badge: string }[] = [
-  { valeur: "fourniture", libelle: "Fourniture", pluriel: "Fournitures", badge: "bg-amber-50 text-amber-800" },
-  { valeur: "produit", libelle: "Produit fabriqué", pluriel: "Produits", badge: "bg-orange-50 text-orange-800" },
-  { valeur: "main_oeuvre", libelle: "Main-d'œuvre", pluriel: "Main-d'œuvre", badge: "bg-sky-50 text-sky-800" },
-  { valeur: "prestation", libelle: "Prestation", pluriel: "Prestations", badge: "bg-violet-50 text-violet-800" },
-  { valeur: "sous_traitance", libelle: "Sous-traitance", pluriel: "Sous-traitance", badge: "bg-zinc-100 text-zinc-700" },
-  { valeur: "ouvrage", libelle: "Ouvrage", pluriel: "Ouvrages", badge: "bg-brand-100 text-brand-800" },
+  { valeur: "fourniture", libelle: $localize`:Nature d'article:Fourniture`, pluriel: $localize`:Nature d'article, au pluriel:Fournitures`, badge: "bg-amber-50 text-amber-800" },
+  { valeur: "produit", libelle: $localize`:Nature d'article:Produit fabriqué`, pluriel: $localize`:Nature d'article « produit fabriqué », au pluriel:Produits`, badge: "bg-orange-50 text-orange-800" },
+  { valeur: "main_oeuvre", libelle: $localize`:Nature d'article:Main-d'œuvre`, pluriel: $localize`:Nature d'article, au pluriel:Main-d'œuvre`, badge: "bg-sky-50 text-sky-800" },
+  { valeur: "prestation", libelle: $localize`:Nature d'article:Prestation`, pluriel: $localize`:Nature d'article, au pluriel:Prestations`, badge: "bg-violet-50 text-violet-800" },
+  { valeur: "sous_traitance", libelle: $localize`:Nature d'article:Sous-traitance`, pluriel: $localize`:Nature d'article, au pluriel:Sous-traitance`, badge: "bg-zinc-100 text-zinc-700" },
+  { valeur: "ouvrage", libelle: $localize`:Nature d'article, article composé de fournitures et de main-d'œuvre:Ouvrage`, pluriel: $localize`:Nature d'article, article composé de fournitures et de main-d'œuvre, au pluriel:Ouvrages`, badge: "bg-brand-100 text-brand-800" },
 ];
 export const INFO_NATURE = Object.fromEntries(NATURES.map((n) => [n.valeur, n])) as Record<Nature, (typeof NATURES)[number]>;
 
 export const LIBELLES_MODE_PRIX: Record<ModePrix, string> = {
-  fixe: "Prix fixé",
-  coefficient: "Coût × coefficient",
-  composants: "Somme des composants",
+  fixe: $localize`:Mode de prix d'un article:Prix fixé`,
+  coefficient: $localize`:Mode de prix d'un article:Coût × coefficient`,
+  composants: $localize`:Mode de prix d'un article:Somme des composants`,
 };
 
 export const LIBELLES_GRANDEUR: Record<Grandeur, string> = {
-  piece: "Pièce",
-  longueur: "Longueur",
-  surface: "Surface",
-  volume: "Volume",
-  masse: "Masse",
-  contenance: "Contenance",
-  temps: "Temps",
-  forfait: "Forfait",
+  piece: $localize`:Grandeur d'une unité, compte à la pièce:Pièce`,
+  longueur: $localize`:Grandeur d'une unité:Longueur`,
+  surface: $localize`:Grandeur d'une unité:Surface`,
+  volume: $localize`:Grandeur d'une unité:Volume`,
+  masse: $localize`:Grandeur d'une unité:Masse`,
+  contenance: $localize`:Grandeur d'une unité:Contenance`,
+  temps: $localize`:Grandeur d'une unité:Temps`,
+  forfait: $localize`:Grandeur d'une unité:Forfait`,
 };
 
 export const LIBELLES_ORIGINE_PRIX: Record<OriginePrix, string> = {
-  base: "Prix de base",
-  tarif: "Liste de prix",
-  quantite: "Prix par quantité",
-  promotion: "Promotion",
-  remise_client: "Remise client",
-  bareme: "Barème",
-  regle: "Règle de prix",
+  base: $localize`:Origine d'un prix proposé:Prix de base`,
+  tarif: $localize`:Origine d'un prix proposé:Liste de prix`,
+  quantite: $localize`:Origine d'un prix proposé:Prix par quantité`,
+  promotion: $localize`:Origine d'un prix proposé:Promotion`,
+  remise_client: $localize`:remise de prix|Origine d'un prix proposé:Remise client`,
+  bareme: $localize`:Origine d'un prix proposé:Barème`,
+  regle: $localize`:Origine d'un prix proposé:Règle de prix`,
 };
 
 /** Noms des champs d'un article, pour l'historique. */
 export const LIBELLES_CHAMPS_ARTICLE: Record<string, string> = {
-  code: "Code",
-  designation: "Désignation",
-  description: "Description",
-  nature: "Nature",
-  familleId: "Famille",
-  uniteId: "Unité",
-  tauxTvaId: "TVA",
-  prixAchat: "Prix d'achat",
-  modePrix: "Mode de prix",
-  coefficient: "Coefficient",
-  prixVente: "Prix de vente",
-  compteVente: "Compte de vente",
-  compteAchat: "Compte d'achat",
-  codeBarre: "Code-barres",
-  longueur: "Longueur",
-  largeur: "Largeur",
-  epaisseur: "Épaisseur",
-  perteDefaut: "Perte",
-  notes: "Notes",
-  composants: "Composition",
-  fournisseurs: "Fournisseurs",
-  prixParticuliers: "Listes de prix",
-  baremes: "Barèmes",
-  proprietes: "Propriétés",
-  references: "Références",
-  associations: "Articles liés",
-  ecoContributions: "Éco-contribution",
-  medias: "Médias",
+  code: $localize`:Champ d'un article, historique:Code`,
+  designation: $localize`:Champ d'un article, historique:Désignation`,
+  description: $localize`:Champ d'un article, historique:Description`,
+  nature: $localize`:Champ d'un article, historique:Nature`,
+  familleId: $localize`:Champ d'un article, historique:Famille`,
+  uniteId: $localize`:Champ d'un article, historique:Unité`,
+  tauxTvaId: $localize`:Champ d'un article, historique:TVA`,
+  prixAchat: $localize`:Champ d'un article, historique:Prix d'achat`,
+  modePrix: $localize`:Champ d'un article, historique:Mode de prix`,
+  coefficient: $localize`:Champ d'un article, historique:Coefficient`,
+  prixVente: $localize`:Champ d'un article, historique:Prix de vente`,
+  compteVente: $localize`:Champ d'un article, historique:Compte de vente`,
+  compteAchat: $localize`:Champ d'un article, historique:Compte d'achat`,
+  codeBarre: $localize`:Champ d'un article, historique:Code-barres`,
+  longueur: $localize`:Champ d'un article, historique:Longueur`,
+  largeur: $localize`:Champ d'un article, historique:Largeur`,
+  epaisseur: $localize`:Champ d'un article, historique:Épaisseur`,
+  perteDefaut: $localize`:Champ d'un article, historique:Perte`,
+  notes: $localize`:Champ d'un article, historique:Notes`,
+  composants: $localize`:Champ d'un article, historique:Composition`,
+  fournisseurs: $localize`:Champ d'un article, historique:Fournisseurs`,
+  prixParticuliers: $localize`:Champ d'un article, historique:Listes de prix`,
+  baremes: $localize`:Champ d'un article, historique:Barèmes`,
+  proprietes: $localize`:Champ d'un article, historique:Propriétés`,
+  references: $localize`:Champ d'un article, historique:Références`,
+  associations: $localize`:Champ d'un article, historique:Articles liés`,
+  ecoContributions: $localize`:Champ d'un article, historique:Éco-contribution`,
+  medias: $localize`:Champ d'un article, historique:Médias`,
 };

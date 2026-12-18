@@ -12,13 +12,15 @@ use std::collections::HashMap;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 
-use super::mentions::{date_fr, pourcent_fr};
 use super::model::{DocumentDetail, Ligne, SaisieDocument, SaisieLigne, SuiviFacture};
 use super::rattachement::{self, Rattachement};
 use super::suivi::livrable_sql;
 use super::{Etat, NatureAvoir, NatureFacture, TypeDocument};
 use crate::commun::calcul::{self, pourcentage_de, repartir_au_prorata, EcoAvoir, LigneCalcul, RemiseGlobale, TypeLigne, CENT_POUR_CENT};
+use crate::commun::format;
 use crate::error::{AppError, Resultat};
+use crate::i18n::{langue_interface, Langue};
+use crate::tr;
 
 /// Condition SQL : la facture `d` n'est pas annulée par un avoir d'annulation émis.
 pub(crate) fn non_annulee_sql(d: &str) -> String {
@@ -235,8 +237,9 @@ fn erreur<T>(champ: impl Into<String>, message: impl Into<String>) -> Resultat<T
     Err(AppError::validation(champ, message))
 }
 
+/// Quantité citée dans un message d'écran.
 fn qte(q: i64) -> String {
-    super::suivi::quantite_lisible(q)
+    format::quantite(langue_interface(), q)
 }
 
 /// Montant HT de la situation `situation_numero` déjà porté par les brouillons antérieurs, par ligne pilotée.
@@ -254,43 +257,49 @@ fn brouillons_anterieurs(conn: &Connection, contrat_id: i64, situation: i64) -> 
     Ok(carte)
 }
 
-/// Lignes d'une facture d'acompte : une ligne par taux de TVA du contrat.
+/// Désignation d'une ligne d'acompte, dans la langue de la facture : « Acompte de 30 % sur
+/// devis D2026-0001 (TVA 20 %) ». `taux` : libellé du taux (texte du référentiel des taux).
+fn designation_acompte(langue: Langue, contrat: &DocumentDetail, pourcent: Option<i64>, taux: &str) -> String {
+    let numero = contrat.numero.clone().unwrap_or_default();
+    let devis = contrat.type_document == TypeDocument::Devis;
+    match (pourcent.map(|p| format::pourcent(langue, p)), devis) {
+        (Some(p), true) => tr!(langue; "Acompte de {pourcent} sur devis {numero} ({taux})", pourcent = p, numero = numero, taux = taux),
+        (Some(p), false) => tr!(langue; "Acompte de {pourcent} sur commande {numero} ({taux})", pourcent = p, numero = numero, taux = taux),
+        (None, true) => tr!(langue; "Acompte sur devis {numero} ({taux})", numero = numero, taux = taux),
+        (None, false) => tr!(langue; "Acompte sur commande {numero} ({taux})", numero = numero, taux = taux),
+    }
+}
+
+/// Lignes d'une facture d'acompte : une ligne par taux de TVA du contrat, désignées dans la
+/// langue de la facture (`langue`).
 /// Pourcentage : HT = pourcentage du net HT du taux. Montant TTC fixe : réparti au prorata
 /// du TTC de chaque taux, puis HT recherché pour retomber exactement sur ce TTC (±1 centime).
-pub fn lignes_acompte(contrat: &DocumentDetail, pourcent: Option<i64>, montant_ttc: Option<i64>) -> Resultat<Vec<SaisieLigne>> {
-    let reference = format!(
-        "{} {}",
-        if contrat.type_document == TypeDocument::Devis { "devis" } else { "commande" },
-        contrat.numero.clone().unwrap_or_default()
-    );
+pub fn lignes_acompte(langue: Langue, contrat: &DocumentDetail, pourcent: Option<i64>, montant_ttc: Option<i64>) -> Resultat<Vec<SaisieLigne>> {
     let taux: Vec<_> = contrat.tva.iter().filter(|t| t.net_ht != 0).collect();
     if taux.is_empty() {
-        return erreur("lignes", "Le contrat n'a aucun montant : pas d'acompte possible.");
+        return erreur("lignes", tr!("Le contrat n'a aucun montant : pas d'acompte possible."));
     }
     let hts: Vec<i64> = match (pourcent, montant_ttc) {
         (Some(p), _) => {
             if !(1..=CENT_POUR_CENT).contains(&p) {
-                return erreur("acomptePourcent", "L'acompte va de 0,01 à 100 %.");
+                return erreur("acomptePourcent", tr!("L'acompte va de 0,01 à 100 %."));
             }
             taux.iter().map(|t| pourcentage_de(t.net_ht, p)).collect()
         }
         (None, Some(m)) => {
             if m > contrat.totaux.total_ttc {
-                return erreur("acompteMontantTtc", "L'acompte dépasse le total TTC du contrat.");
+                return erreur("acompteMontantTtc", tr!("L'acompte dépasse le total TTC du contrat."));
             }
             hts_acompte(m, &taux.iter().map(|t| (t.net_ht + t.tva, t.taux_tva)).collect::<Vec<_>>())
         }
-        (None, None) => return erreur("acomptePourcent", "Indiquez le pourcentage ou le montant de l'acompte."),
+        (None, None) => return erreur("acomptePourcent", tr!("Indiquez le pourcentage ou le montant de l'acompte.")),
     };
     Ok(taux
         .iter()
         .zip(hts)
         .map(|(t, ht)| SaisieLigne {
             type_ligne: TypeLigne::Libre,
-            designation: match pourcent {
-                Some(p) => format!("Acompte de {} sur {reference} ({})", pourcent_fr(p), t.libelle.clone().unwrap_or_default()),
-                None => format!("Acompte sur {reference} ({})", t.libelle.clone().unwrap_or_default()),
-            },
+            designation: designation_acompte(langue, contrat, pourcent, t.libelle.as_deref().unwrap_or_default()),
             quantite: 1000,
             prix_unitaire: ht * 100,
             taux_tva_id: t.taux_tva_id,
@@ -317,18 +326,23 @@ pub fn ht_pour_ttc(ttc: i64, taux: i64) -> i64 {
         .unwrap_or(approche)
 }
 
-/// Lignes de déduction des acomptes (montants négatifs repris de chaque facture d'acompte).
-pub fn lignes_deduction(acomptes: &[&AcompteADeduire]) -> Vec<SaisieLigne> {
+/// Lignes de déduction des acomptes (montants négatifs repris de chaque facture d'acompte),
+/// désignées dans la langue de la facture (`langue`).
+pub fn lignes_deduction(langue: Langue, acomptes: &[&AcompteADeduire]) -> Vec<SaisieLigne> {
     acomptes
         .iter()
         .map(|a| SaisieLigne {
             type_ligne: TypeLigne::Deduction,
-            designation: format!(
-                "Déduction de l'acompte {} du {}{}",
-                a.numero,
-                date_fr(&a.date),
-                a.libelle.as_deref().map(|l| format!(" ({l})")).unwrap_or_default()
-            ),
+            designation: match a.libelle.as_deref() {
+                Some(taux) => tr!(
+                    langue;
+                    "Déduction de l'acompte {numero} du {date} ({taux})",
+                    numero = a.numero,
+                    date = format::date(langue, &a.date),
+                    taux = taux
+                ),
+                None => tr!(langue; "Déduction de l'acompte {numero} du {date}", numero = a.numero, date = format::date(langue, &a.date)),
+            },
             taux_tva_id: a.taux_tva_id,
             montant: Some(-a.ht),
             tva: Some(-a.tva),
@@ -349,7 +363,7 @@ pub fn completer(conn: &Connection, s: &mut SaisieDocument, id: Option<i64>) -> 
 
     if s.nature == NatureFacture::Acompte {
         let anciennes: Vec<(Option<i64>, Option<i64>)> = s.lignes.iter().map(|l| (l.taux_tva_id, l.id)).collect();
-        let mut lignes = lignes_acompte(&contrat, s.acompte_pourcent.filter(|_| s.acompte_montant_ttc.is_none()), s.acompte_montant_ttc)?;
+        let mut lignes = lignes_acompte(s.langue, &contrat, s.acompte_pourcent.filter(|_| s.acompte_montant_ttc.is_none()), s.acompte_montant_ttc)?;
         for l in &mut lignes {
             // Garder l'identifiant de la ligne du même taux : un enregistrement sans changement n'écrit rien.
             l.id = anciennes.iter().find(|(t, _)| *t == l.taux_tva_id).and_then(|(_, id)| *id);
@@ -362,7 +376,7 @@ pub fn completer(conn: &Connection, s: &mut SaisieDocument, id: Option<i64>) -> 
             })
             .sum();
         if e.acomptes_ttc + ttc > contrat.totaux.total_ttc {
-            return erreur("acomptePourcent", "Les acomptes dépasseraient le total TTC du contrat.");
+            return erreur("acomptePourcent", tr!("Les acomptes dépasseraient le total TTC du contrat."));
         }
         s.lignes = lignes;
         s.remise_globale = RemiseGlobale::Aucune;
@@ -389,7 +403,11 @@ pub fn completer(conn: &Connection, s: &mut SaisieDocument, id: Option<i64>) -> 
             if avancement < precedent {
                 return erreur(
                     format!("lignes.{i}.avancement"),
-                    format!("Ligne {numero} : l'avancement cumulé ne peut pas baisser ({} déjà facturés).", pourcent_fr(precedent)),
+                    tr!(
+                        "Ligne {numero} : l'avancement cumulé ne peut pas baisser ({avancement} déjà facturés).",
+                        numero = numero,
+                        avancement = format::pourcent(langue_interface(), precedent)
+                    ),
                 );
             }
             l.avancement = Some(avancement);
@@ -413,7 +431,11 @@ pub fn completer(conn: &Connection, s: &mut SaisieDocument, id: Option<i64>) -> 
             if l.quantite + deja > disponible {
                 return erreur(
                     format!("lignes.{i}.quantite"),
-                    format!("Ligne {numero} : {} au plus restent à facturer.", qte((disponible - deja).max(0))),
+                    tr!(
+                        "Ligne {numero} : {quantite} au plus restent à facturer.",
+                        numero = numero,
+                        quantite = qte((disponible - deja).max(0))
+                    ),
                 );
             }
             *quantites_facture.entry(pilote).or_default() += l.quantite;
@@ -462,7 +484,7 @@ pub fn completer(conn: &Connection, s: &mut SaisieDocument, id: Option<i64>) -> 
     s.lignes = rattachement::retenir(std::mem::take(&mut s.lignes), |l| l.type_ligne != TypeLigne::Deduction);
     if termine {
         let a_deduire: Vec<&AcompteADeduire> = e.acomptes_a_deduire().collect();
-        for mut d in lignes_deduction(&a_deduire) {
+        for mut d in lignes_deduction(s.langue, &a_deduire) {
             d.id = gardees
                 .iter()
                 .find(|g| g.document_deduit_id == d.document_deduit_id && g.taux_tva_id == d.taux_tva_id)
@@ -478,7 +500,7 @@ pub fn completer(conn: &Connection, s: &mut SaisieDocument, id: Option<i64>) -> 
 /// créditer sur cette ligne (avoirs émis et autres brouillons), en montant, ou en quantité pour
 /// une ligne à 0 € (unités offertes) ; un avoir ne reprend que des lignes de la facture.
 pub fn completer_avoir(conn: &Connection, s: &mut SaisieDocument, id: Option<i64>) -> Resultat<()> {
-    let Some(facture) = s.facture_origine_id else { return erreur("factureOrigineId", "Un avoir se crée depuis une facture émise.") };
+    let Some(facture) = s.facture_origine_id else { return erreur("factureOrigineId", tr!("Un avoir se crée depuis une facture émise.")) };
     let credite = credite_par_ligne(conn, facture, id)?;
     let lignes_facture = lignes_par_id(conn, facture)?;
     if s.nature_avoir == Some(NatureAvoir::Partiel) {
@@ -522,7 +544,7 @@ pub fn completer_avoir(conn: &Connection, s: &mut SaisieDocument, id: Option<i64
         let Some(source) = l.ligne_source_id.and_then(|src| lignes_facture.get(&src)) else {
             return erreur(
                 format!("lignes.{i}"),
-                format!("Ligne {} : un avoir ne reprend que des lignes de la facture.", i + 1),
+                tr!("Ligne {numero} : un avoir ne reprend que des lignes de la facture.", numero = i + 1),
             );
         };
         if l.type_ligne == TypeLigne::Deduction {
@@ -534,7 +556,11 @@ pub fn completer_avoir(conn: &Connection, s: &mut SaisieDocument, id: Option<i64
         if montant < 0 || montant > maximum {
             return erreur(
                 format!("lignes.{i}.quantite"),
-                format!("Ligne {} : {} HT au plus restent à créditer.", i + 1, super::mentions::euros_fr(maximum.max(0))),
+                tr!(
+                    "Ligne {numero} : {montant} HT au plus restent à créditer.",
+                    numero = i + 1,
+                    montant = format::euros(langue_interface(), maximum.max(0))
+                ),
             );
         }
         if source.total == 0 && source.quantite > 0 && s.nature_avoir == Some(NatureAvoir::Partiel) {
@@ -545,7 +571,11 @@ pub fn completer_avoir(conn: &Connection, s: &mut SaisieDocument, id: Option<i64
             if l.quantite < 0 || *cumul > reste {
                 return erreur(
                     format!("lignes.{i}.quantite"),
-                    format!("Ligne {} : {} au plus restent à créditer.", i + 1, qte((reste - (*cumul - l.quantite)).max(0))),
+                    tr!(
+                        "Ligne {numero} : {quantite} au plus restent à créditer.",
+                        numero = i + 1,
+                        quantite = qte((reste - (*cumul - l.quantite)).max(0))
+                    ),
                 );
             }
         }

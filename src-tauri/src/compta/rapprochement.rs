@@ -22,6 +22,7 @@ use super::model::SaisieEcriture;
 use super::model::SaisieLigneEcriture;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::mentions::{date_fr, euros_fr};
 use crate::ventes::repo::aujourd_hui;
 
@@ -38,14 +39,14 @@ pub fn banque(conn: &Connection, id: i64) -> Resultat<Banque> {
     let b: Option<(String, Option<String>, Option<String>)> =
         conn.query_row("SELECT nom, compte, journal FROM banques WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
     let Some((nom, compte, journal)) = b else {
-        return Err(AppError::validation("banqueId", "Banque introuvable."));
+        return Err(AppError::validation("banqueId", tr!("Banque introuvable.")));
     };
     let compte = match compte {
         Some(c) => c,
         None => conn
             .query_row("SELECT compte FROM comptes_defaut WHERE cle = 'banque'", [], |r| r.get(0))
             .optional()?
-            .ok_or_else(|| AppError::validation("banqueId", "Cette banque n'a pas de compte (Trésorerie › Banques)."))?,
+            .ok_or_else(|| AppError::validation("banqueId", tr!("Cette banque n'a pas de compte (Trésorerie › Banques).")))?,
     };
     let journal = match journal {
         Some(j) => j,
@@ -350,14 +351,14 @@ pub fn tableau(conn: &mut Connection, banque_id: i64, avec_pointages: bool) -> R
     super::repo::actualiser(conn)?;
     nettoyer(conn)?;
     let b = banque(conn, banque_id)?;
-    let releve = lignes_releve(conn, banque_id, "r.pointage_id IS NULL", None)?;
-    let ecritures = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL", None)?;
+    let releve = lignes_releve(conn, banque_id, "r.pointage_id IS NULL", None)?; // i18n-ignorer : SQL
+    let ecritures = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL", None)?; // i18n-ignorer : SQL
     let premier = premier_releve(conn, banque_id)?;
     let anterieures = premier.as_deref().map_or(0, |p| ecritures.iter().filter(|l| l.date.as_str() < p).count() as i64);
     let mut pointages = Vec::new();
     if avec_pointages {
-        let toutes_r = lignes_releve(conn, banque_id, "r.pointage_id IS NOT NULL", None)?;
-        let toutes_e = lignes_banque(conn, &b.compte, "l.pointage_id IS NOT NULL", None)?;
+        let toutes_r = lignes_releve(conn, banque_id, "r.pointage_id IS NOT NULL", None)?; // i18n-ignorer : SQL
+        let toutes_e = lignes_banque(conn, &b.compte, "l.pointage_id IS NOT NULL", None)?; // i18n-ignorer : SQL
         let modes: Vec<(i64, String)> = conn
             .prepare("SELECT id, mode FROM pointages WHERE banque_id = ?1 ORDER BY id DESC")?
             .query_map([banque_id], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -406,7 +407,7 @@ pub fn supprimer_releve(conn: &mut Connection, id: i64) -> Resultat<()> {
     let r: Option<(String, String, String)> =
         tx.query_row("SELECT fichier, date_debut, date_fin FROM releves_bancaires WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
     let Some((fichier, du, au)) = r else {
-        return Err(AppError::validation("id", "Relevé introuvable."));
+        return Err(AppError::validation("id", tr!("Relevé introuvable.")));
     };
     tx.execute("DELETE FROM pointages WHERE id IN (SELECT pointage_id FROM releves_lignes WHERE releve_id = ?1 AND pointage_id IS NOT NULL)", [id])?;
     tx.execute("DELETE FROM releves_bancaires WHERE id = ?1", [id])?;
@@ -427,8 +428,8 @@ fn pointer_dans(tx: &Transaction<'_>, b: &Banque, releve: &[i64], lignes: &[i64]
             tx.query_row("SELECT banque_id, montant, pointage_id FROM releves_lignes WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
         match l {
             Some((banque, m, None)) if banque == b.id => total_r += m,
-            Some((_, _, Some(_))) => return Err(AppError::validation("releve", "Une opération choisie est déjà pointée.")),
-            _ => return Err(AppError::validation("releve", "Opération introuvable pour cette banque.")),
+            Some((_, _, Some(_))) => return Err(AppError::validation("releve", tr!("Une opération choisie est déjà pointée."))),
+            _ => return Err(AppError::validation("releve", tr!("Opération introuvable pour cette banque."))),
         }
     }
     let mut total_e = 0;
@@ -437,17 +438,17 @@ fn pointer_dans(tx: &Transaction<'_>, b: &Banque, releve: &[i64], lignes: &[i64]
             tx.query_row("SELECT compte, debit - credit, pointage_id FROM ecritures_lignes WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
         match l {
             Some((compte, m, None)) if compte == b.compte => total_e += m,
-            Some((_, _, Some(_))) => return Err(AppError::validation("ecritures", "Une ligne d'écriture choisie est déjà pointée.")),
-            _ => return Err(AppError::validation("ecritures", format!("Ligne d'écriture introuvable sur le compte {}.", b.compte))),
+            Some((_, _, Some(_))) => return Err(AppError::validation("ecritures", tr!("Une ligne d'écriture choisie est déjà pointée."))),
+            _ => return Err(AppError::validation("ecritures", tr!("Ligne d'écriture introuvable sur le compte {compte}.", compte = b.compte))),
         }
     }
     if lignes.is_empty() || (mode != "anterieur" && releve.is_empty()) {
-        return Err(AppError::validation("releve", "Choisissez des opérations du relevé et des lignes d'écritures."));
+        return Err(AppError::validation("releve", tr!("Choisissez des opérations du relevé et des lignes d'écritures.")));
     }
     if mode != "anterieur" && total_r != total_e {
         return Err(AppError::validation(
             "releve",
-            format!("Les totaux diffèrent : relevé {}, écritures {}.", euros_fr(total_r), euros_fr(total_e)),
+            tr!("Les totaux diffèrent : relevé {releve}, écritures {ecritures}.", releve = euros_fr(total_r), ecritures = euros_fr(total_e)),
         ));
     }
     tx.execute("INSERT INTO pointages (banque_id, mode) VALUES (?1, ?2)", params![b.id, mode])?;
@@ -472,7 +473,7 @@ pub fn pointer(conn: &mut Connection, banque_id: i64, releve: &[i64], lignes: &[
 
 pub fn depointer(conn: &Connection, pointage_id: i64) -> Resultat<()> {
     if conn.execute("DELETE FROM pointages WHERE id = ?1", [pointage_id])? == 0 {
-        return Err(AppError::validation("id", "Pointage introuvable."));
+        return Err(AppError::validation("id", tr!("Pointage introuvable.")));
     }
     Ok(())
 }
@@ -483,9 +484,9 @@ pub fn pointer_anterieures(conn: &mut Connection, banque_id: i64) -> Resultat<(u
     nettoyer(conn)?;
     let b = banque(conn, banque_id)?;
     let Some(premier) = premier_releve(conn, banque_id)? else {
-        return Err(AppError::validation("banqueId", "Importez d'abord un relevé."));
+        return Err(AppError::validation("banqueId", tr!("Importez d'abord un relevé.")));
     };
-    let lignes = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL AND e.date < ?2", Some(&premier))?;
+    let lignes = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL AND e.date < ?2", Some(&premier))?; // i18n-ignorer : SQL
     if lignes.is_empty() {
         return Ok((0, None));
     }
@@ -503,12 +504,12 @@ pub fn pointer_anterieures(conn: &mut Connection, banque_id: i64) -> Resultat<(u
     pointer_dans(&tx, &b, &[], &ids, "anterieur")?;
     tx.commit()?;
     let avertissement = initial.filter(|i| *i != tous).map(|i| {
-        format!(
-            "Le compte {} au {} ({}) n'est pas le solde initial du premier relevé ({}) : vérifiez le solde d'ouverture de la banque.",
-            b.compte,
-            date_fr(&premier),
-            euros_fr(tous),
-            euros_fr(i)
+        tr!(
+            "Le compte {compte} au {date} ({solde}) n'est pas le solde initial du premier relevé ({initial}) : vérifiez le solde d'ouverture de la banque.",
+            compte = b.compte,
+            date = date_fr(&premier),
+            solde = euros_fr(tous),
+            initial = euros_fr(i)
         )
     });
     Ok((ids.len(), avertissement))
@@ -530,12 +531,12 @@ pub fn automatique(conn: &mut Connection, banque_id: i64) -> Resultat<usize> {
     super::repo::actualiser(conn)?;
     nettoyer(conn)?;
     let b = banque(conn, banque_id)?;
-    let releve: Vec<Element> = lignes_releve(conn, banque_id, "r.pointage_id IS NULL", None)?
+    let releve: Vec<Element> = lignes_releve(conn, banque_id, "r.pointage_id IS NULL", None)? // i18n-ignorer : SQL
         .into_iter()
         .map(|l| Element { id: l.id, date: l.date, montant: l.montant, texte: format!("{} {}", l.libelle, l.reference.unwrap_or_default()), ecriture: 0 })
         .collect();
     let premier = premier_releve(conn, banque_id)?.unwrap_or_default();
-    let lignes: Vec<Element> = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL AND e.date >= ?2", Some(&premier))?
+    let lignes: Vec<Element> = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL AND e.date >= ?2", Some(&premier))? // i18n-ignorer : SQL
         .into_iter()
         .map(|l| Element { id: l.id, date: l.date, montant: l.montant, texte: String::new(), ecriture: l.ecriture_id })
         .collect();
@@ -647,7 +648,7 @@ pub fn pointer_operation(conn: &mut Connection, ligne_id: i64) -> Resultat<bool>
         .optional()?;
     let Some((banque_id, date, montant, texte, None)) = s else { return Ok(false) };
     let b = banque(conn, banque_id)?;
-    let candidates: Vec<LigneBanque> = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL", None)?
+    let candidates: Vec<LigneBanque> = lignes_banque(conn, &b.compte, "l.pointage_id IS NULL", None)? // i18n-ignorer : SQL
         .into_iter()
         .filter(|l| l.montant == montant && jours(&l.date, &date) <= 10)
         .collect();
@@ -686,7 +687,7 @@ pub fn suggestion(conn: &Connection, ligne_id: i64) -> Resultat<SuggestionReleve
     let (banque_id, montant, libelle, reference): (i64, i64, String, Option<String>) = conn
         .query_row("SELECT banque_id, montant, libelle, reference FROM releves_lignes WHERE id = ?1", [ligne_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("ligneId", "Opération introuvable."))?;
+        .ok_or_else(|| AppError::validation("ligneId", tr!("Opération introuvable.")))?;
     let mut s = SuggestionReleve {
         compte: conn
             .query_row("SELECT compte FROM releves_contreparties WHERE banque_id = ?1 AND motif = ?2", params![banque_id, motif(&libelle)], |r| r.get(0))
@@ -739,17 +740,17 @@ pub fn creer_ecriture(conn: &mut Connection, s: &SaisieDepuisReleve) -> Resultat
         )
         .optional()?;
     let Some((banque_id, date, montant, libelle_releve, reference, pointage)) = ligne else {
-        return Err(AppError::validation("ligneId", "Opération introuvable."));
+        return Err(AppError::validation("ligneId", tr!("Opération introuvable.")));
     };
     if pointage.is_some() {
-        return Err(AppError::validation("ligneId", "Cette opération est déjà pointée."));
+        return Err(AppError::validation("ligneId", tr!("Cette opération est déjà pointée.")));
     }
     let b = banque(conn, banque_id)?;
     let libelle = if s.libelle.trim().is_empty() { libelle_releve.clone() } else { s.libelle.trim().to_string() };
     let saisie = SaisieEcriture {
         journal: b.journal.clone(),
         date: date.clone(),
-        piece_ref: reference.filter(|r| !r.trim().is_empty()).unwrap_or_else(|| format!("Relevé {}", date_fr(&date))),
+        piece_ref: reference.filter(|r| !r.trim().is_empty()).unwrap_or_else(|| format!("Relevé {}", date_fr(&date))), // i18n-ignorer : FEC
         libelle: libelle.clone(),
         lignes: vec![
             SaisieLigneEcriture { compte: b.compte.clone(), debit: montant.max(0), credit: (-montant).max(0), ..Default::default() },
@@ -785,13 +786,13 @@ pub fn creer_ecriture(conn: &mut Connection, s: &SaisieDepuisReleve) -> Resultat
 /// (frais du mois…). Le nombre créé et ce qui n'a pas pu l'être.
 pub fn creer_ecritures_connues(conn: &mut Connection, banque_id: i64) -> Resultat<(usize, Vec<String>)> {
     nettoyer(conn)?;
-    let lignes: Vec<LigneReleve> = lignes_releve(conn, banque_id, "r.pointage_id IS NULL", None)?.into_iter().filter(|l| l.contrepartie.is_some()).collect();
+    let lignes: Vec<LigneReleve> = lignes_releve(conn, banque_id, "r.pointage_id IS NULL", None)?.into_iter().filter(|l| l.contrepartie.is_some()).collect(); // i18n-ignorer : SQL
     let (mut faites, mut erreurs) = (0, Vec::new());
     for l in lignes {
         let s = SaisieDepuisReleve { ligne_id: l.id, compte: l.contrepartie.clone().unwrap_or_default(), libelle: String::new(), client_id: None, fournisseur_id: None, retenir: false };
         match creer_ecriture(conn, &s) {
             Ok(_) => faites += 1,
-            Err(e) => erreurs.push(format!("{} du {} : {e}", l.libelle, date_fr(&l.date))),
+            Err(e) => erreurs.push(tr!("{libelle} du {date} : {erreur}", libelle = l.libelle, date = date_fr(&l.date), erreur = e)),
         }
     }
     Ok((faites, erreurs))

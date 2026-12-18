@@ -8,7 +8,8 @@ import { versErreurApp } from "../../core/commande";
 import { FournisseursService } from "../../core/fournisseurs/fournisseurs.service";
 import { IconComponent } from "../icon.component";
 import { NotificationService } from "../ui/notifications";
-import { localeCourante } from "../../core/i18n/langue";
+import { formaterEuros } from "../../core/i18n/nombres";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 /** Une ligne à commander, telle que l'utilisateur la règle. */
 interface Choix {
@@ -37,8 +38,8 @@ interface Choix {
     >
       <header class="flex items-center gap-3 border-b border-zinc-200 px-5 py-4">
         <app-icon name="truck" class="size-5 text-zinc-500" />
-        <h2 id="commander-titre" class="font-medium text-zinc-900">Commander aux fournisseurs</h2>
-        <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" (click)="fermer.emit()">
+        <h2 id="commander-titre" class="font-medium text-zinc-900" i18n>Commander aux fournisseurs</h2>
+        <button type="button" class="btn-icon ml-auto p-2" aria-label="Fermer" i18n-aria-label (click)="fermer.emit()">
           <app-icon name="x" class="size-5" />
         </button>
       </header>
@@ -55,33 +56,33 @@ interface Choix {
               <thead class="text-left text-xs text-zinc-500">
                 <tr>
                   <th class="py-1 pr-2"></th>
-                  <th class="py-1 pr-2">Article</th>
-                  <th class="py-1 pr-2 text-right">Vendu</th>
-                  <th class="py-1 pr-2 text-right">Déjà commandé</th>
-                  <th class="py-1 pr-2">Fournisseur</th>
-                  <th class="py-1 text-right">À commander</th>
+                  <th class="py-1 pr-2" i18n="Colonne">Article</th>
+                  <th class="py-1 pr-2 text-right" i18n="Colonne, quantité vendue">Vendu</th>
+                  <th class="py-1 pr-2 text-right" i18n="Colonne, quantité déjà commandée">Déjà commandé</th>
+                  <th class="py-1 pr-2" i18n="Colonne">Fournisseur</th>
+                  <th class="py-1 text-right" i18n="Colonne, quantité à commander">À commander</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-zinc-100">
                 @for (c of choix(); track $index) {
                   <tr [attr.data-ligne-commande]="c.ligne.code">
-                    <td class="py-2 pr-2"><input type="checkbox" [(ngModel)]="c.coche" [name]="'coche' + $index" [attr.aria-label]="'Commander ' + c.ligne.designation" /></td>
+                    <td class="py-2 pr-2"><input type="checkbox" [(ngModel)]="c.coche" [name]="'coche' + $index" [attr.aria-label]="aria.commander(c.ligne.designation)" /></td>
                     <td class="py-2 pr-2">
                       <span class="font-mono text-xs text-zinc-500">{{ c.ligne.code }}</span> {{ c.ligne.designation }}
                       @if (c.ligne.ouvrage) {
-                        <p class="text-xs text-zinc-500">pour {{ c.ligne.ouvrage }}</p>
+                        <p class="text-xs text-zinc-500" i18n="Ouvrage dont l'article est un composant">pour {{ c.ligne.ouvrage // i18n(ph="ouvrage") }}</p>
                       }
                     </td>
                     <td class="py-2 pr-2 text-right tabular-nums">{{ qte(c.ligne.quantiteVendue) }} {{ c.ligne.unite }}</td>
                     <td class="py-2 pr-2 text-right tabular-nums">{{ c.ligne.quantiteCommandee ? qte(c.ligne.quantiteCommandee) : "" }}</td>
                     <td class="py-2 pr-2">
                       <select class="input" [(ngModel)]="c.fournisseurId" [name]="'fournisseur' + $index" (ngModelChange)="fournisseurChange(c)" data-commander="fournisseur">
-                        <option [ngValue]="null" disabled>Choisir…</option>
+                        <option [ngValue]="null" disabled i18n="Liste déroulante sans choix">Choisir…</option>
                         @for (f of c.ligne.fournisseurs; track f.fournisseurId) {
-                          <option [ngValue]="f.fournisseurId">{{ f.nom }} - {{ prix(f.prixNet) }}{{ f.principal ? " (principal)" : "" }}</option>
+                          <option [ngValue]="f.fournisseurId">{{ libelleFournisseur(f) }}</option>
                         }
                         @if (autres(c).length) {
-                          <optgroup label="Autres fournisseurs">
+                          <optgroup label="Autres fournisseurs" i18n-label>
                             @for (f of autres(c); track f.id) {
                               <option [ngValue]="f.id">{{ f.raisonSociale }}</option>
                             }
@@ -90,33 +91,35 @@ interface Choix {
                       </select>
                     </td>
                     <td class="py-2 text-right">
-                      <input class="input w-24 text-right" [(ngModel)]="c.quantite" [name]="'quantite' + $index" [attr.aria-label]="'Quantité ' + c.ligne.designation" />
+                      <input class="input w-24 text-right" [(ngModel)]="c.quantite" [name]="'quantite' + $index" [attr.aria-label]="aria.quantite(c.ligne.designation)" />
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
             <fieldset class="flex flex-wrap items-center gap-4">
-              <legend class="label">Livraison</legend>
-              <label class="flex items-center gap-2"><input type="radio" name="lieu" value="entreprise" [(ngModel)]="lieu" /> À l'entreprise</label>
+              <legend class="label" i18n>Livraison</legend>
+              <label class="flex items-center gap-2"><input type="radio" name="lieu" value="entreprise" [(ngModel)]="lieu" /> <ng-container i18n="Lieu de livraison">À l'entreprise</ng-container></label>
               @if (p.adresseChantier) {
-                <label class="flex items-center gap-2" [title]="p.adresseChantier"><input type="radio" name="lieu" value="chantier" [(ngModel)]="lieu" data-commander="chantier" /> Sur le chantier du client</label>
+                <label class="flex items-center gap-2" [title]="p.adresseChantier"><input type="radio" name="lieu" value="chantier" [(ngModel)]="lieu" data-commander="chantier" /> <ng-container i18n="Lieu de livraison">Sur le chantier du client</ng-container></label>
               }
               <label class="flex items-center gap-2">
-                Souhaitée le
+                <ng-container i18n="accord avec « livraison »|Date de livraison souhaitée">Souhaitée le</ng-container>
                 <input type="date" class="input w-auto" name="dateLivraison" [(ngModel)]="dateLivraison" />
               </label>
             </fieldset>
           }
         } @else if (!erreur()) {
-          <p class="text-zinc-500">Recherche des fournitures à commander…</p>
+          <p class="text-zinc-500" i18n>Recherche des fournitures à commander…</p>
         }
       </div>
       <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-200 px-5 py-3">
         <p class="mr-auto text-xs text-zinc-500">{{ resume() }}</p>
-        <button type="button" class="btn btn-secondary" (click)="fermer.emit()">Fermer</button>
+        <button type="button" class="btn btn-secondary" (click)="fermer.emit()" i18n="Bouton qui ferme le dialogue">Fermer</button>
         <button type="button" class="btn btn-primary" data-commander="creer" [disabled]="envoi() || !nombreCommandes()" (click)="creer()">
-          Créer {{ nombreCommandes() > 1 ? "les " + nombreCommandes() + " commandes" : "la commande" }}
+          <ng-container i18n="Bouton qui crée les commandes fournisseurs"
+            >{nombreCommandes(), plural, one {Créer la commande} other {Créer les {{ nombreCommandes() // i18n(ph="nombre") }} commandes}}</ng-container
+          >
         </button>
       </footer>
     </dialog>
@@ -140,7 +143,17 @@ export class CommanderFournisseursComponent implements OnInit {
 
   protected readonly qte = (q: number) => depuisUnites(q, DECIMALES.quantite);
   /** Prix net (1/10 000 €). */
-  protected readonly prix = (p: number) => `${(p / 10_000).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
+  protected readonly prix = (p: number) => formaterEuros(p / 10_000, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  /** Un fournisseur proposé : son nom, son prix net, « (principal) ». */
+  protected readonly libelleFournisseur = (f: { nom: string; prixNet: number; principal: boolean }) =>
+    f.principal
+      ? $localize`:Fournisseur proposé, son prix net, fournisseur principal de l'article:${f.nom}:fournisseur: - ${this.prix(f.prixNet)}:prix: (principal)`
+      : $localize`:Fournisseur proposé et son prix net:${f.nom}:fournisseur: - ${this.prix(f.prixNet)}:prix:`;
+  /** Libellés accessibles d'une ligne (`designation` : l'article). */
+  protected readonly aria = {
+    commander: (designation: string) => $localize`:Case à cocher d'un article à commander:Commander ${designation}:designation:`,
+    quantite: (designation: string) => $localize`:Quantité à commander d'un article:Quantité ${designation}:designation:`,
+  };
 
   /** Recalculés à chaque changement de case, de fournisseur ou de quantité (événements du dialogue). */
   protected nombreCommandes(): number {
@@ -149,7 +162,11 @@ export class CommanderFournisseursComponent implements OnInit {
 
   protected resume(): string {
     const n = this.nombreCommandes();
-    return n ? `${n} fournisseur${n > 1 ? "s" : ""} : une commande en brouillon chacun, à vérifier puis envoyer.` : "";
+    if (!n) return "";
+    return selonNombre(n, {
+      one: $localize`${n}:nombre: fournisseur : une commande en brouillon chacun, à vérifier puis envoyer.`,
+      other: $localize`${n}:nombre: fournisseurs : une commande en brouillon chacun, à vérifier puis envoyer.`,
+    });
   }
 
   ngOnInit(): void {
@@ -188,7 +205,7 @@ export class CommanderFournisseursComponent implements OnInit {
     for (const c of this.choix().filter((x) => x.coche)) {
       const quantite = versUnites(c.quantite, DECIMALES.quantite);
       if (c.fournisseurId === null || quantite === null || quantite <= 0) {
-        this.erreur.set(`${c.ligne.designation} : choisissez le fournisseur et une quantité positive.`);
+        this.erreur.set($localize`${c.ligne.designation}:designation: : choisissez le fournisseur et une quantité positive.`);
         return;
       }
       lignes.push({ ligneVenteId: c.ligne.ligneVenteId, articleId: c.ligne.articleId, fournisseurId: c.fournisseurId, quantite });
@@ -202,7 +219,9 @@ export class CommanderFournisseursComponent implements OnInit {
         lignes,
       });
       this.notifications.succes(
-        commandes.length > 1 ? `${commandes.length} commandes fournisseurs créées en brouillon.` : `Commande ${commandes[0]?.numero ?? ""} créée en brouillon.`,
+        commandes.length > 1
+          ? $localize`${commandes.length}:nombre: commandes fournisseurs créées en brouillon.`
+          : $localize`Commande ${commandes[0]?.numero ?? ""}:numero: créée en brouillon.`,
       );
       this.commandees.emit(commandes);
     } catch (e) {

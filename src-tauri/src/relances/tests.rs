@@ -197,3 +197,20 @@ fn email_de_relance_avec_la_lettre_et_les_factures() {
     let journal: i64 = conn.query_row("SELECT count(*) FROM envois_email WHERE document_type = 'relance' AND document_id = ?1", [id], |x| x.get(0)).unwrap();
     assert_eq!(journal, 1);
 }
+
+#[test]
+fn relance_dans_la_langue_du_client() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let hotel = entreprise(&mut conn, "Hotel on the Lake", None);
+    facture_emise(&mut conn, hotel, 1_000_00);
+    conn.execute("UPDATE clients SET langue = 'en-GB' WHERE id = ?1", [hotel]).unwrap();
+    let r = repo::creer(&mut conn, &demande(hotel, 1, "lettre"), &dans(8), false).unwrap();
+    let langue: String = conn.query_row("SELECT langue FROM relances WHERE id = ?1", [r], |x| x.get(0)).unwrap();
+    assert_eq!(langue, "en-GB", "la langue du client au jour de la relance");
+    // Changer ensuite la langue du client ne touche pas la relance faite, qui reste figée.
+    conn.execute("UPDATE clients SET langue = 'fr' WHERE id = ?1", [hotel]).unwrap();
+    let langue: String = conn.query_row("SELECT langue FROM relances WHERE id = ?1", [r], |x| x.get(0)).unwrap();
+    assert_eq!(langue, "en-GB");
+    assert!(conn.execute("UPDATE relances SET langue = 'fr' WHERE id = ?1", [r]).is_err());
+}

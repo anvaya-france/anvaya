@@ -7,6 +7,7 @@ pub mod contacts;
 use rusqlite::{Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 
+use crate::tr;
 use crate::commun::numerotation;
 use crate::commun::saisie::texte_sql;
 use crate::error::{AppError, Resultat};
@@ -46,9 +47,9 @@ pub enum TypeTiers {
 pub enum Civilite {
     #[serde(rename = "M.")]
     Monsieur,
-    #[serde(rename = "Mme")]
+    #[serde(rename = "Mme")] // i18n-ignorer : donnée
     Madame,
-    #[serde(rename = "M. et Mme")]
+    #[serde(rename = "M. et Mme")] // i18n-ignorer : donnée
     MonsieurEtMadame,
 }
 
@@ -56,16 +57,16 @@ impl Civilite {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Monsieur => "M.",
-            Self::Madame => "Mme",
-            Self::MonsieurEtMadame => "M. et Mme",
+            Self::Madame => "Mme", // i18n-ignorer : donnée
+            Self::MonsieurEtMadame => "M. et Mme", // i18n-ignorer : donnée
         }
     }
 
     fn parse(s: &str) -> Option<Self> {
         Some(match s {
             "M." => Self::Monsieur,
-            "Mme" => Self::Madame,
-            "M. et Mme" => Self::MonsieurEtMadame,
+            "Mme" => Self::Madame, // i18n-ignorer : donnée
+            "M. et Mme" => Self::MonsieurEtMadame, // i18n-ignorer : donnée
             _ => return None,
         })
     }
@@ -104,9 +105,7 @@ pub fn attribuer_code(tx: &Transaction<'_>, cle: &str) -> Resultat<String> {
             return Ok(code);
         }
     }
-    Err(AppError::base(
-        "Aucun code libre : vérifiez le format des codes dans Préférences › Numérotation.",
-    ))
+    Err(AppError::base(tr!("Aucun code libre : vérifiez le format des codes dans Préférences › Numérotation.")))
 }
 
 /// Le compte existe et est actif ; un compte désactivé reste accepté s'il est inchangé.
@@ -115,8 +114,8 @@ pub fn verifier_compte(conn: &Connection, champ: &str, numero: &str, ancien: Opt
         .query_row("SELECT actif FROM comptes WHERE numero = ?1", [numero], |r| r.get(0))
         .optional()?;
     match actif {
-        None => erreur(champ, format!("Le compte {numero} n'existe pas dans le plan comptable.")),
-        Some(false) if ancien != Some(numero) => erreur(champ, format!("Le compte {numero} est désactivé.")),
+        None => erreur(champ, tr!("Le compte {numero} n'existe pas dans le plan comptable.", numero = numero)),
+        Some(false) if ancien != Some(numero) => erreur(champ, tr!("Le compte {numero} est désactivé.", numero = numero)),
         Some(_) => Ok(()),
     }
 }
@@ -130,7 +129,7 @@ pub fn verifier_compte_collectif(
     ancien: Option<&str>,
 ) -> Resultat<()> {
     if !numero.starts_with(racine) {
-        return erreur(champ, format!("Le compte collectif doit commencer par {racine} (ex. {racine}, {racine}1)."));
+        return erreur(champ, tr!("Le compte collectif doit commencer par {racine} (ex. {racine}, {racine}1).", racine = racine));
     }
     verifier_compte(conn, champ, numero, ancien)
 }
@@ -165,19 +164,19 @@ impl Referentiel {
     }
 
     /// Messages : élément introuvable, élément désactivé.
-    fn messages(self) -> (&'static str, &'static str) {
+    fn messages(self) -> (String, String) {
         match self {
-            Self::TauxTva => ("Ce taux de TVA n'existe pas.", "Ce taux de TVA est désactivé (Préférences › TVA)."),
+            Self::TauxTva => (tr!("Ce taux de TVA n'existe pas."), tr!("Ce taux de TVA est désactivé (Préférences › TVA).")),
             Self::ConditionPaiement => (
-                "Cette condition de paiement n'existe pas.",
-                "Cette condition de paiement est désactivée (Préférences › Règlements).",
+                tr!("Cette condition de paiement n'existe pas."),
+                tr!("Cette condition de paiement est désactivée (Préférences › Règlements)."),
             ),
             Self::CategorieComptable => (
-                "Cette catégorie comptable n'existe pas.",
-                "Cette catégorie comptable est désactivée.",
+                tr!("Cette catégorie comptable n'existe pas."),
+                tr!("Cette catégorie comptable est désactivée."),
             ),
-            Self::Tarif => ("Ce tarif n'existe pas.", "Ce tarif est désactivé."),
-            Self::Commercial => ("Ce commercial n'existe pas.", "Ce commercial est désactivé."),
+            Self::Tarif => (tr!("Ce tarif n'existe pas."), tr!("Ce tarif est désactivé.")),
+            Self::Commercial => (tr!("Ce commercial n'existe pas."), tr!("Ce commercial est désactivé.")),
         }
     }
 }

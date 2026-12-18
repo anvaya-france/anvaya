@@ -37,21 +37,26 @@ import { DateAppPipe } from "../../core/i18n/dates";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DateAppPipe, CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent, PeriodeEtatComponent, MenuExportComponent, ApercuPdfComponent],
   template: `
-    <app-page-header title="Consultation de compte" subtitle="Les mouvements d'un compte, d'un client ou d'un fournisseur, avec le solde ligne après ligne.">
+    <app-page-header
+      title="Consultation de compte"
+      i18n-title
+      subtitle="Les mouvements d'un compte, d'un client ou d'un fournisseur, avec le solde ligne après ligne."
+      i18n-subtitle="solde comptable|Sous-titre de la consultation de compte"
+    >
       <app-menu-export [desactive]="!resultat()" (exporter)="exporter($event)" />
       <button type="button" class="btn btn-secondary" data-action="apercu-etat" [disabled]="!resultat()" (click)="ouvrirApercu()">
         <app-icon name="printer" class="size-4" />
-        Aperçu et impression
+        <ng-container i18n>Aperçu et impression</ng-container>
       </button>
     </app-page-header>
     <app-periode-etat [(du)]="du" [(au)]="au" [(validees)]="validees" (changer)="charger()">
       <label class="flex flex-col gap-1 text-zinc-600">
-        Compte
+        <ng-container i18n="Champ, numéro de compte général">Compte</ng-container>
         <input class="input w-36 font-mono" list="comptes-consultation" autocomplete="off" data-champ="compte" placeholder="512" [value]="compte()" (change)="poserCompte($any($event.target).value)" />
       </label>
       <label class="flex flex-col gap-1 text-zinc-600">
-        Client ou fournisseur
-        <input class="input w-64" list="tiers-consultation" autocomplete="off" data-champ="tiers" placeholder="Code ou nom" [value]="tiersTexte()" (change)="poserTiers($any($event.target).value)" />
+        <ng-container i18n>Client ou fournisseur</ng-container>
+        <input class="input w-64" list="tiers-consultation" autocomplete="off" data-champ="tiers" placeholder="Code ou nom" i18n-placeholder [value]="tiersTexte()" (change)="poserTiers($any($event.target).value)" />
       </label>
     </app-periode-etat>
     @if (erreur(); as message) {
@@ -70,23 +75,23 @@ import { DateAppPipe } from "../../core/i18n/dates";
               {{ c.libelle }}
             }
           </h2>
-          <p class="text-sm text-zinc-600">Solde au {{ au() | dateApp: "courte" }} : <span class="font-semibold tabular-nums text-zinc-900" data-consultation="solde">{{ solde(c.solde) }}</span></p>
+          <p class="text-sm text-zinc-600" i18n="solde comptable|Solde du compte à la fin de la période">Solde au {{ au() | dateApp: "courte" // i18n(ph="date") }} : <span class="font-semibold tabular-nums text-zinc-900" data-consultation="solde">{{ solde(c.solde) // i18n(ph="solde") }}</span></p>
         </div>
         <table class="data-table">
           <thead>
             <tr>
-              <th scope="col" class="w-28">Date</th>
-              <th scope="col" class="w-14">Jnl</th>
-              <th scope="col" class="w-36">Pièce</th>
+              <th scope="col" class="w-28" i18n>Date</th>
+              <th scope="col" class="w-14" i18n="journal comptable|Colonne, Jnl abrège journal">Jnl</th>
+              <th scope="col" class="w-36" i18n="Colonne, pièce comptable">Pièce</th>
               @if (parTiers()) {
-                <th scope="col" class="w-24">Compte</th>
+                <th scope="col" class="w-24" i18n="Colonne, numéro de compte">Compte</th>
               }
-              <th scope="col">Libellé</th>
-              <th scope="col" class="w-28">Échéance</th>
-              <th scope="col" class="w-14">Let.</th>
-              <th scope="col" class="w-32 text-right">Débit</th>
-              <th scope="col" class="w-32 text-right">Crédit</th>
-              <th scope="col" class="w-36 text-right">Solde</th>
+              <th scope="col" i18n="Colonne">Libellé</th>
+              <th scope="col" class="w-28" i18n="échéance (date)|Colonne">Échéance</th>
+              <th scope="col" class="w-14" i18n="Colonne, Let. abrège lettrage">Let.</th>
+              <th scope="col" class="w-32 text-right" i18n="Colonne">Débit</th>
+              <th scope="col" class="w-32 text-right" i18n="Colonne">Crédit</th>
+              <th scope="col" class="w-36 text-right" i18n="solde comptable|Colonne">Solde</th>
             </tr>
           </thead>
           <tbody>
@@ -97,7 +102,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
               @if (parTiers()) {
                 <td></td>
               }
-              <td>Report au {{ du() | dateApp: "courte" }}</td>
+              <td i18n="solde comptable|Ligne du solde reporté au début de la période">Report au {{ du() | dateApp: "courte" // i18n(ph="date") }}</td>
               <td></td>
               <td></td>
               <td class="text-right tabular-nums">{{ c.report > 0 ? (euros(c.report) | currency: "EUR") : "" }}</td>
@@ -126,25 +131,25 @@ import { DateAppPipe } from "../../core/i18n/dates";
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="parTiers() ? 10 : 9" class="py-8 text-center text-sm text-zinc-500">Aucun mouvement sur la période.</td>
+                <td [attr.colspan]="parTiers() ? 10 : 9" class="py-8 text-center text-sm text-zinc-500" i18n>Aucun mouvement sur la période.</td>
               </tr>
             }
           </tbody>
           <tfoot>
             <tr class="font-medium">
-              <td [attr.colspan]="parTiers() ? 7 : 6">Total de la période</td>
+              <td [attr.colspan]="parTiers() ? 7 : 6" i18n>Total de la période</td>
               <td class="text-right tabular-nums" data-total="debit">{{ euros(c.debit) | currency: "EUR" }}</td>
               <td class="text-right tabular-nums" data-total="credit">{{ euros(c.credit) | currency: "EUR" }}</td>
               <td class="text-right tabular-nums" data-total="solde">{{ solde(c.solde) }}</td>
             </tr>
           </tfoot>
         </table>
-        <p class="border-t border-zinc-200 px-5 py-2 text-xs text-zinc-500">
+        <p class="border-t border-zinc-200 px-5 py-2 text-xs text-zinc-500" i18n="validation des écritures|Aide sous la consultation de compte">
           En gris : écritures pas encore validées. Les comptes de charges et de produits repartent de zéro au début de l'exercice.
         </p>
       </section>
     } @else if (!erreur()) {
-      <p class="card px-6 py-12 text-center text-sm text-zinc-500">Choisissez un compte, un client ou un fournisseur.</p>
+      <p class="card px-6 py-12 text-center text-sm text-zinc-500" i18n>Choisissez un compte, un client ou un fournisseur.</p>
     }
     @if (ref(); as r) {
       <datalist id="comptes-consultation">
@@ -154,7 +159,13 @@ import { DateAppPipe } from "../../core/i18n/dates";
       </datalist>
       <datalist id="tiers-consultation">
         @for (t of r.tiers; track t.genre + t.id) {
-          <option [value]="texte(t)">{{ t.genre === "client" ? "Client" : "Fournisseur" }}</option>
+          <option [value]="texte(t)">
+            @if (t.genre === "client") {
+              <ng-container i18n="Genre du tiers dans une liste de choix">Client</ng-container>
+            } @else {
+              <ng-container i18n="Genre du tiers dans une liste de choix">Fournisseur</ng-container>
+            }
+          </option>
         }
       </datalist>
     }
@@ -267,17 +278,17 @@ export class ConsultationCompteComponent {
     const c = this.resultat();
     if (!c) return;
     const colonnes: ColonneListe<MouvementCompte>[] = [
-      { id: "date", libelle: "Date", type: "date", valeur: (m) => m.date },
-      { id: "journal", libelle: "Journal", valeur: (m) => m.journal },
-      { id: "piece", libelle: "Pièce", valeur: (m) => m.pieceRef },
-      { id: "compte", libelle: "Compte", valeur: (m) => m.compte },
-      { id: "tiers", libelle: "Tiers", valeur: (m) => m.tiersCode },
-      { id: "libelle", libelle: "Libellé", valeur: (m) => m.libelle },
-      { id: "echeance", libelle: "Échéance", type: "date", valeur: (m) => m.echeance },
-      { id: "lettrage", libelle: "Lettrage", valeur: (m) => codeLettrage(m.lettrage, m.lettragePartiel) },
-      { id: "debit", libelle: "Débit", type: "montant", valeur: (m) => euros(m.debit) },
-      { id: "credit", libelle: "Crédit", type: "montant", valeur: (m) => euros(m.credit) },
-      { id: "solde", libelle: "Solde", type: "montant", valeur: (m) => euros(m.solde) },
+      { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (m) => m.date },
+      { id: "journal", libelle: $localize`:journal comptable|Colonne:Journal`, valeur: (m) => m.journal },
+      { id: "piece", libelle: $localize`:Colonne, pièce comptable:Pièce`, valeur: (m) => m.pieceRef },
+      { id: "compte", libelle: $localize`:Colonne, numéro de compte:Compte`, valeur: (m) => m.compte },
+      { id: "tiers", libelle: $localize`:Colonne, client ou fournisseur:Tiers`, valeur: (m) => m.tiersCode },
+      { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (m) => m.libelle },
+      { id: "echeance", libelle: $localize`:échéance (date)|Colonne:Échéance`, type: "date", valeur: (m) => m.echeance },
+      { id: "lettrage", libelle: $localize`:Colonne:Lettrage`, valeur: (m) => codeLettrage(m.lettrage, m.lettragePartiel) },
+      { id: "debit", libelle: $localize`:Colonne:Débit`, type: "montant", valeur: (m) => euros(m.debit) },
+      { id: "credit", libelle: $localize`:Colonne:Crédit`, type: "montant", valeur: (m) => euros(m.credit) },
+      { id: "solde", libelle: $localize`:solde comptable|Colonne:Solde`, type: "montant", valeur: (m) => euros(m.solde) },
     ];
     const report: MouvementCompte = {
       ecritureId: 0,
@@ -286,7 +297,7 @@ export class ConsultationCompteComponent {
       pieceRef: "",
       compte: c.numero,
       tiersCode: null,
-      libelle: "Report",
+      libelle: $localize`:solde comptable|Libellé de la ligne du solde reporté, dans l'export:Report`,
       debit: Math.max(c.report, 0),
       credit: Math.max(-c.report, 0),
       solde: c.report,
@@ -295,6 +306,6 @@ export class ConsultationCompteComponent {
       lettrage: null,
       lettragePartiel: false,
     };
-    void this.exports.exporter(format, `Compte ${c.numero}`, colonnes, [report, ...c.mouvements]);
+    void this.exports.exporter(format, $localize`:Titre et nom du fichier exporté:Compte ${c.numero}:numero:`, colonnes, [report, ...c.mouvements]);
   }
 }

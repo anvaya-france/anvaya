@@ -10,7 +10,7 @@ use serde_json::json;
 
 use super::circuit::{self, Circuit, EtatPlateforme, OBLIGATION_EMISSION};
 use super::envois;
-use super::model::EvenementPdp;
+use super::model::{EvenementPdp, info_statut};
 use crate::commun::preferences;
 use crate::error::Resultat;
 use crate::ventes::repo::aujourd_hui;
@@ -69,7 +69,7 @@ pub fn a_transmettre(conn: &Connection) -> Resultat<SuiviPlateforme> {
                 d.client_type, d.client_tva, d.adresse_facturation_detail, cc.categorie_tva,
                 d.type = 'facture' AND NOT {non_annulee},
                 CAST(julianday(?1) - julianday(d.date) AS INTEGER),
-                t.statut_libelle, t.erreur
+                t.statut_code, t.erreur
            FROM documents_vente d
            LEFT JOIN categories_comptables cc ON cc.id = d.categorie_comptable_id
            LEFT JOIN transmissions_pdp t ON t.id = (
@@ -100,7 +100,8 @@ pub fn a_transmettre(conn: &Connection) -> Resultat<SuiviPlateforme> {
                 etat: etats.get(&id).copied().unwrap_or(EtatPlateforme::NonTransmise),
                 annulee: r.get(11)?,
                 jours: r.get::<_, Option<i64>>(12)?.unwrap_or(0).max(0),
-                statut: r.get(13)?,
+                // Libellé recalculé depuis le code, dans la langue de l'interface.
+                statut: r.get::<_, Option<String>>(13)?.map(|code| info_statut(&code).0),
                 erreur: r.get(14)?,
             })
         })?

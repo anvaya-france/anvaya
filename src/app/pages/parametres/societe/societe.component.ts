@@ -36,7 +36,7 @@ import {
       <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-societe="manquantes">
         <p class="flex items-center gap-2 font-medium">
           <app-icon name="alert-circle" class="size-5 text-amber-600" />
-          Mentions obligatoires manquantes sur vos devis et factures
+          <ng-container i18n>Mentions obligatoires manquantes sur vos devis et factures</ng-container>
         </p>
         <ul class="mt-2 flex flex-wrap gap-2 pl-7">
           @for (m of manquantes(); track m.champ) {
@@ -51,31 +51,38 @@ import {
     } @else if (charge()) {
       <div class="mb-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" data-societe="complete">
         <app-icon name="check-circle" class="size-5 text-emerald-600" />
-        Toutes les mentions obligatoires sont renseignées.
+        <ng-container i18n>Toutes les mentions obligatoires sont renseignées.</ng-container>
       </div>
     }
 
     <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate class="space-y-8">
-      <app-section-formulaire titre="Identité" description="Nom, forme juridique et immatriculations.">
+      <app-section-formulaire titre="Identité" i18n-titre="Identité de la société" description="Nom, forme juridique et immatriculations." i18n-description>
         <div class="card p-6"><app-societe-identite [form]="form" /></div>
       </app-section-formulaire>
-      <app-section-formulaire titre="Coordonnées" description="Adresse du siège et moyens de contact.">
+      <app-section-formulaire titre="Coordonnées" i18n-titre description="Adresse du siège et moyens de contact." i18n-description>
         <div class="card p-6"><app-societe-coordonnees [form]="form" /></div>
       </app-section-formulaire>
       <app-section-formulaire
         titre="Assurance, médiation et qualifications"
+        i18n-titre
         description="L'assurance décennale ou RC Pro doit figurer sur les devis et factures du bâtiment ; les qualifications (RGE…) s'y impriment aussi."
+        i18n-description
       >
         <div class="card p-6"><app-societe-assurance [form]="form" /></div>
       </app-section-formulaire>
-      <app-section-formulaire titre="TVA" description="Régime de TVA et option pour les débits.">
+      <app-section-formulaire titre="TVA" i18n-titre="Section de la fiche société" description="Régime de TVA et option pour les débits." i18n-description>
         <div class="card p-6"><app-societe-fiscalite [form]="form" /></div>
       </app-section-formulaire>
-      <app-section-formulaire titre="Logo" description="Affiché sur vos documents et dans l'application. PNG, JPEG ou WebP, 1 Mo au plus.">
+      <app-section-formulaire
+        titre="Logo"
+        i18n-titre
+        description="Affiché sur vos documents et dans l'application. PNG, JPEG ou WebP, 1 Mo au plus."
+        i18n-description="Mo veut dire mégaoctet"
+      >
         <div class="card flex flex-wrap items-center gap-5 p-6">
           <div class="flex size-24 items-center justify-center overflow-hidden rounded-xl border border-dashed border-zinc-300 bg-zinc-50">
             @if (service.logo(); as logo) {
-              <img [src]="logo" alt="Logo de l'entreprise" class="max-h-full max-w-full object-contain" data-societe="logo" />
+              <img [src]="logo" alt="Logo de l'entreprise" i18n-alt class="max-h-full max-w-full object-contain" data-societe="logo" />
             } @else {
               <app-icon name="building-2" class="size-8 text-zinc-300" />
             }
@@ -83,12 +90,16 @@ import {
           <div class="flex flex-wrap gap-2">
             <button type="button" class="btn btn-secondary" data-societe="choisir-logo" (click)="choisirLogo()">
               <app-icon name="upload" class="size-4" />
-              {{ service.logo() ? "Changer le logo…" : "Choisir un logo…" }}
+              @if (service.logo()) {
+                <ng-container i18n>Changer le logo…</ng-container>
+              } @else {
+                <ng-container i18n>Choisir un logo…</ng-container>
+              }
             </button>
             @if (service.logo()) {
               <button type="button" class="btn btn-secondary" (click)="supprimerLogo()">
                 <app-icon name="trash" class="size-4" />
-                Retirer
+                <ng-container i18n="Bouton, retire le logo">Retirer</ng-container>
               </button>
             }
           </div>
@@ -98,7 +109,11 @@ import {
       <app-barre-actions>
         <button type="submit" class="btn btn-primary" [disabled]="envoi()">
           <app-icon name="check" class="size-4" />
-          {{ envoi() ? "Enregistrement…" : "Enregistrer" }}
+          @if (envoi()) {
+            <ng-container i18n>Enregistrement…</ng-container>
+          } @else {
+            <ng-container i18n>Enregistrer</ng-container>
+          }
         </button>
       </app-barre-actions>
     </form>
@@ -150,7 +165,7 @@ export class SocieteComponent implements AvecModificationsNonEnregistrees {
     this.envoi.set(true);
     try {
       remplirSociete(this.form, await this.service.enregistrerSociete(versSociete(this.form)));
-      this.notifications.succes("Les informations de l'entreprise sont enregistrées.");
+      this.notifications.succes($localize`Les informations de l'entreprise sont enregistrées.`);
     } catch (e) {
       const erreur = versErreurApp(e) as ErreurApp;
       if (appliquerErreurServeur(this.form, erreur)) allerALaPremiereErreur(this.hote.nativeElement, this.injector);
@@ -162,13 +177,13 @@ export class SocieteComponent implements AvecModificationsNonEnregistrees {
 
   protected async choisirLogo(): Promise<void> {
     const chemin = await choisirFichierAOuvrir({
-      titre: "Logo de l'entreprise",
-      filtres: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }],
+      titre: $localize`:Titre de la fenêtre de choix du fichier:Logo de l'entreprise`,
+      filtres: [{ name: $localize`:Filtre de la fenêtre de choix du fichier:Images`, extensions: ["png", "jpg", "jpeg", "webp"] }],
     });
     if (!chemin) return;
     try {
       await this.service.definirLogo(chemin);
-      this.notifications.succes("Logo enregistré.");
+      this.notifications.succes($localize`Logo enregistré.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }

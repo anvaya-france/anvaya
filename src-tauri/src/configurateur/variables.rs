@@ -11,6 +11,7 @@ use super::usages;
 use crate::catalogue::catalogue_propre;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::expression::dictionnaire::type_donnee;
 use crate::expression::{TypeExpr, Usage};
 
@@ -42,6 +43,17 @@ pub struct Variable {
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message.into()))
+}
+
+/// Le type d'une variable en clair, pour un message (jamais son code « booleen »).
+fn libelle_type(type_donnee: &str) -> String {
+    match type_donnee {
+        "nombre" => tr!(sens = "type de variable"; "nombre"),
+        "texte" => tr!(sens = "type de variable"; "texte"),
+        "booleen" => tr!(sens = "type de variable"; "oui ou non"),
+        "date" => tr!(sens = "type de variable"; "date"),
+        autre => autre.to_string(),
+    }
 }
 
 fn dessin(code: &str) -> Option<&'static str> {
@@ -80,22 +92,22 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<Variable>> {
 }
 
 fn lire(conn: &Connection, id: i64) -> Resultat<Variable> {
-    lister(conn)?.into_iter().find(|v| v.id == Some(id)).ok_or_else(|| AppError::validation("id", "Variable introuvable."))
+    lister(conn)?.into_iter().find(|v| v.id == Some(id)).ok_or_else(|| AppError::validation("id", tr!("Variable introuvable.")))
 }
 
 /// Enregistre une variable (création ou modification) ; son identifiant.
 pub fn enregistrer(conn: &mut Connection, s: Variable) -> Resultat<i64> {
     let code = s.code.trim().to_string();
     if code.is_empty() {
-        return erreur("code", "Le code de la variable est obligatoire.");
+        return erreur("code", tr!("Le code de la variable est obligatoire."));
     }
     controles::code_valide(&code, "code")?;
     if !TYPES.contains(&s.type_donnee.as_str()) {
-        return erreur("type", "Type inconnu.");
+        return erreur("type", tr!("Type inconnu."));
     }
     if let Some(t) = dessin(&code) {
         if t != s.type_donnee {
-            return erreur("type", format!("« {code} » est réservée au dessin : son type est « {t} »."));
+            return erreur("type", tr!("« {code} » est réservée au dessin : son type est « {type_variable} ».", code = code, type_variable = libelle_type(t)));
         }
     }
     if let Some(m) = controles::code_occupe(conn, &code, None, s.id)? {
@@ -109,15 +121,28 @@ pub fn enregistrer(conn: &mut Connection, s: Variable) -> Resultat<i64> {
         let utilisee = a.reponses > 0 || a.articles > 0 || a.formules > 0;
         if a.code != code && a.formules > 0 {
             let u = usages::references_a(conn, &a.code)?;
-            return erreur("code", usages::message(&format!("La variable « {} »", a.code), &u, "changer son code"));
+            let message = match u.first() {
+                Some(exemple) => tr!(
+                    "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.",
+                    variable = a.code,
+                    nombre = u.len(),
+                    exemple = exemple
+                ),
+                None => tr!(
+                    "La variable « {variable} » est utilisée par {nombre} formule(s) : changer son code impossible tant qu'elles l'utilisent.",
+                    variable = a.code,
+                    nombre = u.len()
+                ),
+            };
+            return erreur("code", message);
         }
         if a.type_donnee != s.type_donnee && utilisee {
-            return erreur("type", "Cette variable a déjà des valeurs ou des formules : son type ne change plus.");
+            return erreur("type", tr!("Cette variable a déjà des valeurs ou des formules : son type ne change plus."));
         }
     }
     if let Some(d) = texte(&s.valeur_defaut) {
         if super::etat::valeur_typee(&s.type_donnee, &d) == crate::expression::Valeur::Null {
-            return erreur("valeurDefaut", format!("Valeur par défaut : {} attendu.", s.type_donnee));
+            return erreur("valeurDefaut", tr!("Valeur par défaut : {type_variable} attendu.", type_variable = libelle_type(&s.type_donnee)));
         }
     }
     let mut dico = controles::dictionnaire_large(conn)?;
@@ -127,7 +152,7 @@ pub fn enregistrer(conn: &mut Connection, s: Variable) -> Resultat<i64> {
     if let Some(genre) = controles::formule(&dico, &s.expression, Usage::Valeur, "expression")? {
         let attendu = type_donnee(&s.type_donnee);
         if genre != TypeExpr::Inconnu && genre != attendu {
-            return erreur("expression", format!("La formule ne donne pas une valeur de type « {} ».", s.type_donnee));
+            return erreur("expression", tr!("La formule ne donne pas une valeur de type « {type_variable} ».", type_variable = libelle_type(&s.type_donnee)));
         }
     }
     let tx = conn.transaction()?;
@@ -159,10 +184,31 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let v = lire(conn, id)?;
     if v.formules > 0 {
         let u = usages::references_a(conn, &v.code)?;
-        return erreur("id", usages::message(&format!("La variable « {} »", v.code), &u, "la supprimer"));
+        let message = match u.first() {
+            Some(exemple) => tr!(
+                "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent.",
+                variable = v.code,
+                nombre = u.len(),
+                exemple = exemple
+            ),
+            None => tr!(
+                "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer impossible tant qu'elles l'utilisent.",
+                variable = v.code,
+                nombre = u.len()
+            ),
+        };
+        return erreur("id", message);
     }
     if v.reponses > 0 || v.articles > 0 {
-        return erreur("id", format!("« {} » reçoit une valeur de {} réponse(s) et {} article(s) : retirez ces valeurs d'abord.", v.code, v.reponses, v.articles));
+        return erreur(
+            "id",
+            tr!(
+                "« {variable} » reçoit une valeur de {reponses} réponse(s) et {articles} article(s) : retirez ces valeurs d'abord.",
+                variable = v.code,
+                reponses = v.reponses,
+                articles = v.articles
+            ),
+        );
     }
     let tx = conn.transaction()?;
     let existe: Option<i64> = tx.query_row("SELECT id FROM variables WHERE id = ?1", [id], |r| r.get(0)).optional()?;

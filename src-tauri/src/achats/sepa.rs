@@ -18,6 +18,8 @@ use super::model::{EcheanceFournisseur, SaisieVirement, VirementSepa};
 use super::paiements;
 use crate::commun::audit::{self, ActionAudit};
 use crate::commun::numerotation;
+use crate::i18n::Langue;
+use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::ventes::repo::aujourd_hui;
 use crate::ventes::validation::date_valide;
@@ -38,15 +40,23 @@ fn tronquer(texte: &str, max: usize) -> String {
     texte.chars().take(max).collect()
 }
 
-/// Libellé du virement : les numéros des factures chez le fournisseur (sinon les nôtres).
-pub fn libelle(factures: &[&EcheanceFournisseur]) -> String {
+/// Libellé du virement, lu par le fournisseur sur son relevé (dans sa langue) : les numéros des
+/// factures chez lui (sinon les nôtres).
+pub fn libelle_virement(langue: Langue, factures: &[&EcheanceFournisseur]) -> String {
     let numeros: Vec<String> = factures.iter().map(|e| e.numero_fournisseur.clone().or_else(|| e.numero.clone()).unwrap_or_default()).collect();
-    let prefixe = if numeros.len() > 1 { "Factures " } else { "Facture " };
-    tronquer(&format!("{prefixe}{}", numeros.join(", ")), LIBELLE_MAX)
+    let numeros = numeros.join(", ");
+    let texte = if factures.len() > 1 {
+        tr!(langue; "Factures {numeros}", numeros = numeros)
+    } else {
+        tr!(langue; "Facture {numero}", numero = numeros)
+    };
+    tronquer(&texte, LIBELLE_MAX)
 }
 
+/// Le libellé en français (tests existants).
+
 fn iso(date: &str) -> Resultat<IsoDate> {
-    date.parse::<IsoDate>().map_err(|e| AppError::validation("dateExecution", format!("Date d'exécution invalide : {e}.")))
+    date.parse::<IsoDate>().map_err(|e| AppError::validation("dateExecution", tr!("Date d'exécution invalide : {erreur}.", erreur = e)))
 }
 
 /// Prépare un virement SEPA : contrôles (IBAN de notre banque et des fournisseurs, montants),
@@ -57,33 +67,33 @@ pub fn preparer(conn: &mut Connection, s: SaisieVirement) -> Resultat<VirementSe
         None => conn
             .query_row("SELECT id FROM banques WHERE par_defaut = 1 AND actif = 1", [], |r| r.get(0))
             .optional()?
-            .ok_or_else(|| AppError::validation("banqueId", "Choisissez la banque qui paie."))?,
+            .ok_or_else(|| AppError::validation("banqueId", tr!("Choisissez la banque qui paie.")))?,
     };
     let banque: Option<BanqueLue> = conn
         .query_row("SELECT nom, iban, bic, format_sepa, actif FROM banques WHERE id = ?1", [banque_id], |r| {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
         })
         .optional()?;
-    let Some((banque_nom, banque_iban, banque_bic, format, actif)) = banque else { return erreur("banqueId", "Banque introuvable.") };
+    let Some((banque_nom, banque_iban, banque_bic, format, actif)) = banque else { return erreur("banqueId", tr!("Banque introuvable.")) };
     if !actif {
-        return erreur("banqueId", "Cette banque est désactivée.");
+        return erreur("banqueId", tr!("Cette banque est désactivée."));
     }
     let iban_banque = sepa::validate_iban(banque_iban.as_deref().unwrap_or_default())
-        .map_err(|_| AppError::validation("banqueId", format!("{banque_nom} : IBAN manquant ou invalide (Trésorerie › Banques).")))?;
+        .map_err(|_| AppError::validation("banqueId", tr!("{banque} : IBAN manquant ou invalide (Trésorerie › Banques).", banque = banque_nom)))?;
     let bic_banque = match banque_bic.as_deref().map(str::trim).filter(|b| !b.is_empty()) {
-        Some(b) => Some(sepa::validate_bic(b).map_err(|_| AppError::validation("banqueId", format!("{banque_nom} : BIC invalide (Trésorerie › Banques).")))?),
+        Some(b) => Some(sepa::validate_bic(b).map_err(|_| AppError::validation("banqueId", tr!("{banque} : BIC invalide (Trésorerie › Banques).", banque = banque_nom)))?),
         None => None,
     };
-    let schema: CreditTransferSchema = format.parse().map_err(|_| AppError::validation("banqueId", format!("Format de virement inconnu : {format}.")))?;
+    let schema: CreditTransferSchema = format.parse().map_err(|_| AppError::validation("banqueId", tr!("Format de virement inconnu : {format}.", format = format)))?;
     let date_execution = s.date_execution.trim().to_string();
     if !date_valide(&date_execution) {
-        return erreur("dateExecution", "Date d'exécution invalide.");
+        return erreur("dateExecution", tr!("Date d'exécution invalide."));
     }
     if date_execution < aujourd_hui() {
-        return erreur("dateExecution", "La date d'exécution ne peut pas être passée.");
+        return erreur("dateExecution", tr!("La date d'exécution ne peut pas être passée."));
     }
     if s.echeances.is_empty() {
-        return erreur("echeances", "Choisissez au moins une facture à payer.");
+        return erreur("echeances", tr!("Choisissez au moins une facture à payer."));
     }
 
     // Les échéances choisies, regroupées par fournisseur (dans l'ordre où elles viennent).
@@ -92,11 +102,11 @@ pub fn preparer(conn: &mut Connection, s: SaisieVirement) -> Resultat<VirementSe
     let mut groupes: Vec<(i64, Vec<(&EcheanceFournisseur, i64)>)> = Vec::new();
     let mut deja: HashMap<i64, i64> = HashMap::new();
     for (i, choix) in s.echeances.iter().enumerate() {
-        let Some(e) = ouvertes.get(&choix.echeance_id) else { return erreur("echeances", "Une facture choisie est déjà payée.") };
+        let Some(e) = ouvertes.get(&choix.echeance_id) else { return erreur("echeances", tr!("Une facture choisie est déjà payée.")) };
         let total = deja.entry(e.id).or_default();
         *total += choix.montant;
         if choix.montant <= 0 || *total > e.reste {
-            return erreur(&format!("echeances.{i}.montant"), "Le montant va de 0 au reste à payer de la facture.");
+            return erreur(&format!("echeances.{i}.montant"), tr!("Le montant va de 0 au reste à payer de la facture."));
         }
         match groupes.iter_mut().find(|(f, _)| *f == e.fournisseur_id) {
             Some((_, liste)) => liste.push((e, choix.montant)),
@@ -106,23 +116,26 @@ pub fn preparer(conn: &mut Connection, s: SaisieVirement) -> Resultat<VirementSe
     let societe = crate::parametres::societe::lire(conn)?;
     let donneur = tronquer(societe.raison_sociale.trim(), NOM_MAX);
     if donneur.is_empty() {
-        return erreur("societe", "Renseignez la raison sociale de l'entreprise (Préférences › Société).");
+        return erreur("societe", tr!("Renseignez la raison sociale de l'entreprise (Préférences › Société)."));
     }
 
     // Bénéficiaires : IBAN obligatoire, BIC facultatif (SEPA : l'IBAN suffit).
     let mut beneficiaires = Vec::new();
     for (fournisseur_id, liste) in &groupes {
-        let (nom, iban, bic): (String, Option<String>, Option<String>) =
-            conn.query_row("SELECT raison_sociale, iban, bic FROM fournisseurs WHERE id = ?1", [fournisseur_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        let (nom, iban, bic, langue): (String, Option<String>, Option<String>, Langue) = conn.query_row(
+            "SELECT raison_sociale, iban, bic, langue FROM fournisseurs WHERE id = ?1",
+            [fournisseur_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )?;
         let iban = sepa::validate_iban(iban.as_deref().unwrap_or_default())
-            .map_err(|_| AppError::validation("echeances", format!("{nom} : IBAN manquant ou invalide (fiche fournisseur).")))?;
+            .map_err(|_| AppError::validation("echeances", tr!("{fournisseur} : IBAN manquant ou invalide (fiche fournisseur).", fournisseur = nom)))?;
         let bic = match bic.as_deref().map(str::trim).filter(|b| !b.is_empty()) {
-            Some(b) => Some(sepa::validate_bic(b).map_err(|_| AppError::validation("echeances", format!("{nom} : BIC invalide (fiche fournisseur).")))?),
+            Some(b) => Some(sepa::validate_bic(b).map_err(|_| AppError::validation("echeances", tr!("{fournisseur} : BIC invalide (fiche fournisseur).", fournisseur = nom)))?),
             None => None,
         };
         let total: i64 = liste.iter().map(|(_, m)| m).sum();
         let factures: Vec<&EcheanceFournisseur> = liste.iter().map(|(e, _)| *e).collect();
-        beneficiaires.push((*fournisseur_id, tronquer(nom.trim(), NOM_MAX), iban, bic, total, libelle(&factures), liste.clone()));
+        beneficiaires.push((*fournisseur_id, tronquer(nom.trim(), NOM_MAX), iban, bic, total, libelle_virement(langue, &factures), liste.clone()));
     }
 
     let tx = conn.transaction()?;
@@ -162,7 +175,7 @@ pub fn preparer(conn: &mut Connection, s: SaisieVirement) -> Resultat<VirementSe
         .charset(CharsetPolicy::Transliterate(Transliteration::Epc))
         .add_group(groupe)
         .build()
-        .map_err(|e| AppError::validation("sepa", format!("Fichier de virement refusé : {e}.")))?;
+        .map_err(|e| AppError::validation("sepa", tr!("Fichier de virement refusé : {erreur}.", erreur = e)))?;
     let nom_fichier = format!("Virement {numero}.xml");
     tx.execute(
         "INSERT INTO virements_sepa (numero, banque_id, date_execution, format, nombre, total, nom_fichier, contenu, sha256)
@@ -211,6 +224,7 @@ fn virement(r: &rusqlite::Row<'_>) -> rusqlite::Result<VirementSepa> {
 }
 
 pub fn lister(conn: &Connection) -> Resultat<Vec<VirementSepa>> {
+    // i18n-ignorer : SQL
     let mut stmt = conn.prepare(&format!("{SELECT_VIREMENT} ORDER BY v.date_execution DESC, v.id DESC"))?;
     let liste = stmt.query_map([], virement)?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(liste)
@@ -220,7 +234,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<VirementSepa> {
     let mut v = conn
         .query_row(&format!("{SELECT_VIREMENT} WHERE v.id = ?1"), [id], virement)
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Virement introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Virement introuvable.")))?;
     v.paiements = paiements::lister(conn, None, Some(id))?;
     Ok(v)
 }
@@ -229,14 +243,14 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<VirementSepa> {
 pub fn fichier(conn: &Connection, id: i64) -> Resultat<(String, Vec<u8>)> {
     conn.query_row("SELECT nom_fichier, contenu FROM virements_sepa WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Virement introuvable."))
+        .ok_or_else(|| AppError::validation("id", tr!("Virement introuvable.")))
 }
 
 /// Le fichier est déposé à la banque : le virement et ses paiements ne changent plus.
 pub fn marquer_exporte(conn: &mut Connection, id: i64) -> Resultat<VirementSepa> {
     let v = lire(conn, id)?;
     if v.etat != "prepare" {
-        return erreur("id", "Ce virement est déjà exporté.");
+        return erreur("id", tr!("Ce virement est déjà exporté."));
     }
     let tx = conn.transaction()?;
     tx.execute("UPDATE virements_sepa SET etat = 'exporte', exporte_le = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?1", [id])?;
@@ -249,7 +263,7 @@ pub fn marquer_exporte(conn: &mut Connection, id: i64) -> Resultat<VirementSepa>
 pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     let v = lire(conn, id)?;
     if v.etat != "prepare" {
-        return erreur("id", "Un virement exporté ne se supprime pas.");
+        return erreur("id", tr!("Un virement exporté ne se supprime pas."));
     }
     let tx = conn.transaction()?;
     tx.execute(

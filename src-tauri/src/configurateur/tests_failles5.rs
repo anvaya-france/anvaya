@@ -304,7 +304,7 @@ fn unites_offertes_au_cout_de_leur_ligne() {
             ..Default::default()
         },
     ];
-    aligner(&mut lignes);
+    aligner(crate::i18n::Langue::Fr, &mut lignes);
     assert_eq!((lignes[1].cout_unitaire, lignes[1].prix_unitaire), (Some(eur(450.0)), 0));
 }
 

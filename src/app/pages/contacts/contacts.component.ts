@@ -5,27 +5,32 @@ import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { versErreurApp } from "../../core/commande";
 import { ouvrirLien } from "../../core/externe";
 import { ReferentielsService } from "../../core/tiers/referentiels.service";
-import { ContactResume, TypeTiers } from "../../core/tiers/tiers.model";
+import { ContactResume, TypeTiers, libelleCivilite } from "../../core/tiers/tiers.model";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
 import { ActionsLigneDirective, CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 
-const TEXTES: Record<TypeTiers, { titre: string; sousTitre: string; proprietaire: string; route: string; vide: string }> = {
+const TEXTES: Record<
+  TypeTiers,
+  { titre: string; sousTitre: string; proprietaire: string; ouvrirFiche: string; route: string; vide: string }
+> = {
   client: {
-    titre: "Contacts",
-    sousTitre: "Les personnes à contacter chez vos clients (entreprises, collectivités, associations, copropriétés).",
-    proprietaire: "Client",
+    titre: $localize`Contacts`,
+    sousTitre: $localize`Les personnes à contacter chez vos clients (entreprises, collectivités, associations, copropriétés).`,
+    proprietaire: $localize`:Colonne:Client`,
+    ouvrirFiche: $localize`Ouvrir la fiche client`,
     route: "/clients",
-    vide: "Les contacts s'ajoutent depuis la fiche d'un client professionnel.",
+    vide: $localize`Les contacts s'ajoutent depuis la fiche d'un client professionnel.`,
   },
   fournisseur: {
-    titre: "Contacts fournisseurs",
-    sousTitre: "Les personnes à contacter chez vos fournisseurs.",
-    proprietaire: "Fournisseur",
+    titre: $localize`Contacts fournisseurs`,
+    sousTitre: $localize`Les personnes à contacter chez vos fournisseurs.`,
+    proprietaire: $localize`:Colonne:Fournisseur`,
+    ouvrirFiche: $localize`Ouvrir la fiche fournisseur`,
     route: "/fournisseurs",
-    vide: "Les contacts s'ajoutent depuis la fiche d'un fournisseur.",
+    vide: $localize`Les contacts s'ajoutent depuis la fiche d'un fournisseur.`,
   },
 };
 
@@ -59,6 +64,7 @@ const TEXTES: Record<TypeTiers, { titre: string; sousTitre: string; proprietaire
       [cle]="'contacts-' + tiers"
       [titreExport]="textes.titre"
       placeholderRecherche="Nom, société, fonction, email…"
+      i18n-placeholderRecherche
       [colonnes]="colonnes"
       [lignes]="contacts()"
       [cleLigne]="cle"
@@ -74,14 +80,14 @@ const TEXTES: Record<TypeTiers, { titre: string; sousTitre: string; proprietaire
           [checked]="inclureArchives()"
           (change)="inclureArchives.set($any($event.target).checked); charger()"
         />
-        Inclure les fiches archivées
+        <ng-container i18n>Inclure les fiches archivées</ng-container>
       </label>
 
       <ng-template appCellule="nom" let-c>
         <p class="font-medium text-zinc-900">
           {{ nom(c) }}
           @if (c.principal) {
-            <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Principal</span>
+            <span class="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="Badge du contact principal">Principal</span>
           }
         </p>
       </ng-template>
@@ -102,7 +108,7 @@ const TEXTES: Record<TypeTiers, { titre: string; sousTitre: string; proprietaire
         <button
           type="button"
           class="btn-icon"
-          [attr.aria-label]="'Actions pour ' + nom(c)"
+          [attr.aria-label]="libelleActions(c)"
           [cdkMenuTriggerFor]="menu"
           [cdkMenuTriggerData]="{ $implicit: c }"
         >
@@ -113,7 +119,7 @@ const TEXTES: Record<TypeTiers, { titre: string; sousTitre: string; proprietaire
       <ng-template appListeVide>
         <div class="flex flex-col items-center px-6 py-16 text-center">
           <app-icon name="users" class="size-6 text-zinc-400" />
-          <p class="mt-3 font-medium text-zinc-900">Aucun contact</p>
+          <p class="mt-3 font-medium text-zinc-900" i18n>Aucun contact</p>
           <p class="mt-1 max-w-sm text-sm text-zinc-500">{{ textes.vide }}</p>
         </div>
       </ng-template>
@@ -122,11 +128,11 @@ const TEXTES: Record<TypeTiers, { titre: string; sousTitre: string; proprietaire
     <ng-template #menu let-c>
       <div cdkMenu class="menu">
         <button cdkMenuItem class="menu-item" data-action="ouvrir" (cdkMenuItemTriggered)="ouvrir(c)">
-          <app-icon name="arrow-right" class="size-4 text-zinc-400" /> Ouvrir la fiche {{ textes.proprietaire.toLowerCase() }}
+          <app-icon name="arrow-right" class="size-4 text-zinc-400" /> {{ textes.ouvrirFiche }}
         </button>
         @if (c.email) {
           <button cdkMenuItem class="menu-item" data-action="email" (cdkMenuItemTriggered)="envoyerEmail(c)">
-            <app-icon name="mail" class="size-4 text-zinc-400" /> Envoyer un email
+            <app-icon name="mail" class="size-4 text-zinc-400" />&ngsp;<ng-container i18n>Envoyer un email</ng-container>
           </button>
         }
       </div>
@@ -145,16 +151,17 @@ export class ContactsComponent {
   protected readonly erreur = signal<string | null>(null);
   protected readonly inclureArchives = signal(false);
 
-  protected readonly nom = (c: ContactResume) => [c.civilite, c.prenom, c.nom].filter(Boolean).join(" ");
+  protected readonly nom = (c: ContactResume) => [libelleCivilite(c.civilite), c.prenom, c.nom].filter(Boolean).join(" ");
+  protected readonly libelleActions = (c: ContactResume) => $localize`Actions pour ${this.nom(c)}:nom:`;
   protected readonly cle = (c: ContactResume) => c.id;
   protected readonly colonnes: ColonneListe<ContactResume>[] = [
-    { id: "nom", libelle: "Nom", valeur: (c) => [c.nom, c.prenom].filter(Boolean).join(" "), recherche: (c) => c.prenom, masquable: false },
+    { id: "nom", libelle: $localize`:Colonne:Nom`, valeur: (c) => [c.nom, c.prenom].filter(Boolean).join(" "), recherche: (c) => c.prenom, masquable: false },
     { id: "proprietaire", libelle: this.textes.proprietaire, valeur: (c) => c.proprietaireNom, recherche: (c) => c.proprietaireCode },
-    { id: "fonction", libelle: "Fonction", valeur: (c) => c.fonction },
-    { id: "service", libelle: "Service", valeur: (c) => c.service, visible: false },
-    { id: "email", libelle: "Email", valeur: (c) => c.email },
-    { id: "telephone", libelle: "Téléphone", valeur: (c) => c.telephone },
-    { id: "mobile", libelle: "Mobile", valeur: (c) => c.mobile },
+    { id: "fonction", libelle: $localize`:Colonne:Fonction`, valeur: (c) => c.fonction },
+    { id: "service", libelle: $localize`:Colonne:Service`, valeur: (c) => c.service, visible: false },
+    { id: "email", libelle: $localize`:Colonne:Email`, valeur: (c) => c.email },
+    { id: "telephone", libelle: $localize`:Colonne:Téléphone`, valeur: (c) => c.telephone },
+    { id: "mobile", libelle: $localize`:Colonne:Mobile`, valeur: (c) => c.mobile },
   ];
 
 

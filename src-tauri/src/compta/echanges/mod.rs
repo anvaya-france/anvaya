@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 /// Un échange de l'historique.
 #[derive(Debug, Clone, Serialize)]
@@ -65,12 +66,17 @@ pub fn annuler_import(conn: &mut Connection, id: i64) -> Resultat<usize> {
         conn.query_row("SELECT sens, annule_le FROM echanges_comptables WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
     match x {
         Some((sens, None)) if sens == "import" => {}
-        Some((_, Some(_))) => return Err(AppError::validation("id", "Cet import est déjà annulé.")),
-        _ => return Err(AppError::validation("id", "Import introuvable.")),
+        Some((_, Some(_))) => return Err(AppError::validation("id", tr!("Cet import est déjà annulé."))),
+        _ => return Err(AppError::validation("id", tr!("Import introuvable."))),
     }
     let validees: i64 = conn.query_row("SELECT count(*) FROM ecritures WHERE echange_id = ?1 AND validee_le IS NOT NULL", [id], |r| r.get(0))?;
     if validees > 0 {
-        return Err(AppError::validation("id", format!("{validees} écriture(s) de cet import sont validées : il ne s'annule plus.")));
+        let message = if validees == 1 {
+            tr!("{nombre} écriture de cet import est validée : il ne s'annule plus.", nombre = validees)
+        } else {
+            tr!("{nombre} écritures de cet import sont validées : il ne s'annule plus.", nombre = validees)
+        };
+        return Err(AppError::validation("id", message));
     }
     let tx = conn.transaction()?;
     let n = tx.execute("DELETE FROM ecritures WHERE echange_id = ?1", [id])?;

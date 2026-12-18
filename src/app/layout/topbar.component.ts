@@ -30,7 +30,7 @@ export class TopbarComponent {
   /** Le nom légal ; tant que l'assistant n'est pas passé, le nom donné à la création de la société. */
   protected readonly nomEntreprise = computed(() => {
     const etat = this.parametres.etat();
-    return (etat?.configuree && etat.nomLegal) || this.societes.active()?.nom || etat?.nomLegal || "Votre entreprise";
+    return (etat?.configuree && etat.nomLegal) || this.societes.active()?.nom || etat?.nomLegal || $localize`Votre entreprise`;
   });
   protected readonly initialesEntreprise = computed(() => initiales(this.nomEntreprise()) || "?");
   /** Le logo de la fiche entreprise, comme sur la carte en bas du menu ; sinon les initiales. */

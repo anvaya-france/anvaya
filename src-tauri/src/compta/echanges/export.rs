@@ -17,6 +17,7 @@ use serde_json::json;
 
 use super::{ascii, iso8859_15, tracer, windows_1252};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 use crate::ventes::mentions::date_fr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,13 +43,15 @@ impl FormatExport {
         }
     }
 
+    /// Nom du format (nom de logiciel), dans le nom du fichier exporté.
     fn nom(self) -> &'static str {
+        // i18n-ignorer : format
         match self {
             Self::Fec | Self::FecProvisoire => "FEC",
-            Self::EbpPivot => "EBP Pivot",
-            Self::SageXimport => "Sage Ximport",
-            Self::Quadratus => "Quadratus",
-            Self::CegidCcmx => "Cegid CCMX",
+            Self::EbpPivot => "EBP Pivot", // i18n-ignorer : format
+            Self::SageXimport => "Sage Ximport", // i18n-ignorer : format
+            Self::Quadratus => "Quadratus", // i18n-ignorer : format
+            Self::CegidCcmx => "Cegid CCMX", // i18n-ignorer : format
         }
     }
 
@@ -147,7 +150,7 @@ fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
 
 fn selection(conn: &mut Connection, d: &DemandeExportCompta) -> Resultat<Selection> {
     super::super::repo::actualiser(conn)?;
-    let nom_client = "CASE cl.type WHEN 'particulier' THEN trim(coalesce(cl.prenom || ' ', '') || coalesce(cl.nom, '')) ELSE cl.raison_sociale END";
+    let nom_client = "CASE cl.type WHEN 'particulier' THEN trim(coalesce(cl.prenom || ' ', '') || coalesce(cl.nom, '')) ELSE cl.raison_sociale END"; // i18n-ignorer : SQL
     let colonnes = format!(
         "SELECT e.id, coalesce(e.numero, ''), e.journal, j.libelle, e.date, e.piece_ref, e.piece_date, l.compte, c.libelle,
                 coalesce(cl.code, fo.code), coalesce({nom_client}, fo.raison_sociale), l.libelle, l.debit, l.credit, l.echeance,
@@ -183,10 +186,10 @@ fn selection(conn: &mut Connection, d: &DemandeExportCompta) -> Resultat<Selecti
         })
     };
     if d.format.est_fec() {
-        let Some(exercice) = d.exercice_id else { return erreur("exerciceId", "Choisissez l'exercice.") };
+        let Some(exercice) = d.exercice_id else { return erreur("exerciceId", tr!("Choisissez l'exercice.")) };
         let (du, au): (String, String) = conn
             .query_row("SELECT date_debut, date_fin FROM exercices WHERE id = ?1", [exercice], |r| Ok((r.get(0)?, r.get(1)?)))
-            .map_err(|_| AppError::validation("exerciceId", "Exercice introuvable."))?;
+            .map_err(|_| AppError::validation("exerciceId", tr!("Exercice introuvable.")))?;
         let ordre = if d.format == FormatExport::Fec { "e.numero, e.id" } else { "e.date, e.journal, e.id" };
         let lignes = conn
             .prepare(&format!("{colonnes} WHERE e.exercice_id = ?1 ORDER BY {ordre}, l.ordre, l.id"))?
@@ -196,10 +199,10 @@ fn selection(conn: &mut Connection, d: &DemandeExportCompta) -> Resultat<Selecti
         return Ok(Selection { lignes, du, au, non_validees });
     }
     let (Some(du), Some(au)) = (d.du.clone().filter(|x| !x.is_empty()), d.au.clone().filter(|x| !x.is_empty())) else {
-        return erreur("du", "Indiquez la période.");
+        return erreur("du", tr!("Indiquez la période."));
     };
     if du > au {
-        return erreur("au", "La fin de la période précède son début.");
+        return erreur("au", tr!("La fin de la période précède son début."));
     }
     let journal = d.journal.clone().filter(|j| !j.trim().is_empty());
     let lignes = conn
@@ -232,7 +235,7 @@ pub(crate) fn siren(conn: &Connection) -> Resultat<String> {
     let chiffres: String = siret.unwrap_or_default().chars().filter(char::is_ascii_digit).take(9).collect();
     match Some(chiffres).filter(|s| s.len() == 9) {
         Some(s) => Ok(s),
-        None => erreur("format", "Le SIREN de l'entreprise manque (Préférences › Société) : il nomme le fichier FEC."),
+        None => erreur("format", tr!("Le SIREN de l'entreprise manque (Préférences › Société) : il nomme le fichier FEC.")),
     }
 }
 
@@ -250,10 +253,17 @@ fn nom_fichier(conn: &Connection, d: &DemandeExportCompta, du: &str, au: &str) -
 fn controles_fec(s: &Selection, definitif: bool) -> Vec<String> {
     let mut erreurs = Vec::new();
     if definitif && s.non_validees > 0 {
-        erreurs.push(format!(
-            "{} écriture(s) de l'exercice ne sont pas validées : validez-les (Comptabilité › Contrôle › Validation) ou exportez un FEC provisoire.",
-            s.non_validees
-        ));
+        erreurs.push(if s.non_validees == 1 {
+            tr!(
+                "{nombre} écriture de l'exercice n'est pas validée : validez-la (Comptabilité › Contrôle › Validation) ou exportez un FEC provisoire.",
+                nombre = s.non_validees
+            )
+        } else {
+            tr!(
+                "{nombre} écritures de l'exercice ne sont pas validées : validez-les (Comptabilité › Contrôle › Validation) ou exportez un FEC provisoire.",
+                nombre = s.non_validees
+            )
+        });
     }
     let mut ecritures: Vec<(i64, &str, &str, i64, usize)> = Vec::new();
     for l in &s.lignes {
@@ -265,21 +275,21 @@ fn controles_fec(s: &Selection, definitif: bool) -> Vec<String> {
             _ => ecritures.push((l.ecriture_id, &l.numero, &l.date, l.debit - l.credit, 1)),
         }
         if l.compte_libelle.trim().is_empty() || l.journal_libelle.trim().is_empty() || l.piece_ref.trim().is_empty() {
-            erreurs.push(format!("Écriture {} : compte, journal ou pièce sans libellé.", l.ecriture_id));
+            erreurs.push(tr!("Écriture {id} : compte, journal ou pièce sans libellé.", id = l.ecriture_id));
         }
     }
     for (id, numero, date, solde, n) in &ecritures {
         if *solde != 0 || *n < 2 {
-            erreurs.push(format!("Écriture {} (n° {numero}) déséquilibrée.", id));
+            erreurs.push(tr!("Écriture {id} (n° {numero}) déséquilibrée.", id = id, numero = numero));
         }
         if *date < s.du.as_str() || *date > s.au.as_str() {
-            erreurs.push(format!("Écriture {} datée du {} hors de l'exercice.", id, date_fr(date)));
+            erreurs.push(tr!("Écriture {id} datée du {date} hors de l'exercice.", id = id, date = date_fr(date)));
         }
     }
     if definitif && s.non_validees == 0 {
         for (i, (_, numero, _, _, _)) in ecritures.iter().enumerate() {
             if numero.parse::<usize>().ok() != Some(i + 1) {
-                erreurs.push(format!("Numérotation interrompue : n° {numero} à la place de {:06}.", i + 1));
+                erreurs.push(tr!("Numérotation interrompue : n° {numero} à la place de {attendu}.", numero = numero, attendu = format!("{:06}", i + 1)));
                 break;
             }
         }
@@ -330,11 +340,13 @@ pub fn contenu(conn: &mut Connection, d: &DemandeExportCompta) -> Resultat<Conte
     }
     if s.lignes.is_empty() {
         let message = if d.format.est_fec() {
-            "Cet exercice n'a aucune écriture.".to_string()
+            tr!("Cet exercice n'a aucune écriture.")
+        } else if s.non_validees == 1 {
+            tr!("Aucune écriture validée à exporter ; {nombre} ne l'est pas encore (Comptabilité › Contrôle › Validation).", nombre = s.non_validees)
         } else if s.non_validees > 0 {
-            format!("Aucune écriture validée à exporter ; {} ne le sont pas encore (Comptabilité › Contrôle › Validation).", s.non_validees)
+            tr!("Aucune écriture validée à exporter ; {nombre} ne le sont pas encore (Comptabilité › Contrôle › Validation).", nombre = s.non_validees)
         } else {
-            "Aucune écriture à exporter sur cette période.".to_string()
+            tr!("Aucune écriture à exporter sur cette période.")
         };
         return erreur("du", message);
     }
@@ -355,7 +367,7 @@ pub fn contenu(conn: &mut Connection, d: &DemandeExportCompta) -> Resultat<Conte
 /// Écrit le fichier `chemin` ; les formats du comptable posent la date d'export.
 pub fn exporter(conn: &mut Connection, d: &DemandeExportCompta, chemin: &Path) -> Resultat<BilanExport> {
     let c = contenu(conn, d)?;
-    std::fs::write(chemin, &c.octets).map_err(|e| AppError::validation("chemin", format!("Fichier impossible à écrire : {e}")))?;
+    std::fs::write(chemin, &c.octets).map_err(|e| AppError::validation("chemin", tr!("Fichier impossible à écrire : {erreur}", erreur = e)))?;
     let fichier = chemin.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let tx = conn.transaction()?;
     if !d.format.est_fec() {
@@ -427,8 +439,8 @@ fn droite(t: &str, n: usize, remplissage: char) -> String {
 /// FEC : en-tête, 18 colonnes séparées par des tabulations, ISO-8859-15, CRLF.
 fn fec(lignes: &[Ligne], provisoire: bool) -> Vec<u8> {
     const COLONNES: [&str; 18] = [
-        "JournalCode", "JournalLib", "EcritureNum", "EcritureDate", "CompteNum", "CompteLib", "CompAuxNum", "CompAuxLib", "PieceRef", "PieceDate", "EcritureLib", "Debit",
-        "Credit", "EcritureLet", "DateLet", "ValidDate", "Montantdevise", "Idevise",
+        "JournalCode", "JournalLib", "EcritureNum", "EcritureDate", "CompteNum", "CompteLib", "CompAuxNum", "CompAuxLib", "PieceRef", "PieceDate", "EcritureLib", "Debit", // i18n-ignorer : format
+        "Credit", "EcritureLet", "DateLet", "ValidDate", "Montantdevise", "Idevise", // i18n-ignorer : format
     ];
     let propre = |t: &str| t.replace(['\t', '\r', '\n', '|'], " ").trim().to_string();
     let mut texte = String::new();
@@ -450,7 +462,7 @@ fn fec(lignes: &[Ligne], provisoire: bool) -> Vec<u8> {
                 n
             }
         };
-        let libelle = if l.libelle.trim().is_empty() { "Sans libellé".to_string() } else { l.libelle.clone() };
+        let libelle = if l.libelle.trim().is_empty() { "Sans libellé".to_string() } else { l.libelle.clone() }; // i18n-ignorer : FEC
         let champs = [
             propre(&l.journal),
             propre(&l.journal_libelle),

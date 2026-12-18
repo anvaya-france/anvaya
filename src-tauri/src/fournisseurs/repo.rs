@@ -3,6 +3,7 @@ use serde_json::json;
 
 use super::model::{FournisseurDetail, FournisseurResume, SaisieFournisseur};
 use super::validation;
+use crate::tr;
 use crate::commun::archive::{self, TableArchivable};
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
@@ -41,7 +42,7 @@ fn ligne_resume(r: &Row<'_>) -> rusqlite::Result<FournisseurResume> {
 /// Fournisseurs, les plus récents d'abord ; les archivés seulement si demandé.
 pub fn lister(conn: &Connection, inclure_archives: bool) -> Resultat<Vec<FournisseurResume>> {
     let filtre = if inclure_archives { "" } else { "WHERE f.archive = 0" };
-    let mut stmt = conn.prepare(&format!("{SELECT_RESUME} {filtre} ORDER BY f.id DESC"))?;
+    let mut stmt = conn.prepare(&format!("{SELECT_RESUME} {filtre} ORDER BY f.id DESC"))?; // i18n-ignorer : SQL
     let liste = stmt
         .query_map([], ligne_resume)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -70,6 +71,7 @@ macro_rules! valeurs {
             ":conditions_port": $f.conditions_port,
             ":notre_numero_client": $f.notre_numero_client,
             ":notes": $f.notes,
+            ":langue": $f.langue,
             $($extra)*
         }
     };
@@ -90,11 +92,11 @@ pub fn creer(conn: &mut Connection, saisie: SaisieFournisseur) -> Resultat<Fourn
         "INSERT INTO fournisseurs (
             code, raison_sociale, forme_juridique, siret, tva_intracom, email, telephone, mobile, site_web,
             iban, bic, tva_sur_debits, condition_paiement_id, compte_collectif, compte_charge, categorie_comptable_id,
-            conditions_port, notre_numero_client, notes
+            conditions_port, notre_numero_client, notes, langue
         ) VALUES (
             :code, :raison_sociale, :forme_juridique, :siret, :tva_intracom, :email, :telephone, :mobile, :site_web,
             :iban, :bic, :tva_sur_debits, :condition_paiement_id, :compte_collectif, :compte_charge, :categorie_comptable_id,
-            :conditions_port, :notre_numero_client, :notes
+            :conditions_port, :notre_numero_client, :notes, :langue
         )",
         valeurs!(f, ":code": code),
     )?;
@@ -122,7 +124,7 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieFournisseur) -> Re
             site_web = :site_web, iban = :iban, bic = :bic, tva_sur_debits = :tva_sur_debits, condition_paiement_id = :condition_paiement_id,
             compte_collectif = :compte_collectif, compte_charge = :compte_charge,
             categorie_comptable_id = :categorie_comptable_id, conditions_port = :conditions_port,
-            notre_numero_client = :notre_numero_client, notes = :notes
+            notre_numero_client = :notre_numero_client, notes = :notes, langue = :langue
           WHERE id = :id",
         valeurs!(f, ":id": id),
     )?;
@@ -176,7 +178,7 @@ fn verifier(tx: &Transaction<'_>, f: &SaisieFournisseur, avant: Option<&Fourniss
         if let Some(nom) = existant {
             return Err(AppError::Doublon {
                 champ: "siret".into(),
-                message: format!("Ce SIRET est déjà utilisé par le fournisseur « {nom} »."),
+                message: tr!("Ce SIRET est déjà utilisé par le fournisseur « {nom} ».", nom = nom),
             });
         }
     }
@@ -190,7 +192,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FournisseurDetail> {
                     f.telephone, f.mobile, f.site_web, f.condition_paiement_id, f.categorie_comptable_id,
                     f.compte_collectif, f.compte_charge, f.iban, f.bic, f.conditions_port, f.notre_numero_client,
                     f.notes, f.archive, f.cree_le, f.modifie_le,
-                    cp.libelle, k.nom, cc.libelle, ch.libelle, f.tva_sur_debits
+                    cp.libelle, k.nom, cc.libelle, ch.libelle, f.tva_sur_debits, f.langue
                FROM fournisseurs f
                LEFT JOIN conditions_paiement cp ON cp.id = f.condition_paiement_id
                LEFT JOIN categories_comptables k ON k.id = f.categorie_comptable_id
@@ -220,6 +222,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FournisseurDetail> {
                     conditions_port: r.get(16)?,
                     notre_numero_client: r.get(17)?,
                     notes: r.get(18)?,
+                    langue: r.get(27)?,
                     archive: r.get(19)?,
                     cree_le: r.get(20)?,
                     modifie_le: r.get(21)?,
@@ -237,7 +240,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FournisseurDetail> {
             },
         )
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Ce fournisseur n'existe pas ou plus."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Ce fournisseur n'existe pas ou plus.")))?;
     let (principale, autres) = adresses::lire(conn, Proprietaire::Fournisseur(id))?;
     f.adresse = principale;
     f.autres_adresses = autres;

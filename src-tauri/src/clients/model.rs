@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalogue::remises::RemiseClient;
 use crate::commun::saisie::texte_sql;
+use crate::i18n::Langue;
 pub use crate::tiers::Civilite;
 use crate::tiers::adresses::Adresse;
 use crate::tiers::contacts::Contact;
@@ -84,6 +85,9 @@ pub struct SaisieClient {
     pub commercial_id: Option<i64>,
     /// Plafond d'encours, en centimes.
     pub encours_max: Option<i64>,
+    /// Langue des devis, factures, relances et e-mails envoyés au client (français si absente).
+    #[serde(default)]
+    pub langue: Langue,
 
     // Comptabilité et banque
     pub compte_collectif: Option<String>,
@@ -156,6 +160,7 @@ pub struct ClientDetail {
     pub tarif_id: Option<i64>,
     pub commercial_id: Option<i64>,
     pub encours_max: Option<i64>,
+    pub langue: Langue,
     pub compte_collectif: String,
     pub iban: Option<String>,
     pub bic: Option<String>,
@@ -184,7 +189,7 @@ pub fn nom_affiche(
             let mut parties = Vec::new();
             // « M. et Mme Dupont » se lit mieux qu'un prénom seul pour un couple.
             if civilite == Some(Civilite::MonsieurEtMadame) {
-                parties.push("M. et Mme");
+                parties.push("M. et Mme"); // i18n-ignorer : donnée (civilité)
             }
             parties.extend(prenom);
             parties.extend(nom);

@@ -11,6 +11,7 @@ use super::etat::SaisieConfiguration;
 use super::{evaluer, DemandeConfiguration, EtatConfiguration};
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -68,9 +69,9 @@ fn hors_modele(conn: &Connection, article_id: i64, modele_id: i64) -> Resultat<O
     let lu: Option<(Option<i64>, String)> =
         conn.query_row("SELECT modele_configuration_id, statut FROM articles WHERE id = ?1", [article_id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
     Ok(match lu {
-        None => Some("Son article n'existe plus : supprimez ce cas.".into()),
-        Some((_, statut)) if statut == "archive" => Some("Son article est archivé : supprimez ce cas.".into()),
-        Some((m, _)) if m != Some(modele_id) => Some("Son article n'utilise plus ce modèle : supprimez ce cas.".into()),
+        None => Some(tr!("Son article n'existe plus : supprimez ce cas.")),
+        Some((_, statut)) if statut == "archive" => Some(tr!("Son article est archivé : supprimez ce cas.")),
+        Some((m, _)) if m != Some(modele_id) => Some(tr!("Son article n'utilise plus ce modèle : supprimez ce cas.")),
         _ => None,
     })
 }
@@ -122,7 +123,7 @@ pub fn lister(conn: &Connection, modele_id: i64) -> Resultat<Vec<CasTest>> {
 fn lire(conn: &Connection, id: i64) -> Resultat<(CasTest, i64)> {
     conn.query_row(&format!("SELECT {COLONNES} FROM modeles_cas_test c JOIN articles a ON a.id = c.article_id WHERE c.id = ?1"), [id], cas_de)
         .optional()?
-        .ok_or_else(|| AppError::validation("cas", "Ce cas de test n'existe pas."))
+        .ok_or_else(|| AppError::validation("cas", tr!("Ce cas de test n'existe pas.")))
 }
 
 fn demande(article_id: i64, saisie: SaisieConfiguration, quantite: i64, version_id: Option<i64>, date: Option<String>) -> DemandeConfiguration {
@@ -133,19 +134,19 @@ fn demande(article_id: i64, saisie: SaisieConfiguration, quantite: i64, version_
 fn premier_probleme(e: &EtatConfiguration) -> String {
     e.erreurs
         .first()
-        .map(|x| format!("{} : {}", x.chemin, x.message))
+        .map(|x| tr!("{chemin} : {message}", chemin = x.chemin, message = x.message))
         .or_else(|| e.blocages.first().cloned())
-        .unwrap_or_else(|| "configuration incomplète".into())
+        .unwrap_or_else(|| tr!("configuration incomplète"))
 }
 
 /// Prix du brouillon pour cette configuration ; refus si elle n'est pas complète.
 fn prix_du_brouillon(conn: &Connection, article_id: i64, saisie: SaisieConfiguration, quantite: i64) -> Resultat<i64> {
     let e = evaluer(conn, &demande(article_id, saisie, quantite, None, None))?;
     if !e.complet {
-        return Err(AppError::validation("saisie", format!("La configuration doit être complète pour servir de cas de test ({}).", premier_probleme(&e))));
+        return Err(AppError::validation("saisie", tr!("La configuration doit être complète pour servir de cas de test ({probleme}).", probleme = premier_probleme(&e))));
     }
     if e.prix.sur_demande {
-        return Err(AppError::validation("saisie", "Cette configuration est « sur demande » : elle n'a pas de prix à attendre."));
+        return Err(AppError::validation("saisie", tr!("Cette configuration est « sur demande » : elle n'a pas de prix à attendre.")));
     }
     Ok(e.prix.prix_unitaire)
 }
@@ -155,12 +156,12 @@ fn prix_du_brouillon(conn: &Connection, article_id: i64, saisie: SaisieConfigura
 pub fn enregistrer(conn: &mut Connection, modele_id: i64, s: SaisieCasTest) -> Resultat<CasTest> {
     let nom = s.nom.trim().to_string();
     if nom.is_empty() {
-        return Err(AppError::validation("nom", "Donnez un nom au cas de test."));
+        return Err(AppError::validation("nom", tr!("Donnez un nom au cas de test.")));
     }
     let modele_article: Option<Option<i64>> =
         conn.query_row("SELECT modele_configuration_id FROM articles WHERE id = ?1", [s.article_id], |r| r.get(0)).optional()?;
     if modele_article.flatten() != Some(modele_id) {
-        return Err(AppError::validation("articleId", "Cet article n'utilise pas ce modèle."));
+        return Err(AppError::validation("articleId", tr!("Cet article n'utilise pas ce modèle.")));
     }
     let quantite = s.quantite.filter(|q| *q > 0).unwrap_or(1000);
     let saisie = serde_json::to_string(&s.saisie).map_err(|e| AppError::base(e.to_string()))?;
@@ -168,7 +169,7 @@ pub fn enregistrer(conn: &mut Connection, modele_id: i64, s: SaisieCasTest) -> R
     let tx = conn.transaction()?;
     let pris: bool = tx.query_row("SELECT EXISTS (SELECT 1 FROM modeles_cas_test WHERE modele_id = ?1 AND nom = ?2 COLLATE NOCASE)", rusqlite::params![modele_id, nom], |r| r.get(0))?;
     if pris {
-        return Err(AppError::Doublon { champ: "nom".into(), message: "Un autre cas de test de ce modèle porte ce nom.".into() });
+        return Err(AppError::Doublon { champ: "nom".into(), message: tr!("Un autre cas de test de ce modèle porte ce nom.") });
     }
     tx.execute(
         "INSERT INTO modeles_cas_test (modele_id, article_id, nom, saisie, quantite, prix_attendu) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",

@@ -17,6 +17,7 @@ use crate::impression::pieces::{self, TypePiece};
 use crate::parametres::exercices;
 use crate::ventes::mentions::date_fr;
 use crate::ventes::repo::aujourd_hui;
+use crate::tr;
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
@@ -53,23 +54,23 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<RemiseDetail> {
     let (resume, remarque) = conn
         .query_row(&format!("{SELECT} WHERE rc.id = ?1"), [id], |r| Ok((resume(r)?, r.get::<_, Option<String>>(9)?)))
         .optional()?
-        .ok_or_else(|| AppError::validation("id", "Remise de chèques introuvable."))?;
+        .ok_or_else(|| AppError::validation("id", tr!("Remise de chèques introuvable.")))?;
     let cheques = super::repo::resumes_ou(conn, "r.remise_id = ?1", id)?;
     let mut avertissements = Vec::new();
     if resume.etat == "brouillon" {
         for c in &cheques {
             if c.deposer_apres_le.as_deref().is_some_and(|d| d > resume.date.as_str()) {
-                avertissements.push(format!(
-                    "Le chèque {} de {} est à remettre après le {}.",
-                    c.reference.as_deref().unwrap_or(&c.numero),
-                    c.client_nom,
-                    date_fr(c.deposer_apres_le.as_deref().unwrap_or_default())
+                avertissements.push(tr!(
+                    "Le chèque {cheque} de {client} est à remettre après le {date}.",
+                    cheque = c.reference.as_deref().unwrap_or(&c.numero),
+                    client = c.client_nom,
+                    date = date_fr(c.deposer_apres_le.as_deref().unwrap_or_default())
                 ));
             }
         }
         let iban: Option<String> = conn.query_row("SELECT iban FROM banques WHERE id = ?1", [resume.banque_id], |r| r.get(0))?;
         if iban.is_none() {
-            avertissements.push("La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banques pour l'imprimer sur le bordereau.".into());
+            avertissements.push(tr!("La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banques pour l'imprimer sur le bordereau."));
         }
     }
     Ok(RemiseDetail { resume, remarque, cheques, avertissements })
@@ -80,6 +81,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<RemiseDetail> {
 pub fn cheques_a_remettre(conn: &Connection, remise: Option<i64>) -> Resultat<Vec<ReglementResume>> {
     super::repo::resumes_ou(
         conn,
+        // i18n-ignorer : SQL
         "r.sens = 'encaissement' AND r.moyen = 'cheque' AND r.date_rejet IS NULL AND (r.remise_id IS NULL OR r.remise_id = ?1)",
         remise.unwrap_or(0),
     )
@@ -87,18 +89,18 @@ pub fn cheques_a_remettre(conn: &Connection, remise: Option<i64>) -> Resultat<Ve
 
 /// Contrôle la saisie d'un bordereau ; renvoie la banque et les chèques (sans doublon).
 fn controler(conn: &Connection, s: &SaisieRemise, id: Option<i64>) -> Resultat<(i64, Vec<i64>)> {
-    let Some(banque) = s.banque_id else { return erreur("banqueId", "Choisissez la banque où les chèques sont remis.") };
+    let Some(banque) = s.banque_id else { return erreur("banqueId", tr!("Choisissez la banque où les chèques sont remis.")) };
     let active: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM banques WHERE id = ?1 AND actif = 1)", [banque], |r| r.get(0))?;
     if !active {
-        return erreur("banqueId", "Banque inconnue ou désactivée.");
+        return erreur("banqueId", tr!("Banque inconnue ou désactivée."));
     }
     if NaiveDate::parse_from_str(s.date.trim(), "%Y-%m-%d").is_err() {
-        return erreur("date", "Date invalide.");
+        return erreur("date", tr!("Date invalide."));
     }
     let mut vus = HashSet::new();
     let cheques: Vec<i64> = s.cheques.iter().copied().filter(|c| vus.insert(*c)).collect();
     if cheques.is_empty() {
-        return erreur("cheques", "Choisissez au moins un chèque à remettre.");
+        return erreur("cheques", tr!("Choisissez au moins un chèque à remettre."));
     }
     for c in &cheques {
         let ligne: Option<(String, String, String, Option<String>, Option<i64>, Option<String>, Option<String>)> = conn
@@ -110,22 +112,26 @@ fn controler(conn: &Connection, s: &SaisieRemise, id: Option<i64>) -> Resultat<(
             )
             .optional()?;
         let Some((numero, moyen, sens, rejet, remise, remise_numero, apres)) = ligne else {
-            return erreur("cheques", "Chèque introuvable.");
+            return erreur("cheques", tr!("Chèque introuvable."));
         };
         if moyen != "cheque" || sens != "encaissement" {
-            return erreur("cheques", format!("Le règlement {numero} n'est pas un chèque reçu."));
+            return erreur("cheques", tr!("Le règlement {numero} n'est pas un chèque reçu.", numero = numero));
         }
         if rejet.is_some() {
-            return erreur("cheques", format!("Le chèque {numero} a été rejeté."));
+            return erreur("cheques", tr!("Le chèque {numero} a été rejeté.", numero = numero));
         }
         if remise.is_some() && remise != id {
-            return erreur(
-                "cheques",
-                format!("Le chèque {numero} est déjà sur le bordereau {}.", remise_numero.unwrap_or_else(|| "en préparation".into())),
-            );
+            let message = match remise_numero {
+                Some(bordereau) => tr!("Le chèque {numero} est déjà sur le bordereau {bordereau}.", numero = numero, bordereau = bordereau),
+                None => tr!("Le chèque {numero} est déjà sur le bordereau en préparation.", numero = numero),
+            };
+            return erreur("cheques", message);
         }
         if apres.as_deref().is_some_and(|a| a > s.date.trim()) {
-            return erreur("cheques", format!("Le chèque {numero} ne se remet pas en banque avant le {}.", date_fr(apres.as_deref().unwrap_or_default())));
+            return erreur(
+                "cheques",
+                tr!("Le chèque {numero} ne se remet pas en banque avant le {date}.", numero = numero, date = date_fr(apres.as_deref().unwrap_or_default())),
+            );
         }
     }
     Ok((banque, cheques))
@@ -157,9 +163,9 @@ pub fn creer(conn: &mut Connection, s: SaisieRemise) -> Resultat<RemiseDetail> {
 fn brouillon(conn: &Connection, id: i64) -> Resultat<()> {
     let etat: Option<String> = conn.query_row("SELECT etat FROM remises_cheques WHERE id = ?1", [id], |r| r.get(0)).optional()?;
     match etat.as_deref() {
-        None => erreur("id", "Remise de chèques introuvable."),
+        None => erreur("id", tr!("Remise de chèques introuvable.")),
         Some("brouillon") => Ok(()),
-        Some(_) => erreur("id", "Cette remise de chèques est validée : elle ne change plus."),
+        Some(_) => erreur("id", tr!("Cette remise de chèques est validée : elle ne change plus.")),
     }
 }
 
@@ -195,22 +201,29 @@ pub fn valider(conn: &mut Connection, id: i64) -> Resultat<RemiseDetail> {
     let d = lire(&tx, id)?;
     let date = d.resume.date.clone();
     if date > aujourd_hui() {
-        return erreur("date", "Une remise de chèques ne peut pas être datée d'un jour à venir.");
+        return erreur("date", tr!("Une remise de chèques ne peut pas être datée d'un jour à venir."));
     }
     exercices::verifier_ouvert(&tx, "date", &date)?;
     if d.cheques.is_empty() {
-        return erreur("cheques", "Le bordereau ne contient aucun chèque.");
+        return erreur("cheques", tr!("Le bordereau ne contient aucun chèque."));
     }
     for c in &d.cheques {
-        let nom = c.reference.as_deref().map(|r| format!("n° {r}")).unwrap_or_else(|| c.numero.clone());
+        let reference = c.reference.as_deref();
         if c.date > date {
-            return erreur("date", format!("La remise ne peut pas précéder la réception du chèque {nom} ({}).", date_fr(&c.date)));
+            let reception = date_fr(&c.date);
+            let message = match reference {
+                Some(r) => tr!("La remise ne peut pas précéder la réception du chèque n° {reference} ({date}).", reference = r, date = reception),
+                None => tr!("La remise ne peut pas précéder la réception du chèque {numero} ({date}).", numero = c.numero, date = reception),
+            };
+            return erreur("date", message);
         }
         if c.deposer_apres_le.as_deref().is_some_and(|a| a > date.as_str()) {
-            return erreur(
-                "cheques",
-                format!("Le chèque {nom} ne se remet pas en banque avant le {}.", date_fr(c.deposer_apres_le.as_deref().unwrap_or_default())),
-            );
+            let apres = date_fr(c.deposer_apres_le.as_deref().unwrap_or_default());
+            let message = match reference {
+                Some(r) => tr!("Le chèque n° {reference} ne se remet pas en banque avant le {date}.", reference = r, date = apres),
+                None => tr!("Le chèque {numero} ne se remet pas en banque avant le {date}.", numero = c.numero, date = apres),
+            };
+            return erreur("cheques", message);
         }
     }
     let numero = numerotation::prochain_numero(&tx, "remise_cheques", &date)?;

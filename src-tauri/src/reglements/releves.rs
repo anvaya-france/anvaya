@@ -11,78 +11,107 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
 
 use super::etats;
-use super::impression::{adresse_client, colonne, lieu_date, rendre, Tableau, Total};
+use super::impression::{adresse_client, colonne, langue_client, lieu_date, rendre, Tableau, Total};
 use super::model::ModeReleve;
 use crate::commun::audit::{self, ActionAudit};
+use crate::commun::{format, textes};
 use crate::email::envoi::{self as courriel, CanalEnvoi, Courriel, PreparationEnvoi, SaisieEnvoi};
 use crate::email::modeles::resoudre_avec;
 use crate::email::parametres as reglages_email;
 use crate::error::{AppError, Resultat};
+use crate::i18n::{langue_interface, Langue};
 use crate::impression::donnees::{emetteur_imprime, euros, iban_lisible, ligne_legale};
 use crate::impression::emetteur::{self, EmetteurFige};
 use crate::impression::fichiers::{self, empreinte};
+use crate::impression::libelles::{langue_typst, libelles};
 use crate::impression::pieces::{self, PdfPiece, TypePiece};
 use crate::relances::lettres::{formule_lettre, signature_email};
 use crate::relances::parametres::VARIABLES_RELEVE;
-use crate::relances::propositions::{email_client, libelle_nature, plus_jours};
-use crate::ventes::mentions::{date_fr, euros_fr};
+use crate::relances::propositions::{email_client, plus_jours};
+use crate::reglements::model::NatureEcheance;
+use crate::ventes::mentions::date_fr;
 use crate::ventes::repo::aujourd_hui;
+use crate::tr;
 
 fn annee(date: &str) -> String {
     date.get(0..4).unwrap_or("0000").to_string()
 }
 
-/// Montant, ou rien s'il est nul (colonnes clairsemées).
+/// Montant, ou rien s'il est nul (colonnes clairsemées) : états internes, en français.
 fn ou_vide(montant: i64) -> String {
     if montant == 0 { String::new() } else { euros(montant) }
 }
 
 /// « Au 13/12/2026, le solde de votre compte est de … en notre faveur. »
-fn phrase_solde(solde: i64, au: &str) -> String {
+fn phrase_solde(langue: Langue, solde: i64, au: &str) -> String {
+    let date = format::date(langue, au);
     match solde.cmp(&0) {
-        Ordering::Greater => format!("Au {}, le solde de votre compte est de {} en notre faveur.", date_fr(au), euros(solde)),
-        Ordering::Less => format!("Au {}, le solde de votre compte est de {} en votre faveur.", date_fr(au), euros(-solde)),
-        Ordering::Equal => format!("Au {}, votre compte est soldé.", date_fr(au)),
+        Ordering::Greater => tr!(langue; "Au {date}, le solde de votre compte est de {montant} en notre faveur.", date = date, montant = format::euros_imprime(langue, solde)),
+        Ordering::Less => tr!(langue; "Au {date}, le solde de votre compte est de {montant} en votre faveur.", date = date, montant = format::euros_imprime(langue, -solde)),
+        Ordering::Equal => tr!(langue; "Au {date}, votre compte est soldé.", date = date),
     }
 }
 
 /// Fin du relevé : IBAN pour régler s'il reste dû, contact.
-fn fin_de_lettre(conn: &Connection, e: &EmetteurFige, solde: i64) -> Resultat<Vec<String>> {
+fn fin_de_lettre(conn: &Connection, e: &EmetteurFige, solde: i64, langue: Langue) -> Resultat<Vec<String>> {
     let mut fin = Vec::new();
     if solde > 0
         && let Some(iban) = crate::parametres::banques::par_defaut(conn)?.and_then(|b| b.iban)
     {
-        fin.push(format!("Pour un règlement par virement : IBAN {}, en rappelant votre code client.", iban_lisible(&iban)));
+        fin.push(tr!(langue; "Pour un règlement par virement : IBAN {iban}, en rappelant votre code client.", iban = iban_lisible(&iban)));
     }
     fin.push(match e.societe.telephone.clone().filter(|t| !t.trim().is_empty()) {
-        Some(t) => format!("Pour toute question sur ce relevé, n'hésitez pas à nous contacter au {}.", t.trim()),
-        None => "Pour toute question sur ce relevé, n'hésitez pas à nous contacter.".into(),
+        Some(t) => tr!(langue; "Pour toute question sur ce relevé, n'hésitez pas à nous contacter au {telephone}.", telephone = t.trim()),
+        None => tr!(langue; "Pour toute question sur ce relevé, n'hésitez pas à nous contacter."),
     });
     Ok(fin)
 }
 
-/// Nom du PDF d'un relevé.
-fn nom_releve(mode: ModeReleve, client: &str, au: &str) -> String {
-    let titre = match mode {
-        ModeReleve::Releve => "Relevé de compte",
-        ModeReleve::Situation => "Situation de compte",
+/// Nom du PDF d'un relevé, dans la langue du client.
+fn nom_releve(langue: Langue, mode: ModeReleve, client: &str, au: &str) -> String {
+    let nom = match mode {
+        ModeReleve::Releve => tr!(langue, sens = "nom du fichier d'un relevé"; "Relevé de compte - {client} - {date}", client = client, date = au),
+        ModeReleve::Situation => tr!(langue, sens = "nom du fichier d'un relevé"; "Situation de compte - {client} - {date}", client = client, date = au),
     };
-    fichiers::nom_propre(&format!("{titre} - {client} - {au}"))
+    fichiers::nom_propre(&nom)
+}
+
+/// Pièce d'une échéance dans la situation de compte : une phrase par nature et litige.
+fn piece_echeance(langue: Langue, numero: &str, nature: Option<NatureEcheance>, litige: bool) -> String {
+    match (nature == Some(NatureEcheance::Retenue), litige) {
+        (false, false) => tr!(langue; "Facture {numero}", numero = numero),
+        (false, true) => tr!(langue; "Facture {numero} (en litige)", numero = numero),
+        (true, false) => tr!(langue; "Facture {numero} (retenue de garantie)", numero = numero),
+        (true, true) => tr!(langue; "Facture {numero} (retenue de garantie) (en litige)", numero = numero),
+    }
 }
 
 /// Relevé de compte (mouvements du `du` au `au`) ou situation de compte (éléments ouverts au
-/// `au`) d'un client, en lettre datée d'aujourd'hui.
+/// `au`) d'un client, en lettre datée d'aujourd'hui, dans la langue du client.
 pub fn pdf_releve(conn: &Connection, client_id: i64, mode: ModeReleve, du: &str, au: &str) -> Resultat<PdfPiece> {
     let jour = aujourd_hui();
+    let langue = langue_client(conn, client_id)?;
+    let (donnees, nom) = donnees_releve(conn, client_id, mode, du, au, &jour, langue)?;
+    let (octets, avertissements) = rendre(conn, "lettre", donnees, &format!("anvaya/releve/{client_id}/{au}"), &jour, langue)?;
+    Ok(PdfPiece { octets, nom, fige: false, avertissements, annee: annee(au) })
+}
+
+/// Données d'un relevé ou d'une situation de compte (`modeles/lettre.typ`) dans `langue`, datés
+/// du `jour`, et le nom de son PDF.
+pub(crate) fn donnees_releve(conn: &Connection, client_id: i64, mode: ModeReleve, du: &str, au: &str, jour: &str, langue: Langue) -> Resultat<(Value, String)> {
     let e = emetteur::actuel(conn)?;
+    let euros = |centimes: i64| format::euros_imprime(langue, centimes);
+    let ou_vide = |centimes: i64| if centimes == 0 { String::new() } else { euros(centimes) };
+    let date = |iso: &str| format::date(langue, iso);
+    let retard = |jours: i64| tr!(langue; "{jours} j", jours = jours);
     let (client_code, client_nom, objet, mut corps, tableau, mut conclusion, solde) = match mode {
         ModeReleve::Releve => {
-            let r = etats::releve(conn, client_id, du, au)?;
+            let r = etats::releve_dans(conn, client_id, du, au, langue)?;
             let veille = plus_jours(du, -1);
             let mut lignes = vec![vec![
                 String::new(),
                 String::new(),
-                format!("Solde au {}", date_fr(&veille)),
+                tr!(langue, sens = "solde comptable"; "Solde au {date}", date = date(&veille)),
                 String::new(),
                 String::new(),
                 String::new(),
@@ -90,10 +119,10 @@ pub fn pdf_releve(conn: &Connection, client_id: i64, mode: ModeReleve, du: &str,
             ]];
             lignes.extend(r.mouvements.iter().map(|m| {
                 vec![
-                    date_fr(&m.date),
+                    date(&m.date),
                     m.numero.clone().unwrap_or_default(),
                     m.libelle.clone(),
-                    m.echeance.as_deref().map(date_fr).unwrap_or_default(),
+                    m.echeance.as_deref().map(date).unwrap_or_default(),
                     ou_vide(m.debit),
                     ou_vide(m.credit),
                     euros(m.solde),
@@ -101,25 +130,25 @@ pub fn pdf_releve(conn: &Connection, client_id: i64, mode: ModeReleve, du: &str,
             }));
             let tableau = Tableau {
                 colonnes: vec![
-                    colonne("Date", Some(20.0), false),
-                    colonne("Pièce", Some(26.0), false),
-                    colonne("Libellé", None, false),
-                    colonne("Échéance", Some(20.0), false),
-                    colonne("Débit", Some(22.0), true),
-                    colonne("Crédit", Some(22.0), true),
-                    colonne("Solde", Some(23.0), true),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Date"), Some(20.0), false),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Pièce"), Some(26.0), false),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Libellé"), None, false),
+                    colonne(tr!(langue, sens = "échéance (date)"; "Échéance"), Some(20.0), false),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Débit"), Some(22.0), true),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Crédit"), Some(22.0), true),
+                    colonne(tr!(langue, sens = "solde comptable"; "Solde"), Some(23.0), true),
                 ],
                 lignes,
                 totaux: vec![
-                    Total { libelle: "Total des débits".into(), montant: euros(r.total_debit), fort: false },
-                    Total { libelle: "Total des crédits".into(), montant: euros(r.total_credit), fort: false },
-                    Total { libelle: format!("Solde au {}", date_fr(au)), montant: euros(r.solde_final), fort: true },
+                    Total { libelle: tr!(langue; "Total des débits"), montant: euros(r.total_debit), fort: false },
+                    Total { libelle: tr!(langue; "Total des crédits"), montant: euros(r.total_credit), fort: false },
+                    Total { libelle: tr!(langue, sens = "solde comptable"; "Solde au {date}", date = date(au)), montant: euros(r.solde_final), fort: true },
                 ],
                 pied: None,
             };
-            let corps = vec![format!("Voici le relevé de votre compte du {} au {}.", date_fr(du), date_fr(au))];
-            let objet = format!("Relevé de compte du {} au {}", date_fr(du), date_fr(au));
-            (r.client_code, r.client_nom, objet, corps, Some(tableau), vec![phrase_solde(r.solde_final, au)], r.solde_final)
+            let corps = vec![tr!(langue; "Voici le relevé de votre compte du {du} au {au}.", du = date(du), au = date(au))];
+            let objet = tr!(langue; "Relevé de compte du {du} au {au}", du = date(du), au = date(au));
+            (r.client_code, r.client_nom, objet, corps, Some(tableau), vec![phrase_solde(langue, r.solde_final, au)], r.solde_final)
         }
         ModeReleve::Situation => {
             let s = etats::situation(conn, client_id, au)?;
@@ -129,100 +158,108 @@ pub fn pdf_releve(conn: &Connection, client_id: i64, mode: ModeReleve, du: &str,
                 .map(|el| {
                     let numero = el.numero.clone().unwrap_or_default();
                     let piece = match el.type_element {
-                        "echeance" => format!(
-                            "Facture {numero}{}{}",
-                            el.nature.map(libelle_nature).unwrap_or_default(),
-                            if el.litige { " (en litige)" } else { "" }
-                        ),
-                        "avoir" => format!("Avoir {numero}"),
-                        _ => format!("Règlement {numero} non affecté"),
+                        "echeance" => piece_echeance(langue, &numero, el.nature, el.litige),
+                        "avoir" => tr!(langue, sens = "avoir (document)"; "Avoir {numero}", numero = numero),
+                        _ => tr!(langue, sens = "règlement client"; "Règlement {numero} non affecté", numero = numero),
                     };
                     vec![
                         piece,
-                        date_fr(&el.date),
-                        el.date_echeance.as_deref().map(date_fr).unwrap_or_default(),
+                        date(&el.date),
+                        el.date_echeance.as_deref().map(date).unwrap_or_default(),
                         euros(el.montant),
                         euros(el.reste),
-                        if el.jours_retard > 0 { format!("{} j", el.jours_retard) } else { String::new() },
+                        if el.jours_retard > 0 { retard(el.jours_retard) } else { String::new() },
                     ]
                 })
                 .collect();
             let mut totaux = Vec::new();
             if s.echu > 0 {
-                totaux.push(Total { libelle: "Échu".into(), montant: euros(s.echu), fort: false });
+                totaux.push(Total { libelle: tr!(langue, sens = "total d'une situation de compte, montant échu"; "Échu"), montant: euros(s.echu), fort: false });
             }
             if s.a_echoir > 0 {
-                totaux.push(Total { libelle: "À échoir".into(), montant: euros(s.a_echoir), fort: false });
+                totaux.push(Total { libelle: tr!(langue, sens = "total d'une situation de compte, montant à échoir"; "À échoir"), montant: euros(s.a_echoir), fort: false });
             }
             if s.credits > 0 {
-                totaux.push(Total { libelle: "Crédits à déduire".into(), montant: euros(-s.credits), fort: false });
+                totaux.push(Total { libelle: tr!(langue; "Crédits à déduire"), montant: euros(-s.credits), fort: false });
             }
-            totaux.push(Total { libelle: "Solde".into(), montant: euros(s.solde), fort: true });
+            totaux.push(Total { libelle: tr!(langue, sens = "solde comptable"; "Solde"), montant: euros(s.solde), fort: true });
             let vide = s.elements.is_empty();
             let corps = vec![if vide {
-                format!("Au {}, votre compte ne présente aucune facture restant à régler.", date_fr(au))
+                tr!(langue; "Au {date}, votre compte ne présente aucune facture restant à régler.", date = date(au))
             } else {
-                format!("Voici la situation de votre compte au {} : les factures restant à régler et, s'il y en a, les sommes à votre crédit.", date_fr(au))
+                tr!(
+                    langue;
+                    "Voici la situation de votre compte au {date} : les factures restant à régler et, s'il y en a, les sommes à votre crédit.",
+                    date = date(au)
+                )
             }];
             let mut conclusion = Vec::new();
             if !vide {
-                conclusion.push(phrase_solde(s.solde, au));
+                conclusion.push(phrase_solde(langue, s.solde, au));
             }
             if s.echu > 0 {
-                conclusion.push(format!("Nous vous remercions de bien vouloir régler les sommes échues ({}).", euros(s.echu)));
+                conclusion.push(tr!(langue; "Nous vous remercions de bien vouloir régler les sommes échues ({montant}).", montant = euros(s.echu)));
             }
             let tableau = (!vide).then(|| Tableau {
                 colonnes: vec![
-                    colonne("Pièce", None, false),
-                    colonne("Date", Some(20.0), false),
-                    colonne("Échéance", Some(20.0), false),
-                    colonne("Montant", Some(24.0), true),
-                    colonne("Reste dû", Some(24.0), true),
-                    colonne("Retard", Some(15.0), true),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Pièce"), None, false),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Date"), Some(20.0), false),
+                    colonne(tr!(langue, sens = "échéance (date)"; "Échéance"), Some(20.0), false),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Montant"), Some(24.0), true),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Reste dû"), Some(24.0), true),
+                    colonne(tr!(langue, sens = "colonne d'un relevé de compte"; "Retard"), Some(15.0), true),
                 ],
                 lignes,
                 totaux,
                 pied: None,
             });
-            (s.client_code, s.client_nom, format!("Situation de compte au {}", date_fr(au)), corps, tableau, conclusion, s.solde)
+            (s.client_code, s.client_nom, tr!(langue; "Situation de compte au {date}", date = date(au)), corps, tableau, conclusion, s.solde)
         }
     };
-    corps.insert(0, formule_lettre(conn, client_id)?);
-    conclusion.extend(fin_de_lettre(conn, &e, solde)?);
-    let imprime = emetteur_imprime(&e, None);
+    corps.insert(0, formule_lettre(conn, client_id, langue)?);
+    conclusion.extend(fin_de_lettre(conn, &e, solde, langue)?);
+    let imprime = emetteur_imprime(langue, &e, None);
     let donnees = json!({
+        "langue": langue_typst(langue),
+        "libelles": libelles(langue),
         "rappel": objet,
         "filigrane": Value::Null,
-        "ligneLegale": ligne_legale(&e),
+        "ligneLegale": ligne_legale(langue, &e),
         "signature": [imprime.nom.clone()],
         "emetteur": imprime,
         "destinataire": { "nom": client_nom, "lignes": adresse_client(conn, client_id, &client_nom)? },
-        "lieuDate": lieu_date(&e, &jour),
-        "reference": format!("Votre code client : {client_code}"),
+        "lieuDate": lieu_date(&e, jour, langue),
+        "reference": tr!(langue; "Votre code client : {code}", code = client_code),
         "objet": objet,
         "corps": corps,
         "tableau": tableau,
         "conclusion": conclusion,
     });
-    let (octets, avertissements) = rendre(conn, "lettre", donnees, &format!("anvaya/releve/{client_id}/{au}"), &jour)?;
-    Ok(PdfPiece { octets, nom: nom_releve(mode, &client_nom, au), fige: false, avertissements, annee: annee(au) })
+    Ok((donnees, nom_releve(langue, mode, &client_nom, au)))
 }
 
 /// Le dernier relevé envoyé à un client (archivé à l'envoi).
 pub fn dernier_envoye(conn: &Connection, client_id: i64) -> Resultat<PdfPiece> {
     let (octets, nom, cree_le) =
-        pieces::dernier(conn, TypePiece::Releve, client_id)?.ok_or_else(|| AppError::validation("id", "Aucun relevé n'a été envoyé à ce client."))?;
+        pieces::dernier(conn, TypePiece::Releve, client_id)?.ok_or_else(|| AppError::validation("id", tr!("Aucun relevé n'a été envoyé à ce client.")))?;
     Ok(PdfPiece { octets, nom, fige: true, avertissements: Vec::new(), annee: annee(&cree_le) })
 }
 
-/// Données d'un état (`modeles/etat.typ`) en paysage.
-fn donnees_etat(e: &EmetteurFige, titre: &str, au: &str, jour: &str, tableau: Tableau, notes: Vec<String>) -> Value {
-    let sous_titre = if au == jour { format!("Au {}", date_fr(au)) } else { format!("Au {} · établi le {}", date_fr(au), date_fr(jour)) };
+/// Données d'un état (`modeles/etat.typ`) en paysage ; `rappel` : le titre et sa date, en une phrase.
+fn donnees_etat(e: &EmetteurFige, titre: &str, rappel: String, au: &str, jour: &str, tableau: Tableau, notes: Vec<String>) -> Value {
+    let sous_titre = if au == jour {
+        tr!("Au {date}", date = date_fr(au))
+    } else {
+        tr!("Au {date} · établi le {jour}", date = date_fr(au), jour = date_fr(jour))
+    };
+    let langue = langue_interface();
     json!({
-        "rappel": format!("{titre} au {}", date_fr(au)),
+        "langue": langue_typst(langue),
+        "libelles": libelles(langue),
+        "rappel": rappel,
         "filigrane": Value::Null,
-        "ligneLegale": ligne_legale(e),
-        "emetteur": emetteur_imprime(e, None),
+        "ligneLegale": ligne_legale(langue, e),
+        "emetteur": emetteur_imprime(langue, e, None),
         "paysage": true,
         "titre": titre,
         "sousTitre": sous_titre,
@@ -234,9 +271,9 @@ fn donnees_etat(e: &EmetteurFige, titre: &str, au: &str, jour: &str, tableau: Ta
 /// Note des états reconstitués à une date passée ou à venir.
 fn note_date(au: &str, jour: &str) -> Option<String> {
     (au != jour).then(|| {
-        format!(
-            "Situation au {} : factures, avoirs et règlements datés de ce jour ou d'avant, affectations et rejets connus à cette date.",
-            date_fr(au)
+        tr!(
+            "Situation au {date} : factures, avoirs et règlements datés de ce jour ou d'avant, affectations et rejets connus à cette date.",
+            date = date_fr(au)
         )
     })
 }
@@ -249,16 +286,16 @@ pub fn pdf_balance_agee(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
     let t = &b.total;
     let tableau = Tableau {
         colonnes: vec![
-            colonne("Code", Some(22.0), false),
-            colonne("Client", None, false),
-            colonne("Non échu", Some(24.0), true),
-            colonne("1 à 30 j", Some(24.0), true),
-            colonne("31 à 60 j", Some(24.0), true),
-            colonne("61 à 90 j", Some(24.0), true),
-            colonne("Plus de 90 j", Some(24.0), true),
-            colonne("Total dû", Some(26.0), true),
-            colonne("Crédits", Some(24.0), true),
-            colonne("Solde", Some(26.0), true),
+            colonne(tr!("Code"), Some(22.0), false),
+            colonne(tr!("Client"), None, false),
+            colonne(tr!("Non échu"), Some(24.0), true),
+            colonne(tr!("1 à 30 j"), Some(24.0), true),
+            colonne(tr!("31 à 60 j"), Some(24.0), true),
+            colonne(tr!("61 à 90 j"), Some(24.0), true),
+            colonne(tr!("Plus de 90 j"), Some(24.0), true),
+            colonne(tr!("Total dû"), Some(26.0), true),
+            colonne(tr!("Crédits"), Some(24.0), true),
+            colonne(tr!(sens = "solde comptable"; "Solde"), Some(26.0), true),
         ],
         lignes: b
             .lignes
@@ -281,7 +318,11 @@ pub fn pdf_balance_agee(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
         totaux: Vec::new(),
         pied: Some(vec![
             String::new(),
-            format!("Total ({} client{})", b.lignes.len(), if b.lignes.len() > 1 { "s" } else { "" }),
+            if b.lignes.len() > 1 {
+                tr!("Total ({nombre} clients)", nombre = b.lignes.len())
+            } else {
+                tr!("Total ({nombre} client)", nombre = b.lignes.len())
+            },
             euros(t.non_echu),
             euros(t.de1a30),
             euros(t.de31a60),
@@ -293,13 +334,16 @@ pub fn pdf_balance_agee(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
         ]),
     };
     let mut notes = vec![
-        "Reste dû par ancienneté du retard, compté à partir de l'échéance (reportée s'il y a lieu). Retenues de garantie comprises.".to_string(),
-        "Crédits : avoirs non imputés et règlements non affectés. Solde : total dû moins crédits.".to_string(),
+        tr!("Reste dû par ancienneté du retard, compté à partir de l'échéance (reportée s'il y a lieu). Retenues de garantie comprises."),
+        tr!("Crédits : avoirs non imputés et règlements non affectés. Solde : total dû moins crédits."),
     ];
     notes.extend(note_date(au, &jour));
-    let donnees = donnees_etat(&e, "Balance âgée des clients", au, &jour, tableau, notes);
-    let (octets, avertissements) = rendre(conn, "etat", donnees, &format!("anvaya/balance-agee/{au}"), &jour)?;
-    Ok(PdfPiece { octets, nom: fichiers::nom_propre(&format!("Balance âgée des clients - {au}")), fige: false, avertissements, annee: annee(au) })
+    let rappel = tr!("Balance âgée des clients au {date}", date = date_fr(au));
+    let donnees = donnees_etat(&e, &tr!("Balance âgée des clients"), rappel, au, &jour, tableau, notes);
+    let (octets, avertissements) = rendre(conn, "etat", donnees, &format!("anvaya/balance-agee/{au}"), &jour, langue_interface())?;
+    // i18n-ignorer : nom de fichier (phase 4)
+    let nom = fichiers::nom_propre(&format!("Balance âgée des clients - {au}"));
+    Ok(PdfPiece { octets, nom, fige: false, avertissements, annee: annee(au) })
 }
 
 /// Liste des débiteurs à la date `au`.
@@ -307,30 +351,30 @@ pub fn pdf_debiteurs(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
     let jour = aujourd_hui();
     let liste = etats::debiteurs(conn, au)?;
     let e = emetteur::actuel(conn)?;
-    let jours = |j: Option<i64>| j.map(|j| format!("{j} j")).unwrap_or_default();
+    let jours = |j: Option<i64>| j.map(|j| tr!("{jours} j", jours = j)).unwrap_or_default();
     let tableau = Tableau {
         colonnes: vec![
-            colonne("Client", None, false),
-            colonne("Téléphone", Some(27.0), false),
-            colonne("Dû", Some(23.0), true),
-            colonne("Échu", Some(23.0), true),
-            colonne("Factures", Some(15.0), true),
-            colonne("Plus ancienne échéance", Some(22.0), false),
-            colonne("Retard max.", Some(16.0), true),
-            colonne("Délai moyen", Some(16.0), true),
-            colonne("Dernier règlement", Some(21.0), false),
-            colonne("Dernière relance", Some(27.0), false),
+            colonne(tr!("Client"), None, false),
+            colonne(tr!("Téléphone"), Some(27.0), false),
+            colonne(tr!("Dû"), Some(23.0), true),
+            colonne(tr!("Échu"), Some(23.0), true),
+            colonne(tr!("Factures"), Some(15.0), true),
+            colonne(tr!("Plus ancienne échéance"), Some(22.0), false),
+            colonne(tr!("Retard max."), Some(16.0), true),
+            colonne(tr!("Délai moyen"), Some(16.0), true),
+            colonne(tr!(sens = "règlement client"; "Dernier règlement"), Some(21.0), false),
+            colonne(tr!("Dernière relance"), Some(27.0), false),
         ],
         lignes: liste
             .iter()
             .map(|d| {
-                let mut client = format!("{} ({})", d.client_nom, d.client_code);
-                if d.litige {
-                    client.push_str(" · litige");
-                }
-                if d.relances_suspendues {
-                    client.push_str(" · relances suspendues");
-                }
+                let (nom, code) = (&d.client_nom, &d.client_code);
+                let client = match (d.litige, d.relances_suspendues) {
+                    (false, false) => format!("{nom} ({code})"),
+                    (true, false) => tr!("{client} ({code}) · litige", client = nom, code = code),
+                    (false, true) => tr!("{client} ({code}) · relances suspendues", client = nom, code = code),
+                    (true, true) => tr!("{client} ({code}) · litige · relances suspendues", client = nom, code = code),
+                };
                 vec![
                     client,
                     d.telephone.clone().unwrap_or_default(),
@@ -338,11 +382,11 @@ pub fn pdf_debiteurs(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
                     ou_vide(d.echu),
                     d.nombre_factures.to_string(),
                     d.plus_ancienne_echeance.as_deref().map(date_fr).unwrap_or_default(),
-                    if d.retard_max > 0 { format!("{} j", d.retard_max) } else { String::new() },
+                    if d.retard_max > 0 { tr!("{jours} j", jours = d.retard_max) } else { String::new() },
                     jours(d.delai_moyen),
                     d.dernier_reglement.as_deref().map(date_fr).unwrap_or_default(),
                     match (&d.derniere_relance_niveau, &d.derniere_relance_date) {
-                        (Some(n), Some(date)) => format!("Niveau {n}, {}", date_fr(date)),
+                        (Some(n), Some(date)) => tr!("Niveau {niveau}, {date}", niveau = n, date = date_fr(date)),
                         _ => String::new(),
                     },
                 ]
@@ -350,7 +394,11 @@ pub fn pdf_debiteurs(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
             .collect(),
         totaux: Vec::new(),
         pied: Some(vec![
-            format!("Total ({} débiteur{})", liste.len(), if liste.len() > 1 { "s" } else { "" }),
+            if liste.len() > 1 {
+                tr!("Total ({nombre} débiteurs)", nombre = liste.len())
+            } else {
+                tr!("Total ({nombre} débiteur)", nombre = liste.len())
+            },
             String::new(),
             euros(liste.iter().map(|d| d.du).sum()),
             euros(liste.iter().map(|d| d.echu).sum()),
@@ -363,32 +411,38 @@ pub fn pdf_debiteurs(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
         ]),
     };
     let mut notes = vec![
-        "Le plus échu d'abord. Délai moyen : jours entre la facture et son règlement, sur les 12 derniers mois, pondérés par les montants.".to_string(),
+        tr!("Le plus échu d'abord. Délai moyen : jours entre la facture et son règlement, sur les 12 derniers mois, pondérés par les montants."),
     ];
     notes.extend(note_date(au, &jour));
-    let donnees = donnees_etat(&e, "Débiteurs", au, &jour, tableau, notes);
-    let (octets, avertissements) = rendre(conn, "etat", donnees, &format!("anvaya/debiteurs/{au}"), &jour)?;
-    Ok(PdfPiece { octets, nom: fichiers::nom_propre(&format!("Débiteurs - {au}")), fige: false, avertissements, annee: annee(au) })
+    let rappel = tr!("Débiteurs au {date}", date = date_fr(au));
+    let donnees = donnees_etat(&e, &tr!("Débiteurs"), rappel, au, &jour, tableau, notes);
+    let (octets, avertissements) = rendre(conn, "etat", donnees, &format!("anvaya/debiteurs/{au}"), &jour, langue_interface())?;
+    // i18n-ignorer : nom de fichier (phase 4)
+    let nom = fichiers::nom_propre(&format!("Débiteurs - {au}"));
+    Ok(PdfPiece { octets, nom, fige: false, avertissements, annee: annee(au) })
 }
 
 // ---------------------------------------------------------------------------
 // Envoi par email
 // ---------------------------------------------------------------------------
 
-/// Objet et texte de l'email d'un relevé (Préférences › Relances), variables remplacées.
-fn textes_email(conn: &Connection, client_id: i64, client_nom: &str, solde: i64, au: &str) -> Resultat<(String, String)> {
+/// Objet et texte de l'email d'un relevé (Préférences › Relances), variables remplacées dans
+/// `langue`, celle du client. Les textes sont pris dans leur traduction, sinon en français.
+fn textes_email(conn: &Connection, client_id: i64, client_nom: &str, solde: i64, au: &str, langue: Langue) -> Resultat<(String, String)> {
     let p = crate::relances::parametres::lire(conn)?;
     let e = emetteur::actuel(conn)?;
     let contact: Option<i64> =
         conn.query_row("SELECT id FROM contacts WHERE client_id = ?1 AND principal = 1", [client_id], |r| r.get(0)).optional()?;
     let mut v: HashMap<&'static str, String> = HashMap::new();
-    v.insert("formule", courriel::formule_client(conn, client_id, contact)?);
+    v.insert("formule", courriel::formule_client(conn, client_id, contact, langue)?);
     v.insert("client", client_nom.to_string());
     v.insert("entreprise", e.societe.nom_commercial.clone().unwrap_or_else(|| e.nom_legal.clone()));
-    v.insert("solde", euros_fr(solde));
-    v.insert("date", date_fr(au));
-    v.insert("signature", signature_email(conn, &e)?);
-    Ok((resoudre_avec(&p.objet_releve, &v, VARIABLES_RELEVE).trim().to_string(), resoudre_avec(&p.corps_releve, &v, VARIABLES_RELEVE)))
+    v.insert("solde", format::euros(langue, solde));
+    v.insert("date", format::date(langue, au));
+    v.insert("signature", signature_email(conn, &e, langue)?);
+    let objet = textes::traduit(conn, "parametres_relances", 1, "objet_releve", langue, &p.objet_releve);
+    let corps = textes::traduit(conn, "parametres_relances", 1, "corps_releve", langue, &p.corps_releve);
+    Ok((resoudre_avec(&objet, &v, VARIABLES_RELEVE).trim().to_string(), resoudre_avec(&corps, &v, VARIABLES_RELEVE)))
 }
 
 /// Nom et solde du client à la date `au` (le solde est le même en relevé et en situation).
@@ -402,7 +456,8 @@ fn nom_et_solde(conn: &Connection, client_id: i64, au: &str) -> Resultat<(String
 pub fn preparer_envoi(conn: &Connection, chemin_base: &Path, client_id: i64, mode: ModeReleve, au: &str) -> Resultat<PreparationEnvoi> {
     let p = reglages_email::lire(conn, chemin_base)?;
     let (client_nom, solde) = nom_et_solde(conn, client_id, au)?;
-    let (objet, corps) = textes_email(conn, client_id, &client_nom, solde, au)?;
+    let langue = langue_client(conn, client_id)?;
+    let (objet, corps) = textes_email(conn, client_id, &client_nom, solde, au, langue)?;
     Ok(PreparationEnvoi {
         a: email_client(conn, client_id)?.unwrap_or_default(),
         cc: String::new(),
@@ -411,7 +466,7 @@ pub fn preparer_envoi(conn: &Connection, chemin_base: &Path, client_id: i64, mod
         modele_id: None,
         objet,
         corps,
-        piece_jointe: courriel::nom_ascii(&nom_releve(mode, &client_nom, au)),
+        piece_jointe: courriel::nom_ascii(&nom_releve(langue, mode, &client_nom, au)),
         fige: false,
         configure: p.configure,
         expediteur: p.expediteur_email.clone(),
@@ -444,16 +499,16 @@ pub fn preparer_message(
 ) -> Resultat<PretReleve> {
     let p = reglages_email::lire(conn, chemin_base)?;
     if !p.configure {
-        return Err(AppError::validation("email", "L'envoi d'emails n'est pas réglé : Préférences › Email."));
+        return Err(AppError::validation("email", tr!("L'envoi d'emails n'est pas réglé : Préférences › Email.")));
     }
     let a = courriel::adresses(&saisie.a, "a")?;
     if a.is_empty() {
-        return Err(AppError::validation("a", "Indiquez au moins un destinataire."));
+        return Err(AppError::validation("a", tr!("Indiquez au moins un destinataire.")));
     }
     let cc = courriel::adresses(&saisie.cc, "cc")?;
     let objet = saisie.objet.trim().to_string();
     if objet.is_empty() {
-        return Err(AppError::validation("objet", "L'objet est obligatoire."));
+        return Err(AppError::validation("objet", tr!("L'objet est obligatoire.")));
     }
     let corps = saisie.corps.trim_end().to_string();
     let pdf = pdf_releve(conn, client_id, mode, du, au)?;
@@ -464,9 +519,10 @@ pub fn preparer_message(
     let pieces_jointes = vec![(piece.clone(), pdf.octets.clone())];
     let (canal, destinataires) =
         courriel::construire_canal(conn, chemin_base, &p, &de, &Courriel { a: &a, cc: &cc, objet: &objet, corps: &corps, pieces: &pieces_jointes }, &message_id)?;
+    // Libellé du journal des e-mails, à l'écran : langue de l'interface.
     let libelle = match mode {
-        ModeReleve::Releve => format!("Relevé du {} au {}", date_fr(du), date_fr(au)),
-        ModeReleve::Situation => format!("Situation au {}", date_fr(au)),
+        ModeReleve::Releve => tr!("Relevé du {du} au {au}", du = date_fr(du), au = date_fr(au)),
+        ModeReleve::Situation => tr!("Situation au {date}", date = date_fr(au)),
     };
     Ok(PretReleve { canal, client_id, libelle, destinataires, objet, corps, piece: pdf.nom, octets: pdf.octets, message_id })
 }
@@ -505,4 +561,78 @@ pub fn journaliser(conn: &mut Connection, pret: &PretReleve, erreur: Option<&str
     }
     tx.commit()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests_langue {
+    use super::*;
+    use crate::db::ouvrir_en_memoire;
+    use crate::reglements::impression::pseudo::{donnees_lettre, texte_lettre, verifier};
+    use crate::reglements::model::{SaisieAffectation, SaisieReglement};
+    use crate::ventes::model::SaisieLigne;
+    use crate::ventes::tests::{entreprise, facture, societe_complete, taux};
+
+    #[test]
+    fn releve_et_situation_dans_la_langue_du_client() {
+        let mut conn = ouvrir_en_memoire();
+        societe_complete(&conn);
+        let hotel = entreprise(&mut conn, "Hôtel du Lac", None);
+        let t20 = taux(&conn, 2000);
+        let jour = aujourd_hui();
+        let il_y_a = |n: i64| plus_jours(&jour, -n);
+        let f = crate::ventes::repo::creer(&mut conn, facture(hotel, vec![SaisieLigne::libre("Travaux", 1_000, 1_000_00 * 100, t20)])).unwrap();
+        let f = crate::ventes::emission::emettre(&mut conn, f.id, Some(il_y_a(40))).unwrap();
+        let echeance = f.paiement.as_ref().unwrap().echeances[0].id;
+        let r = crate::reglements::repo::creer(
+            &mut conn,
+            SaisieReglement {
+                client_id: Some(hotel),
+                date: il_y_a(20),
+                moyen: "cheque".into(),
+                montant: 400_00,
+                reference: Some("1234567".into()),
+                banque_emettrice: Some("LCL".into()),
+                affectations: vec![SaisieAffectation { echeance_id: echeance, montant: 400_00 }],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let numeros = [f.numero.clone().unwrap(), r.resume.numero.clone()];
+
+        // Le français ne change pas.
+        let (fr, nom) = donnees_releve(&conn, hotel, ModeReleve::Releve, &il_y_a(60), &jour, &jour, Langue::Fr).unwrap();
+        assert!(nom.starts_with("Relevé de compte - Hôtel du Lac - "), "{nom}");
+        assert_eq!(fr["tableau"]["lignes"][2][2], "Règlement par chèque n°\u{a0}1234567 (LCL)");
+        assert_eq!(fr["conclusion"][0], format!("Au {}, le solde de votre compte est de 800,00\u{a0}€ en notre faveur.", format::date(Langue::Fr, &jour)));
+
+        // Pseudo-langue : relevé de compte, puis situation de compte.
+        let (d, nom) = donnees_releve(&conn, hotel, ModeReleve::Releve, &il_y_a(60), &jour, &jour, Langue::Pseudo).unwrap();
+        assert!(nom.starts_with("⟦Relevé de compte - Hôtel du Lac"), "{nom}");
+        let mut donnees = donnees_lettre(&d);
+        donnees.extend(numeros.iter().cloned());
+        verifier(
+            &texte_lettre(&d),
+            &[
+                "Madame, Monsieur,", "Voici le relevé de votre compte", "Relevé de compte du", "Votre code client :", "Date", "Pièce", "Libellé",
+                "Échéance", "Débit", "Crédit", "Solde", "Solde au", "Facture", "Règlement par chèque n°", "Total des débits", "Total des crédits",
+                "Au ", "Pour toute question sur ce relevé", "Objet :", "Lyon, le",
+            ],
+            &donnees,
+        );
+        let (d, nom) = donnees_releve(&conn, hotel, ModeReleve::Situation, &jour, &jour, &jour, Langue::Pseudo).unwrap();
+        assert!(nom.starts_with("⟦Situation de compte - Hôtel du Lac"), "{nom}");
+        let mut donnees = donnees_lettre(&d);
+        donnees.extend(numeros.iter().cloned());
+        verifier(
+            &texte_lettre(&d),
+            &["Voici la situation de votre compte", "Situation de compte au", "Pièce", "Montant", "Reste dû", "Retard", "Facture", "40 j", "Échu", "Solde", "Nous vous remercions de bien vouloir régler"],
+            &donnees,
+        );
+
+        // E-mail du relevé : les variables (formule, solde, date) dans la langue du client, comme
+        // les textes de Préférences › Relances (sans traduction : le français encadré).
+        let (objet, corps) = textes_email(&conn, hotel, "Hôtel du Lac", 800_00, &jour, Langue::Pseudo).unwrap();
+        assert!(corps.contains("⟦Madame, Monsieur,"), "{corps}");
+        assert!(objet.starts_with('⟦') && corps.starts_with('⟦'), "{objet}\n{corps}");
+    }
 }

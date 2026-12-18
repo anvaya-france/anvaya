@@ -5,6 +5,7 @@ use rusqlite::Connection;
 
 use super::texte;
 use crate::error::Resultat;
+use crate::tr;
 use crate::expression::syntaxe::{parcourir, Genre};
 use crate::expression::Expression;
 
@@ -47,11 +48,11 @@ fn formules_hors(conn: &Connection, hors: Option<i64>, emplacement: Option<&str>
     };
     for (table, colonne, modele) in COLONNES {
         let filtre = match (hors, *table) {
-            (Some(m), "regles") => format!(
+            (Some(m), "regles") => format!( // i18n-ignorer : SQL
                 " AND modele_configuration_id IS NOT {m} AND (modele_configuration_id IS NULL OR modele_configuration_id NOT IN {proprietaires})"
             ),
-            (Some(m), "modeles_configuration") => format!(" AND id <> {m} AND id NOT IN {proprietaires}"),
-            (Some(m), "modeles_sous_produits") => format!(" AND modele_id <> {m} AND modele_id NOT IN {proprietaires}"),
+            (Some(m), "modeles_configuration") => format!(" AND id <> {m} AND id NOT IN {proprietaires}"), // i18n-ignorer : SQL
+            (Some(m), "modeles_sous_produits") => format!(" AND modele_id <> {m} AND modele_id NOT IN {proprietaires}"), // i18n-ignorer : SQL
             _ => String::new(),
         };
         let mut stmt = conn.prepare(&format!("SELECT {colonne} FROM {table} WHERE {colonne} IS NOT NULL AND trim({colonne}) <> ''{filtre}"))?;
@@ -163,7 +164,7 @@ pub fn litteraux_de(conn: &Connection, question: &str, reponse: &str) -> Resulta
         let v = v?;
         let dans_liste = serde_json::from_str::<Vec<String>>(&v).is_ok_and(|l| l.iter().any(|x| x.eq_ignore_ascii_case(reponse)));
         if v.trim().eq_ignore_ascii_case(reponse) || dans_liste {
-            let t = format!("{question} = {v} (grille de prix)");
+            let t = tr!("{question} = {valeur} (grille de prix)", question = question, valeur = v);
             if !textes.contains(&t) {
                 textes.push(t);
             }
@@ -183,7 +184,8 @@ pub fn regles_visant(conn: &Connection, code: &str, question: bool) -> Resultat<
               WHERE r.action IN {actions} AND r.cible = ?1 COLLATE NOCASE ORDER BY m.nom, r.nom"
         ))?
         .query_map([code], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
-        .map(|x| x.map(|(r, m)| if m.is_empty() { format!("règle « {r} »") } else { format!("règle « {r} » du modèle « {m} »") }))
+        // Désignation d'une règle, glissée dans « … est visée par la {regle} … » (sans article).
+        .map(|x| x.map(|(r, m)| if m.is_empty() { tr!("règle « {regle} »", regle = r) } else { tr!("règle « {regle} » du modèle « {modele} »", regle = r, modele = m) }))
         .collect::<rusqlite::Result<_>>()?;
     Ok(liste)
 }
@@ -205,7 +207,7 @@ pub fn reponse_nommee(conn: &Connection, question: &str, reponse: &str) -> Resul
             }
         });
         if trouve {
-            textes.push(format!("règle « {nom} » ({t})"));
+            textes.push(tr!("règle « {regle} » ({formule})", regle = nom, formule = t));
         }
     }
     let defauts: Vec<(String, String)> = conn
@@ -220,14 +222,9 @@ pub fn reponse_nommee(conn: &Connection, question: &str, reponse: &str) -> Resul
         // Choix multiple : « a;b » (sixième audit : seul le texte entier était comparé).
         let dans_choix = v.split(';').any(|x| x.trim().eq_ignore_ascii_case(reponse));
         if v.trim().eq_ignore_ascii_case(reponse) || dans_liste || dans_choix {
-            textes.push(format!("réponse par défaut de l'article « {article} »"));
+            textes.push(tr!("réponse par défaut de l'article « {article} »", article = article));
         }
     }
     Ok(textes)
 }
 
-/// Message de refus : combien de formules, et un exemple.
-pub fn message(quoi: &str, usages: &[String], action: &str) -> String {
-    let exemple = usages.first().map(|u| format!(" (par exemple : {u})")).unwrap_or_default();
-    format!("{quoi} est utilisée par {} formule(s){exemple} : {action} impossible tant qu'elles l'utilisent.", usages.len())
-}

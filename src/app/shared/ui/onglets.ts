@@ -79,7 +79,7 @@ export class OngletsComponent {
 
   readonly onglets = input.required<readonly Onglet[]>();
   readonly actif = model.required<string>();
-  readonly libelle = input("Sections de la fiche");
+  readonly libelle = input($localize`Sections de la fiche`);
   /** Paramètre d'adresse qui garde l'onglet ouvert (`null` : aucun). */
   readonly parametre = input<string | null>("onglet");
 

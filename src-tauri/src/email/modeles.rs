@@ -8,33 +8,36 @@ use serde::{Deserialize, Serialize};
 
 use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
+use crate::tr;
 
-/// Variables des modèles et leur description.
-pub const VARIABLES: &[(&str, &str)] = &[
-    ("type_document", "Type du document (devis, facture…)"),
-    ("numero", "Numéro du document"),
-    ("date", "Date du document"),
-    ("objet", "Objet du document"),
-    ("reference_client", "Référence donnée par le client"),
-    ("total_ht", "Total HT"),
-    ("total_ttc", "Total TTC"),
-    ("net_a_payer", "Net à payer (après retenue de garantie)"),
-    ("echeance", "Date d'échéance (facture)"),
-    ("validite", "Fin de validité (devis)"),
-    ("client", "Nom du client"),
-    ("code_client", "Code du client"),
-    ("contact", "Nom du contact"),
-    ("formule", "Formule d'appel : « Bonjour Madame Roux, » ou « Madame, Monsieur, »"),
-    ("entreprise", "Nom de votre entreprise"),
-    ("telephone", "Téléphone de l'entreprise"),
-    ("email", "Email de l'entreprise"),
-    ("site_web", "Site web de l'entreprise"),
-    ("commercial", "Nom du commercial"),
-    ("signature", "Signature des réglages email"),
-    ("fournisseur", "Nom du fournisseur (demande de prix, commande fournisseur)"),
-    ("notre_numero_client", "Notre numéro de client chez le fournisseur"),
-    ("livraison", "Date de livraison souhaitée (commande fournisseur)"),
-];
+/// Variables des modèles et leur description (affichée dans Paramètres › Modèles d'email).
+pub fn variables() -> Vec<(&'static str, String)> {
+    vec![
+        ("type_document", tr!("Type du document (devis, facture…)")),
+        ("numero", tr!("Numéro du document")),
+        ("date", tr!("Date du document")),
+        ("objet", tr!("Objet du document")),
+        ("reference_client", tr!("Référence donnée par le client")),
+        ("total_ht", tr!("Total HT")),
+        ("total_ttc", tr!("Total TTC")),
+        ("net_a_payer", tr!("Net à payer (après retenue de garantie)")),
+        ("echeance", tr!("Date d'échéance (facture)")),
+        ("validite", tr!("Fin de validité (devis)")),
+        ("client", tr!("Nom du client")),
+        ("code_client", tr!("Code du client")),
+        ("contact", tr!("Nom du contact")),
+        ("formule", tr!("Formule d'appel : « Bonjour Madame Roux, » ou « Madame, Monsieur, »")),
+        ("entreprise", tr!("Nom de votre entreprise")),
+        ("telephone", tr!("Téléphone de l'entreprise")),
+        ("email", tr!("Email de l'entreprise")),
+        ("site_web", tr!("Site web de l'entreprise")),
+        ("commercial", tr!("Nom du commercial")),
+        ("signature", tr!("Signature des réglages email")),
+        ("fournisseur", tr!("Nom du fournisseur (demande de prix, commande fournisseur)")),
+        ("notre_numero_client", tr!("Notre numéro de client chez le fournisseur")),
+        ("livraison", tr!("Date de livraison souhaitée (commande fournisseur)")),
+    ]
+}
 
 /// Types de documents d'un modèle.
 pub const TYPES: &[&str] = &["devis", "commande_client", "bon_livraison", "facture", "avoir", "demande_prix", "commande_fournisseur"];
@@ -68,22 +71,22 @@ fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
 /// Découpe un texte en morceaux littéraux et variables ; refuse une variable inconnue ou une
 /// accolade non fermée.
 fn morceaux(texte: &str) -> Result<Vec<(bool, &str)>, String> {
-    morceaux_avec(texte, VARIABLES)
+    morceaux_avec(texte, &variables())
 }
 
 /// Comme `morceaux`, avec une autre liste de variables (relances, relevés : phase 6).
-fn morceaux_avec<'a>(texte: &'a str, variables: &[(&str, &str)]) -> Result<Vec<(bool, &'a str)>, String> {
+fn morceaux_avec<'a, D>(texte: &'a str, variables: &[(&str, D)]) -> Result<Vec<(bool, &'a str)>, String> {
     let mut sortie = Vec::new();
     let mut reste = texte;
     while let Some(debut) = reste.find('{') {
         sortie.push((false, &reste[..debut]));
         let apres = &reste[debut + 1..];
         let Some(fin) = apres.find('}') else {
-            return Err("Accolade « { » non fermée.".into());
+            return Err(tr!("Accolade « { » non fermée."));
         };
         let nom = &apres[..fin];
         if !variables.iter().any(|(v, _)| *v == nom) {
-            return Err(format!("Variable inconnue : {{{nom}}}."));
+            return Err(tr!("Variable inconnue : {variable}.", variable = format!("{{{nom}}}")));
         }
         sortie.push((true, nom));
         reste = &apres[fin + 1..];
@@ -98,12 +101,12 @@ pub fn verifier(texte: &str, champ: &str) -> Resultat<()> {
 }
 
 /// Vérifie un texte qui utilise une autre liste de variables (relances, relevés).
-pub fn verifier_avec(texte: &str, champ: &str, variables: &[(&str, &str)]) -> Resultat<()> {
+pub fn verifier_avec<D>(texte: &str, champ: &str, variables: &[(&str, D)]) -> Resultat<()> {
     morceaux_avec(texte, variables).map(|_| ()).map_err(|m| AppError::validation(champ, m))
 }
 
 /// Remplace les variables d'une autre liste ; une variable sans valeur disparaît.
-pub fn resoudre_avec(texte: &str, valeurs: &HashMap<&str, String>, variables: &[(&str, &str)]) -> String {
+pub fn resoudre_avec<D>(texte: &str, valeurs: &HashMap<&str, String>, variables: &[(&str, D)]) -> String {
     match morceaux_avec(texte, variables) {
         Ok(m) => m.into_iter().map(|(variable, t)| if variable { valeurs.get(t).cloned().unwrap_or_default() } else { t.to_string() }).collect(),
         Err(_) => texte.to_string(),
@@ -156,20 +159,20 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<Option<ModeleEmail>> {
 
 pub fn enregistrer(conn: &mut Connection, saisie: ModeleEmail) -> Resultat<i64> {
     let Some(nom) = texte(Some(saisie.nom)) else {
-        return erreur("nom", "Le nom du modèle est obligatoire.");
+        return erreur("nom", tr!("Le nom du modèle est obligatoire."));
     };
     let type_document = texte(saisie.type_document);
     if let Some(t) = &type_document {
         if !TYPES.contains(&t.as_str()) {
-            return erreur("typeDocument", "Type de document inconnu.");
+            return erreur("typeDocument", tr!("Type de document inconnu."));
         }
     }
     let objet = saisie.objet.trim().to_string();
     if objet.is_empty() {
-        return erreur("objet", "L'objet est obligatoire.");
+        return erreur("objet", tr!("L'objet est obligatoire."));
     }
     if saisie.corps.trim().is_empty() {
-        return erreur("corps", "Le message est obligatoire.");
+        return erreur("corps", tr!("Le message est obligatoire."));
     }
     verifier(&objet, "objet")?;
     verifier(&saisie.corps, "corps")?;
@@ -195,7 +198,7 @@ pub fn enregistrer(conn: &mut Connection, saisie: ModeleEmail) -> Resultat<i64> 
                 avec_id.as_slice(),
             )?;
             if n == 0 {
-                return erreur("id", "Modèle introuvable.");
+                return erreur("id", tr!("Modèle introuvable."));
             }
             id
         }
@@ -214,7 +217,7 @@ pub fn enregistrer(conn: &mut Connection, saisie: ModeleEmail) -> Resultat<i64> 
 
 pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
     if conn.execute("DELETE FROM modeles_email WHERE id = ?1", [id])? == 0 {
-        return erreur("id", "Modèle introuvable.");
+        return erreur("id", tr!("Modèle introuvable."));
     }
     Ok(())
 }
