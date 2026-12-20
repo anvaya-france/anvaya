@@ -18,10 +18,9 @@ use crate::commun::liens::{self, RefDocument};
 use crate::commun::numerotation;
 use crate::tr;
 use crate::error::{AppError, Resultat};
-use crate::impression::donnees::prix_fr;
-use crate::ventes::mentions::date_fr;
+use crate::commun::format;
+use crate::i18n::{langue_interface, Langue};
 use crate::ventes::repo::aujourd_hui;
-use crate::ventes::suivi::quantite_lisible;
 
 /// Taille maximale d'une facture jointe (PDF ou image).
 pub const TAILLE_MAX_PIECE: usize = 20 * 1024 * 1024;
@@ -134,7 +133,7 @@ fn lignes_des_receptions(receptions: &[DocumentAchat], avec_titres: bool) -> Vec
     for r in receptions {
         if avec_titres {
             let bl = r.reference_fournisseur.as_deref().map(|b| format!(", bon de livraison {b}")).unwrap_or_default();
-            lignes.push(titre(format!("Réception {} du {}{bl}", r.numero.clone().unwrap_or_default(), date_fr(&r.date))));
+            lignes.push(titre(format!("Réception {} du {}{bl}", r.numero.clone().unwrap_or_default(), format::date(Langue::Fr, &r.date))));
         }
         for l in r.lignes.iter().filter(|l| l.type_ligne.a_un_montant() && l.quantite > 0) {
             lignes.push(ligne_depuis(l, l.quantite, l.ligne_pilote_id));
@@ -321,7 +320,7 @@ pub fn controles(conn: &Connection, d: &DocumentAchat) -> Resultat<Vec<ControleL
         let Some((commande, prix, remise, recevable, recu, facture)) = lu else { continue };
         let reference = if recevable { recu } else { commande };
         if facture > reference {
-            let (facture, reference) = (quantite_lisible(facture), quantite_lisible(reference));
+            let (facture, reference) = (format::quantite(langue_interface(), facture), format::quantite(langue_interface(), reference));
             let message = if recevable {
                 tr!("Facturé {facture} en tout pour {quantite} reçu.", facture = facture, quantite = reference)
             } else {
@@ -331,14 +330,14 @@ pub fn controles(conn: &Connection, d: &DocumentAchat) -> Resultat<Vec<ControleL
         }
         let (net_commande, net_facture) = (crate::catalogue::calcul::prix_net(prix, remise), crate::catalogue::calcul::prix_net(l.prix_unitaire, l.remise));
         if net_commande != net_facture {
-            controles.push(ControleLigne { ligne_id: l.id, message: tr!("Prix de la commande : {prix} net.", prix = prix_fr(net_commande)) });
+            controles.push(ControleLigne { ligne_id: l.id, message: tr!("Prix de la commande : {prix} net.", prix = format::prix_imprime(langue_interface(), net_commande)) });
         }
     }
     Ok(controles)
 }
 
 /// Lignes d'article d'une facture enregistrée payées à un autre prix net que celui connu chez ce
-/// fournisseur, au-delà de l'écart toléré (Préférences › Documents) ; un fournisseur qui ne
+/// fournisseur, au-delà de l'écart toléré (Préférences › Documents commerciaux) ; un fournisseur qui ne
 /// vendait pas encore l'article est proposé aussi.
 pub fn ecarts_prix(conn: &Connection, d: &DocumentAchat) -> Resultat<Vec<EcartPrix>> {
     let tolerance: i64 = conn.query_row("SELECT tolerance_prix_achat FROM parametres_documents WHERE id = 1", [], |r| r.get(0))?;

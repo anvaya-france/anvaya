@@ -4,12 +4,13 @@
 //   node scripts/i18n.mjs fusionner             retire les traductions orphelines, prépare les lots
 //   node scripts/i18n.mjs verifier [--complet]  contrôle les traductions (--complet : aucune ne manque)
 //   node scripts/i18n.mjs reperer [chemin]      textes français non balisés (--details pour la liste)
+//   node scripts/i18n.mjs integrer [langue]     reporte les traductions des lots dans les catalogues
 //
 // Fichiers suivis : src/locale/messages.json (source Angular), src/locale/messages.<langue>.json,
 // src-tauri/i18n/source.json (source Rust), src-tauri/i18n/<langue>.json, src/locale/glossaire.json.
 // Fichiers de travail (non suivis) : .i18n/ (contexte des messages, lots de traduction).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,7 +35,10 @@ const positionnels = args.filter((a) => !a.startsWith("--"));
 const lireJson = (chemin, defaut) => (existsSync(chemin) ? JSON.parse(readFileSync(chemin, "utf8")) : defaut);
 const ecrireJson = (chemin, valeur) => {
   mkdirSync(dirname(chemin), { recursive: true });
-  writeFileSync(chemin, JSON.stringify(valeur, null, 2) + "\n");
+  // Écriture atomique : plusieurs traducteurs lancent `integrer` en même temps.
+  const temporaire = `${chemin}.${process.pid}.tmp`;
+  writeFileSync(temporaire, JSON.stringify(valeur, null, 2) + "\n");
+  renameSync(temporaire, chemin);
 };
 const chemin = (absolu) => relative(racine, absolu).replaceAll("\\", "/");
 
@@ -235,6 +239,24 @@ function messages() {
 const lireCible = (langue, rust) =>
   rust ? lireJson(CHEMINS.cibleRust(langue), {}) : lireJson(CHEMINS.cibleAngular(langue), { locale: langue, translations: {} }).translations;
 
+/** Le texte sans ses valeurs nommées ni le code cité, pour les contrôles du glossaire. */
+function sansCode(texte) {
+  return texte
+    .replace(/`[^`]*`/g, " ")
+    // route de l'application : /parametres/tva, /factures/nouveau
+    .replace(/(?<![\p{L}\d])\/[a-z][a-z0-9_\-]*(?:\/[a-z0-9_:\-]+)*/gu, " ")
+    // code d'une formule : article.poids, client.tarif, article.{code}
+    .replace(/\b[a-z_][a-z0-9_]*\.(?:[a-z_{<][\p{L}\w{}<>.]*|…)/gu, " ")
+    // un seul mot cité entre guillemets : un nom ou un mot-clé (« article », “prix_base”)
+    .replace(/[«“"]\s?[\p{L}\w.{}$]+\s?[»”"]/gu, " ")
+    // référence légale : Article 257, articles L441-10 et D441-5
+    .replace(/\b[Aa]rt(?:icles?|\.)\s+[LDR]?\.?\s?\d/g, " ")
+    // termes composés où un mot interdit seul est juste (« fixed asset » : immobilisation, pas avoir)
+    .replace(/\bfixed assets?\b/gi, " ")
+    .replace(/\{\$[A-Za-z0-9_]+\}/g, " ")
+    .replace(/\{[a-z_][a-z0-9_]*(:[^}]*)?\}/g, " ");
+}
+
 function ecrireCible(langue, rust, traductions) {
   if (rust) ecrireJson(CHEMINS.cibleRust(langue), traductions);
   else ecrireJson(CHEMINS.cibleAngular(langue), { locale: langue, translations: traductions });
@@ -259,9 +281,12 @@ function domaine(emplacement) {
 function glossaire() {
   const g = lireJson(CHEMINS.glossaire, { termes: [], conserves: [] });
   const formes = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+  // Un mot à plusieurs sens (échéance : date ou ligne d'échéancier) : toute traduction de l'un de
+  // ses sens est acceptée, le texte seul ne dit pas lequel s'applique.
+  const sens = (t, l) => g.termes.filter((x) => x.fr === t.fr).flatMap((x) => formes(x[l]));
   return {
     termes: g.termes
-      .map((t) => ({ ...t, attendus: Object.fromEntries(LANGUES.map((l) => [l, formes(t[l])])) }))
+      .map((t) => ({ ...t, attendus: Object.fromEntries(LANGUES.map((l) => [l, [...new Set(sens(t, l))]])) }))
       .sort((a, b) => b.fr.length - a.fr.length),
     conserves: g.conserves.flatMap((c) => c.terme.split(/,\s*/)),
   };
@@ -270,6 +295,21 @@ function glossaire() {
 const echapper = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Mot ou expression entière, pluriel régulier accepté (s, x, es). */
 const motif = (terme) => new RegExp(`(?<![\\p{L}\\p{N}])${echapper(terme)}(s|x|es)?(?![\\p{L}\\p{N}])`, "giu");
+
+/**
+ * Un terme attendu dans une traduction, sous ses formes fléchies : pluriel de chaque mot (« solicitudes de
+ * presupuesto », « journal entries », « quantities »), féminin en -a (« aceptada »), sans tenir compte des
+ * accents (« albarán » / « albaranes »). À appliquer à un texte passé par `sansAccents`.
+ */
+const sansAccents = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function motifAttendu(terme) {
+  const mots = sansAccents(terme).split(/\s+/).map((w) => {
+    if (/[^aeiou]y$/.test(w)) return `${echapper(w.slice(0, -1))}(?:y|ies)`;
+    if (/o$/.test(w)) return `${echapper(w.slice(0, -1))}(?:o|a|os|as|oes)`;
+    return `${echapper(w)}(?:s|es|x)?`;
+  });
+  return new RegExp(`(?<![\\p{L}\\p{N}])${mots.join("\\s+")}(?![\\p{L}\\p{N}])`, "iu");
+}
 
 /** Termes du glossaire présents dans un texte source (les plus longs masquent les plus courts). */
 function termesDe(texte, g) {
@@ -351,7 +391,7 @@ function lireCibleMemo(langue, rust) {
 
 /** Placeholders d'un message : `{$NOM}` (Angular) ou `{nom}` (Rust). */
 function placeholders(texte, rust) {
-  const re = rust ? /\{([^{}$]+)\}/g : /\{\$([^}]+)\}/g;
+  const re = rust ? /\{([^{}$\s]+)\}/g : /\{\$([^}]+)\}/g;
   return [...texte.matchAll(re)].map((m) => m[1]).sort().join("|");
 }
 
@@ -369,14 +409,133 @@ function erreurIcu(source, cible) {
   return null;
 }
 
-function verifier() {
+// ---------------------------------------------------------------------------
+// Chemins de menu cités (« Trésorerie › Banque › Banques »)
+// ---------------------------------------------------------------------------
+
+const SEPARATEUR_CHEMIN = /^\s›\s/;
+
+/**
+ * Les chemins qu'un texte peut citer, en arbre : les groupes du menu (MENU, menu.ts) avec leurs
+ * sections et leurs entrées, « + Nouveau › … » (CREATIONS), « Préférences › section »
+ * (parametres.component.ts), « Paramètres › … » et « Aide › … » (des groupes du menu).
+ * menu.ts est lu par le compilateur TypeScript, sans être exécuté ; chaque nœud porte le message
+ * extrait correspondant, pour retrouver sa traduction.
+ */
+async function arbreMenu(tous) {
+  const ts = (await import("typescript")).default;
+  const lireLocalize = (n) => {
+    if (!n || !ts.isTaggedTemplateExpression(n) || n.tag.getText() !== "$localize" || !ts.isNoSubstitutionTemplateLiteral(n.template)) return null;
+    const m = /^:([^:]*):([\s\S]*)$/.exec(n.template.text);
+    const meta = m ? m[1] : "";
+    return {
+      texte: m ? m[2] : n.template.text,
+      sens: meta.includes("|") ? meta.split("|")[0] : undefined,
+      description: meta.includes("|") ? meta.split("|").slice(1).join("|") : meta,
+    };
+  };
+  const lireFichier = (fichier) => ts.createSourceFile(fichier, readFileSync(join(racine, fichier), "utf8"), ts.ScriptTarget.Latest, true);
+  /** Tous les $localize d'un fichier. */
+  const localizes = (sf) => {
+    const sortie = [];
+    const visiter = (n) => {
+      const l = lireLocalize(n);
+      if (l) sortie.push(l);
+      ts.forEachChild(n, visiter);
+    };
+    visiter(sf);
+    return sortie;
+  };
+  const fichierMenu = "src/app/layout/menu.ts";
+  // Un même texte, avec le même sens, partage son id (et sa traduction) avec ses autres emplois :
+  // la description de contexte.xlf peut être celle d'un autre fichier, d'où la recherche par emplacement.
+  const message = (fichier, l) =>
+    tous.find((m) => !m.rust && m.texte === l.texte && (m.sens || undefined) === l.sens && m.emplacements.some((e) => e.startsWith(fichier)));
+  const noeud = (fichier, l, enfants = []) => ({ texte: l.texte, message: message(fichier, l), enfants });
+  const propriete = (obj, nom) => obj.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === nom)?.initializer;
+  const entrees = (tableau) =>
+    tableau.elements.filter((x) => ts.isCallExpression(x)).map((x) => lireLocalize(x.arguments[1])).filter(Boolean).map((l) => noeud(fichierMenu, l));
+
+  const sf = lireFichier(fichierMenu);
+  const tableaux = {};
+  sf.forEachChild((n) => {
+    if (!ts.isVariableStatement(n)) return;
+    for (const d of n.declarationList.declarations) if (d.initializer && ts.isArrayLiteralExpression(d.initializer)) tableaux[d.name.getText()] = d.initializer;
+  });
+  const sections = (tableau) =>
+    tableau.elements.filter(ts.isObjectLiteralExpression).flatMap((s) => {
+      const elements = entrees(propriete(s, "elements"));
+      const libelle = lireLocalize(propriete(s, "libelle"));
+      return libelle ? [noeud(fichierMenu, libelle, elements)] : elements;
+    });
+  const racines = tableaux.MENU.elements.filter(ts.isObjectLiteralExpression).map((g) => noeud(fichierMenu, lireLocalize(propriete(g, "libelle")), sections(propriete(g, "sections"))));
+
+  // « + Nouveau › Devis » : les entrées de CREATIONS, sans le titre de leur section.
+  const creations = tableaux.CREATIONS.elements.filter(ts.isObjectLiteralExpression).flatMap((s) => entrees(propriete(s, "elements")));
+  const fichierBarre = "src/app/layout/sidebar.component.ts";
+  const nouveau = localizes(lireFichier(fichierBarre)).find((l) => l.texte === "Nouveau" && /^Bouton du menu qui crée/.test(l.description));
+  racines.push({ texte: "+ Nouveau", message: nouveau && message(fichierBarre, nouveau), prefixe: "+ ", enfants: creations });
+
+  // « Préférences › Société » : les sections de Paramètres › Préférences.
+  const fichierPreferences = "src/app/pages/parametres/parametres.component.ts";
+  const preferences = localizes(lireFichier(fichierPreferences)).filter((l) => /^Section des préférences/.test(l.description));
+  const entreePreferences = racines.find((r) => r.texte === "Paramètres")?.enfants.find((e) => e.texte === "Préférences");
+  if (entreePreferences) {
+    entreePreferences.enfants = preferences.map((l) => noeud(fichierPreferences, l));
+    racines.push(entreePreferences);
+  }
+  return racines;
+}
+
+/**
+ * Les chemins cités dans un texte français : `noeuds` (les nœuds reconnus, dans l'ordre) et
+ * `inconnu` (le morceau qui ne correspond à aucune entrée, s'il y en a un). Un chemin commence
+ * par une racine (groupe du menu, « + Nouveau », « Préférences ») suivie de « › ». Après une entrée
+ * finale, la suite est libre (« … › Commandes fournisseurs › Nouvelle commande » : un bouton).
+ */
+function cheminsCites(texte, racines) {
+  const chemins = [];
+  const lettre = (c) => /[\p{L}\p{N}]/u.test(c ?? "");
+  const tries = (liste) => [...liste].sort((a, b) => b.texte.length - a.texte.length);
+  for (const r of tries(racines)) {
+    for (let i = texte.indexOf(r.texte); i >= 0; i = texte.indexOf(r.texte, i + 1)) {
+      if (lettre(texte[i - 1]) || /\s›\s$/.test(texte.slice(Math.max(0, i - 3), i))) continue;
+      let pos = i + r.texte.length;
+      if (lettre(texte[pos]) || !SEPARATEUR_CHEMIN.test(texte.slice(pos))) continue;
+      const noeuds = [r];
+      let inconnu;
+      while (SEPARATEUR_CHEMIN.test(texte.slice(pos))) {
+        const courant = noeuds.at(-1);
+        if (!courant.enfants.length) break;
+        let debut = pos + texte.slice(pos).match(SEPARATEUR_CHEMIN)[0].length;
+        // Un segment peut être cité entre guillemets : « Comptabilité › États › « Écritures » ».
+        const guillemet = /^«\s?/.exec(texte.slice(debut));
+        if (guillemet) debut += guillemet[0].length;
+        const suivant = tries(courant.enfants).find((e) => texte.startsWith(e.texte, debut) && !lettre(texte[debut + e.texte.length]));
+        if (!suivant) {
+          inconnu = texte.slice(debut).split(/[.,;:()«»*{}\n]|\s›\s/)[0].trim();
+          break;
+        }
+        noeuds.push(suivant);
+        pos = debut + suivant.texte.length;
+        if (guillemet) pos += /^\s?»/.exec(texte.slice(pos))?.[0].length ?? 0;
+      }
+      chemins.push({ noeuds, inconnu, francais: [...noeuds.map((n) => n.texte), ...(inconnu !== undefined ? [inconnu] : [])].join(" › ") });
+    }
+  }
+  return chemins;
+}
+
+async function verifier() {
   if (option("extraire")) extraire();
   const tous = messages();
   const g = glossaire();
+  const racinesMenu = await arbreMenu(tous);
+  const cheminsDe = new Map(tous.map((m) => [m, cheminsCites(m.texte, racinesMenu)]));
+  const details = option("details");
   const conserves = new Set(g.conserves.map((c) => c.toLowerCase()));
   let erreurs = 0;
   let manquants = 0;
-  const details = option("details");
   // Une source qui commence par une espace : le bloc `:sens|description:` d'un $localize a été
   // coupé par un « : » de la description, dont la fin s'affiche (docs/i18n.md).
   // (Un texte de gabarit garde ses blancs des deux côtés : « ␣Ouvrir␣ » n'est pas concerné.)
@@ -395,8 +554,32 @@ function verifier() {
     console.log(`⚠ ${anonymes.length} message(s) avec un placeholder anonyme : nommer avec {{ expr // i18n(ph="nom") }}.`);
     if (option("details")) for (const m of anonymes) console.log(`  ⚠ ${m.emplacements[0] ?? m.id} « ${m.texte.slice(0, 60)} »`);
   }
+  // Chemin de menu cité qui n'existe pas (« Préférences › Plan comptable ») : l'utilisateur ne le trouve pas.
+  const inconnus = tous.flatMap((m) => cheminsDe.get(m).filter((c) => c.inconnu !== undefined).map((c) => ({ m, c })));
+  if (inconnus.length) {
+    console.log(`⚠ ${inconnus.length} chemin(s) inconnu(s) cité(s) dans le français (menu.ts, sections des préférences).`);
+    if (details) for (const { m, c } of inconnus) console.log(`  ⚠ ${m.emplacements[0] ?? m.id} : chemin inconnu « ${c.francais} »`);
+  }
   for (const langue of LANGUES) {
     const rapport = { manque: 0, erreurs: [], avertissements: [] };
+    // Libellés cités : un texte court de l'interface, repris entre « », en **gras** ou dans un chemin « A › B »,
+    // doit être repris dans la traduction tel que l'interface le traduit (sinon l'utilisateur ne le trouve pas).
+    const traductionsDe = new Map();
+    for (const x of tous) {
+      const t = lireCibleMemo(langue, x.rust)[x.id];
+      if (!t || x.texte.length > 60 || /[{]/.test(x.texte)) continue;
+      const cle = x.texte.trim().replace(/…$/, "");
+      if (!traductionsDe.has(cle)) traductionsDe.set(cle, new Set());
+      traductionsDe.get(cle).add(t.trim().replace(/…$/, ""));
+    }
+    const libellesCites = (texte) => {
+      const cites = new Set();
+      for (const [, l] of texte.matchAll(/«\s?([^«»{}]{2,60}?)\s?»|\*\*([^*{}]{2,60})\*\*/g).map((r) => [r[0], r[1] ?? r[2]]))
+        for (const morceau of [l, ...l.split(/\s›\s/)]) cites.add(morceau.trim().replace(/^\+\s/, "").replace(/…$/, ""));
+      return [...cites].filter((c) => traductionsDe.has(c));
+    };
+    const sansAccent = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
     for (const m of tous) {
       const cible = lireCibleMemo(langue, m.rust)[m.id];
       if (cible === undefined || cible.trim() === "") {
@@ -407,12 +590,30 @@ function verifier() {
       if (placeholders(m.texte, m.rust) !== placeholders(cible, m.rust)) rapport.erreurs.push(`${ou} : valeurs nommées différentes (${placeholders(cible, m.rust)})`);
       const icu = m.rust ? null : erreurIcu(m.texte, cible);
       if (icu) rapport.erreurs.push(`${ou} : ${icu}`);
-      for (const t of termesDe(m.texte, g)) {
+      // Le glossaire ne regarde que la prose : ni les noms des valeurs nommées ({$TVA}, {client}),
+      // ni le code cité (`…`, article.poids, client.tarif), qui ne se traduisent pas.
+      const proseCible = sansCode(cible);
+      for (const t of termesDe(sansCode(m.texte), g)) {
         for (const interdit of t.interdits?.[langue] ?? []) {
-          if (motif(interdit).test(cible)) rapport.erreurs.push(`${ou} : « ${interdit} » est interdit pour « ${t.fr} » (glossaire : ${t.attendus[langue].join(" / ")})`);
+          if (motif(interdit).test(proseCible)) rapport.erreurs.push(`${ou} : « ${interdit} » est interdit pour « ${t.fr} » (glossaire : ${t.attendus[langue].join(" / ")})`);
         }
-        if (t.attendus[langue].length && !t.attendus[langue].some((a) => motif(a).test(cible))) {
+        if (t.attendus[langue].length && !t.attendus[langue].some((a) => motifAttendu(a).test(sansAccents(proseCible)))) {
           rapport.avertissements.push(`${ou} : « ${t.fr} » attendu comme « ${t.attendus[langue].join(" / ")} »`);
+        }
+      }
+      for (const l of libellesCites(m.texte)) {
+        const attendues = [...traductionsDe.get(l)];
+        if (!attendues.some((a) => sansAccent(cible).includes(sansAccent(a)))) rapport.avertissements.push(`${ou} : libellé cité « ${l} » attendu comme « ${attendues.join(" / ")} »`);
+      }
+      // Chemin cité : chaque morceau traduit comme le menu le traduit.
+      for (const c of cheminsDe.get(m)) {
+        const morceaux = c.noeuds.map((n) => {
+          const t = n.message && lireCibleMemo(langue, false)[n.message.id];
+          return t ? (n.prefixe ?? "") + t : undefined;
+        });
+        if (morceaux.includes(undefined)) continue;
+        if (!morceaux.every((t) => sansAccent(cible).includes(sansAccent(t)))) {
+          rapport.avertissements.push(`${ou} : chemin cité « ${c.noeuds.map((n) => n.texte).join(" › ")} » attendu comme « ${morceaux.join(" › ")} »`);
         }
       }
       const mots = m.texte.match(/\p{L}{3,}/gu) ?? [];
@@ -675,7 +876,70 @@ async function reperer() {
 
 // ---------------------------------------------------------------------------
 
-const commandes = { extraire, fusionner, verifier, reperer };
+// ---------------------------------------------------------------------------
+// Intégration des lots traduits
+// ---------------------------------------------------------------------------
+
+/**
+ * Reporte dans les catalogues les traductions écrites dans les lots (`.i18n/lots/<langue>/*.json`,
+ * champ `traduction`) ; un lot sans traduction ne change rien. `[langue]` limite à une langue.
+ */
+/**
+ * Lots de relecture : TOUS les messages d'une langue, traduction comprise, par domaine, dans
+ * `.i18n/relecture/<langue>/`. Le relecteur corrige `traduction` ; `integrer <langue> --relecture`
+ * reporte ses corrections. Les lots de traduction (`.i18n/lots/`) ne sont pas touchés.
+ */
+function relecture() {
+  const tous = messages();
+  const g = glossaire();
+  for (const langue of LANGUES.filter((l) => !positionnels[0] || l === positionnels[0])) {
+    rmSync(join(TRAVAIL, "relecture", langue), { recursive: true, force: true });
+    const parDomaine = new Map();
+    for (const m of tous) {
+      const d = domaine(m.emplacements[0]);
+      if (!parDomaine.has(d)) parDomaine.set(d, []);
+      parDomaine.get(d).push({
+        id: m.id,
+        source: m.texte,
+        sens: m.sens,
+        description: m.description,
+        rust: m.rust || undefined,
+        emplacements: m.emplacements,
+        extrait: extrait(m.emplacements[0]),
+        glossaire: termesDe(m.texte, g).map((t) => ({ fr: t.fr, sens: t.sens, traduction: t[langue], note: t.note })),
+        traduction: lireCibleMemo(langue, m.rust)[m.id] ?? "",
+      });
+    }
+    for (const [d, lot] of [...parDomaine].sort()) {
+      for (let i = 0; i < lot.length; i += 120) {
+        const nom = lot.length > 120 ? `${d}-${i / 120 + 1}` : d;
+        ecrireJson(join(TRAVAIL, "relecture", langue, `${nom}.json`), lot.slice(i, i + 120));
+      }
+    }
+    console.log(`${langue} : ${tous.length} message(s) à relire, en ${parDomaine.size} domaine(s) (.i18n/relecture/${langue}/).`);
+  }
+}
+
+function integrer() {
+  for (const langue of LANGUES.filter((l) => !positionnels[0] || l === positionnels[0])) {
+    const dossier = join(TRAVAIL, option("relecture") ? "relecture" : "lots", langue);
+    if (!existsSync(dossier)) continue;
+    const cibles = { false: lireCible(langue, false), true: lireCible(langue, true) };
+    let n = 0;
+    for (const f of readdirSync(dossier).filter((f) => f.endsWith(".json"))) {
+      for (const m of lireJson(join(dossier, f), [])) {
+        if (typeof m.traduction !== "string" || !m.traduction.trim()) continue;
+        cibles[!!m.rust][m.id] = m.traduction;
+        n++;
+      }
+    }
+    ecrireCible(langue, false, cibles.false);
+    ecrireCible(langue, true, cibles.true);
+    console.log(`${langue} : ${n} traduction(s) intégrée(s) depuis ${chemin(dossier)}/.`);
+  }
+}
+
+const commandes = { extraire, fusionner, verifier, reperer, integrer, relecture };
 if (!commandes[process.argv[2]]) {
   console.log("Usage : node scripts/i18n.mjs extraire | fusionner | verifier [--complet] [--details] | reperer [chemin] [--details] [--strict]");
   process.exit(process.argv[2] ? 1 : 0);

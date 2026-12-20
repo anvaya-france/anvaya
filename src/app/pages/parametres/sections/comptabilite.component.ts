@@ -64,7 +64,7 @@ type CleJournal = (typeof JOURNAUX)[number]["cle"];
       <app-section-formulaire
         titre="Journaux des écritures automatiques"
         i18n-titre="journal comptable|"
-        description="Une banque peut avoir son propre journal (Trésorerie › Banques)."
+        description="Une banque peut avoir son propre journal (Trésorerie › Banque › Banques)."
         i18n-description="journal comptable|"
       >
         <div class="card grid gap-5 p-6 sm:grid-cols-2">

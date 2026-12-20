@@ -49,7 +49,7 @@ import { ContactForm, creerContact } from "./saisie-tiers";
               <app-champ class="sm:col-span-2" libelle="Prénom" i18n-libelle>
                 <input [id]="'ct-prenom-' + i" class="input" formControlName="prenom" autocomplete="off" />
               </app-champ>
-              <app-champ class="sm:col-span-3" libelle="Nom" i18n-libelle requis [controleSupplementaire]="contact">
+              <app-champ class="sm:col-span-3" libelle="Nom" i18n-libelle="nom de famille|" requis [controleSupplementaire]="contact">
                 <input [id]="'ct-nom-' + i" class="input" formControlName="nom" autocomplete="off" />
               </app-champ>
               <app-champ class="sm:col-span-3" libelle="Fonction" i18n-libelle>

@@ -15,7 +15,8 @@ use crate::commun::numerotation;
 use crate::commun::saisie::texte;
 use crate::parametres::exercices;
 use crate::error::{AppError, Resultat};
-use crate::ventes::mentions::euros_fr;
+use crate::commun::format;
+use crate::i18n::{langue_interface, Langue};
 use crate::ventes::repo::aujourd_hui;
 use crate::tr;
 
@@ -153,7 +154,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ReglementDetail> {
     let ouvert = exercices::verifier_ouvert(conn, "date", &resume.date).is_ok();
     let mut avertissements = Vec::new();
     if resume.moyen == "especes" && resume.montant > PLAFOND_ESPECES {
-        avertissements.push(avertissement_especes());
+        avertissements.push(avertissement_especes(langue_interface()));
     }
     let depose = resume.remise_validee;
     let affectable = resume.date_rejet.is_none() && ouvert;
@@ -174,10 +175,10 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ReglementDetail> {
     })
 }
 
-fn avertissement_especes() -> String {
-    tr!(
+fn avertissement_especes(langue: Langue) -> String {
+    tr!(langue;
         "Paiement en espèces de plus de {montant} : interdit pour un client résidant en France (art. L112-6 du Code monétaire et financier).",
-        montant = euros_fr(PLAFOND_ESPECES)
+        montant = format::euros(langue, PLAFOND_ESPECES)
     )
 }
 
@@ -302,7 +303,7 @@ fn controler_affectations(conn: &Connection, s: &SaisieReglement, client_id: i64
         }
         let total = par_echeance.get(echeance).copied().unwrap_or(0) + ecarts.get(echeance).copied().unwrap_or(0);
         if total > *reste {
-            return erreur("affectations", tr!("Le montant affecté dépasse le reste dû ({reste}).", reste = euros_fr(*reste)));
+            return erreur("affectations", tr!("Le montant affecté dépasse le reste dû ({reste}).", reste = format::euros(langue_interface(), *reste)));
         }
         if ecarts.contains_key(echeance) && total != *reste {
             return erreur("ecarts", tr!("Un écart solde l'échéance : le montant affecté et l'écart doivent faire le reste dû."));
@@ -313,12 +314,12 @@ fn controler_affectations(conn: &Connection, s: &SaisieReglement, client_id: i64
         return erreur("ecartExcedent", tr!("Un écart doit être positif."));
     }
     if affecte + s.ecart_excedent + rembourse > s.montant {
-        let total = euros_fr(affecte + s.ecart_excedent + rembourse);
+        let total = format::euros(langue_interface(), affecte + s.ecart_excedent + rembourse);
         let message = if rembourse > 0 {
             tr!(
                 "Les affectations ({total}, dont {rembourse} remboursés au client) dépassent le montant du règlement.",
                 total = total,
-                rembourse = euros_fr(rembourse)
+                rembourse = format::euros(langue_interface(), rembourse)
             )
         } else {
             tr!("Les affectations ({total}) dépassent le montant du règlement.", total = total)
@@ -335,8 +336,8 @@ fn controler_affectations(conn: &Connection, s: &SaisieReglement, client_id: i64
             "ecarts",
             tr!(
                 "Les écarts ({ecarts}) dépassent l'écart toléré ({max}, Préférences › Règlements) : établissez un avoir.",
-                ecarts = euros_fr(ecart_total),
-                max = euros_fr(max)
+                ecarts = format::euros(langue_interface(), ecart_total),
+                max = format::euros(langue_interface(), max)
             ),
         );
     }
@@ -598,7 +599,7 @@ pub fn imputer_avoir(conn: &mut Connection, avoir_id: i64, imputations: Vec<Sais
     for (echeance, montant) in &par_echeance {
         match restes.get(echeance) {
             Some((_, reste)) if montant <= reste => {}
-            Some((_, reste)) => return erreur("imputations", tr!("Le montant imputé dépasse le reste dû ({reste}).", reste = euros_fr(*reste))),
+            Some((_, reste)) => return erreur("imputations", tr!("Le montant imputé dépasse le reste dû ({reste}).", reste = format::euros(langue_interface(), *reste))),
             None => return erreur("imputations", tr!("Échéance introuvable pour ce client.")),
         }
     }
@@ -610,7 +611,7 @@ pub fn imputer_avoir(conn: &mut Connection, avoir_id: i64, imputations: Vec<Sais
     )?;
     let total: i64 = par_echeance.values().sum();
     if total + rembourse > ttc {
-        return erreur("imputations", tr!("Les imputations dépassent le crédit disponible de l'avoir ({credit}).", credit = euros_fr(ttc - rembourse)));
+        return erreur("imputations", tr!("Les imputations dépassent le crédit disponible de l'avoir ({credit}).", credit = format::euros(langue_interface(), ttc - rembourse)));
     }
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM affectations WHERE avoir_id = ?1 AND debit_type = 'echeance' AND annulee_le IS NULL", [avoir_id])?;
@@ -631,4 +632,18 @@ pub fn imputer_avoir(conn: &mut Connection, avoir_id: i64, imputations: Vec<Sais
     )?;
     tx.commit()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn avertissement_especes_dans_la_langue_de_l_interface() {
+        assert!(avertissement_especes(Langue::Fr).contains("plus de 1\u{202f}000,00 € :"), "{}", avertissement_especes(Langue::Fr));
+        let anglais = avertissement_especes(Langue::EnGb);
+        assert!(anglais.contains("€1,000.00"), "{anglais}");
+        assert!(!anglais.contains("1\u{202f}000,00"), "{anglais}");
+        assert!(avertissement_especes(Langue::EsEs).contains("1000,00 €"));
+    }
 }

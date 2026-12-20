@@ -92,7 +92,7 @@ import { versDecimaleLocale } from "../../../core/i18n/nombres";
       </form>
     }
 
-    <app-liste cle="taux-tva" titreExport="Taux de TVA" i18n-titreExport [colonnes]="colonnes" [lignes]="service.tauxTva()" [cleLigne]="cle">
+    <app-liste cle="taux-tva" titreExport="Taux de TVA" i18n-titreExport="liste des taux de TVA|Nom du fichier exporté" [colonnes]="colonnes" [lignes]="service.tauxTva()" [cleLigne]="cle">
       <ng-template appCellule="libelle" let-t>
         <span class="font-medium text-zinc-900">{{ t.libelle }}</span>
         @if (t.parDefaut) {

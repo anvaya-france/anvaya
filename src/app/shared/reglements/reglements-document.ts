@@ -42,7 +42,7 @@ interface LigneImputation {
     @if (d.paiement; as p) {
       <section class="card overflow-hidden" data-reglements="echeances">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3">
-          <h2 class="text-sm font-semibold text-zinc-900" i18n="échéance (date)|Titre">Échéances</h2>
+          <h2 class="text-sm font-semibold text-zinc-900" i18n="ligne d'échéancier|Titre">Échéances</h2>
           @if (p.reste > 0) {
             <a [routerLink]="['/encaissements', 'nouveau']" [queryParams]="{ client: d.clientId, facture: d.id }" class="btn btn-primary" data-action="encaisser">
               <app-icon name="euro" class="size-4" />
@@ -53,7 +53,7 @@ interface LigneImputation {
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
-              <th class="px-4 py-2" i18n="échéance (date)|Colonne, nature de l'échéance">Échéance</th>
+              <th class="px-4 py-2" i18n="ligne d'échéancier|Colonne, nature de l'échéance">Échéance</th>
               <th class="px-4 py-2" i18n="Colonne">Date</th>
               <th class="px-4 py-2 text-right" i18n="Colonne">Montant</th>
               <th class="px-4 py-2 text-right" i18n="Colonne, montant déjà payé">Réglé</th>
@@ -312,7 +312,7 @@ export class ReglementsDocumentComponent {
     this.envoi.set(true);
     try {
       await this.relancesService.modifierSuiviEcheance(sv.id, sv.saisie);
-      this.notifications.succes($localize`:échéance (date)|:Suivi de l'échéance enregistré.`);
+      this.notifications.succes($localize`:ligne d'échéancier|:Suivi de l'échéance enregistré.`);
       this.suivi.set(null);
       this.modifie.emit();
     } catch (e) {

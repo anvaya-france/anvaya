@@ -345,7 +345,7 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, article_id: i64, s: &Reglag
                 let message = if genre.est_choix() {
                     tr!("Valeur par défaut : le code d'une réponse proposée est attendu.")
                 } else {
-                    tr!("Valeur par défaut : une valeur du bon type est attendu.")
+                    tr!("Valeur par défaut : une valeur du bon type est attendue.")
                 };
                 return erreur(champ("defaut"), message);
             }

@@ -15,7 +15,8 @@ use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
 use crate::impression::pieces::{self, TypePiece};
 use crate::parametres::exercices;
-use crate::ventes::mentions::date_fr;
+use crate::commun::format;
+use crate::i18n::langue_interface;
 use crate::ventes::repo::aujourd_hui;
 use crate::tr;
 
@@ -64,13 +65,13 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<RemiseDetail> {
                     "Le chèque {cheque} de {client} est à remettre après le {date}.",
                     cheque = c.reference.as_deref().unwrap_or(&c.numero),
                     client = c.client_nom,
-                    date = date_fr(c.deposer_apres_le.as_deref().unwrap_or_default())
+                    date = format::date(langue_interface(), c.deposer_apres_le.as_deref().unwrap_or_default())
                 ));
             }
         }
         let iban: Option<String> = conn.query_row("SELECT iban FROM banques WHERE id = ?1", [resume.banque_id], |r| r.get(0))?;
         if iban.is_none() {
-            avertissements.push(tr!("La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banques pour l'imprimer sur le bordereau."));
+            avertissements.push(tr!("La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banque › Banques pour l'imprimer sur le bordereau."));
         }
     }
     Ok(RemiseDetail { resume, remarque, cheques, avertissements })
@@ -130,7 +131,7 @@ fn controler(conn: &Connection, s: &SaisieRemise, id: Option<i64>) -> Resultat<(
         if apres.as_deref().is_some_and(|a| a > s.date.trim()) {
             return erreur(
                 "cheques",
-                tr!("Le chèque {numero} ne se remet pas en banque avant le {date}.", numero = numero, date = date_fr(apres.as_deref().unwrap_or_default())),
+                tr!("Le chèque {numero} ne se remet pas en banque avant le {date}.", numero = numero, date = format::date(langue_interface(), apres.as_deref().unwrap_or_default())),
             );
         }
     }
@@ -210,7 +211,7 @@ pub fn valider(conn: &mut Connection, id: i64) -> Resultat<RemiseDetail> {
     for c in &d.cheques {
         let reference = c.reference.as_deref();
         if c.date > date {
-            let reception = date_fr(&c.date);
+            let reception = format::date(langue_interface(), &c.date);
             let message = match reference {
                 Some(r) => tr!("La remise ne peut pas précéder la réception du chèque n° {reference} ({date}).", reference = r, date = reception),
                 None => tr!("La remise ne peut pas précéder la réception du chèque {numero} ({date}).", numero = c.numero, date = reception),
@@ -218,7 +219,7 @@ pub fn valider(conn: &mut Connection, id: i64) -> Resultat<RemiseDetail> {
             return erreur("date", message);
         }
         if c.deposer_apres_le.as_deref().is_some_and(|a| a > date.as_str()) {
-            let apres = date_fr(c.deposer_apres_le.as_deref().unwrap_or_default());
+            let apres = format::date(langue_interface(), c.deposer_apres_le.as_deref().unwrap_or_default());
             let message = match reference {
                 Some(r) => tr!("Le chèque n° {reference} ne se remet pas en banque avant le {date}.", reference = r, date = apres),
                 None => tr!("Le chèque {numero} ne se remet pas en banque avant le {date}.", numero = c.numero, date = apres),

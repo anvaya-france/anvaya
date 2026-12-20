@@ -16,6 +16,7 @@
     "i18n:fusionner": "node scripts/i18n.mjs fusionner",
     "i18n:verifier": "node scripts/i18n.mjs verifier",
     "i18n:reperer": "node scripts/i18n.mjs reperer",
+    "i18n:integrer": "node scripts/i18n.mjs integrer",
     "verifier:facturx": "node scripts/verifier-facturx.mjs",
     "verifier:facturx:pdp": "node scripts/verifier-facturx-pdp.mjs",
     "stats:telechargements": "node scripts/stats-telechargements.mjs",

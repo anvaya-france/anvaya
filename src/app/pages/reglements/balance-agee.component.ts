@@ -17,7 +17,7 @@ import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 
 /**
- * Comptabilité › Balance âgée (OpenConcerto `accounting.client.balance`) : à une date, le reste dû
+ * Comptabilité › États › Balance âgée (OpenConcerto `accounting.client.balance`) : à une date, le reste dû
  * de chaque client par ancienneté du retard (non échu, 1–30, 31–60, 61–90, plus de 90 jours),
  * ses crédits libres et le solde. La date peut être passée (situation reconstituée) ou à venir.
  */

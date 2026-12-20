@@ -856,7 +856,7 @@ export function badgeCircuit(circuit: CircuitFacture | null, plateforme: EtatPla
   if (!circuit) return null;
   const info = INFO_CIRCUIT[circuit];
   if (plateforme === "avoir_interne") {
-    return { ...info, libelle: $localize`Avoir interne`, aide: $localize`Avoir d'annulation d'une facture refusée ou rejetée : il ne se transmet pas à la plateforme.`, ...gris };
+    return { ...info, libelle: $localize`Avoir interne`, aide: $localize`Avoir d'annulation d'une facture refusée par le client ou rejetée par la plateforme : il ne se transmet pas à la plateforme.`, ...gris };
   }
   if (plateforme === "non_transmise") {
     const libelle = circuit === "b2b" || circuit === "b2g" ? $localize`Facture électronique à transmettre` : $localize`E-reporting à transmettre`;
@@ -897,7 +897,7 @@ export function rappelPlateforme(d: {
     case "avoir_interne":
       return {
         ton: "gris",
-        texte: $localize`Avoir interne : il annule dans vos comptes une facture refusée ou rejetée par la plateforme. Il ne se transmet pas.`,
+        texte: $localize`Avoir interne : il annule dans vos comptes une facture refusée par le client ou rejetée par la plateforme. Il ne se transmet pas.`,
         actions: [],
       };
     case "refusee":
@@ -1039,7 +1039,7 @@ export const LIBELLES_TRANSITION: Record<string, string> = {
   accepter: $localize`:Changement d'état, dans l'historique:Accepté`,
   refuser: $localize`:Changement d'état, dans l'historique:Refusé`,
   reouvrir: $localize`:Changement d'état, dans l'historique:Rouvert`,
-  cloturer: $localize`:Changement d'état, dans l'historique:Clôture`,
+  cloturer: $localize`:clôture d'une commande|Changement d'état, dans l'historique:Clôture`,
   annuler: $localize`:Changement d'état, dans l'historique:Annulation`,
   valider: $localize`:Changement d'état, dans l'historique:Validation`,
   devalider: $localize`:Changement d'état, dans l'historique:Dévalidation`,

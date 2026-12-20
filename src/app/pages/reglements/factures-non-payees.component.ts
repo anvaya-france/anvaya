@@ -20,7 +20,7 @@ const aujourdHui = () => {
 };
 
 /**
- * Trésorerie › Factures non payées (OpenConcerto `customer.invoice.unpaid.list`) :
+ * Trésorerie › Clients › Factures non payées (OpenConcerto `customer.invoice.unpaid.list`) :
  * une ligne par échéance restant due (net à payer, retenue de garantie), les plus anciennes d'abord.
  */
 @Component({
@@ -32,7 +32,7 @@ const aujourdHui = () => {
       title="Factures non payées"
       i18n-title="Titre de la page"
       subtitle="Échéances des factures émises restant dues, retenues de garantie comprises."
-      i18n-subtitle="échéance (date)|Sous-titre de la page"
+      i18n-subtitle="ligne d'échéancier|Sous-titre de la page"
     >
       <a routerLink="/relances/a-faire" class="btn btn-secondary" data-action="relances-a-faire">
         <app-icon name="send" class="size-4" />

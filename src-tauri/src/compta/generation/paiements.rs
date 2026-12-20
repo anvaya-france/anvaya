@@ -8,7 +8,6 @@
 //! - remboursement reçu du fournisseur : banque au débit, 401 au crédit.
 
 use rusqlite::{Connection, OptionalExtension};
-use crate::tr;
 
 use super::{Contexte, Sortie};
 use crate::compta::model::{EcritureCalculee, Mouvements, Tiers};
@@ -68,7 +67,7 @@ pub fn paiement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     }
     let fournisseur = Tiers::fournisseur(p.fournisseur_id);
     let (tresorerie, journal) = if p.moyen == "especes" {
-        (ou_message!(ctx.moyen("especes", "caisse", || tr!("Caisse"))), ctx.journal_caisse.clone())
+        (ou_message!(ctx.moyen("especes", "caisse")), ctx.journal_caisse.clone())
     } else {
         ou_message!(ctx.banque(p.banque_id))
     };
@@ -85,7 +84,7 @@ pub fn paiement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     if p.moyen == "traite" {
         // Acceptation de la traite : la dette passe en effets à payer, suivis par fournisseur
         // (le lettrage les solde à l'échéance).
-        let effets = ou_message!(ctx.defaut("effets_a_payer", || tr!("Effets à payer")));
+        let effets = ou_message!(ctx.defaut("effets_a_payer"));
         let mut m = Mouvements::default();
         m.debit(&p.compte_fournisseur, fournisseur, None, &libelle, p.montant);
         m.credit(&effets, fournisseur, p.date_debit.as_deref(), &libelle, p.montant);

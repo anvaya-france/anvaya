@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chercherEcran, ecranDeRoute, lignesCarte } from "./carte";
+import { chercherEcran, demandeCreation, ecranDeRoute, lignesCarte } from "./carte";
 
 describe("carte des écrans pour Clippy", () => {
   it("décrit chaque écran par sa place dans le menu", () => {
@@ -19,6 +19,17 @@ describe("carte des écrans pour Clippy", () => {
     expect(chercherEcran("la liste des débiteurs")?.route).toBe("/debiteurs");
     expect(chercherEcran("où est la balance âgée")?.route).toBe("/balance-agee");
     expect(chercherEcran("bonjour")).toBeNull();
+  });
+
+  it("lit les mots de la question dans sa langue (mots vides, création)", () => {
+    expect(demandeCreation("How do I create a quote?", "en-GB")).toBe(true);
+    expect(demandeCreation("I want to raise an invoice", "en-GB")).toBe(true);
+    expect(demandeCreation("Where is the aged balance?", "en-GB")).toBe(false);
+    expect(demandeCreation("Quiero dar de alta un cliente", "es-ES")).toBe(true);
+    expect(demandeCreation("¿Dónde está el libro mayor?", "es-ES")).toBe(false);
+    // Les mots vides de la langue sont écartés : seul « e-reporting » compte.
+    expect(chercherEcran("Where is the e-reporting?", "en-GB")?.route).toBe("/e-reporting");
+    expect(chercherEcran("¿Dónde está el e-reporting?", "es-ES")?.route).toBe("/e-reporting");
   });
 
   it("retrouve l'écran d'une route", () => {

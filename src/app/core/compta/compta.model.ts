@@ -13,7 +13,7 @@ export const LIBELLES_ORIGINE: Record<OrigineEcriture, string> = {
   manuelle: $localize`:accord avec « écriture »|Origine d'une écriture comptable:Manuelle`,
   import: $localize`:accord avec « écriture »|Origine d'une écriture comptable:Importée`,
   releve: $localize`:Origine d'une écriture comptable, issue d'un relevé bancaire:Relevé bancaire`,
-  ouverture: $localize`:Origine d'une écriture comptable, à-nouveaux de l'exercice:Ouverture`,
+  ouverture: $localize`:origine d'une écriture comptable|À-nouveaux de l'exercice:Ouverture`,
 };
 
 export interface LienSource {

@@ -18,7 +18,8 @@ use serde_json::json;
 use super::{ascii, iso8859_15, tracer, windows_1252};
 use crate::error::{AppError, Resultat};
 use crate::tr;
-use crate::ventes::mentions::date_fr;
+use crate::commun::format;
+use crate::i18n::langue_interface;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -283,7 +284,7 @@ fn controles_fec(s: &Selection, definitif: bool) -> Vec<String> {
             erreurs.push(tr!("Écriture {id} (n° {numero}) déséquilibrée.", id = id, numero = numero));
         }
         if *date < s.du.as_str() || *date > s.au.as_str() {
-            erreurs.push(tr!("Écriture {id} datée du {date} hors de l'exercice.", id = id, date = date_fr(date)));
+            erreurs.push(tr!("Écriture {id} datée du {date} hors de l'exercice.", id = id, date = format::date(langue_interface(), date)));
         }
     }
     if definitif && s.non_validees == 0 {

@@ -353,8 +353,8 @@ export interface TextesTypeAchat {
   copieCreee: (numero: string, source: string) => string;
   /** « DP-1 supprimée. » */
   supprime: (numero: string) => string;
-  /** « Demande de prix envoyée au fournisseur. » */
-  envoye: string;
+  /** « Demande de prix envoyée au fournisseur. » Seules les demandes de prix et les commandes s'envoient par email. */
+  envoye?: string;
   /** « Rouverte : elle se modifie de nouveau. » */
   rouvert: string;
   /**
@@ -410,7 +410,6 @@ export const INFO_TYPE_ACHAT: Record<TypeAchat, InfoTypeAchat> = {
       enregistre: (n) => $localize`Bon de réception ${n}:numero: enregistré.`,
       copieCreee: (n, source) => $localize`:accord avec « bon de réception »|Copie d'un bon de réception:${n}:numero: créé à partir de ${source}:source:.`,
       supprime: (n) => $localize`:accord avec « bon de réception »|Bon de réception supprimé:${n}:numero: supprimé.`,
-      envoye: $localize`Bon de réception envoyé au fournisseur.`,
       rouvert: $localize`:accord avec « bon de réception »|Bon de réception rouvert:Rouvert : il se modifie de nouveau.`,
       issuDe: {
         commande_fournisseur: $localize`:accord avec « bon de réception »|Devant le numéro de la commande fournisseur d'origine:Issu de commande fournisseur`,
@@ -428,7 +427,6 @@ export const INFO_TYPE_ACHAT: Record<TypeAchat, InfoTypeAchat> = {
       enregistre: (n) => $localize`Facture fournisseur ${n}:numero: enregistrée.`,
       copieCreee: (n, source) => $localize`:accord avec « facture fournisseur »|Copie d'une facture fournisseur:${n}:numero: créée à partir de ${source}:source:.`,
       supprime: (n) => $localize`:accord avec « facture fournisseur »|Facture fournisseur supprimée:${n}:numero: supprimée.`,
-      envoye: $localize`Facture fournisseur envoyée au fournisseur.`,
       rouvert: $localize`:accord avec « facture fournisseur »|Facture fournisseur rouverte:Rouverte : elle se modifie de nouveau.`,
       issuDe: {
         commande_fournisseur: $localize`:accord avec « facture fournisseur »|Devant le numéro de la commande fournisseur d'origine:Issue de commande fournisseur`,
@@ -447,7 +445,6 @@ export const INFO_TYPE_ACHAT: Record<TypeAchat, InfoTypeAchat> = {
       enregistre: (n) => $localize`Avoir fournisseur ${n}:numero: enregistré.`,
       copieCreee: (n, source) => $localize`:accord avec « avoir fournisseur »|Copie d'un avoir fournisseur:${n}:numero: créé à partir de ${source}:source:.`,
       supprime: (n) => $localize`:accord avec « avoir fournisseur »|Avoir fournisseur supprimé:${n}:numero: supprimé.`,
-      envoye: $localize`Avoir fournisseur envoyé au fournisseur.`,
       rouvert: $localize`:accord avec « avoir fournisseur »|Avoir fournisseur rouvert:Rouvert : il se modifie de nouveau.`,
       issuDe: {
         facture_fournisseur: $localize`:accord avec « avoir fournisseur »|Devant le numéro de la facture fournisseur d'origine:Issu de facture fournisseur`,

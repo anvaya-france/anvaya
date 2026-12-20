@@ -18,6 +18,7 @@ use super::model::{
 };
 use super::parametres::{date_ouverte, exercice_pour};
 use crate::error::{AppError, Resultat};
+use crate::i18n::{langue_interface, Langue};
 use crate::tr;
 use crate::ventes::repo::aujourd_hui;
 
@@ -437,16 +438,37 @@ fn avec_liens(conn: &Connection, mut liste: Vec<EcritureResume>) -> Resultat<Vec
     Ok(liste)
 }
 
+/// Anomalies de la comptabilité, dans la langue de l'interface (après `actualiser`).
 pub fn anomalies(conn: &Connection) -> Resultat<Vec<Anomalie>> {
+    anomalies_en(conn, langue_interface())
+}
+
+/// Anomalies écrites dans `langue`. `compta_anomalies` garde le message dans la langue de
+/// l'interface au moment du calcul : chaque source en anomalie est recalculée ici (calcul pur,
+/// sans écriture, seulement pour les sources en anomalie) pour écrire ses messages dans `langue`.
+/// Si le calcul ne donne plus les mêmes anomalies (source pas encore actualisée), le message
+/// enregistré reste.
+pub(crate) fn anomalies_en(conn: &Connection, langue: Langue) -> Resultat<Vec<Anomalie>> {
     let lignes: Vec<(String, String, String)> = conn
         .prepare("SELECT source, gravite, message FROM compta_anomalies ORDER BY gravite = 'avertissement', id")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<rusqlite::Result<_>>()?;
+    let messages = if lignes.is_empty() { HashMap::new() } else { messages_recalcules(conn, langue, &lignes)? };
+    let mut rang: HashMap<&str, usize> = HashMap::new();
     let mut cache = HashMap::new();
     let mut liste = Vec::new();
-    for (source, gravite, message) in lignes {
-        let lien = lien(conn, &source, &mut cache)?;
-        liste.push(Anomalie { source, gravite, message, lien });
+    for (source, gravite, message) in &lignes {
+        let message = match (messages.get(source.as_str()), gravite.as_str()) {
+            (Some((Some(erreur), _)), "erreur") => erreur.clone(),
+            (Some((_, avertissements)), "avertissement") => {
+                let n = rang.entry(source.as_str()).or_default();
+                *n += 1;
+                avertissements.get(*n - 1).cloned().unwrap_or_else(|| message.clone())
+            }
+            _ => message.clone(),
+        };
+        let lien = lien(conn, source, &mut cache)?;
+        liste.push(Anomalie { source: source.clone(), gravite: gravite.clone(), message, lien });
     }
     // Acomptes reçus sans facture d'acompte : leur TVA est due à l'encaissement.
     let acomptes: Vec<(i64, String, i64)> = conn
@@ -463,15 +485,40 @@ pub fn anomalies(conn: &Connection) -> Resultat<Vec<Anomalie>> {
         liste.push(Anomalie {
             source: format!("reglement:{id}"),
             gravite: "avertissement".into(),
-            message: tr!(
-                "Acompte {numero} reçu sans facture d'acompte ({montant} € non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte.",
+            message: tr!(langue;
+                "Acompte {numero} reçu sans facture d'acompte ({montant} non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte.",
                 numero = numero,
-                montant = format!("{:.2}", libre as f64 / 100.0)
+                montant = crate::commun::format::euros(langue, libre)
             ),
-            lien: Some(LienSource { route: format!("/encaissements/{id}"), libelle: tr!(sens = "règlement client"; "Règlement {numero}", numero = numero) }),
+            lien: Some(LienSource { route: format!("/encaissements/{id}"), libelle: tr!(langue, sens = "règlement client"; "Règlement {numero}", numero = numero) }),
         });
     }
     Ok(liste)
+}
+
+/// Messages recalculés dans `langue` des sources en anomalie : (erreur, avertissements), gardés
+/// seulement s'ils correspondent, en nombre, à ceux enregistrés.
+fn messages_recalcules<'a>(conn: &Connection, langue: Langue, lignes: &'a [(String, String, String)]) -> Resultat<HashMap<&'a str, (Option<String>, Vec<String>)>> {
+    let mut ctx = Contexte::charger(conn)?;
+    ctx.langue = langue;
+    let mut comptes: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for (source, gravite, _) in lignes {
+        let c = comptes.entry(source.as_str()).or_default();
+        if gravite == "erreur" {
+            c.0 += 1;
+        } else {
+            c.1 += 1;
+        }
+    }
+    let mut messages = HashMap::new();
+    for (source, (erreurs, avertissements)) in comptes {
+        // Un calcul qui échoue (base modifiée entre-temps) : les messages enregistrés restent.
+        let Ok(calcul) = generation::calculer(conn, &ctx, source) else { continue };
+        if usize::from(calcul.erreur.is_some()) == erreurs && calcul.avertissements.len() == avertissements {
+            messages.insert(source, (calcul.erreur, calcul.avertissements));
+        }
+    }
+    Ok(messages)
 }
 
 /// Page « Écritures » : actualise, puis toutes les écritures (les plus récentes d'abord).

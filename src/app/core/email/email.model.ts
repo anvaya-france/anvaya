@@ -60,7 +60,7 @@ export const PREREGLAGES: Prereglage[] = [
     serveur: "smtp.office365.com",
     port: 587,
     securite: "starttls",
-    conseil: $localize`Microsoft désactive l'authentification SMTP par mot de passe : utilisez de préférence le mode « Outlook / Microsoft 365 (API Microsoft Graph) » ci-dessus.`,
+    conseil: $localize`Microsoft désactive l'authentification SMTP par mot de passe : utilisez de préférence le mode « Outlook / Microsoft 365 (Graph API) » ci-dessus.`,
   },
   { nom: "OVH", serveur: "ssl0.ovh.net", port: 465, securite: "ssl" },
   // i18n-ignorer

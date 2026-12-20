@@ -794,7 +794,7 @@ impl<'a> Calcul<'a> {
             Some(crate::tr!("Chèque pas encore remis en banque : il se déclare à sa remise."))
         } else if nature == NatureDeclaration::Encaissee && (facture_pdp.is_none() || etat_facture.refusee_ou_rejetee()) {
             Some(if etat_facture.refusee_ou_rejetee() {
-                crate::tr!("Facture refusée ou rejetée par la plateforme : pas de statut « Encaissée ».")
+                crate::tr!("Facture refusée par le client ou rejetée par la plateforme : pas de statut « Encaissée ».")
             } else {
                 crate::tr!("Transmettez d'abord la facture par la plateforme.")
             })

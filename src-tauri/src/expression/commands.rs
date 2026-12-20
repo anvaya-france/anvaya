@@ -36,17 +36,15 @@ pub struct Essai {
     pub references: Vec<String>,
 }
 
-/// Valeur d'essai saisie en texte : vide → NULL ; oui/non ; nombre (virgule ou point) ;
-/// liste « a; b » ; sinon texte.
+/// Valeur d'essai saisie en texte : vide → NULL ; oui/non (aussi vrai/faux, true/false, yes/no,
+/// sí/no, sans accent ni casse) ; nombre (virgule ou point) ; liste « a; b » ; sinon texte.
 pub fn valeur_d_essai(saisie: &str) -> Valeur {
     let s = saisie.trim();
     if s.is_empty() {
         return Valeur::Null;
     }
-    match s.to_lowercase().as_str() {
-        "oui" | "vrai" | "true" => return Valeur::Booleen(true),
-        "non" | "faux" | "false" => return Valeur::Booleen(false),
-        _ => {}
+    if let Some(b) = crate::commun::saisie::mot_oui_non(s) {
+        return Valeur::Booleen(b);
     }
     if s.contains(';') {
         return Valeur::Liste(s.split(';').map(str::trim).filter(|x| !x.is_empty()).map(String::from).collect());

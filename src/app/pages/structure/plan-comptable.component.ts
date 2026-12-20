@@ -22,7 +22,7 @@ const CLASSES = [
   $localize`:Classe 4 du plan comptable:Tiers`,
   $localize`:Classe 5 du plan comptable:Financiers`,
   $localize`:Classe 6 du plan comptable:Charges`,
-  $localize`:Classe 7 du plan comptable:Produits`,
+  $localize`:classe 7 du plan comptable|Classe 7 du plan comptable:Produits`,
   $localize`:Classe 8 du plan comptable:Spéciaux`,
 ];
 

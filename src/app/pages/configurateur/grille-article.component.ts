@@ -160,7 +160,7 @@ import { NotificationService } from "../../shared/ui/notifications";
                 <tr>
                   <td class="px-1 pt-2">
                     <button type="button" class="btn btn-secondary whitespace-nowrap" data-grille="ajouter-ligne" (click)="ajouterLigne()">
-                      <app-icon name="plus" class="size-4" /> <ng-container i18n="Bouton qui ajoute une ligne au tableau de prix">Ligne</ng-container>
+                      <app-icon name="plus" class="size-4" /> <ng-container i18n="ligne de tableau|Bouton qui ajoute une ligne au tableau de prix">Ligne</ng-container>
                     </button>
                   </td>
                 </tr>

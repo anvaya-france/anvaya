@@ -190,4 +190,115 @@ describe("mots-clés des guides par langue", () => {
     definirLangueCourante("es-ES");
     expect(repondreHorsLigne("Activer la sauvegarde Google Drive", ECRAN_VIDE).plan?.actions[0].route).toBe("/sauvegarde");
   });
+
+  /** L'anglais et l'espagnol ont leurs mots-clés (phase 5). */
+  const avecMotsTraduits = GUIDES_LOCAUX.every((g) => g.motsCles["en-GB"].length > 0 && g.motsCles["es-ES"].length > 0);
+
+  /** Une question typique par guide, telle qu'un utilisateur la taperait dans sa langue. */
+  const QUESTIONS: Record<"en-GB" | "es-ES", Record<string, string>> = {
+    "en-GB": {
+      pdp: "How do I send an invoice to Super PDP?",
+      factures_a_transmettre: "What should I do with an invoice rejected by the platform?",
+      e_reporting: "What do I need to report in e-reporting?",
+      outlook_email: "How do I connect Outlook / Microsoft 365 (Graph API)?",
+      gdrive_sauvegarde: "How do I turn on Google Drive backup?",
+      societes: "How do I switch from one company to another?",
+      acompte: "How do I invoice a 30% down payment?",
+      situation: "How do I issue a progress invoice?",
+      avoir: "How do I void an invoice?",
+      reglement: "What should I do when a customer has paid a few cents short?",
+      relances: "How do I chase a late-paying customer?",
+      releve: "How do I send a statement of account to a customer?",
+      remise_cheques: "How do I deposit my cheques at the bank?",
+      adresse_ban: "How does French address autocomplete work?",
+      client: "Why is the SIRET important for Factur-X / PDP?",
+      fournisseur: "How do I set up a supplier?",
+      commande_fournisseur: "How do I convert a request for quote into a purchase order?",
+      reception: "What should I do with a partial delivery?",
+      facture_fournisseur: "How do I enter a fuel invoice with no detail?",
+      factures_recues: "Should I decline the invoice or dispute it?",
+      ecritures: "Why does VAT on services go through 44574?",
+      saisie_ecriture: "How do I enter a miscellaneous journal entry?",
+      etats_comptables: "How do I read the general ledger?",
+      lettrage: "Why is an invoice already matched?",
+      validation_ecritures: "What does locking the period mean?",
+      rapprochement_bancaire: "How do I import a bank statement?",
+      exports_comptables: "Which format should I choose for my accountant?",
+      paiement_fournisseur: "How do I prepare a SEPA bank transfer?",
+      devis: "How do I finalise a quote?",
+      article: "How do I set the markup on a product?",
+      fabdis: "How do I import an Excel price file?",
+      configurateur: "How do I export or share a model as JSON?",
+      societe_mentions: "How do I change my company details and logo?",
+      modeles_email: "How do I change the email signature?",
+      modeles_impression: "How do I change the PDF layout and colours?",
+      formules: "How does rounding work in calculations?",
+    },
+    "es-ES": {
+      pdp: "¿Cómo envío una factura a Super PDP?",
+      factures_a_transmettre: "¿Qué hago con una factura rechazada por la plataforma?",
+      e_reporting: "¿Qué tengo que declarar en el e-reporting?",
+      outlook_email: "¿Cómo configuro un servidor SMTP?",
+      gdrive_sauvegarde: "¿Cómo activo la copia de seguridad en Google Drive?",
+      societes: "Tengo dos empresas, ¿cómo las gestiono?",
+      acompte: "¿Cómo hago una factura de anticipo?",
+      situation: "¿Cómo facturo una certificación de obra?",
+      avoir: "¿Cómo hago una factura rectificativa?",
+      reglement: "¿Cómo registro el cobro de esta factura?",
+      relances: "¿Cómo reclamo el pago a un cliente moroso?",
+      releve: "¿Cómo envío un extracto de cuenta a un cliente?",
+      remise_cheques: "¿Cómo ingreso mis cheques en el banco?",
+      adresse_ban: "¿Cómo funciona el autocompletado de direcciones?",
+      client: "¿Cómo doy de alta un cliente profesional?",
+      fournisseur: "¿Cómo doy de alta un proveedor?",
+      commande_fournisseur: "¿Cómo convierto una solicitud de presupuesto en pedido?",
+      reception: "¿Qué hago con una entrega parcial?",
+      facture_fournisseur: "¿Cómo registro una factura de combustible?",
+      factures_recues: "¿Debo rechazar la factura o ponerla en litigio?",
+      ecritures: "¿Qué es un asiento provisional?",
+      saisie_ecriture: "¿Cómo introduzco un asiento de operaciones diversas?",
+      etats_comptables: "¿Cómo leo el libro mayor?",
+      lettrage: "¿Por qué una factura ya está punteada?",
+      validation_ecritures: "¿Qué significa bloquear el periodo?",
+      rapprochement_bancaire: "¿Cómo importo un extracto bancario?",
+      exports_comptables: "¿Qué formato elijo para mi asesor?",
+      paiement_fournisseur: "¿Cómo preparo una transferencia SEPA?",
+      devis: "¿Cómo finalizo un presupuesto?",
+      article: "¿Cómo creo una partida con margen?",
+      fabdis: "Importar una tarifa en Excel",
+      configurateur: "¿Cómo pruebo un producto configurable a medida?",
+      societe_mentions: "¿Cómo cambio los datos de mi empresa y el logo?",
+      modeles_email: "¿Cómo cambio la firma del correo?",
+      modeles_impression: "¿Cómo cambio el diseño del PDF y los colores?",
+      formules: "¿Cómo funciona el redondeo en los cálculos?",
+    },
+  };
+
+  for (const langue of ["en-GB", "es-ES"] as const) {
+    it.runIf(avecMotsTraduits)(`trouve chaque guide d'après une question en ${langue}`, () => {
+      expect(Object.keys(QUESTIONS[langue]).sort()).toEqual(GUIDES_LOCAUX.map((g) => g.id).sort());
+      for (const guide of GUIDES_LOCAUX) {
+        const question = QUESTIONS[langue][guide.id];
+        const r = repondreHorsLigne(question, ECRAN_VIDE, langue);
+        expect(r.reponse, `${guide.id} : ${question}`).toBe(guide.reponse);
+        expect(r.plan?.actions[0].route, `${guide.id} : ${question}`).toBe(guide.route);
+      }
+    });
+  }
+
+  it.runIf(avecMotsTraduits)("diagnostique l'écran d'après une question en anglais ou en espagnol", () => {
+    const ecranErreur: EtatEcran = { ...ECRAN_VIDE, erreursVisibles: ["SIRET : 14 chiffres attendus."] };
+    for (const [langue, question] of [["en-GB", "Why is it blocked?"], ["es-ES", "¿Por qué no me deja guardar?"]] as const) {
+      expect(repondreHorsLigne(question, ecranErreur, langue).reponse, langue).toContain("SIRET : 14 chiffres attendus.");
+    }
+  });
+
+  it.runIf(avecMotsTraduits)("prend les mots de la langue de l'interface, et ceux du français pour la pseudo-langue", () => {
+    definirLangueCourante("en-GB");
+    expect(repondreHorsLigne("How do I turn on Google Drive backup?", ECRAN_VIDE).plan?.actions[0].route).toBe("/sauvegarde");
+    definirLangueCourante("es-ES");
+    expect(repondreHorsLigne("¿Cómo preparo una transferencia SEPA?", ECRAN_VIDE).plan?.actions[0].route).toBe("/factures-fournisseurs-a-payer");
+    const pseudo = repondreHorsLigne("Comment préparer un fichier de virement SEPA pour payer mes fournisseurs ?", ECRAN_VIDE, "qps");
+    expect(pseudo.plan?.actions[0].route).toBe("/factures-fournisseurs-a-payer");
+  });
 });

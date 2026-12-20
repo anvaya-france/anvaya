@@ -199,3 +199,19 @@ fn codes_refuses() {
     assert!(super::refus_code("épaisseur").is_some());
     assert!(super::refus_code("quantite").unwrap().contains("mot réservé"));
 }
+
+#[test]
+fn valeurs_d_essai_booleennes_dans_les_trois_langues() {
+    use super::commands::valeur_d_essai;
+    for oui in ["oui", "OUI", "vrai", "true", "Yes", "sí", "SÍ", "si", "verdadero"] {
+        assert_eq!(valeur_d_essai(oui), Valeur::Booleen(true), "{oui}");
+    }
+    for non in ["non", "Non", "faux", "FALSE", "no", "NO", "falso"] {
+        assert_eq!(valeur_d_essai(non), Valeur::Booleen(false), "{non}");
+    }
+    // Le reste ne change pas : vide, nombre, liste, texte.
+    assert_eq!(valeur_d_essai("  "), Valeur::Null);
+    assert_eq!(valeur_d_essai("1,5"), Valeur::Nombre(Decimal::from_str("1.5").unwrap()));
+    assert_eq!(valeur_d_essai("cle; laiton"), Valeur::Liste(vec!["cle".into(), "laiton".into()]));
+    assert_eq!(valeur_d_essai("noyer"), Valeur::Texte("noyer".into()));
+}

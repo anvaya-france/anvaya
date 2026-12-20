@@ -22,7 +22,8 @@ use crate::commun::numerotation;
 use crate::commun::saisie::texte;
 use crate::tr;
 use crate::error::{AppError, Resultat};
-use crate::ventes::mentions::euros_fr;
+use crate::commun::format;
+use crate::i18n::langue_interface;
 use crate::ventes::repo::aujourd_hui;
 use crate::ventes::validation::date_valide;
 
@@ -323,7 +324,7 @@ pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatP
     for (avoir, montant) in &par_avoir {
         let Some(libre) = libres.get(avoir) else { return erreur("avoirs", tr!("Cet avoir n'est pas un avoir disponible de ce fournisseur.")) };
         if montant > libre {
-            return erreur("avoirs", tr!("L'imputation dépasse ce qui reste de l'avoir ({reste}).", reste = euros_fr(*libre)));
+            return erreur("avoirs", tr!("L'imputation dépasse ce qui reste de l'avoir ({reste}).", reste = format::euros(langue_interface(), *libre)));
         }
     }
     let mut affecte = 0;
@@ -342,8 +343,8 @@ pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatP
                 tr!(
                     "Facture {facture} : {montant} dépassent le reste à payer ({reste}).",
                     facture = e.numero_fournisseur.clone().unwrap_or_default(),
-                    montant = euros_fr(*montant),
-                    reste = euros_fr(e.reste)
+                    montant = format::euros(langue_interface(), *montant),
+                    reste = format::euros(langue_interface(), e.reste)
                 ),
             );
         }
@@ -352,7 +353,7 @@ pub fn payer(conn: &mut Connection, mut s: SaisiePaiement) -> Resultat<ResultatP
     if affecte != s.montant {
         return erreur(
             "montant",
-            tr!("Le montant payé ({montant}) doit être réparti sur les factures ({affecte} affectés).", montant = euros_fr(s.montant), affecte = euros_fr(affecte)),
+            tr!("Le montant payé ({montant}) doit être réparti sur les factures ({affecte} affectés).", montant = format::euros(langue_interface(), s.montant), affecte = format::euros(langue_interface(), affecte)),
         );
     }
 
@@ -458,7 +459,7 @@ pub fn rembourser(conn: &mut Connection, mut s: SaisieRemboursement) -> Resultat
     controler_date("date", &s.date)?;
     let libre = avoirs_disponibles(conn, fournisseur_id)?.into_iter().find(|a| a.id == s.avoir_id).map_or(0, |a| a.libre);
     if s.montant <= 0 || s.montant > libre {
-        return erreur("montant", tr!("Le remboursement va de 0 à ce qui reste de l'avoir ({reste}).", reste = euros_fr(libre)));
+        return erreur("montant", tr!("Le remboursement va de 0 à ce qui reste de l'avoir ({reste}).", reste = format::euros(langue_interface(), libre)));
     }
     let banque_id = controler_moyen_banque(conn, &s.moyen, s.banque_id)?;
     let tx = conn.transaction()?;

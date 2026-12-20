@@ -23,7 +23,8 @@ use super::model::SaisieLigneEcriture;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
 use crate::tr;
-use crate::ventes::mentions::{date_fr, euros_fr};
+use crate::commun::format;
+use crate::i18n::{langue_interface, Langue};
 use crate::ventes::repo::aujourd_hui;
 
 /// Une banque et son compte (celui de la banque, sinon le compte par défaut des banques).
@@ -46,7 +47,7 @@ pub fn banque(conn: &Connection, id: i64) -> Resultat<Banque> {
         None => conn
             .query_row("SELECT compte FROM comptes_defaut WHERE cle = 'banque'", [], |r| r.get(0))
             .optional()?
-            .ok_or_else(|| AppError::validation("banqueId", tr!("Cette banque n'a pas de compte (Trésorerie › Banques).")))?,
+            .ok_or_else(|| AppError::validation("banqueId", tr!("Cette banque n'a pas de compte (Trésorerie › Banque › Banques).")))?,
     };
     let journal = match journal {
         Some(j) => j,
@@ -448,7 +449,7 @@ fn pointer_dans(tx: &Transaction<'_>, b: &Banque, releve: &[i64], lignes: &[i64]
     if mode != "anterieur" && total_r != total_e {
         return Err(AppError::validation(
             "releve",
-            tr!("Les totaux diffèrent : relevé {releve}, écritures {ecritures}.", releve = euros_fr(total_r), ecritures = euros_fr(total_e)),
+            tr!("Les totaux diffèrent : relevé {releve}, écritures {ecritures}.", releve = format::euros(langue_interface(), total_r), ecritures = format::euros(langue_interface(), total_e)),
         ));
     }
     tx.execute("INSERT INTO pointages (banque_id, mode) VALUES (?1, ?2)", params![b.id, mode])?;
@@ -507,9 +508,9 @@ pub fn pointer_anterieures(conn: &mut Connection, banque_id: i64) -> Resultat<(u
         tr!(
             "Le compte {compte} au {date} ({solde}) n'est pas le solde initial du premier relevé ({initial}) : vérifiez le solde d'ouverture de la banque.",
             compte = b.compte,
-            date = date_fr(&premier),
-            solde = euros_fr(tous),
-            initial = euros_fr(i)
+            date = format::date(langue_interface(), &premier),
+            solde = format::euros(langue_interface(), tous),
+            initial = format::euros(langue_interface(), i)
         )
     });
     Ok((ids.len(), avertissement))
@@ -750,7 +751,7 @@ pub fn creer_ecriture(conn: &mut Connection, s: &SaisieDepuisReleve) -> Resultat
     let saisie = SaisieEcriture {
         journal: b.journal.clone(),
         date: date.clone(),
-        piece_ref: reference.filter(|r| !r.trim().is_empty()).unwrap_or_else(|| format!("Relevé {}", date_fr(&date))), // i18n-ignorer : FEC
+        piece_ref: reference.filter(|r| !r.trim().is_empty()).unwrap_or_else(|| format!("Relevé {}", format::date(Langue::Fr, &date))), // i18n-ignorer : FEC
         libelle: libelle.clone(),
         lignes: vec![
             SaisieLigneEcriture { compte: b.compte.clone(), debit: montant.max(0), credit: (-montant).max(0), ..Default::default() },
@@ -792,7 +793,7 @@ pub fn creer_ecritures_connues(conn: &mut Connection, banque_id: i64) -> Resulta
         let s = SaisieDepuisReleve { ligne_id: l.id, compte: l.contrepartie.clone().unwrap_or_default(), libelle: String::new(), client_id: None, fournisseur_id: None, retenir: false };
         match creer_ecriture(conn, &s) {
             Ok(_) => faites += 1,
-            Err(e) => erreurs.push(tr!("{libelle} du {date} : {erreur}", libelle = l.libelle, date = date_fr(&l.date), erreur = e)),
+            Err(e) => erreurs.push(tr!("{libelle} du {date} : {erreur}", libelle = l.libelle, date = format::date(langue_interface(), &l.date), erreur = e)),
         }
     }
     Ok((faites, erreurs))

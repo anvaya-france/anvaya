@@ -17,6 +17,7 @@ use crate::tr;
 use super::model::EcritureCalculee;
 use crate::commun::calcul::diviser_arrondi;
 use crate::error::Resultat;
+use crate::i18n::{langue_interface, Langue};
 
 /// Ce qui ne dépend pas de la source : réglages, comptes, banques.
 #[derive(Debug, Clone)]
@@ -38,6 +39,9 @@ pub struct Contexte {
     moyens: HashMap<String, Option<String>>,
     /// Taux de TVA → (compte collecté, compte déductible, catégorie de TVA).
     taux: HashMap<i64, (Option<String>, Option<String>, String)>,
+    /// Langue des messages (anomalies) : celle de l'interface. Les libellés d'écriture, eux,
+    /// restent en français (FEC).
+    pub langue: Langue,
 }
 
 /// Calcul d'une source : ses écritures, ou ce qui l'empêche ; des avertissements.
@@ -114,13 +118,16 @@ impl Contexte {
             banque_defaut,
             moyens,
             taux,
+            langue: langue_interface(),
         })
     }
 
-    /// Compte par défaut (Préférences › Comptes par défaut) ; `libelle` : son nom affiché, s'il manque.
-    pub fn defaut(&self, cle: &str, libelle: fn() -> String) -> Result<String, String> {
+    /// Compte par défaut (Préférences › Comptes par défaut) ; s'il manque, le message cite son
+    /// libellé tel que l'écran l'affiche (`parametres::comptes::libelle_defaut`).
+    pub fn defaut(&self, cle: &str) -> Result<String, String> {
         self.defauts.get(cle).cloned().ok_or_else(|| {
-            tr!("Compte par défaut « {libelle} » manquant : réglez-le dans Préférences › Comptes par défaut.", libelle = libelle())
+            let libelle = crate::parametres::comptes::libelle_defaut(cle, self.langue);
+            tr!(self.langue; "Compte par défaut « {libelle} » manquant : réglez-le dans Préférences › Comptes par défaut.", libelle = libelle)
         })
     }
 
@@ -128,7 +135,7 @@ impl Contexte {
     pub fn tva_collectee(&self, taux_tva_id: Option<i64>) -> Result<String, String> {
         match taux_tva_id.and_then(|id| self.taux.get(&id)).and_then(|t| t.0.clone()) {
             Some(c) => Ok(c),
-            None => self.defaut("tva_collectee", || tr!("TVA collectée")),
+            None => self.defaut("tva_collectee"),
         }
     }
 
@@ -136,7 +143,7 @@ impl Contexte {
     pub fn tva_deductible(&self, taux_tva_id: Option<i64>) -> Result<String, String> {
         match taux_tva_id.and_then(|id| self.taux.get(&id)).and_then(|t| t.1.clone()) {
             Some(c) => Ok(c),
-            None => self.defaut("tva_deductible", || tr!("TVA déductible")),
+            None => self.defaut("tva_deductible"),
         }
     }
 
@@ -151,16 +158,16 @@ impl Contexte {
         let (compte, journal) = id.and_then(|i| self.banques.get(&i)).cloned().unwrap_or((None, None));
         let compte = match compte {
             Some(c) => c,
-            None => self.defaut("banque", || tr!("Banque"))?,
+            None => self.defaut("banque")?,
         };
         Ok((compte, journal.unwrap_or_else(|| self.journal_banque.clone())))
     }
 
     /// Compte d'un moyen de paiement (chèques à encaisser, caisse…), sinon `defaut`.
-    pub fn moyen(&self, code: &str, defaut: &str, libelle: fn() -> String) -> Result<String, String> {
+    pub fn moyen(&self, code: &str, defaut: &str) -> Result<String, String> {
         match self.moyens.get(code).cloned().flatten() {
             Some(c) => Ok(c),
-            None => self.defaut(defaut, libelle),
+            None => self.defaut(defaut),
         }
     }
 }

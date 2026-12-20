@@ -702,7 +702,7 @@ export class FicheAchatComponent {
 
   protected apresEnvoi(): void {
     this.envoiEmail.set(false);
-    this.notifications.succes(this.info.textes.envoye);
+    if (this.info.textes.envoye) this.notifications.succes(this.info.textes.envoye);
     void this.charger();
   }
 
@@ -846,7 +846,7 @@ export class FicheAchatComponent {
   protected mettreAJourPrix(): void {
     const lignes = [...this.ecartsCoches()];
     const n = lignes.length;
-    void this.executer(() => this.service.mettreAJourPrix(this.id(), lignes), selonNombre(n, { one: $localize`${n}:nombre: prix d'achat mis à jour.`, other: $localize`${n}:nombre: prix d'achat mis à jour.` }));
+    void this.executer(() => this.service.mettreAJourPrix(this.id(), lignes), selonNombre(n, { one: $localize`:forme au singulier|:${n}:nombre: prix d'achat mis à jour.`, other: $localize`:forme au pluriel|:${n}:nombre: prix d'achat mis à jour.` }));
   }
 
   /** Une réception en brouillon reprend le reste à recevoir ; on y saisit ce qui est arrivé. */

@@ -314,7 +314,7 @@ fn propositions(n: &Noeud, q: &Question, erreur: bool) -> Vec<ValeurProposee> {
         .into_iter()
         .filter_map(|d| {
             let valeur = rust_decimal::prelude::ToPrimitive::to_f64(&d)?;
-            Some(ValeurProposee { valeur, texte: format!("{}{unite}", texte::nombre_fr(d)) })
+            Some(ValeurProposee { valeur, texte: format!("{}{unite}", crate::commun::format::nombre(crate::i18n::langue_interface(), d)) })
         })
         .collect()
 }
@@ -426,11 +426,12 @@ fn etapes(racine: &Noeud, a: &Affichage) -> Vec<EtapeEtat> {
     rangees.into_iter().map(|(_, _, e)| e).collect()
 }
 
+/// Réponse écrite dans la description de la ligne : libellés saisis en français, nombre en français.
 fn valeur_lisible(n: &Noeud, q: &Question) -> Option<String> {
     let v = n.valeurs.get(&q.code)?;
     Some(match (q.type_question, v) {
         (TypeQuestion::ChoixUnique | TypeQuestion::ChoixMultiple, _) => n.libelles.get(&q.code).cloned()?,
-        (_, Valeur::Nombre(d)) => format!("{}{}", texte::nombre_fr(*d), q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default()),
+        (_, Valeur::Nombre(d)) => format!("{}{}", crate::commun::format::nombre(crate::i18n::Langue::Fr, *d), q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default()),
         (_, v) => texte::formater(v),
     })
 }

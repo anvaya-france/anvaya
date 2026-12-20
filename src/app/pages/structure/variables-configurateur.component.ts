@@ -88,7 +88,7 @@ const TYPES: [VariableConfigurateur["type"], string][] = [
             i18n-libelleAccessible
           />
         </app-champ>
-        <app-champ class="sm:col-span-6" libelle="Description" i18n-libelle>
+        <app-champ class="sm:col-span-6" libelle="Description" i18n-libelle="description du configurateur|Description d'une variable">
           <input id="var-description" class="input" formControlName="description" />
         </app-champ>
         <div class="flex gap-2 sm:col-span-6">
@@ -142,7 +142,7 @@ export class VariablesConfigurateurComponent implements AvecModificationsNonEnre
     { id: "code", libelle: $localize`:Colonne:Code`, valeur: (v) => v.code, masquable: false },
     { id: "type", libelle: $localize`:Colonne:Type`, valeur: (v) => TYPES.find((t) => t[0] === v.type)?.[1] ?? v.type },
     { id: "valeur", libelle: $localize`:Colonne, valeur d'une variable:Valeur`, valeur: (v) => v.expression ?? v.valeurDefaut },
-    { id: "description", libelle: $localize`:Colonne:Description`, valeur: (v) => v.description },
+    { id: "description", libelle: $localize`:description du configurateur|Colonne:Description`, valeur: (v) => v.description },
     { id: "reponses", libelle: $localize`:Colonne, nombre de réponses qui donnent la variable:Réponses`, type: "nombre", valeur: (v) => v.reponses || null },
     { id: "formules", libelle: $localize`:Colonne, nombre de formules qui lisent la variable:Formules`, type: "nombre", valeur: (v) => v.formules || null },
   ];

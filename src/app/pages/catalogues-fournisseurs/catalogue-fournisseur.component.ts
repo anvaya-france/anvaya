@@ -354,8 +354,8 @@ export class CatalogueFournisseurComponent {
     const ok = await this.confirmation.confirmer({
       titre: $localize`Supprimer ce catalogue ?`,
       message: selonNombre(c.articles + c.archives, {
-        one: $localize`« ${c.nom}:nom: », ses familles et ses ${c.articles + c.archives}:nombre: articles seront supprimés. Un nouvel import les recrée.`,
-        other: $localize`« ${c.nom}:nom: », ses familles et ses ${c.articles + c.archives}:nombre: articles seront supprimés. Un nouvel import les recrée.`,
+        one: $localize`:forme au singulier|:« ${c.nom}:nom: », ses familles et ses ${c.articles + c.archives}:nombre: articles seront supprimés. Un nouvel import les recrée.`,
+        other: $localize`:forme au pluriel|:« ${c.nom}:nom: », ses familles et ses ${c.articles + c.archives}:nombre: articles seront supprimés. Un nouvel import les recrée.`,
       }),
       libelleConfirmer: $localize`:Bouton:Supprimer`,
       danger: true,

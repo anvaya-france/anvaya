@@ -186,7 +186,7 @@
       <app-champ class="sm:col-span-4" libelle="Compte collectif" i18n-libelle aide="Vide : compte par défaut (Préférences › Comptes par défaut)." i18n-aide>
         <app-choix-compte formControlName="compteCollectif" racine="401" cle="compte-collectif" placeholder="401" />
       </app-champ>
-      <app-champ class="sm:col-span-4" libelle="IBAN" i18n-libelle aide="Pour vos virements (fichiers SEPA en phase achats)." i18n-aide>
+      <app-champ class="sm:col-span-4" libelle="IBAN" i18n-libelle aide="Pour vos virements (fichiers SEPA)." i18n-aide>
         <input id="iban" class="input font-mono uppercase" formControlName="iban" autocomplete="off" />
       </app-champ>
       <app-champ class="sm:col-span-2" libelle="BIC" i18n-libelle>
@@ -194,7 +194,7 @@
       </app-champ>
       <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-6">
         <input id="tvaSurDebits" type="checkbox" class="size-4 accent-brand-600" formControlName="tvaSurDebits" />
-        <ng-container i18n>Ce fournisseur a opté pour la TVA sur les débits : la TVA de ses prestations se déduit dès sa facture</ng-container>
+        <ng-container i18n>Ce fournisseur a opté pour la TVA sur les débits : la TVA de ses prestations se déduit dès sa facture.</ng-container>
       </label>
     </div>
   </app-section-formulaire>

@@ -84,7 +84,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
               <th scope="col" class="w-10"><span class="sr-only" i18n="Colonne des cases à cocher">Choisir</span></th>
               <th scope="col" class="w-28" i18n>Date</th>
               <th scope="col" class="w-14" i18n="journal comptable|Colonne, Jnl abrège journal">Jnl</th>
-              <th scope="col" class="w-36" i18n="Colonne, pièce comptable">Pièce</th>
+              <th scope="col" class="w-36" i18n="pièce comptable|Colonne">Pièce</th>
               <th scope="col" class="w-28" i18n="Colonne, client ou fournisseur">Tiers</th>
               <th scope="col" i18n="Colonne">Libellé</th>
               <th scope="col" class="w-28" i18n="échéance (date)|Colonne">Échéance</th>

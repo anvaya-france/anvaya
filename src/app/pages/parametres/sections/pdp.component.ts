@@ -279,7 +279,7 @@ import { selonNombre } from "../../../core/i18n/pluriel";
             }
             <p class="text-xs text-zinc-500" i18n="Le lien reprend le chemin du menu">
               Les factures de vos fournisseurs arrivent dans
-              <a routerLink="/factures-recues" class="font-medium text-brand-700 hover:underline" data-pdp="factures-recues">Achats › Factures reçues</a> ;
+              <a routerLink="/factures-recues" class="font-medium text-brand-700 hover:underline" data-pdp="factures-recues">Achats › Documents › Factures reçues</a> ;
               elles restent aussi sur le
               <button type="button" class="font-medium text-brand-700 hover:underline" data-pdp="portail" (click)="ouvrirPortail()">portail Super PDP</button>.
             </p>

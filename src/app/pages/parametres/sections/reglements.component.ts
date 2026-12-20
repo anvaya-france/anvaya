@@ -122,7 +122,7 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
                 <input id="cond-libelle" class="input" formControlName="libelle" placeholder="Ex. 45 jours fin de mois" i18n-placeholder />
               </app-texte-multilingue>
             </app-champ>
-            <app-champ class="sm:col-span-2" libelle="Délai (jours)" i18n-libelle>
+            <app-champ class="sm:col-span-2" libelle="Délai (jours)" i18n-libelle="délai de paiement|Champ d'une condition de paiement">
               <input id="cond-jours" type="number" min="0" max="60" class="input" formControlName="jours" />
             </app-champ>
             <app-champ class="sm:col-span-2" libelle="Échéance" i18n-libelle="échéance (date)|Mode de calcul de l'échéance">

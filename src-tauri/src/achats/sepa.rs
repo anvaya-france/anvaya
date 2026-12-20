@@ -79,9 +79,9 @@ pub fn preparer(conn: &mut Connection, s: SaisieVirement) -> Resultat<VirementSe
         return erreur("banqueId", tr!("Cette banque est désactivée."));
     }
     let iban_banque = sepa::validate_iban(banque_iban.as_deref().unwrap_or_default())
-        .map_err(|_| AppError::validation("banqueId", tr!("{banque} : IBAN manquant ou invalide (Trésorerie › Banques).", banque = banque_nom)))?;
+        .map_err(|_| AppError::validation("banqueId", tr!("{banque} : IBAN manquant ou invalide (Trésorerie › Banque › Banques).", banque = banque_nom)))?;
     let bic_banque = match banque_bic.as_deref().map(str::trim).filter(|b| !b.is_empty()) {
-        Some(b) => Some(sepa::validate_bic(b).map_err(|_| AppError::validation("banqueId", tr!("{banque} : BIC invalide (Trésorerie › Banques).", banque = banque_nom)))?),
+        Some(b) => Some(sepa::validate_bic(b).map_err(|_| AppError::validation("banqueId", tr!("{banque} : BIC invalide (Trésorerie › Banque › Banques).", banque = banque_nom)))?),
         None => None,
     };
     let schema: CreditTransferSchema = format.parse().map_err(|_| AppError::validation("banqueId", tr!("Format de virement inconnu : {format}.", format = format)))?;

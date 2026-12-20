@@ -20,7 +20,8 @@ use crate::commun::liens::RefDocument;
 use crate::tr;
 use crate::error::{AppError, Resultat};
 use crate::ventes::repo::aujourd_hui;
-use crate::ventes::suivi::quantite_lisible;
+use crate::commun::format;
+use crate::i18n::langue_interface;
 use crate::ventes::{Etat, TypeDocument};
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
@@ -580,7 +581,7 @@ pub fn valider_reception(conn: &mut Connection, id: i64, confirmer: bool) -> Res
     let depassements: Vec<String> = par_ligne
         .iter()
         .filter(|(_, commande, recu, ici, _)| recu + ici > *commande)
-        .map(|(_, commande, recu, ici, designation)| tr!("{designation} : {recu} reçus pour {commande} commandés", designation = designation, recu = quantite_lisible(recu + ici), commande = quantite_lisible(*commande)))
+        .map(|(_, commande, recu, ici, designation)| tr!("{designation} : {recu} reçus pour {commande} commandés", designation = designation, recu = format::quantite(langue_interface(), recu + ici), commande = format::quantite(langue_interface(), *commande)))
         .collect();
     if !depassements.is_empty() && !confirmer {
         return erreur("depassement", tr!("Plus que commandé : {lignes}.", lignes = depassements.join(" ; ")));

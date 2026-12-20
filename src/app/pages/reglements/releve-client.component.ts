@@ -31,7 +31,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
 ];
 
 /**
- * Trésorerie › Relevé de compte (OpenConcerto `customer.payment.report`) : le
+ * Trésorerie › Clients › Relevé de compte (OpenConcerto `customer.payment.report`) : le
  * relevé d'une période (solde de départ, factures, avoirs, règlements, rejets, remboursements,
  * écarts) ou la situation du compte à une date. Aperçu, impression, envoi par email.
  */
@@ -137,7 +137,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
           <thead>
             <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
               <th class="px-4 py-2" i18n="Colonne">Date</th>
-              <th class="px-4 py-2" i18n="Colonne, numéro de la pièce">Pièce</th>
+              <th class="px-4 py-2" i18n="pièce comptable|Colonne, numéro de la pièce">Pièce</th>
               <th class="px-4 py-2" i18n="Colonne">Libellé</th>
               <th class="px-4 py-2" i18n="échéance (date)|Colonne">Échéance</th>
               <th class="px-4 py-2 text-right" i18n="Colonne">Débit</th>
@@ -198,7 +198,7 @@ const MODES: { mode: ModeReleve; libelle: string; aide: string }[] = [
         <table class="w-full text-sm" data-releve="situation">
           <thead>
             <tr class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
-              <th class="px-4 py-2" i18n="Colonne, numéro de la pièce">Pièce</th>
+              <th class="px-4 py-2" i18n="pièce comptable|Colonne, numéro de la pièce">Pièce</th>
               <th class="px-4 py-2" i18n="Colonne">Date</th>
               <th class="px-4 py-2" i18n="échéance (date)|Colonne">Échéance</th>
               <th class="px-4 py-2 text-right" i18n="Colonne">Montant</th>

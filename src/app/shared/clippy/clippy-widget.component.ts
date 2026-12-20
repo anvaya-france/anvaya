@@ -162,7 +162,7 @@ import { ClippyMarkdownPipe } from "./format-markdown.pipe";
                   <p class="mt-0.5 leading-relaxed text-sky-800" i18n>
                     Vous pouvez déjà poser vos questions ou utiliser les suggestions ci-dessous. Pour le guidage interactif complet, ajoutez une clé Gemini dans
                     <a routerLink="/parametres/assistant" (click)="clippy.fermer()" class="font-semibold text-sky-950 underline decoration-sky-400 underline-offset-2 hover:text-blue-700">
-                      Préférences › Assistant
+                      Préférences › Assistant (Clippy)
                     </a>.
                   </p>
                 </div>

@@ -681,7 +681,7 @@ export interface RemiseClient {
 
 export const NATURES: readonly { valeur: Nature; libelle: string; pluriel: string; badge: string }[] = [
   { valeur: "fourniture", libelle: $localize`:Nature d'article:Fourniture`, pluriel: $localize`:Nature d'article, au pluriel:Fournitures`, badge: "bg-amber-50 text-amber-800" },
-  { valeur: "produit", libelle: $localize`:Nature d'article:Produit fabriqué`, pluriel: $localize`:Nature d'article « produit fabriqué », au pluriel:Produits`, badge: "bg-orange-50 text-orange-800" },
+  { valeur: "produit", libelle: $localize`:Nature d'article:Produit fabriqué`, pluriel: $localize`:produits fabriqués|Nature d'article « produit fabriqué », au pluriel:Produits`, badge: "bg-orange-50 text-orange-800" },
   { valeur: "main_oeuvre", libelle: $localize`:Nature d'article:Main-d'œuvre`, pluriel: $localize`:Nature d'article, au pluriel:Main-d'œuvre`, badge: "bg-sky-50 text-sky-800" },
   { valeur: "prestation", libelle: $localize`:Nature d'article:Prestation`, pluriel: $localize`:Nature d'article, au pluriel:Prestations`, badge: "bg-violet-50 text-violet-800" },
   { valeur: "sous_traitance", libelle: $localize`:Nature d'article:Sous-traitance`, pluriel: $localize`:Nature d'article, au pluriel:Sous-traitance`, badge: "bg-zinc-100 text-zinc-700" },
@@ -696,7 +696,7 @@ export const LIBELLES_MODE_PRIX: Record<ModePrix, string> = {
 };
 
 export const LIBELLES_GRANDEUR: Record<Grandeur, string> = {
-  piece: $localize`:Grandeur d'une unité, compte à la pièce:Pièce`,
+  piece: $localize`:unité de comptage|Grandeur d'une unité, compte à la pièce:Pièce`,
   longueur: $localize`:Grandeur d'une unité:Longueur`,
   surface: $localize`:Grandeur d'une unité:Surface`,
   volume: $localize`:Grandeur d'une unité:Volume`,

@@ -25,6 +25,7 @@ import { BarreActionsComponent, SectionFormulaireComponent } from "../../shared/
 import { NotificationService } from "../../shared/ui/notifications";
 import { ChoixClientComponent } from "../../shared/ventes/choix-client";
 import { DateAppPipe, formaterDate } from "../../core/i18n/dates";
+import { formaterEuros } from "../../core/i18n/nombres";
 
 const aujourdHui = () => {
   const d = new Date();
@@ -176,7 +177,7 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
             <app-champ class="sm:col-span-2" libelle="À remettre après le" i18n-libelle="Champ, date avant laquelle le chèque ne doit pas être déposé" aide="Chèque à encaissement différé." i18n-aide="Aide du champ « À remettre après le »">
               <input id="reglement-deposer" type="date" class="input" formControlName="deposerApresLe" />
             </app-champ>
-            <p class="self-end text-xs text-zinc-500 sm:col-span-4" i18n="Trésorerie › Chèques reçus est un chemin du menu">Le chèque attend sa remise en banque : Trésorerie › Chèques reçus.</p>
+            <p class="self-end text-xs text-zinc-500 sm:col-span-4" i18n="Trésorerie › Banque › Chèques reçus est un chemin du menu">Le chèque attend sa remise en banque : Trésorerie › Banque › Chèques reçus.</p>
           } @else if (moyen() !== "especes") {
             <app-champ class="sm:col-span-3" libelle="Banque qui reçoit" i18n-libelle="Champ, banque de l'entreprise qui reçoit le paiement">
               <select id="reglement-banque" class="input" formControlName="banqueId">
@@ -225,13 +226,13 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
         titre="Factures réglées"
         i18n-titre="Section du formulaire"
         description="Répartition du montant sur les échéances du client, les plus anciennes d'abord. Ce qui n'est pas affecté reste au crédit du client."
-        i18n-description="échéance (date)|Section du formulaire"
+        i18n-description="ligne d'échéancier|Section du formulaire"
       >
         <div class="card overflow-hidden" data-reglement="affectations">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3">
             <p class="text-sm text-zinc-600">
               @if (echeances().length) {
-                <ng-container i18n="échéance (date)|Nombre d'échéances du client à payer">{echeances().length, plural, one {{{ echeances().length }} échéance à payer} other {{{ echeances().length }} échéances à payer}}</ng-container>
+                <ng-container i18n="ligne d'échéancier|Nombre d'échéances du client à payer">{echeances().length, plural, one {{{ echeances().length }} échéance à payer} other {{{ echeances().length }} échéances à payer}}</ng-container>
               } @else if (form.controls.clientId.value) {
                 <ng-container i18n>Aucune facture de ce client ne reste à payer.</ng-container>
               } @else {
@@ -361,10 +362,9 @@ export class EditeurEncaissementComponent {
   protected readonly euros = euros;
   protected readonly natures = LIBELLES_NATURE_ECHEANCE;
   protected readonly retard = libelleRetard;
-  protected readonly depuis = (c: number) => depuisUnites(c, DECIMALES.montant);
   protected readonly textes = {
     montantAffecte: (facture: string | null) => $localize`:Libellé accessible du montant affecté à une échéance:Montant affecté à ${facture ?? ""}:facture:`,
-    solderAvecEcart: (ecart: number) => $localize`:Infobulle, solder une échéance avec un petit écart de règlement:Solder avec un écart de ${this.depuis(ecart)}:montant: €`,
+    solderAvecEcart: (ecart: number) => $localize`:Infobulle, solder une échéance avec un petit écart de règlement:Solder avec un écart de ${formaterEuros(this.euros(ecart))}:montant:`,
   };
 
   protected readonly existant = signal<ReglementDetail | null>(null);

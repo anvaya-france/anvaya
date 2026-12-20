@@ -12,15 +12,16 @@ fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
     Err(AppError::validation(champ, message))
 }
 
-/// « Choisissez un journal de type … », une phrase par type de journal attendu.
+/// « Choisissez un journal de type … », une phrase par type de journal attendu, qui cite le
+/// libellé du type affiché à l'écran (LIBELLES_TYPES_JOURNAL), jamais son code.
 fn choisir_journal(type_attendu: &str) -> String {
     match type_attendu {
-        "ventes" => tr!("Choisissez un journal de type « ventes »."),
-        "achats" => tr!("Choisissez un journal de type « achats »."),
-        "banque" => tr!("Choisissez un journal de type « banque »."),
-        "caisse" => tr!("Choisissez un journal de type « caisse »."),
-        "od" => tr!("Choisissez un journal de type « od »."),
-        "an" => tr!("Choisissez un journal de type « an »."),
+        "ventes" => tr!("Choisissez un journal de type « Ventes »."),
+        "achats" => tr!("Choisissez un journal de type « Achats »."),
+        "banque" => tr!("Choisissez un journal de type « Banque »."),
+        "caisse" => tr!("Choisissez un journal de type « Caisse »."),
+        "od" => tr!("Choisissez un journal de type « Opérations diverses »."),
+        "an" => tr!("Choisissez un journal de type « À-nouveaux »."),
         autre => tr!("Choisissez un journal de type « {type_journal} ».", type_journal = autre),
     }
 }

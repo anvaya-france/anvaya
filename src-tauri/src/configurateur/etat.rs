@@ -232,12 +232,8 @@ pub fn decimal(texte: &str) -> Option<Decimal> {
 }
 
 fn vrai(texte: &str) -> Option<bool> {
-    match texte.trim().to_lowercase().as_str() {
-        // Oui / non dans les trois langues de l'interface (docs/i18n.md).
-        "1" | "true" | "vrai" | "oui" | "yes" | "sí" | "si" | "verdadero" => Some(true), // i18n-ignorer : code
-        "0" | "false" | "faux" | "non" | "no" | "falso" => Some(false),
-        _ => None,
-    }
+    // Oui / non dans les trois langues de l'interface (docs/i18n.md).
+    crate::commun::saisie::oui_non(texte)
 }
 
 /// Valeur d'une variable écrite en texte, selon son type.
@@ -457,10 +453,10 @@ impl<'m> Noeud<'m> {
         codes.extend(variables);
         codes.dedup();
         self.boucle = Some(if codes.is_empty() {
-            tr!("Les règles de configuration se contredisent : vérifiez les règles « fixer la réponse » et « visibilité ».")
+            tr!("Les règles de configuration se contredisent : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question ».")
         } else {
             tr!(
-                "Les règles de configuration se contredisent ({codes}) : vérifiez les règles « fixer la réponse » et « visibilité ».",
+                "Les règles de configuration se contredisent ({codes}) : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question ».",
                 codes = codes.join(", ")
             )
         });
@@ -918,9 +914,9 @@ impl<'m> Noeud<'m> {
     }
 }
 
-/// Nombre écrit pour un message (« 2 400 », « 2,5 »).
+/// Nombre écrit pour un message, dans la langue de l'interface (« 12 400 », « 2,5 »).
 pub fn nombre_lisible(d: Decimal) -> String {
-    texte::nombre_fr(d)
+    crate::commun::format::nombre(crate::i18n::langue_interface(), d)
 }
 
 /// Borne ou pas d'une question, en décimal exact (« 0,1 » reste 0,1).

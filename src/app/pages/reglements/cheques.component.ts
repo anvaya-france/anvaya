@@ -18,7 +18,7 @@ const aujourdHui = () => {
 };
 
 /**
- * Trésorerie › Chèques reçus (OpenConcerto `customer.payment.check.pending.list`) :
+ * Trésorerie › Banque › Chèques reçus (OpenConcerto `customer.payment.check.pending.list`) :
  * chaque chèque reçu, à remettre, sur un bordereau, remis en banque ou rejeté.
  */
 @Component({

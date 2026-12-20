@@ -12,7 +12,6 @@
 //! (banque, capital…), importés d'un FEC ou saisis en écriture d'ouverture.
 
 use rusqlite::{params, Connection, OptionalExtension};
-use crate::tr;
 
 use super::{Contexte, Sortie};
 use crate::compta::model::{EcritureCalculee, Mouvements, Tiers};
@@ -45,7 +44,7 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
         return Ok(Ok(Vec::new()));
     }
     let compte_client: String = conn.query_row("SELECT compte_collectif FROM clients WHERE id = ?1", [d.client_id], |r| r.get(0))?;
-    let ouverture = ou_message!(ctx.defaut("bilan_ouverture", || tr!("Bilan d'ouverture")));
+    let ouverture = ou_message!(ctx.defaut("bilan_ouverture"));
     let client = Tiers::client(d.client_id);
     let quoi = if d.avoir { "Avoir" } else { "Facture" }; // i18n-ignorer : FEC
     let libelle = format!("À-nouveau : {quoi} {} - {}", d.numero, d.client_nom); // i18n-ignorer : FEC
@@ -70,7 +69,7 @@ pub fn vente(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
             .collect::<rusqlite::Result<_>>()?;
         for (nature, date_echeance, montant, regle) in echeances {
             let reste = montant - regle;
-            let compte = if nature == "retenue" { ou_message!(ctx.defaut("retenues_garantie", || tr!("Retenues de garantie"))) } else { compte_client.clone() };
+            let compte = if nature == "retenue" { ou_message!(ctx.defaut("retenues_garantie")) } else { compte_client.clone() };
             m.debit(&compte, client, Some(&date_echeance), &libelle, reste);
             m.credit(&ouverture, Tiers::AUCUN, None, &libelle, reste);
         }
@@ -105,7 +104,7 @@ pub fn reglement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
         |x| x.get(0),
     )?;
     let libre = montant - affecte;
-    let ouverture = ou_message!(ctx.defaut("bilan_ouverture", || tr!("Bilan d'ouverture")));
+    let ouverture = ou_message!(ctx.defaut("bilan_ouverture"));
     let libelle = format!("À-nouveau : règlement {numero} - {nom}"); // i18n-ignorer : FEC
     let mut m = Mouvements::default();
     m.debit(&ouverture, Tiers::AUCUN, None, &libelle, libre);
@@ -120,7 +119,7 @@ pub fn achat(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
         return Ok(Ok(Vec::new()));
     }
     let compte_fournisseur: String = conn.query_row("SELECT compte_collectif FROM fournisseurs WHERE id = ?1", [d.fournisseur_id], |r| r.get(0))?;
-    let ouverture = ou_message!(ctx.defaut("bilan_ouverture", || tr!("Bilan d'ouverture")));
+    let ouverture = ou_message!(ctx.defaut("bilan_ouverture"));
     let fournisseur = Tiers::fournisseur(d.fournisseur_id);
     let quoi = if d.avoir { "Avoir fournisseur" } else { "Facture fournisseur" }; // i18n-ignorer : FEC
     let libelle = format!("À-nouveau : {quoi} {} - {}", d.numero, d.fournisseur_nom); // i18n-ignorer : FEC

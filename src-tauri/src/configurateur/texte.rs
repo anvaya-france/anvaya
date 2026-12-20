@@ -1,45 +1,19 @@
 //! Textes d'un produit configuré (étape C6) : désignation de ligne à partir du modèle
 //! `texte_devis` (parties `{expression}`), description des réponses, nombres à la française.
 
-use rust_decimal::Decimal;
-
+use crate::commun::format;
 use crate::expression::evaluation::{Contexte, Valeur};
 use crate::expression::Expression;
+use crate::i18n::Langue;
 use crate::tr;
 
-/// Nombre à la française : virgule décimale, espace insécable fine entre les milliers à
-/// partir de 10 000 (« 1200 », « 12 500 », « 2,5 »).
-pub fn nombre_fr(d: Decimal) -> String {
-    let d = d.normalize();
-    let texte = d.abs().to_string();
-    let (entier, decimales) = texte.split_once('.').unwrap_or((&texte, ""));
-    let entier = if entier.len() > 4 {
-        let mut groupes = Vec::new();
-        let chiffres: Vec<char> = entier.chars().collect();
-        let mut fin = chiffres.len();
-        while fin > 0 {
-            let debut = fin.saturating_sub(3);
-            groupes.push(chiffres[debut..fin].iter().collect::<String>());
-            fin = debut;
-        }
-        groupes.reverse();
-        groupes.join("\u{202f}")
-    } else {
-        entier.to_string()
-    };
-    let signe = if d.is_sign_negative() && !d.is_zero() { "-" } else { "" };
-    if decimales.is_empty() {
-        format!("{signe}{entier}")
-    } else {
-        format!("{signe}{entier},{decimales}")
-    }
-}
-
 /// Valeur écrite dans un texte : nombre à la française, oui/non, liste séparée par des virgules.
+/// Les modèles de texte (`texte_devis`, messages des règles) sont saisis en français : ils restent
+/// en français, nombres compris.
 pub fn formater(v: &Valeur) -> String {
     match v {
         Valeur::Null => String::new(),
-        Valeur::Nombre(n) => nombre_fr(*n),
+        Valeur::Nombre(n) => format::nombre(Langue::Fr, *n),
         Valeur::Texte(t) => t.clone(),
         Valeur::Booleen(b) => if *b { "oui" } else { "non" }.into(),
         Valeur::Liste(l) => l.join(", "),
@@ -110,7 +84,7 @@ mod tests {
 
     #[test]
     fn nombres_et_modeles() {
-        let n = |t: &str| nombre_fr(t.parse().unwrap());
+        let n = |t: &str| format::nombre(Langue::Fr, t.parse().unwrap());
         assert_eq!((n("1200"), n("12500"), n("2.50"), n("-1234567.5"), n("0")), ("1200".into(), "12\u{202f}500".into(), "2,5".into(), "-1\u{202f}234\u{202f}567,5".into(), "0".into()));
         let mut ctx = ContexteSimple::default();
         ctx.valeurs.insert("largeur".into(), Valeur::Nombre(1200.into()));

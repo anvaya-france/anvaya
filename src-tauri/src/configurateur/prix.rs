@@ -298,7 +298,7 @@ fn libelle_quantite(r: &Reponse, quantite: i64) -> String {
     if quantite == 1000 {
         r.libelle.clone()
     } else {
-        format!("{} × {}", r.libelle, super::texte::nombre_fr(unites::quantite(quantite)))
+        format!("{} × {}", r.libelle, crate::commun::format::nombre(crate::i18n::langue_interface(), unites::quantite(quantite)))
     }
 }
 

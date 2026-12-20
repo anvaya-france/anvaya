@@ -143,7 +143,7 @@ export const TYPES_ADRESSE_FOURNISSEUR: readonly TypeAdresse[] = ["enlevement", 
 export const LIBELLES_CHAMPS: Record<string, string> = {
   type: $localize`Type de client`,
   civilite: $localize`Civilité`,
-  nom: $localize`Nom`,
+  nom: $localize`:nom de famille|:Nom`,
   prenom: $localize`Prénom`,
   raisonSociale: $localize`Raison sociale`,
   formeJuridique: $localize`Forme juridique`,

@@ -77,10 +77,13 @@ fn accolades(texte: &str) -> BTreeSet<String> {
     while let Some(debut) = reste.find('{') {
         let apres = &reste[debut + 1..];
         match apres.find('}') {
-            Some(fin) => {
+            // Une valeur nommée est un nom sans blanc ni accolade (`{numero}`) ; une accolade
+            // littérale du texte (« « } » sans « { » ») n'en est pas une, et `formater` la laisse.
+            Some(fin) if !apres[..fin].is_empty() && !apres[..fin].contains(|c: char| c.is_whitespace() || c == '{') => {
                 noms.insert(apres[..fin].to_string());
                 reste = &apres[fin + 1..];
             }
+            Some(_) => reste = apres,
             None => break,
         }
     }

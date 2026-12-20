@@ -13,7 +13,7 @@ use serde_json::Value as Json;
 
 use super::etat::{decimal_de, emplacement, nombre_max, renseignee, valeurs_proches, Noeud, SaisieConfiguration};
 use super::modele::{ActionConfiguration, Question, TypeQuestion};
-use super::{preparer, texte, DemandeConfiguration, Preparation};
+use super::{preparer, DemandeConfiguration, Preparation};
 use crate::error::{AppError, Resultat};
 use crate::tr;
 use crate::expression::evaluation::Valeur;
@@ -217,7 +217,7 @@ fn texte_de(n: &Noeud, q: &Question, valeur: &Json) -> String {
         (_, Json::Bool(b)) => if *b { tr!("Oui") } else { tr!("Non") },
         (_, Json::Number(x)) => {
             let unite = q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
-            format!("{}{unite}", x.to_string().parse::<Decimal>().map(texte::nombre_fr).unwrap_or_else(|_| x.to_string()))
+            format!("{}{unite}", x.to_string().parse::<Decimal>().map(|d| crate::commun::format::nombre(crate::i18n::langue_interface(), d)).unwrap_or_else(|_| x.to_string()))
         }
         (_, autre) => autre.to_string(),
     };

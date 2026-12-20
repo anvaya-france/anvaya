@@ -12,7 +12,6 @@ use std::collections::BTreeMap;
 
 use chrono::{Datelike, NaiveDate};
 use rusqlite::{params, Connection};
-use crate::tr;
 
 use super::ventes::{groupes_tva, lire};
 use super::{prorata, Contexte, Sortie};
@@ -79,7 +78,7 @@ pub fn encaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
     if fin < ctx.debut {
         return Ok(Ok(Vec::new()));
     }
-    let attente = match ctx.defaut("tva_collectee_attente", || tr!("TVA collectée en attente")) {
+    let attente = match ctx.defaut("tva_collectee_attente") {
         Ok(c) => c,
         Err(e) => return Ok(Err(e)),
     };
@@ -196,7 +195,7 @@ pub fn decaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
     if fin < ctx.debut {
         return Ok(Ok(Vec::new()));
     }
-    let attente = match ctx.defaut("tva_deductible_attente", || tr!("TVA déductible en attente")) {
+    let attente = match ctx.defaut("tva_deductible_attente") {
         Ok(c) => c,
         Err(e) => return Ok(Err(e)),
     };

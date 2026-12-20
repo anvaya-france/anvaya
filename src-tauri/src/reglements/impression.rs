@@ -12,11 +12,10 @@ use super::etats::Moyen;
 use crate::commun::format;
 use crate::error::{AppError, Resultat};
 use crate::i18n::{langue_interface, Langue};
-use crate::impression::donnees::{emetteur_imprime, euros, iban_lisible, ligne_legale};
+use crate::impression::donnees::{emetteur_imprime, iban_lisible, ligne_legale};
 use crate::impression::libelles::{langue_typst, libelles};
 use crate::impression::pieces::{self, PdfPiece, TypePiece};
 use crate::impression::{emetteur, fichiers, rendu};
-use crate::ventes::mentions::date_fr;
 use crate::tr;
 
 /// Colonne d'un tableau simple : largeur en mm (`None` : le reste), aligné à droite ou non.
@@ -143,6 +142,8 @@ pub fn bordereau(conn: &rusqlite::Connection, id: i64) -> Resultat<PdfPiece> {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
         })?;
     let brouillon = d.resume.etat == "brouillon";
+    // Bordereau remis à la banque, imprimé dans la langue de l'interface.
+    let langue = langue_interface();
     let mut references = vec![json!({ "libelle": tr!("Compte à créditer"), "valeur": e.nom_legal })];
     if let Some(i) = &iban {
         references.push(json!({ "libelle": "IBAN", "valeur": iban_lisible(i) }));
@@ -168,17 +169,16 @@ pub fn bordereau(conn: &rusqlite::Connection, id: i64) -> Resultat<PdfPiece> {
                     Some(t) if t.trim() != c.client_nom.trim() => tr!("{tireur} (pour {client})", tireur = t, client = c.client_nom),
                     _ => c.client_nom.clone(),
                 };
-                vec![date_fr(&c.date), tireur, c.banque_emettrice.clone().unwrap_or_default(), c.reference.clone().unwrap_or_default(), euros(c.montant)]
+                vec![format::date(langue, &c.date), tireur, c.banque_emettrice.clone().unwrap_or_default(), c.reference.clone().unwrap_or_default(), format::euros_imprime(langue, c.montant)]
             })
             .collect(),
         totaux: vec![
             Total { libelle: tr!("Nombre de chèques"), montant: nombre.to_string(), fort: false },
-            Total { libelle: tr!("Total de la remise"), montant: euros(d.resume.total), fort: true },
+            Total { libelle: tr!("Total de la remise"), montant: format::euros_imprime(langue, d.resume.total), fort: true },
         ],
         pied: None,
     };
     let numero = d.resume.numero.clone();
-    let langue = langue_interface();
     let donnees = json!({
         "langue": langue_typst(langue),
         "libelles": libelles(langue),
@@ -192,14 +192,14 @@ pub fn bordereau(conn: &rusqlite::Connection, id: i64) -> Resultat<PdfPiece> {
         "titre": tr!("Remise de chèques"),
         "numero": numero,
         "sansNumero": tr!("Numéro attribué à la validation"),
-        "date": date_fr(&d.resume.date),
+        "date": format::date(langue, &d.resume.date),
         "references": references,
         "destinataire": { "nom": banque, "lignes": domiciliation.as_deref().map(lignes).unwrap_or_default(), "attention": Value::Null },
         "tableau": tableau,
         "signature": { "textes": d.remarque.as_deref().map(lignes).unwrap_or_default(), "cadre": tr!("Date et signature du remettant") },
     });
     // Reproductible : la date du PDF est celle de la remise.
-    let (octets, avertissements) = rendre(conn, "bordereau", donnees, &format!("anvaya/remise_cheques/{id}"), &d.resume.date, langue_interface())?;
+    let (octets, avertissements) = rendre(conn, "bordereau", donnees, &format!("anvaya/remise_cheques/{id}"), &d.resume.date, langue)?;
     // i18n-ignorer : nom de fichier (phase 4)
     let nom = fichiers::nom_propre(&format!("Remise de chèques {} - {}", numero.unwrap_or_else(|| "brouillon".into()), d.resume.banque));
     Ok(PdfPiece { octets, nom, fige: false, avertissements, annee: d.resume.date.get(0..4).unwrap_or("0000").to_string() })

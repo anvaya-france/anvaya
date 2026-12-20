@@ -106,7 +106,7 @@ const estVide = (l: LigneGrille) => !l.compte.trim() && !l.debit.trim() && !l.cr
           <thead>
             <tr>
               <th scope="col" class="w-16" i18n="Colonne, jour du mois">Jour</th>
-              <th scope="col" class="w-32" i18n="Colonne, pièce comptable">Pièce</th>
+              <th scope="col" class="w-32" i18n="pièce comptable|Colonne">Pièce</th>
               <th scope="col" class="w-32" i18n="Colonne, numéro de compte">Compte</th>
               <th scope="col" class="w-44" i18n="Colonne, client ou fournisseur">Tiers</th>
               <th scope="col" i18n="Colonne">Libellé</th>

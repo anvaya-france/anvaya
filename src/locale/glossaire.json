@@ -70,7 +70,8 @@
     { "domaine": "tresorerie", "fr": "paiement", "en-GB": "payment", "es-ES": "pago" },
     { "domaine": "tresorerie", "fr": "moyen de paiement", "en-GB": "payment method", "es-ES": "forma de pago" },
     { "domaine": "tresorerie", "fr": "conditions de paiement", "en-GB": "payment terms", "es-ES": "condiciones de pago" },
-    { "domaine": "tresorerie", "fr": "échéance", "en-GB": "due date", "es-ES": "vencimiento" },
+    { "domaine": "tresorerie", "fr": "échéance", "sens": "date limite de paiement", "en-GB": "due date", "es-ES": "vencimiento" },
+    { "domaine": "tresorerie", "fr": "échéance", "sens": "ligne d'un échéancier (date et montant)", "en-GB": "instalment", "es-ES": "plazo" },
     { "domaine": "tresorerie", "fr": "échéancier", "en-GB": "payment schedule", "es-ES": "calendario de vencimientos" },
     { "domaine": "tresorerie", "fr": "escompte", "en-GB": "early payment discount", "es-ES": "descuento por pronto pago" },
     { "domaine": "tresorerie", "fr": "pénalités de retard", "en-GB": "late payment penalties", "es-ES": "intereses de demora" },
@@ -166,6 +167,7 @@
     { "domaine": "configurateur", "fr": "formule", "en-GB": "formula", "es-ES": "fórmula" },
     { "domaine": "configurateur", "fr": "majoration", "en-GB": "surcharge", "es-ES": "recargo" },
     { "domaine": "configurateur", "fr": "modèle", "sens": "modèle de produit configurable", "en-GB": "model", "es-ES": "modelo" },
+    { "domaine": "interface", "fr": "modèle", "sens": "modèle d'e-mail ou d'impression", "en-GB": "template", "es-ES": "plantilla" },
     { "domaine": "configurateur", "fr": "publier", "en-GB": "publish", "es-ES": "publicar" },
 
     { "domaine": "compta", "fr": "comptabilité", "en-GB": "accounting", "es-ES": "contabilidad" },

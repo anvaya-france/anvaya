@@ -11,7 +11,6 @@ use serde::Serialize;
 
 use super::etat::{renseignee, Noeud};
 use super::modele::{Question, Reponse, TypeQuestion};
-use super::texte;
 use crate::error::Resultat;
 use crate::tr;
 use crate::expression::evaluation::{evaluer, verite, Contexte, Valeur};
@@ -314,7 +313,7 @@ impl<'a, 'm> Lecteur<'a, 'm> {
         };
         match v {
             Valeur::Null => tr!("non renseigné"),
-            Valeur::Nombre(n) => format!("{}{}", texte::nombre_fr(*n), s.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default()),
+            Valeur::Nombre(n) => format!("{}{}", crate::commun::format::nombre(crate::i18n::langue_interface(), *n), s.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default()),
             Valeur::Texte(t) => code(t),
             Valeur::Booleen(b) => if *b { tr!("oui") } else { tr!("non") },
             Valeur::Liste(l) if l.is_empty() => tr!(sens = "accord avec « réponse »"; "aucune"),

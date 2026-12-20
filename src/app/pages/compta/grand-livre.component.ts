@@ -81,7 +81,7 @@ interface LigneExport {
             <tr>
               <th scope="col" class="w-28" i18n>Date</th>
               <th scope="col" class="w-14" i18n="journal comptable|Colonne, Jnl abrège journal">Jnl</th>
-              <th scope="col" class="w-36" i18n="Colonne, pièce comptable">Pièce</th>
+              <th scope="col" class="w-36" i18n="pièce comptable|Colonne">Pièce</th>
               <th scope="col" i18n="Colonne">Libellé</th>
               <th scope="col" class="w-32 text-right" i18n="Colonne">Débit</th>
               <th scope="col" class="w-32 text-right" i18n="Colonne">Crédit</th>
@@ -251,7 +251,7 @@ export class GrandLivreComponent {
       { id: "intitule", libelle: $localize`:Colonne, intitulé du compte:Intitulé`, valeur: (l) => l.intitule },
       { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (l) => l.date },
       { id: "journal", libelle: $localize`:journal comptable|Colonne:Journal`, valeur: (l) => l.journal },
-      { id: "piece", libelle: $localize`:Colonne, pièce comptable:Pièce`, valeur: (l) => l.piece },
+      { id: "piece", libelle: $localize`:pièce comptable|Colonne:Pièce`, valeur: (l) => l.piece },
       { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (l) => l.libelle },
       { id: "debit", libelle: $localize`:Colonne:Débit`, type: "montant", valeur: (l) => euros(l.debit) },
       { id: "credit", libelle: $localize`:Colonne:Crédit`, type: "montant", valeur: (l) => euros(l.credit) },

@@ -85,15 +85,27 @@ const MOTS_VIDES: MotsParLangue = {
     "il", "elle", "ce", "cet", "cette", "faire", "voir", "ouvrir", "aller", "acceder", "creer", "nouveau", "nouvelle", "liste",
     "ecran", "page", "menu", "puis", "peux", "veux", "faut", "s", "t", "n", "ne", "pas", "plus", "the",
   ],
-  "en-GB": [],
-  "es-ES": [],
+  "en-GB": [
+    "a", "an", "the", "of", "to", "in", "on", "at", "for", "from", "by", "with", "and", "or", "is", "are", "be", "do", "does",
+    "did", "i", "m", "s", "t", "d", "ll", "ve", "re", "my", "me", "we", "our", "you", "your", "it", "its", "this", "that",
+    "these", "those", "how", "where", "what", "which", "who", "can", "could", "should", "would", "will", "want", "need", "there",
+    "here", "find", "see", "view", "show", "open", "go", "get", "access", "create", "new", "add", "list", "screen", "page",
+    "menu", "then", "not", "no", "please",
+  ],
+  "es-ES": [
+    "el", "la", "los", "las", "lo", "un", "una", "unos", "unas", "de", "del", "al", "a", "y", "e", "o", "u", "en", "es", "son",
+    "esta", "estan", "se", "donde", "como", "que", "cual", "cuales", "quien", "mi", "mis", "me", "yo", "le", "les", "su", "sus",
+    "para", "por", "con", "sin", "este", "esto", "ese", "esa", "eso", "hacer", "ver", "abrir", "ir", "acceder", "crear", "nuevo",
+    "nueva", "lista", "pantalla", "pagina", "menu", "luego", "puedo", "quiero", "hay", "encuentro", "encontrar", "encuentra",
+    "no", "mas", "tengo", "debo",
+  ],
 };
 
 /** Mots d'une question qui demande de créer quelque chose, par langue. */
 const MOTS_CREATION: MotsParLangue = {
   fr: ["creer", "cree", "nouveau", "nouvelle", "ajouter", "saisir", "faire un", "faire une", "etablir", "enregistrer un", "enregistrer une"], // i18n-ignorer
-  "en-GB": [],
-  "es-ES": [],
+  "en-GB": ["create", "new", "add", "make a", "make an", "enter a", "enter an", "record a", "record an", "set up a", "raise a", "raise an", "issue a", "issue an", "draw up"],
+  "es-ES": ["crear", "nuevo", "nueva", "anadir", "agregar", "dar de alta", "hacer un", "hacer una", "registrar un", "registrar una", "introducir un", "introducir una", "emitir un", "emitir una", "generar un", "generar una"], // i18n-ignorer
 };
 
 const ensembles = new WeakMap<readonly string[], ReadonlySet<string>>();

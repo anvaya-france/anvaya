@@ -171,7 +171,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
 
       <app-section-formulaire
         titre="Saisie"
-        i18n-titre="Section du formulaire d'une question"
+        i18n-titre="saisie d'une réponse|Section du formulaire d'une question"
         description="Formules : références aux autres réponses (largeur, imposte…), conditions vraies ou fausses."
         i18n-description
       >
@@ -321,7 +321,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                       <input [id]="'rep-defaut-' + i" type="checkbox" class="size-4 accent-brand-600" formControlName="parDefaut" />
                       <ng-container i18n="accord avec « réponse »|">Par défaut</ng-container>
                     </label>
-                    <app-champ [class]="type() === 'choix_unique' ? 'sm:col-span-4' : 'sm:col-span-6'" libelle="Description" i18n-libelle>
+                    <app-champ [class]="type() === 'choix_unique' ? 'sm:col-span-4' : 'sm:col-span-6'" libelle="Description" i18n-libelle="description du configurateur|Description d'une question">
                       <input [id]="'rep-description-' + i" class="input" formControlName="description" />
                     </app-champ>
                     @if (type() === "choix_unique") {
@@ -415,7 +415,7 @@ const TYPES = Object.entries(LIBELLES_TYPE_QUESTION) as [TypeQuestion, string][]
                     Dessin de menuiserie <span class="font-normal text-zinc-500">(fenêtre, porte, volet)</span>
                   </summary>
                   <div class="mt-3 grid gap-4 sm:grid-cols-6">
-                    <app-champ class="sm:col-span-3" libelle="Ouverture" i18n-libelle="Type d'ouverture d'une menuiserie">
+                    <app-champ class="sm:col-span-3" libelle="Ouverture" i18n-libelle="type d'ouverture d'une menuiserie|">
                       <select [id]="'rep-ouverture-' + i" class="input" formControlName="ouverture">
                         <option [ngValue]="null">-</option>
                         @for (o of ouvertures; track o.code) {

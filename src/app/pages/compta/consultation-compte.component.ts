@@ -82,7 +82,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
             <tr>
               <th scope="col" class="w-28" i18n>Date</th>
               <th scope="col" class="w-14" i18n="journal comptable|Colonne, Jnl abrège journal">Jnl</th>
-              <th scope="col" class="w-36" i18n="Colonne, pièce comptable">Pièce</th>
+              <th scope="col" class="w-36" i18n="pièce comptable|Colonne">Pièce</th>
               @if (parTiers()) {
                 <th scope="col" class="w-24" i18n="Colonne, numéro de compte">Compte</th>
               }
@@ -280,7 +280,7 @@ export class ConsultationCompteComponent {
     const colonnes: ColonneListe<MouvementCompte>[] = [
       { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (m) => m.date },
       { id: "journal", libelle: $localize`:journal comptable|Colonne:Journal`, valeur: (m) => m.journal },
-      { id: "piece", libelle: $localize`:Colonne, pièce comptable:Pièce`, valeur: (m) => m.pieceRef },
+      { id: "piece", libelle: $localize`:pièce comptable|Colonne:Pièce`, valeur: (m) => m.pieceRef },
       { id: "compte", libelle: $localize`:Colonne, numéro de compte:Compte`, valeur: (m) => m.compte },
       { id: "tiers", libelle: $localize`:Colonne, client ou fournisseur:Tiers`, valeur: (m) => m.tiersCode },
       { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (m) => m.libelle },

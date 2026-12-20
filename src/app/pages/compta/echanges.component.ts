@@ -161,9 +161,9 @@ const CLE_REGLAGES = "exports-comptables";
 
     @if (vue() === "importer") {
       <section class="card mb-4 p-5 text-sm">
-        <p class="text-zinc-600" i18n="solde comptable|Aide de l'import d'écritures">
+        <p class="text-zinc-600" i18n="solde comptable|Aide de l'import d'écritures ; la traduction cite les en-têtes de colonnes dans sa langue, reconnus à l'import (Journal, Date, Reference, Account, Description, Debit, Credit, Third party, Due date, Amount, Direction ; Diario, Fecha, Documento, Cuenta, Concepto, Debe, Haber, Tercero, Vencimiento, Importe, Sentido)">
           Un FEC (d'un autre logiciel, ou de l'exercice précédent pour reprendre ses soldes en à-nouveaux), ou un tableau CSV ou Excel aux colonnes
-          Journal, Date, Pièce, Compte, Libellé, Débit, Crédit (Tiers et Échéance facultatives).
+          Journal, Date, Pièce, Compte, Libellé, Débit, Crédit (Tiers et Échéance facultatives ; Montant et Sens à la place de Débit et Crédit). Les mêmes colonnes en anglais ou en espagnol sont aussi reconnues.
         </p>
         <button type="button" class="btn btn-secondary mt-3" data-action="choisir-import" [disabled]="envoi()" (click)="choisirImport()">
           <app-icon name="upload" class="size-4" />

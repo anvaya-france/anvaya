@@ -15,7 +15,8 @@ use crate::commun::numerotation;
 use crate::commun::saisie::texte;
 use crate::error::{AppError, Resultat};
 use crate::parametres::exercices;
-use crate::ventes::mentions::euros_fr;
+use crate::commun::format;
+use crate::i18n::langue_interface;
 use crate::ventes::repo::aujourd_hui;
 use crate::tr;
 
@@ -121,7 +122,7 @@ pub fn creer(conn: &mut Connection, s: SaisieRemboursement) -> Resultat<Rembours
             Some((libre, numero)) => {
                 return erreur(
                     &format!("credits.{i}.montant"),
-                    tr!("Le crédit de {numero} est de {montant} au plus.", numero = numero.clone().unwrap_or_default(), montant = euros_fr(*libre)),
+                    tr!("Le crédit de {numero} est de {montant} au plus.", numero = numero.clone().unwrap_or_default(), montant = format::euros(langue_interface(), *libre)),
                 )
             }
             None => return erreur("credits", tr!("Ce crédit n'est pas libre, ou n'est pas à ce client.")),
@@ -129,7 +130,7 @@ pub fn creer(conn: &mut Connection, s: SaisieRemboursement) -> Resultat<Rembours
         total += c.montant;
     }
     if total != s.montant {
-        return erreur("montant", tr!("Le montant remboursé doit être celui des crédits choisis ({total}).", total = euros_fr(total)));
+        return erreur("montant", tr!("Le montant remboursé doit être celui des crédits choisis ({total}).", total = format::euros(langue_interface(), total)));
     }
     let tx = conn.transaction()?;
     let numero = numerotation::prochain_numero(&tx, "remboursement_client", &date)?;

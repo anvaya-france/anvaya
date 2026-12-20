@@ -215,6 +215,46 @@ pub fn enregistrer_journal(conn: &Connection, j: &Journal) -> Resultat<()> {
 
 // --- Comptes par défaut ----------------------------------------------------------
 
+/// Libellé d'un compte par défaut, tel que l'affiche Préférences › Comptes par défaut
+/// (`GROUPES_COMPTES_DEFAUT`, src/app/core/parametres/parametres.model.ts) : les messages qui
+/// signalent un compte par défaut manquant le citent ainsi. Un test vérifie que les deux listes
+/// sont identiques. Jamais employé pour un libellé d'écriture (le FEC reste en français).
+pub fn libelle_defaut(cle: &str, langue: crate::i18n::Langue) -> String {
+    match cle {
+        "clients" => tr!(langue, sens = "compte comptable par défaut"; "Clients"),
+        "vente_produits" => tr!(langue, sens = "compte comptable par défaut"; "Ventes de produits finis (fabrication)"),
+        "travaux" => tr!(langue, sens = "compte comptable par défaut"; "Travaux (pose)"),
+        "vente_services" => tr!(langue, sens = "compte comptable par défaut"; "Prestations de services"),
+        "vente_marchandises" => tr!(langue, sens = "compte comptable par défaut"; "Ventes de marchandises"),
+        "port_vente" => tr!(langue, sens = "compte comptable par défaut"; "Ports et frais facturés"),
+        "avances_clients" => tr!(langue, sens = "compte comptable par défaut"; "Acomptes reçus des clients"),
+        "retenues_garantie" => tr!(langue, sens = "compte comptable par défaut"; "Retenues de garantie"),
+        "fournisseurs" => tr!(langue, sens = "compte comptable par défaut"; "Fournisseurs"),
+        "effets_a_payer" => tr!(langue, sens = "compte comptable par défaut"; "Effets à payer"),
+        "achats_matieres" => tr!(langue, sens = "compte comptable par défaut"; "Achats de matières premières"),
+        "achats_marchandises" => tr!(langue, sens = "compte comptable par défaut"; "Achats de marchandises"),
+        "sous_traitance" => tr!(langue, sens = "compte comptable par défaut"; "Sous-traitance"),
+        "port_achat" => tr!(langue, sens = "compte comptable par défaut"; "Transports sur achats"),
+        "tva_collectee" => tr!(langue, sens = "compte comptable par défaut"; "TVA collectée"),
+        "tva_collectee_attente" => tr!(langue, sens = "compte comptable par défaut"; "TVA collectée en attente d'encaissement (services)"),
+        "tva_deductible" => tr!(langue, sens = "compte comptable par défaut"; "TVA déductible (biens et services)"),
+        "tva_deductible_attente" => tr!(langue, sens = "compte comptable par défaut"; "TVA déductible en attente de paiement (services)"),
+        "tva_immobilisations" => tr!(langue, sens = "compte comptable par défaut"; "TVA déductible sur immobilisations"),
+        "tva_intracom" => tr!(langue, sens = "compte comptable par défaut"; "TVA due intracommunautaire"),
+        "tva_autoliquidee" => tr!(langue, sens = "compte comptable par défaut"; "TVA autoliquidée"),
+        "banque" => tr!(langue, sens = "compte comptable par défaut"; "Banque"),
+        "caisse" => tr!(langue, sens = "compte comptable par défaut"; "Caisse"),
+        "cheques_a_encaisser" => tr!(langue, sens = "compte comptable par défaut"; "Chèques à encaisser"),
+        "ecarts_reglement_charge" => tr!(langue, sens = "compte comptable par défaut"; "Écarts de règlement (charge)"),
+        "ecarts_reglement_produit" => tr!(langue, sens = "compte comptable par défaut"; "Écarts de règlement (produit)"),
+        "resultat_benefice" => tr!(langue, sens = "compte comptable par défaut"; "Résultat (bénéfice)"),
+        "resultat_perte" => tr!(langue, sens = "compte comptable par défaut"; "Résultat (perte)"),
+        "bilan_ouverture" => tr!(langue, sens = "compte comptable par défaut"; "Bilan d'ouverture"),
+        "bilan_cloture" => tr!(langue, sens = "compte comptable par défaut"; "Bilan de clôture"),
+        autre => autre.to_string(),
+    }
+}
+
 pub fn lister_defauts(conn: &Connection) -> Resultat<Vec<CompteDefaut>> {
     let mut stmt = conn.prepare("SELECT cle, compte FROM comptes_defaut ORDER BY cle")?;
     let liste = stmt
@@ -300,6 +340,25 @@ mod tests {
     use super::*;
     use crate::db::ouvrir_en_memoire;
     use std::collections::HashMap;
+
+    /// Les libellés cités par les messages (`libelle_defaut`) sont ceux de l'écran Préférences ›
+    /// Comptes par défaut, et chaque clé de la base en a un.
+    #[test]
+    fn libelles_des_comptes_par_defaut_comme_a_l_ecran() {
+        let ts = include_str!("../../../src/app/core/parametres/parametres.model.ts");
+        let debut = ts.find("export const GROUPES_COMPTES_DEFAUT").expect("GROUPES_COMPTES_DEFAUT");
+        let bloc = &ts[debut..ts[debut..].find("];").map(|f| debut + f).expect("fin du tableau")];
+        let motif = regex::Regex::new(r#"\{ cle: "([a-z_]+)", libelle: \$localize`:[^:`]*:([^`]*)` \}"#).unwrap();
+        let ecran: Vec<(String, String)> = motif.captures_iter(bloc).map(|c| (c[1].to_string(), c[2].to_string())).collect();
+        assert!(ecran.len() >= 30, "{} comptes lus à l'écran", ecran.len());
+        for (cle, libelle) in &ecran {
+            assert_eq!(&libelle_defaut(cle, crate::i18n::Langue::Fr), libelle, "{cle}");
+        }
+        let conn = ouvrir_en_memoire();
+        for d in lister_defauts(&conn).unwrap() {
+            assert!(ecran.iter().any(|(c, _)| *c == d.cle), "« {} » absent de l'écran", d.cle);
+        }
+    }
 
     #[test]
     fn plan_comptable_2025_charge() {

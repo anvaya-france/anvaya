@@ -377,10 +377,10 @@ pub fn valeur_saisie(def: &Propriete, saisie: Option<&str>, valeur_id: Option<i6
                 _ => Ok(Some(ValeurEcrite::Nombre(v))),
             }
         }
-        TypeDonnee::Booleen => match saisie.unwrap_or_default().to_lowercase().as_str() {
-            "true" | "oui" | "vrai" | "1" => Ok(Some(ValeurEcrite::Nombre(1.0))),
-            "false" | "non" | "faux" | "0" => Ok(Some(ValeurEcrite::Nombre(0.0))),
-            t => Err(tr!("« {saisie} » : répondez oui ou non.", saisie = t)),
+        TypeDonnee::Booleen => match crate::commun::saisie::oui_non(saisie.unwrap_or_default()) {
+            Some(true) => Ok(Some(ValeurEcrite::Nombre(1.0))),
+            Some(false) => Ok(Some(ValeurEcrite::Nombre(0.0))),
+            None => Err(tr!("« {saisie} » : répondez oui ou non.", saisie = saisie.unwrap_or_default())),
         },
         TypeDonnee::Date => {
             let t = saisie.unwrap_or_default();

@@ -73,7 +73,7 @@ export class QuestionsConfigurateurComponent {
     { id: "code", libelle: $localize`:Colonne:Code`, valeur: (q) => q.code },
     { id: "type", libelle: $localize`:Colonne:Type`, valeur: (q) => LIBELLES_TYPE_QUESTION[q.type] + (q.unite ? ` (${q.unite})` : "") },
     { id: "reponses", libelle: $localize`:Colonne, nombre de réponses d'une question:Réponses`, type: "nombre", valeur: (q) => q.reponses || null },
-    { id: "modeles", libelle: $localize`:Colonne, modèles du configurateur:Modèles`, valeur: (q) => q.modeles.join(", ") || null },
+    { id: "modeles", libelle: $localize`:modèle de configuration|Colonne, modèles du configurateur:Modèles`, valeur: (q) => q.modeles.join(", ") || null },
     { id: "famille", libelle: $localize`:Colonne:Réponses de la famille`, valeur: (q) => q.famille },
   ];
 

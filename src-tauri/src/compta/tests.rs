@@ -352,6 +352,36 @@ fn exercice_suivant_cree_et_anomalies() {
     assert!(parametres::enregistrer(&conn, p).is_err(), "journal des ventes de type achats");
 }
 
+#[test]
+fn anomalie_relue_dans_la_langue_de_l_interface() {
+    use crate::i18n::Langue;
+    let mut conn = base();
+    let t20 = taux(&conn, 2000);
+    let client = particulier(&mut conn, "Roux", None);
+    let f = facture_du(&mut conn, client, vec![ligne("Pose", "h", 1_000, 1_000_000, t20)], &aujourd_hui(), |_| {});
+    conn.execute("UPDATE taux_tva SET compte_collecte = NULL", []).unwrap();
+    conn.execute("DELETE FROM comptes_defaut WHERE cle = 'tva_collectee'", []).unwrap();
+    repo::actualiser(&mut conn).unwrap();
+    let source = format!("vente:{}", f.id);
+    let francais: String = conn.query_row("SELECT message FROM compta_anomalies WHERE source = ?1", [&source], |r| r.get(0)).unwrap();
+    assert!(francais.contains("TVA collectée"), "{francais}");
+    // Le message enregistré dans une autre langue (l'interface a changé depuis le calcul).
+    conn.execute("UPDATE compta_anomalies SET message = 'Default account missing' WHERE source = ?1", [&source]).unwrap();
+    let message = |langue: Langue| {
+        repo::anomalies_en(&conn, langue).unwrap().into_iter().find(|a| a.source == source).expect("anomalie").message
+    };
+    assert_eq!(message(Langue::Fr), francais, "relue en français, quelle que soit la langue enregistrée");
+    let anglais = crate::tr!(Langue::EnGb; "Compte par défaut « {libelle} » manquant : réglez-le dans Préférences › Comptes par défaut.", libelle = crate::parametres::comptes::libelle_defaut("tva_collectee", Langue::EnGb));
+    assert_eq!(message(Langue::EnGb), anglais);
+    assert_ne!(anglais, francais, "traduction attendue dans src-tauri/i18n/en-GB.json");
+    assert!(message(Langue::Pseudo).starts_with('⟦'));
+
+    // Une anomalie que le calcul ne retrouve plus garde son message enregistré.
+    conn.execute("INSERT INTO compta_anomalies (source, gravite, message) VALUES ('vente:999999', 'erreur', 'Compte manquant.')", []).unwrap();
+    let a = repo::anomalies_en(&conn, Langue::EnGb).unwrap();
+    assert_eq!(a.iter().find(|a| a.source == "vente:999999").map(|a| a.message.as_str()), Some("Compte manquant."));
+}
+
 // ---------------------------------------------------------------------------
 // Étape 10B : achats, paiements fournisseurs, virements SEPA, traites, autoliquidation,
 // TVA sur les décaissements, à-nouveaux.
@@ -1124,7 +1154,7 @@ fn import_controles_et_doublons() {
     ]
     .join("\r\n");
     assert_eq!(releves::importer_octets(&mut conn, b, "releve.txt", cfonb.as_bytes(), None).unwrap().operations, 1);
-    let csv = format!("Date;Libellé;Montant\n{};COTISATION CARTE;-3,50\n", crate::ventes::mentions::date_fr(&jour));
+    let csv = format!("Date;Libellé;Montant\n{};COTISATION CARTE;-3,50\n", crate::commun::format::date(crate::i18n::Langue::Fr, &jour));
     let c = releves::tableur::deviner(&releves::tableur::apercu(&csv, 5).0, &releves::tableur::apercu(&csv, 5).1);
     assert!(releves::importer_octets(&mut conn, b, "releve.csv", csv.as_bytes(), None).unwrap_err().to_string().contains("colonnes"));
     assert_eq!(releves::importer_octets(&mut conn, b, "releve.csv", csv.as_bytes(), Some(c)).unwrap().operations, 1);
@@ -1429,7 +1459,7 @@ fn import_fec_aller_retour_a_nouveaux_et_tableur() {
     assert!(!s.contains_key("411") && !s.contains_key("706"), "{s:?}");
 
     // Un tableau CSV : déséquilibré refusé, compte inconnu refusé, puis importé.
-    let jour = crate::ventes::mentions::date_fr(&aujourd_hui());
+    let jour = crate::commun::format::date(crate::i18n::Langue::Fr, &aujourd_hui());
     let csv = d.join("ecritures.csv");
     std::fs::write(&csv, format!("Journal;Date;Pièce;Compte;Libellé;Débit;Crédit\nOD;{jour};SAL-1;641;Salaires;2 000,00;\nOD;{jour};SAL-1;421;Salaires;;1 900,00\n")).unwrap();
     assert!(import::analyser(&c, &csv).unwrap().erreurs.iter().any(|e| e.contains("déséquilibrée")));
@@ -1440,5 +1470,34 @@ fn import_fec_aller_retour_a_nouveaux_et_tableur() {
     let bilan = import::importer(&mut c, &csv, ModeImport::Ecritures, &journaux).unwrap();
     assert_eq!((bilan.ecritures, bilan.lignes), (1, 2));
     assert!(equilibrees(&c));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn import_tableur_en_tetes_anglais_et_espagnols() {
+    let c = base();
+    let d = dossier("import-en-tetes");
+    let jour = crate::commun::format::date(crate::i18n::Langue::Fr, &aujourd_hui());
+    let csv = d.join("ecritures.csv");
+    let fichiers = [
+        // Anglais : débit et crédit, puis montant et sens.
+        format!("Journal;Date;Reference;Account;Description;Debit;Credit;Third party;Due date\nOD;{jour};SAL-1;641;Wages;2 000,00;;;\nOD;{jour};SAL-1;421;Wages;;2 000,00;;\n"),
+        format!("Journal;Date;Ref;Account;Label;Amount;Direction\nOD;{jour};SAL-1;641;Wages;2 000,00;Dr\nOD;{jour};SAL-1;421;Wages;2 000,00;Cr\n"),
+        // Espagnol (accents et casse indifférents) : debe et haber, puis importe et sentido (D / H).
+        format!("DIARIO;Fecha;Asiento;Cuenta;Concepto;Debe;Haber;Tercero;Vencimiento\nOD;{jour};SAL-1;641;Nóminas;2 000,00;;;\nOD;{jour};SAL-1;421;Nóminas;;2 000,00;;\n"),
+        format!("Diario;Fecha;Documento;Cuenta;Descripción;Importe;Sentido\nOD;{jour};SAL-1;641;Nóminas;2 000,00;D\nOD;{jour};SAL-1;421;Nóminas;2 000,00;H\n"),
+        // Les en-têtes français restent reconnus, avec ou sans accent.
+        format!("JOURNAL;Date;Piece;Compte;Libelle;Debit;Credit\nOD;{jour};SAL-1;641;Salaires;2 000,00;\nOD;{jour};SAL-1;421;Salaires;;2 000,00\n"),
+    ];
+    for contenu in fichiers {
+        std::fs::write(&csv, &contenu).unwrap();
+        let analyse = import::analyser(&c, &csv).unwrap();
+        assert!(analyse.erreurs.is_empty(), "{contenu}\n{:?}", analyse.erreurs);
+        assert_eq!((analyse.ecritures, analyse.lignes), (1, 2), "{contenu}");
+    }
+    // Une colonne manquante est citée dans les trois langues.
+    std::fs::write(&csv, format!("Journal;Date;Account;Amount\nOD;{jour};641;10,00\n")).unwrap();
+    let erreur = import::analyser(&c, &csv).unwrap_err().to_string();
+    assert!(erreur.contains("Débit / Debit / Debe"), "{erreur}");
     let _ = std::fs::remove_dir_all(&d);
 }

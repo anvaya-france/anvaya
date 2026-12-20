@@ -80,7 +80,7 @@ const ligneVide = (debit = "", credit = ""): LigneEdition => ({ cle: ++sequence,
           <input type="date" class="input" data-champ="date" [value]="date()" (change)="poser(date, $any($event.target).value)" />
         </label>
         <label class="flex flex-col gap-1 text-sm text-zinc-600">
-          <ng-container i18n="Champ, pièce comptable">Pièce</ng-container>
+          <ng-container i18n="pièce comptable|Champ">Pièce</ng-container>
           <input class="input" data-champ="pieceRef" placeholder="Relevé, facture…" i18n-placeholder="Exemples de pièce comptable" [value]="pieceRef()" (input)="poser(pieceRef, $any($event.target).value)" />
         </label>
         <label class="flex flex-col gap-1 text-sm text-zinc-600">

@@ -89,7 +89,7 @@ pub struct MentionsCalculees {
 
 /// Attestation du client pour le taux de TVA de 10 %, à signer sur le devis.
 pub fn certification_10_devis(langue: Langue) -> String {
-    tr!(langue; "Je soussigné(e) …… certifie, que les travaux réalisés concernent des locaux \
+    tr!(langue; "Je soussigné(e) …… certifie que les travaux réalisés concernent des locaux \
 à usage d'habitation achevés depuis plus de deux ans et qu'ils n'auront pas pour effet, sur une période de deux ans au \
 plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner \
 une augmentation de la surface de plancher des locaux existants supérieure à 10 %.")
@@ -151,21 +151,6 @@ pub struct ContexteFacture {
     pub taux_certifies: Vec<i64>,
     /// Avoir : facture d'origine (numéro, date).
     pub facture_origine: Option<(String, String)>,
-}
-
-/// « 2026-12-31 » → « 31/12/2026 » (texte inchangé s'il n'est pas une date ISO).
-pub fn date_fr(iso: &str) -> String {
-    crate::commun::format::date(crate::i18n::Langue::Fr, iso)
-}
-
-/// Centimes → « 1 234,56 € ».
-pub fn euros_fr(centimes: i64) -> String {
-    crate::commun::format::euros(crate::i18n::Langue::Fr, centimes)
-}
-
-/// Pourcentage en centièmes → « 5,5 % ».
-pub fn pourcent_fr(centiemes: i64) -> String {
-    crate::commun::format::pourcent(crate::i18n::Langue::Fr, centiemes)
 }
 
 fn une_ligne(adresse: &str) -> String {
@@ -874,9 +859,9 @@ mod tests {
         assert!(codes(&franchise).contains(&"franchise"));
         assert!(!codes(&franchise).iter().any(|c| c.starts_with("certification")));
 
-        assert_eq!(euros_fr(123_456_789), "1\u{202f}234\u{202f}567,89 €");
-        assert_eq!(euros_fr(-5), "-0,05 €");
-        assert_eq!(pourcent_fr(550), "5,5 %");
-        assert_eq!(date_fr("2027-01-15"), "15/01/2027");
+        assert_eq!(crate::commun::format::euros(Langue::Fr, 123_456_789), "1\u{202f}234\u{202f}567,89 €");
+        assert_eq!(crate::commun::format::euros(Langue::Fr, -5), "-0,05 €");
+        assert_eq!(crate::commun::format::pourcent(Langue::Fr, 550), "5,5 %");
+        assert_eq!(crate::commun::format::date(Langue::Fr, "2027-01-15"), "15/01/2027");
     }
 }

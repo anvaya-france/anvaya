@@ -14,18 +14,19 @@ use crate::impression::emetteur::{self, EmetteurFige};
 use crate::impression::fichiers;
 use crate::impression::pieces::PdfPiece;
 use crate::reglements::impression::{colonne, rendre, Colonne, Tableau};
-use crate::ventes::mentions::{date_fr, euros_fr};
+use crate::commun::format;
+use crate::i18n::langue_interface;
 use crate::ventes::repo::aujourd_hui;
 
 /// Montant sans symbole (colonnes d'un état comptable), vide s'il est nul.
 fn montant(centimes: i64) -> String {
-    if centimes == 0 { String::new() } else { euros_fr(centimes).replace(" €", "") }
+    if centimes == 0 { String::new() } else { format::montant_nu(langue_interface(), centimes) }
 }
 
 /// Solde avec son sens : « 1 234,56 D » (débiteur) ou « C » (créditeur).
 fn solde(centimes: i64) -> String {
     match centimes.signum() {
-        0 => "0,00".into(),
+        0 => format::montant_nu(langue_interface(), 0),
         1 => tr!("{montant} D", montant = montant(centimes)),
         _ => tr!("{montant} C", montant = montant(-centimes)),
     }
@@ -62,7 +63,7 @@ fn note_report() -> String {
 }
 
 fn donnees(e: &EmetteurFige, titre: &str, f: &FiltreEtat, jour: &str, tableau: Value, notes: Vec<String>) -> Value {
-    let (du, au) = (date_fr(&f.du), date_fr(&f.au));
+    let (du, au) = (format::date(langue_interface(), &f.du), format::date(langue_interface(), &f.au));
     json!({
         "rappel": tr!("{titre} · du {du} au {au}", titre = titre, du = du, au = au),
         "filigrane": Value::Null,
@@ -70,7 +71,7 @@ fn donnees(e: &EmetteurFige, titre: &str, f: &FiltreEtat, jour: &str, tableau: V
         "emetteur": emetteur_imprime(crate::i18n::langue_interface(), e, None),
         "paysage": true,
         "titre": titre,
-        "sousTitre": tr!("Du {du} au {au} · établi le {date}", du = du, au = au, date = date_fr(jour)),
+        "sousTitre": tr!("Du {du} au {au} · établi le {date}", du = du, au = au, date = format::date(langue_interface(), jour)),
         "tableau": tableau,
         "notes": notes,
     })
@@ -120,12 +121,12 @@ fn lignes_compte(c: &CompteMouvemente, f: &FiltreEtat, avec_compte: bool, titre:
         l.extend([c.libelle.clone(), String::new(), String::new(), String::new(), String::new()]);
         lignes.push((Some("titre"), l));
     }
-    let mut report = vec![date_fr(&f.du)];
+    let mut report = vec![format::date(langue_interface(), &f.du)];
     report.extend(vide(avant - 1));
-    report.extend([tr!("Report au {date}", date = date_fr(&f.du)), String::new(), montant(c.report.max(0)), montant((-c.report).max(0)), solde(c.report)]);
+    report.extend([tr!("Report au {date}", date = format::date(langue_interface(), &f.du)), String::new(), montant(c.report.max(0)), montant((-c.report).max(0)), solde(c.report)]);
     lignes.push((None, report));
     for m in &c.mouvements {
-        let mut l = vec![date_fr(&m.date), m.journal.clone(), m.piece_ref.clone()];
+        let mut l = vec![format::date(langue_interface(), &m.date), m.journal.clone(), m.piece_ref.clone()];
         if avec_compte {
             l.push(m.compte.clone());
         }
@@ -279,7 +280,7 @@ fn pdf_journal(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece> {
             (
                 None,
                 vec![
-                    date_fr(&l.date),
+                    format::date(langue_interface(), &l.date),
                     l.piece_ref.clone(),
                     l.compte.clone(),
                     l.tiers_code.clone().unwrap_or_default(),
@@ -296,7 +297,6 @@ fn pdf_journal(conn: &mut Connection, f: &FiltreEtat) -> Resultat<PdfPiece> {
     piece(conn, &titre, f, t, vec![note_validees(f)], "journal")
 }
 
-// Format de date des états : la phase 4 le rendra dépendant de la langue.
 /// « 2026-11 » → « novembre 2026 » : un état comptable est imprimé dans la langue de l'interface.
 fn mois_fr(mois: &str) -> String {
     crate::commun::format::mois(crate::i18n::langue_interface(), mois)
@@ -308,7 +308,7 @@ fn mois_fr(mois: &str) -> String {
 
 /// Montant signé, toujours écrit (zéro compris).
 fn signe(centimes: i64) -> String {
-    if centimes == 0 { "0,00".into() } else { euros_fr(centimes).replace(" €", "") }
+    format::montant_nu(langue_interface(), centimes)
 }
 
 pub fn pdf_etat_rapprochement(conn: &mut Connection, banque_id: i64, au: Option<&str>) -> Resultat<PdfPiece> {
@@ -326,20 +326,20 @@ pub fn pdf_etat_rapprochement(conn: &mut Connection, banque_id: i64, au: Option<
             vec![
                 vide(),
                 vide(),
-                tr!("Solde de la banque au {date} d'après les relevés", date = date_fr(&e.au)),
+                tr!("Solde de la banque au {date} d'après les relevés", date = format::date(langue_interface(), &e.au)),
                 e.solde_releve.map(signe).unwrap_or_else(|| tr!(sens = "accord avec « solde »"; "inconnu")),
             ],
         ),
-        (None, vec![vide(), vide(), tr!("Solde du compte {compte} au {date}", compte = e.compte, date = date_fr(&e.au)), signe(e.solde_comptable)]),
+        (None, vec![vide(), vide(), tr!("Solde du compte {compte} au {date}", compte = e.compte, date = format::date(langue_interface(), &e.au)), signe(e.solde_comptable)]),
         (Some("titre"), vec![vide(), vide(), tr!("Écritures pas encore passées en banque (à retrancher)"), vide()]),
     ];
     for l in &e.ecritures {
-        lignes.push((None, vec![date_fr(&l.date), l.piece_ref.clone(), l.libelle.clone(), signe(l.montant)]));
+        lignes.push((None, vec![format::date(langue_interface(), &l.date), l.piece_ref.clone(), l.libelle.clone(), signe(l.montant)]));
     }
     lignes.push((Some("total"), vec![vide(), vide(), tr!("Total"), signe(e.ecritures.iter().map(|l| l.montant).sum())]));
     lignes.push((Some("titre"), vec![vide(), vide(), tr!("Opérations du relevé pas encore comptabilisées (à ajouter)"), vide()]));
     for l in &e.releve {
-        lignes.push((None, vec![date_fr(&l.date), l.reference.clone().unwrap_or_default(), l.libelle.clone(), signe(l.montant)]));
+        lignes.push((None, vec![format::date(langue_interface(), &l.date), l.reference.clone().unwrap_or_default(), l.libelle.clone(), signe(l.montant)]));
     }
     lignes.push((Some("total"), vec![vide(), vide(), tr!("Total"), signe(e.releve.iter().map(|l| l.montant).sum())]));
     lignes.push((Some("total"), vec![vide(), vide(), tr!("Solde rapproché"), signe(e.solde_rapproche)]));
@@ -353,13 +353,13 @@ pub fn pdf_etat_rapprochement(conn: &mut Connection, banque_id: i64, au: Option<
     let em = emetteur::actuel(conn)?;
     let titre = tr!("État de rapprochement · {banque}", banque = e.banque);
     let d = json!({
-        "rappel": tr!("État de rapprochement · {banque} au {date}", banque = e.banque, date = date_fr(&e.au)),
+        "rappel": tr!("État de rapprochement · {banque} au {date}", banque = e.banque, date = format::date(langue_interface(), &e.au)),
         "filigrane": Value::Null,
         "ligneLegale": ligne_legale(crate::i18n::langue_interface(), &em),
         "emetteur": emetteur_imprime(crate::i18n::langue_interface(), &em, None),
         "paysage": false,
         "titre": titre,
-        "sousTitre": tr!("Au {date} · établi le {jour}", date = date_fr(&e.au), jour = date_fr(&jour)),
+        "sousTitre": tr!("Au {date} · établi le {jour}", date = format::date(langue_interface(), &e.au), jour = format::date(langue_interface(), &jour)),
         "tableau": t,
         "notes": notes,
     });

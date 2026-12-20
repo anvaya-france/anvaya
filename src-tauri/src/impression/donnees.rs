@@ -163,18 +163,6 @@ pub struct Signature {
     pub cadre: Option<String>,
 }
 
-/// Montant pour l'impression, en français : espace insécable avant le symbole €. Dans un
-/// document, `format::euros_imprime(langue, …)`.
-pub fn euros(centimes: i64) -> String {
-    format::euros_imprime(Langue::Fr, centimes)
-}
-
-/// Prix unitaire (1/10 000 €) en français : deux décimales au moins, quatre au plus. Dans un
-/// document, `format::prix_imprime(langue, …)`.
-pub fn prix_fr(prix: i64) -> String {
-    format::prix_imprime(Langue::Fr, prix)
-}
-
 /// Capital social (centimes) sans les centimes s'ils sont nuls : « 10 000 € », « €10,000 ».
 fn capital(langue: Langue, centimes: i64) -> String {
     let texte = format::euros_imprime(langue, centimes);

@@ -51,7 +51,7 @@ const aujourdHui = () => {
             <thead class="bg-zinc-50 text-left text-xs text-zinc-500">
               <tr>
                 <th class="px-3 py-2" i18n="Colonne">Date</th>
-                <th class="px-3 py-2" i18n="Colonne, numéro de la pièce">Pièce</th>
+                <th class="px-3 py-2" i18n="pièce comptable|Colonne, numéro de la pièce">Pièce</th>
                 <th class="px-3 py-2" i18n="Colonne">Libellé</th>
                 <th class="px-3 py-2 text-right" i18n="Colonne, montant dû">Dû</th>
                 <th class="px-3 py-2 text-right" i18n="Colonne, montant réglé">Réglé</th>

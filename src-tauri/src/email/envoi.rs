@@ -228,7 +228,7 @@ fn valeurs(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige, p: &Parametr
     };
     let echeance = match (d.date_echeance.as_deref(), d.type_document) {
         (Some(date), _) => date_doc(date),
-        (None, TypeDocument::Facture) => tr!(langue, sens = "valeur de la variable echeance d'un e-mail, sans date d'échéance"; "réception de la facture"),
+        (None, TypeDocument::Facture) => tr!(langue, sens = "valeur de la variable echeance d'un e-mail sans date d'échéance, à la place d'une date (« à régler au plus tard le … »)"; "jour de réception de la facture"),
         _ => String::new(),
     };
     let mut v: HashMap<&'static str, String> = HashMap::new();

@@ -701,7 +701,7 @@ pub fn comparer(lu: &FichierLu, etat: &EtatCatalogue, reglages: &ReglagesImport,
         .collect();
     plan.tva_inconnues = tva_inconnues
         .into_iter()
-        .map(|(taux, lignes)| Inconnue { cle: taux.to_string(), valeur: crate::ventes::mentions::pourcent_fr(taux), lignes })
+        .map(|(taux, lignes)| Inconnue { cle: taux.to_string(), valeur: crate::commun::format::pourcent(crate::i18n::langue_interface(), taux), lignes })
         .collect();
     plan
 }

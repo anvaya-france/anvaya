@@ -448,7 +448,7 @@ fn recenser(conn: &Connection, s: &SaisieOperation, ids: &[i64]) -> Resultat<(Ve
                 .collect::<rusqlite::Result<_>>()?;
             for (p, tarif, qmin, prix) in lignes {
                 let libelle = if qmin > 1000 {
-                    tr!("{code} · liste « {liste} » dès {quantite}", code = code, liste = tarif, quantite = crate::ventes::suivi::quantite_lisible(qmin))
+                    tr!("{code} · liste « {liste} » dès {quantite}", code = code, liste = tarif, quantite = crate::commun::format::quantite(crate::i18n::langue_interface(), qmin))
                 } else {
                     tr!("{code} · liste « {liste} »", code = code, liste = tarif)
                 };
@@ -1392,7 +1392,7 @@ pub fn annuler(conn: &mut Connection, id: i64) -> Resultat<BilanAnnulation> {
             let actuel: Option<i64> = tx.query_row(&format!("SELECT {colonne} FROM {table} WHERE id = ?1"), [l.objet_id], |r| r.get(0)).optional()?.flatten();
             let motif = match actuel {
                 Some(v) if l.genre == "coefficient" => tr!("changé depuis (coefficient {coefficient}) : gardé", coefficient = unites::quantite(v).normalize()),
-                Some(v) => tr!("changé depuis ({montant}) : gardé", montant = crate::ventes::mentions::euros_fr(v / 100)),
+                Some(v) => tr!("changé depuis ({montant}) : gardé", montant = crate::commun::format::euros(crate::i18n::langue_interface(), v / 100)),
                 None => tr!("supprimé depuis"),
             };
             tx.execute("UPDATE operations_prix_lignes SET etat = 'gardee', motif = ?2 WHERE id = ?1", params![lid, motif])?;

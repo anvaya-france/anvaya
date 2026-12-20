@@ -19,7 +19,8 @@ use super::repo::remplacer_lignes;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
 use crate::tr;
-use crate::ventes::mentions::{date_fr, euros_fr};
+use crate::commun::format;
+use crate::i18n::langue_interface;
 
 const NOM_CLIENT: &str =
     "CASE c.type WHEN 'particulier' THEN trim(coalesce(c.prenom || ' ', '') || coalesce(c.nom, '')) ELSE c.raison_sociale END"; // i18n-ignorer : SQL
@@ -105,11 +106,11 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
     if date < p.debut {
         return Err(erreur(
             "date",
-            tr!("La comptabilité commence dans anvaya le {date} : ce qui précède est dans l'ancien logiciel.", date = date_fr(&p.debut)),
+            tr!("La comptabilité commence dans anvaya le {date} : ce qui précède est dans l'ancien logiciel.", date = format::date(langue_interface(), &p.debut)),
         ));
     }
     if let Some(v) = p.date_verrouillage.as_deref().filter(|v| date.as_str() <= *v) {
-        return Err(erreur("date", tr!("La comptabilité est validée jusqu'au {date} : choisissez une date postérieure.", date = date_fr(v))));
+        return Err(erreur("date", tr!("La comptabilité est validée jusqu'au {date} : choisissez une date postérieure.", date = format::date(langue_interface(), v))));
     }
     let exercice: Option<bool> = conn
         .query_row("SELECT cloture FROM exercices WHERE ?1 BETWEEN date_debut AND date_fin ORDER BY date_debut LIMIT 1", [&date], |r| r.get(0))
@@ -156,7 +157,7 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
             comptes.insert(compte.clone(), a);
         }
         match comptes[&compte] {
-            None => return Err(erreur(champ("compte"), tr!("Ligne {n} : le compte {compte} n'existe pas (Préférences › Plan comptable).", n = n, compte = compte))),
+            None => return Err(erreur(champ("compte"), tr!("Ligne {n} : le compte {compte} n'existe pas (Comptabilité › Paramétrage › Plan comptable).", n = n, compte = compte))),
             Some(false) => return Err(erreur(champ("compte"), tr!("Ligne {n} : le compte {compte} est désactivé.", n = n, compte = compte))),
             Some(true) => {}
         }
@@ -224,9 +225,9 @@ fn verifier(conn: &Connection, collectifs: &HashSet<String>, s: &SaisieEcriture)
             "lignes",
             tr!(
                 "L'écriture n'est pas équilibrée : débit {debit}, crédit {credit} (écart {ecart}).",
-                debit = euros_fr(debit),
-                credit = euros_fr(credit),
-                ecart = euros_fr((debit - credit).abs())
+                debit = format::euros(langue_interface(), debit),
+                credit = format::euros(langue_interface(), credit),
+                ecart = format::euros(langue_interface(), (debit - credit).abs())
             ),
         ));
     }

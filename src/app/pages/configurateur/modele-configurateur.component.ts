@@ -101,7 +101,7 @@ const articleInconnu = (t: string) => {
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div class="grid flex-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
         <label class="block text-sm">
-          <span class="font-medium text-zinc-700" i18n>Nom du modèle</span>
+          <span class="font-medium text-zinc-700" i18n="modèle de configuration|">Nom du modèle</span>
           <input id="modele-nom" class="input mt-1" [ngModel]="m.nom" (ngModelChange)="maj({ nom: $event })" [attr.aria-invalid]="!!erreur('nom')" />
           @if (erreur("nom"); as e) {
             <span class="champ-erreur" data-erreur="nom">{{ e }}</span>
@@ -212,7 +212,7 @@ const articleInconnu = (t: string) => {
                     }
                   </label>
                   <label class="block text-sm sm:col-span-2">
-                    <span class="font-medium text-zinc-700" i18n="Description d'une étape">Description</span>
+                    <span class="font-medium text-zinc-700" i18n="description du configurateur|Description d'une étape">Description</span>
                     <input [id]="'etape-description-' + i" class="input mt-1" [ngModel]="el.description ?? ''" (ngModelChange)="majElement(i, { description: $event || null })" />
                   </label>
                   <label class="mt-6 inline-flex items-center gap-2 text-sm text-zinc-700 sm:col-span-1">

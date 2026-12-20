@@ -363,7 +363,7 @@ interface SaisieOperation {
             <tr>
               <th scope="col" i18n="Colonne">Période</th>
               <th scope="col" i18n="Colonne">Fichier</th>
-              <th scope="col" class="text-right" i18n="Colonne, opérations du relevé">Opérations</th>
+              <th scope="col" class="text-right" i18n="opérations bancaires|Colonne, opérations du relevé">Opérations</th>
               <th scope="col" class="text-right" i18n="accord avec « opération »|Colonne, opérations pointées">Pointées</th>
               <th scope="col" class="text-right" i18n="Colonne, solde bancaire au début du relevé">Solde initial</th>
               <th scope="col" class="text-right" i18n="Colonne, solde bancaire à la fin du relevé">Solde final</th>
@@ -581,7 +581,7 @@ export class RapprochementComponent {
         void this.router.navigate([], { queryParams: { pointer: null, banque: this.banqueId() }, queryParamsHandling: "merge", replaceUrl: true });
       }
       if (!this.banqueId()) {
-        this.erreur.set($localize`:Trésorerie › Banques est un chemin du menu:Aucune banque active : ajoutez-en une dans Trésorerie › Banques.`);
+        this.erreur.set($localize`:Trésorerie › Banque › Banques est un chemin du menu:Aucune banque active : ajoutez-en une dans Trésorerie › Banque › Banques.`);
         return;
       }
       await this.charger();

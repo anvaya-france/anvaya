@@ -173,7 +173,7 @@ const DELAI_ESSAI = 300;
 
         @if (references().length) {
           <h3 class="mt-5 text-sm font-semibold text-zinc-800" i18n>Valeurs d'essai</h3>
-          <p class="text-xs text-zinc-500" i18n="Valeurs d'essai d'une formule ; « cle; laiton » est un exemple de liste saisie">Laissez vide pour une valeur manquante ; oui / non ; une liste : cle; laiton.</p>
+          <p class="text-xs text-zinc-500" i18n="Valeurs d'essai d'une formule ; « cle; laiton » est un exemple de liste saisie ; oui et non se saisissent aussi yes, no, sí, true, false">Laissez vide pour une valeur manquante ; oui / non ; une liste : cle; laiton.</p>
           <div class="mt-2 grid gap-3 sm:grid-cols-3">
             @for (r of references(); track r) {
               <label class="block">

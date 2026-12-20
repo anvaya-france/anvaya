@@ -30,13 +30,13 @@ import { NotificationService } from "../../shared/ui/notifications";
     >
       <button type="button" class="btn btn-primary" data-modele="nouveau" (click)="nouveau()">
         <app-icon name="plus" class="size-4" />
-        <ng-container i18n="Bouton, modèle d'email">Nouveau modèle</ng-container>
+        <ng-container i18n="modèle de document|Bouton, modèle d'email">Nouveau modèle</ng-container>
       </button>
     </app-page-header>
 
     @if (edition()) {
       <form class="card mb-6 grid gap-5 p-6 sm:grid-cols-6" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate data-modele="formulaire">
-        <app-champ class="sm:col-span-3" libelle="Nom du modèle" i18n-libelle requis>
+        <app-champ class="sm:col-span-3" libelle="Nom du modèle" i18n-libelle="modèle de document|" requis>
           <input id="modele-nom" class="input" formControlName="nom" />
         </app-champ>
         <app-champ class="sm:col-span-3" libelle="Pour" i18n-libelle="Type de document auquel sert le modèle d'email">

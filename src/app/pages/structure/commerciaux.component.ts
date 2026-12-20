@@ -56,7 +56,7 @@ import { NotificationService } from "../../shared/ui/notifications";
         <app-champ class="sm:col-span-2" libelle="Prénom" i18n-libelle>
           <input id="commercial-prenom" class="input" formControlName="prenom" />
         </app-champ>
-        <app-champ class="sm:col-span-3" libelle="Nom" i18n-libelle="Nom de famille" requis>
+        <app-champ class="sm:col-span-3" libelle="Nom" i18n-libelle="nom de famille|" requis>
           <input id="commercial-nom" class="input" formControlName="nom" />
         </app-champ>
         <app-champ class="sm:col-span-2" libelle="Fonction" i18n-libelle="Fonction d'une personne dans l'entreprise">

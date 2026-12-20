@@ -70,7 +70,7 @@ import { formaterEuros } from "../../core/i18n/nombres";
         }
       </ng-template>
       <ng-template appListeVide>
-        <p class="px-6 py-12 text-center text-sm text-zinc-500" i18n>Aucun prix particulier. Ajoutez-en depuis la fiche d'un article (section « Prix particuliers »).</p>
+        <p class="px-6 py-12 text-center text-sm text-zinc-500" i18n>Aucun prix de liste ni barème de vente. Ajoutez-en depuis la fiche d'un article (sections « Prix pour tous les clients » et « Listes de prix »).</p>
       </ng-template>
     </app-liste>
   `,

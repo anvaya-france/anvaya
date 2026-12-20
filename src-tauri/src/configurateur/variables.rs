@@ -123,13 +123,13 @@ pub fn enregistrer(conn: &mut Connection, s: Variable) -> Resultat<i64> {
             let u = usages::references_a(conn, &a.code)?;
             let message = match u.first() {
                 Some(exemple) => tr!(
-                    "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.",
+                    "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent.",
                     variable = a.code,
                     nombre = u.len(),
                     exemple = exemple
                 ),
                 None => tr!(
-                    "La variable « {variable} » est utilisée par {nombre} formule(s) : changer son code impossible tant qu'elles l'utilisent.",
+                    "La variable « {variable} » est utilisée par {nombre} formule(s) : changer son code est impossible tant qu'elles l'utilisent.",
                     variable = a.code,
                     nombre = u.len()
                 ),
@@ -186,13 +186,13 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
         let u = usages::references_a(conn, &v.code)?;
         let message = match u.first() {
             Some(exemple) => tr!(
-                "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent.",
+                "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer est impossible tant qu'elles l'utilisent.",
                 variable = v.code,
                 nombre = u.len(),
                 exemple = exemple
             ),
             None => tr!(
-                "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer impossible tant qu'elles l'utilisent.",
+                "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer est impossible tant qu'elles l'utilisent.",
                 variable = v.code,
                 nombre = u.len()
             ),

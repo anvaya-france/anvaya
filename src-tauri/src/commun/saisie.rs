@@ -61,6 +61,28 @@ fn groupes_de_milliers(texte: &str, separateur: char) -> bool {
         && reste.iter().all(|g| g.len() == 3 && chiffres(g))
 }
 
+/// Oui ou non écrit en toutes lettres, dans les trois langues de l'interface, sans accent ni
+/// casse : oui / vrai / true / yes / sí / si / verdadero, et non / faux / false / no / falso.
+/// Les chiffres 1 et 0 ne sont pas lus ici (voir `oui_non`) : une valeur d'essai « 1 » reste un
+/// nombre.
+pub fn mot_oui_non(texte: &str) -> Option<bool> {
+    match super::pays::sans_accents(texte).as_str() {
+        "oui" | "vrai" | "true" | "yes" | "si" | "verdadero" => Some(true), // i18n-ignorer : code
+        "non" | "faux" | "false" | "no" | "falso" => Some(false),            // i18n-ignorer : code
+        _ => None,
+    }
+}
+
+/// Oui ou non saisi : un mot de `mot_oui_non`, ou 1 / 0. Seule lecture des booléens tapés
+/// (propriétés d'articles, réponses et valeurs par défaut du configurateur, conditions de prix).
+pub fn oui_non(texte: &str) -> Option<bool> {
+    match texte.trim() {
+        "1" => Some(true),
+        "0" => Some(false),
+        t => mot_oui_non(t),
+    }
+}
+
 /// Le pays désigne-t-il la France (vide = France) ?
 pub fn est_france(pays: Option<&str>) -> bool {
     pays.is_none_or(|p| p.trim().eq_ignore_ascii_case("france"))
@@ -144,5 +166,51 @@ mod tests_point_decimal {
         assert_eq!(point_decimal_dans("1,234.56", en), "1234.56");
         assert_eq!(point_decimal_dans("12,5", en), "12.5");
         assert_eq!(point_decimal_dans("0,500", en), "0.500");
+    }
+}
+
+#[cfg(test)]
+mod tests_oui_non {
+    use super::{mot_oui_non, oui_non};
+
+    #[test]
+    fn francais() {
+        for oui in ["oui", "OUI", " Oui ", "vrai", "Vrai", "1"] {
+            assert_eq!(oui_non(oui), Some(true), "{oui}");
+        }
+        for non in ["non", "NON", "faux", "Faux", "0"] {
+            assert_eq!(oui_non(non), Some(false), "{non}");
+        }
+    }
+
+    #[test]
+    fn anglais() {
+        for oui in ["yes", "Yes", "YES", "true", "TRUE"] {
+            assert_eq!(oui_non(oui), Some(true), "{oui}");
+        }
+        for non in ["no", "No", "false", "False"] {
+            assert_eq!(oui_non(non), Some(false), "{non}");
+        }
+    }
+
+    #[test]
+    fn espagnol() {
+        for oui in ["sí", "Sí", "SÍ", "si", "SI", "verdadero", "Verdadero"] {
+            assert_eq!(oui_non(oui), Some(true), "{oui}");
+        }
+        for non in ["no", "NO", "falso", "Falso"] {
+            assert_eq!(oui_non(non), Some(false), "{non}");
+        }
+    }
+
+    #[test]
+    fn le_reste_n_est_ni_oui_ni_non() {
+        for autre in ["", "  ", "2", "-1", "1,0", "peut-être", "maybe", "quizás", "ouii", "o", "n"] {
+            assert_eq!(oui_non(autre), None, "{autre}");
+        }
+        // Les chiffres ne sont lus que par `oui_non`.
+        assert_eq!(mot_oui_non("1"), None);
+        assert_eq!(mot_oui_non("0"), None);
+        assert_eq!(mot_oui_non("Sí"), Some(true));
     }
 }

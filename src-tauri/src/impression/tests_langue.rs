@@ -256,7 +256,7 @@ fn email_d_une_facture_en_pseudo_langue() {
     );
     let lignes: Vec<&str> = prep.corps.lines().collect();
     assert_eq!(lignes[0], format!("⟦{}", crate::i18n::formater(&pseudo("Bonjour Madame {nom},"), &[("nom", &"Durand")])));
-    assert_eq!(lignes[1], pseudo("réception de la facture"));
+    assert_eq!(lignes[1], pseudo("jour de réception de la facture"));
     assert_eq!(lignes[2], crate::commun::format::euros(Langue::Pseudo, d.totaux.net_a_payer));
     // Pièce jointe : le type de document dans la langue du document (en ASCII).
     assert!(prep.piece_jointe.starts_with("-Facture") && prep.piece_jointe.contains("F2026-00042 - Durand"), "{}", prep.piece_jointe);

@@ -32,7 +32,7 @@ const nombreImages = (n: number) =>
     <app-page-header title="Produits configurables" i18n-title subtitle="Articles fabriqués sur mesure : questions par étapes, dessin, prix et délai calculés à chaque choix." i18n-subtitle>
       <a routerLink="/configurateur/modeles/nouveau" class="btn btn-primary" data-configurateur="nouveau-modele">
         <app-icon name="plus" class="size-4" />
-        <ng-container i18n="Bouton qui crée un modèle de configuration">Nouveau modèle</ng-container>
+        <ng-container i18n="modèle de configuration|Bouton qui crée un modèle de configuration">Nouveau modèle</ng-container>
       </a>
       <button type="button" class="btn btn-secondary" data-configurateur="importer" [disabled]="envoi()" (click)="importer()">
         <app-icon name="upload" class="size-4" />
@@ -123,7 +123,7 @@ const nombreImages = (n: number) =>
     }
 
     @if (modeles().length) {
-      <h2 class="mt-8 mb-3 text-lg font-semibold text-zinc-900" i18n="Modèles de configuration">Modèles</h2>
+      <h2 class="mt-8 mb-3 text-lg font-semibold text-zinc-900" i18n="modèle de configuration|Modèles de configuration">Modèles</h2>
       <div class="card overflow-x-auto">
         <table class="data-table" data-configurateur="modeles">
           <thead>

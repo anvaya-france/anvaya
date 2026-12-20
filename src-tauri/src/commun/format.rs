@@ -64,6 +64,32 @@ pub fn euros(langue: Langue, centimes: i64) -> String {
     avec_euro(signe, &format!("{entiers}{}{centimes:02}", c.decimale), &c, " ")
 }
 
+/// Centimes → montant sans symbole (colonnes d'un état comptable) : « 1 234,56 », « 1,234.56 ».
+pub fn montant_nu(langue: Langue, centimes: i64) -> String {
+    let c = conventions(langue);
+    let signe = if centimes < 0 { "-" } else { "" };
+    let (entiers, centimes) = decomposer(centimes, 100, &c);
+    format!("{signe}{entiers}{}{centimes:02}", c.decimale)
+}
+
+/// Nombre décimal (réponses et cotes du configurateur) : « 1200 », « 12 500 », « 2,5 » ;
+/// « 1,200 », « 12,500 », « 2.5 » ; « 1200 », « 12.500 », « 2,5 ». En français, les milliers
+/// se groupent à partir de 10 000 (une cote de 1200 mm reste « 1200 »).
+pub fn nombre(langue: Langue, d: rust_decimal::Decimal) -> String {
+    let c = conventions(langue);
+    let d = d.normalize();
+    let texte = d.abs().to_string();
+    let (entier, decimales) = texte.split_once('.').unwrap_or((&texte, ""));
+    let groupes_des = if matches!(langue, Langue::Fr | Langue::Pseudo) { 5 } else { c.groupes_des };
+    let entier = grouper(entier, &Conventions { groupes_des, ..c });
+    let signe = if d.is_sign_negative() && !d.is_zero() { "-" } else { "" };
+    if decimales.is_empty() {
+        format!("{signe}{entier}")
+    } else {
+        format!("{signe}{entier}{}{decimales}", c.decimale)
+    }
+}
+
 /// Montant pour un PDF : espace insécable avant le symbole € (pour qu'il ne passe pas seul à la ligne).
 pub fn euros_imprime(langue: Langue, centimes: i64) -> String {
     let c = conventions(langue);
@@ -179,6 +205,22 @@ mod tests {
         assert_eq!(date(fr, "pas une date"), "pas une date");
         assert_eq!(date_longue(fr, "2026-12-01"), "1 décembre 2026");
         assert_eq!(mois(fr, "2026-08"), "août 2026");
+        assert_eq!(montant_nu(fr, 123_456), "1\u{202f}234,56");
+        assert_eq!(montant_nu(fr, -5), "-0,05");
+        assert_eq!(montant_nu(fr, 0), "0,00");
+        let n = |t: &str| nombre(fr, t.parse().unwrap());
+        assert_eq!((n("1200"), n("12500"), n("2.50"), n("-1234567.5"), n("0")), ("1200".into(), "12\u{202f}500".into(), "2,5".into(), "-1\u{202f}234\u{202f}567,5".into(), "0".into()));
+    }
+
+    #[test]
+    fn nombres_et_montants_nus() {
+        let n = |l: Langue, t: &str| nombre(l, t.parse().unwrap());
+        assert_eq!(n(Langue::EnGb, "1200"), "1,200");
+        assert_eq!(n(Langue::EnGb, "-12500.25"), "-12,500.25");
+        assert_eq!(n(Langue::EsEs, "1200"), "1200");
+        assert_eq!(n(Langue::EsEs, "12500.5"), "12.500,5");
+        assert_eq!(montant_nu(Langue::EnGb, 123_456), "1,234.56");
+        assert_eq!(montant_nu(Langue::EsEs, 1_234_567), "12.345,67");
     }
 
     #[test]

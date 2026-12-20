@@ -30,7 +30,8 @@ use crate::compta::releves::montant_texte;
 use crate::error::{AppError, Resultat};
 use crate::tr;
 use crate::impression::fichiers::empreinte;
-use crate::ventes::mentions::{date_fr, euros_fr};
+use crate::commun::format;
+use crate::i18n::langue_interface;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -124,19 +125,37 @@ fn erreur<T>(message: impl Into<String>) -> Resultat<T> {
 
 /// Nom de colonne comparable : minuscules, sans accents, espaces ni ponctuation.
 fn cle_colonne(t: &str) -> String {
-    t.to_lowercase()
-        .chars()
-        .filter_map(|c| match c {
-            'é' | 'è' | 'ê' | 'ë' => Some('e'),
-            'à' | 'â' => Some('a'),
-            'ô' => Some('o'),
-            'û' | 'ù' => Some('u'),
-            'î' | 'ï' => Some('i'),
-            'ç' => Some('c'),
-            c if c.is_ascii_alphanumeric() => Some(c),
-            _ => None,
-        })
-        .collect()
+    crate::commun::pays::sans_accents(t).chars().filter(char::is_ascii_alphanumeric).collect()
+}
+
+// En-têtes reconnus d'un tableau d'écritures, après `cle_colonne` (minuscules, sans accent ni
+// espace) : français d'abord, puis anglais et espagnol. Les en-têtes officiels du FEC
+// (JournalCode, EcritureNum…) restent ceux du FEC.
+const COL_JOURNAL: &[&str] = &["journal", "codejournal", "journalcode", "diario", "codigodiario", "libro"];
+const COL_DATE: &[&str] = &["date", "dateecriture", "entrydate", "postingdate", "fecha", "fechaasiento"];
+const COL_COMPTE: &[&str] = &[
+    "compte", "numerocompte", "ncompte", "comptegeneral", "account", "accountnumber", "accountno", "accountcode", "cuenta", "numerocuenta", "ncuenta",
+    "cuentacontable", "subcuenta",
+];
+const COL_DEBIT: &[&str] = &["debit", "dr", "debe"];
+const COL_CREDIT: &[&str] = &["credit", "cr", "haber"];
+const COL_MONTANT: &[&str] = &["montant", "amount", "importe"];
+const COL_SENS: &[&str] = &["sens", "direction", "debitcredit", "sentido", "debehaber"];
+const COL_PIECE: &[&str] = &[
+    "piece", "npiece", "numeropiece", "reference", "pieceref", "ref", "documentref", "voucher", "voucherno", "documento", "ndocumento",
+    "numerodocumento", "referencia", "asiento", "nasiento", "numeroasiento",
+];
+const COL_LIBELLE: &[&str] = &["libelle", "label", "intitule", "description", "narrative", "concepto", "descripcion"];
+const COL_TIERS: &[&str] = &["tiers", "auxiliaire", "codetiers", "compteauxiliaire", "thirdparty", "thirdpartycode", "party", "tercero", "codigotercero", "auxiliar"];
+const COL_ECHEANCE: &[&str] = &["echeance", "dateecheance", "duedate", "vencimiento", "fechavencimiento"];
+
+/// Débit et crédit d'un montant et de son sens : D / C (FEC), +1 / -1, Dr / Cr, Debe / Haber (D / H).
+fn selon_sens(m: Option<i64>, sens: &str) -> (Option<i64>, Option<i64>) {
+    match crate::commun::pays::sans_accents(sens).to_uppercase().as_str() {
+        "D" | "+1" | "1" | "DR" | "DEBIT" | "DEBE" => (m, Some(0)),
+        "C" | "-1" | "CR" | "CREDIT" | "H" | "HABER" => (Some(0), m),
+        _ => (None, None),
+    }
 }
 
 fn texte(c: Option<&Cellule>) -> String {
@@ -180,9 +199,9 @@ fn lire_fec(lignes: &[(usize, Vec<Cellule>)], col: &Colonne<'_>) -> Resultat<(Fo
         (requise(col, &["journalcode"], "JournalCode")?, col(&["journallib"]), requise(col, &["ecriturenum"], "EcritureNum")?, requise(col, &["ecrituredate"], "EcritureDate")?);
     let (compte, compte_lib, aux) = (requise(col, &["comptenum"], "CompteNum")?, col(&["comptelib"]), col(&["compauxnum"]));
     let (piece, piece_date, libelle) = (col(&["pieceref"]), col(&["piecedate"]), col(&["ecriturelib"]));
-    let (debit, credit, montant_col, sens) = (col(&["debit"]), col(&["credit"]), col(&["montant"]), col(&["sens"]));
+    let (debit, credit, montant_col, sens) = (col(&["debit"]), col(&["credit"]), col(COL_MONTANT), col(COL_SENS));
     if (debit.is_none() || credit.is_none()) && (montant_col.is_none() || sens.is_none()) {
-        return erreur(tr!("Colonnes « Debit » et « Credit » (ou « Montant » et « Sens ») introuvables."));
+        return erreur(tr!("Colonnes « Debit » et « Credit » introuvables, ni « Montant » et « Sens » (ou leurs équivalents anglais « Amount » et « Direction », espagnols « Importe » et « Sentido »)."));
     }
     let mut ecritures: Vec<EcritureLue> = Vec::new();
     let mut index: HashMap<(String, String), usize> = HashMap::new();
@@ -191,15 +210,7 @@ fn lire_fec(lignes: &[(usize, Vec<Cellule>)], col: &Colonne<'_>) -> Resultat<(Fo
         let d = valeurs::date(cell(Some(date)).unwrap_or(&Cellule::Vide)).ok_or_else(|| AppError::validation("fichier", tr!("Ligne {n} : date illisible.", n = n)))?;
         let (db, cr) = match (debit, credit) {
             (Some(a), Some(b)) => (montant(cell(Some(a))), montant(cell(Some(b)))),
-            _ => {
-                let m = montant(cell(montant_col));
-                let s = texte(cell(sens)).to_uppercase();
-                match s.as_str() {
-                    "D" | "+1" | "1" => (m, Some(0)),
-                    "C" | "-1" => (Some(0), m),
-                    _ => (None, None),
-                }
-            }
+            _ => selon_sens(montant(cell(montant_col)), &texte(cell(sens))),
         };
         let (Some(db), Some(cr)) = (db, cr) else { return erreur(tr!("Ligne {n} : montant illisible.", n = n)) };
         let cle = (texte(cell(Some(journal))), texte(cell(Some(numero))));
@@ -236,21 +247,31 @@ fn lire_fec(lignes: &[(usize, Vec<Cellule>)], col: &Colonne<'_>) -> Resultat<(Fo
 }
 
 fn lire_tableur(lignes: &[(usize, Vec<Cellule>)], col: &Colonne<'_>) -> Resultat<(FormatImport, Vec<EcritureLue>)> {
-    // Les noms des colonnes attendues dans le fichier (en-têtes), cités dans le message d'erreur.
-    let journal = requise(col, &["journal", "codejournal"], "Journal")?; // i18n-ignorer : format
-    let date = requise(col, &["date", "dateecriture"], "Date")?; // i18n-ignorer : format
-    let compte = requise(col, &["compte", "numerocompte", "ncompte", "comptegeneral"], "Compte")?; // i18n-ignorer : format
-    let debit = requise(col, &["debit"], "Débit")?; // i18n-ignorer : format
-    let credit = requise(col, &["credit"], "Crédit")?; // i18n-ignorer : format
-    let piece = col(&["piece", "npiece", "numeropiece", "reference", "pieceref"]);
-    let libelle = col(&["libelle", "label", "intitule"]);
-    let tiers = col(&["tiers", "auxiliaire", "codetiers", "compteauxiliaire"]);
-    let echeance = col(&["echeance", "dateecheance"]);
+    // Les noms des colonnes attendues dans le fichier (en-têtes), cités dans le message d'erreur
+    // en français, anglais et espagnol.
+    let journal = requise(col, COL_JOURNAL, "Journal / Diario")?; // i18n-ignorer : format
+    let date = requise(col, COL_DATE, "Date / Fecha")?; // i18n-ignorer : format
+    let compte = requise(col, COL_COMPTE, "Compte / Account / Cuenta")?; // i18n-ignorer : format
+    // Débit et crédit, ou bien un montant et son sens.
+    let (montant_col, sens) = (col(COL_MONTANT), col(COL_SENS));
+    let (debit, credit) = match (col(COL_DEBIT), col(COL_CREDIT), montant_col, sens) {
+        (Some(d), Some(c), _, _) => (Some(d), Some(c)),
+        (_, _, Some(_), Some(_)) => (None, None),
+        _ => (Some(requise(col, COL_DEBIT, "Débit / Debit / Debe")?), Some(requise(col, COL_CREDIT, "Crédit / Credit / Haber")?)), // i18n-ignorer : format
+    };
+    let piece = col(COL_PIECE);
+    let libelle = col(COL_LIBELLE);
+    let tiers = col(COL_TIERS);
+    let echeance = col(COL_ECHEANCE);
     let mut ecritures: Vec<EcritureLue> = Vec::new();
     for (n, c) in lignes {
         let cell = |k: Option<usize>| k.and_then(|k| c.get(k));
         let d = valeurs::date(cell(Some(date)).unwrap_or(&Cellule::Vide)).ok_or_else(|| AppError::validation("fichier", tr!("Ligne {n} : date illisible.", n = n)))?;
-        let (Some(db), Some(cr)) = (montant(cell(Some(debit))), montant(cell(Some(credit)))) else {
+        let (db, cr) = match (debit, credit) {
+            (Some(a), Some(b)) => (montant(cell(Some(a))), montant(cell(Some(b)))),
+            _ => selon_sens(montant(cell(montant_col)), &texte(cell(sens))),
+        };
+        let (Some(db), Some(cr)) = (db, cr) else {
             return erreur(tr!("Ligne {n} : montant illisible.", n = n));
         };
         let j = texte(cell(Some(journal))).to_uppercase();
@@ -339,8 +360,8 @@ fn analyser_lu(conn: &Connection, fichier: &str, format: FormatImport, ecritures
                 journal = e.journal,
                 numero = e.numero,
                 ligne = e.ligne,
-                debit = euros_fr(d),
-                credit = euros_fr(c)
+                debit = format::euros(langue_interface(), d),
+                credit = format::euros(langue_interface(), c)
             ));
         }
         if e.lignes.iter().filter(|l| l.debit != l.credit).count() < 2 {
@@ -365,7 +386,7 @@ fn analyser_lu(conn: &Connection, fichier: &str, format: FormatImport, ecritures
         if !numero_valide(numero) {
             erreurs.push(tr!("Compte « {numero} » invalide : 2 à 12 chiffres, commençant par 1 à 8.", numero = numero));
         } else if libelle.trim().is_empty() {
-            erreurs.push(tr!("Compte {numero} inconnu : créez-le (Préférences › Plan comptable) ou donnez son libellé.", numero = numero));
+            erreurs.push(tr!("Compte {numero} inconnu : créez-le (Comptabilité › Paramétrage › Plan comptable) ou donnez son libellé.", numero = numero));
         } else {
             comptes_a_creer.push(CompteACreer { numero: numero.clone(), libelle: libelle.clone() });
         }
@@ -409,7 +430,7 @@ pub fn analyser(conn: &Connection, chemin: &Path) -> Resultat<AnalyseImport> {
     let mut a = analyser_lu(conn, &nom(chemin), format, &ecritures)?;
     let octets = std::fs::read(chemin).map_err(|e| AppError::validation("fichier", e.to_string()))?;
     if let Some(le) = deja_importe(conn, &empreinte(&octets))? {
-        a.erreurs.insert(0, tr!("Ce fichier est déjà importé (le {date}).", date = date_fr(le.get(..10).unwrap_or_default())));
+        a.erreurs.insert(0, tr!("Ce fichier est déjà importé (le {date}).", date = format::date(langue_interface(), le.get(..10).unwrap_or_default())));
     }
     Ok(a)
 }
@@ -433,16 +454,16 @@ fn date_ouverte(conn: &Connection, date: &str, debut: &str, verrou: Option<&str>
     if date < debut {
         return erreur(tr!(
             "Une écriture est datée du {date}, avant le début de la comptabilité dans anvaya ({debut}) : importez ce fichier en à-nouveaux.",
-            date = date_fr(date),
-            debut = date_fr(debut)
+            date = format::date(langue_interface(), date),
+            debut = format::date(langue_interface(), debut)
         ));
     }
     if let Some(v) = verrou.filter(|v| date <= *v) {
-        return erreur(tr!("Une écriture est datée du {date} : la comptabilité est validée jusqu'au {verrou}.", date = date_fr(date), verrou = date_fr(v)));
+        return erreur(tr!("Une écriture est datée du {date} : la comptabilité est validée jusqu'au {verrou}.", date = format::date(langue_interface(), date), verrou = format::date(langue_interface(), v)));
     }
     let cloture: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM exercices WHERE cloture = 1 AND ?1 BETWEEN date_debut AND date_fin)", [date], |r| r.get(0))?;
     if cloture {
-        return erreur(tr!("Une écriture est datée du {date}, dans un exercice clôturé.", date = date_fr(date)));
+        return erreur(tr!("Une écriture est datée du {date}, dans un exercice clôturé.", date = format::date(langue_interface(), date)));
     }
     let proche: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM exercices WHERE ?1 BETWEEN date_debut AND date_fin) OR ?1 <= date((SELECT max(date_fin) FROM exercices), '+12 months')",
@@ -450,7 +471,7 @@ fn date_ouverte(conn: &Connection, date: &str, debut: &str, verrou: Option<&str>
         |r| r.get(0),
     )?;
     if !proche {
-        return erreur(tr!("Une écriture est datée du {date}, hors des exercices (Préférences › Exercice).", date = date_fr(date)));
+        return erreur(tr!("Une écriture est datée du {date}, hors des exercices (Préférences › Exercice).", date = format::date(langue_interface(), date)));
     }
     Ok(())
 }
@@ -460,7 +481,7 @@ pub fn importer(conn: &mut Connection, chemin: &Path, mode: ModeImport, journaux
     let octets = std::fs::read(chemin).map_err(|e| AppError::validation("fichier", e.to_string()))?;
     let empreinte = empreinte(&octets);
     if let Some(le) = deja_importe(conn, &empreinte)? {
-        return erreur(tr!("Ce fichier est déjà importé (le {date}).", date = date_fr(le.get(..10).unwrap_or_default())));
+        return erreur(tr!("Ce fichier est déjà importé (le {date}).", date = format::date(langue_interface(), le.get(..10).unwrap_or_default())));
     }
     let (format, ecritures) = lire(chemin)?;
     let fichier = nom(chemin);
@@ -547,13 +568,11 @@ pub fn importer(conn: &mut Connection, chemin: &Path, mode: ModeImport, journaux
                 return erreur(tr!("Des à-nouveaux sont déjà importés : annulez cet import (Historique) avant d'en importer d'autres."));
             }
             date_ouverte(&tx, &p.debut, &p.debut, p.date_verrouillage.as_deref())?;
-            // `libelle` : le nom du compte par défaut, affiché s'il manque.
-            let defaut = |cle: &str, libelle: fn() -> String| -> Resultat<String> {
+            // S'il manque, le compte par défaut est cité par son libellé à l'écran.
+            let defaut = |cle: &str| -> Resultat<String> {
                 tx.query_row("SELECT compte FROM comptes_defaut WHERE cle = ?1", [cle], |r| r.get(0)).optional()?.ok_or_else(|| {
-                    AppError::validation(
-                        "fichier",
-                        tr!("Compte par défaut « {libelle} » manquant (Préférences › Comptes par défaut).", libelle = libelle()),
-                    )
+                    let libelle = crate::parametres::comptes::libelle_defaut(cle, crate::i18n::langue_interface());
+                    AppError::validation("fichier", tr!("Compte par défaut « {libelle} » manquant (Préférences › Comptes par défaut).", libelle = libelle))
                 })
             };
             let collectifs = crate::compta::saisie::collectifs(&tx)?;
@@ -567,11 +586,11 @@ pub fn importer(conn: &mut Connection, chemin: &Path, mode: ModeImport, journaux
                     _ => *soldes.entry(l.compte.clone()).or_default() += m,
                 }
             }
-            let ouverture = defaut("bilan_ouverture", || tr!("Bilan d'ouverture"))?;
+            let ouverture = defaut("bilan_ouverture")?;
             if resultat > 0 {
-                *soldes.entry(defaut("resultat_perte", || tr!("Résultat (perte)"))?).or_default() += resultat;
+                *soldes.entry(defaut("resultat_perte")?).or_default() += resultat;
             } else if resultat < 0 {
-                *soldes.entry(defaut("resultat_benefice", || tr!("Résultat (bénéfice)"))?).or_default() += resultat;
+                *soldes.entry(defaut("resultat_benefice")?).or_default() += resultat;
             }
             *soldes.entry(ouverture).or_default() += tiers_total;
             soldes.retain(|_, v| *v != 0);

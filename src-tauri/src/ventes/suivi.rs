@@ -184,11 +184,6 @@ pub fn elements_a_livrer(conn: &Connection) -> Resultat<Vec<ElementALivrer>> {
     Ok(liste)
 }
 
-/// Quantité en millièmes → « 2,5 ».
-pub fn quantite_lisible(q: i64) -> String {
-    crate::commun::format::quantite(crate::i18n::Langue::Fr, q)
-}
-
 fn erreur<T>(champ: String, message: String) -> Resultat<T> {
     Err(AppError::validation(champ, message))
 }
@@ -216,7 +211,7 @@ pub fn verifier_commande(avant: &DocumentDetail, lignes: &[SaisieLigne]) -> Resu
                 tr!(
                     "Ligne {numero} : {quantite} au moins (déjà livré ou en préparation sur un bon de livraison).",
                     numero = i + 1,
-                    quantite = quantite_lisible(engage)
+                    quantite = crate::commun::format::quantite(crate::i18n::langue_interface(), engage)
                 ),
             );
         }
@@ -254,7 +249,7 @@ pub fn verifier_bon(avant: &DocumentDetail, lignes: &[SaisieLigne]) -> Resultat<
                 tr!(
                     "Ligne {numero} : {quantite} au plus restent à livrer sur la commande.",
                     numero = i + 1,
-                    quantite = quantite_lisible(maximum.max(0))
+                    quantite = crate::commun::format::quantite(crate::i18n::langue_interface(), maximum.max(0))
                 ),
             );
         }
@@ -276,7 +271,7 @@ mod tests {
         assert_eq!(etat_livraison(&[s(3000, 3000, true), s(8000, 0, false)]), EtatLivraison::Complete);
         let reserve = suivi(1, 3000, 1000, 1500, true);
         assert_eq!((reserve.reste, reserve.disponible), (2000, 500));
-        assert_eq!(quantite_lisible(2500), "2,5");
-        assert_eq!(quantite_lisible(3000), "3");
+        assert_eq!(crate::commun::format::quantite(crate::i18n::Langue::Fr, 2500), "2,5");
+        assert_eq!(crate::commun::format::quantite(crate::i18n::Langue::Fr, 3000), "3");
     }
 }

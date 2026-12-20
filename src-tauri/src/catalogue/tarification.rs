@@ -329,7 +329,7 @@ fn comparer(gauche: &Valeur, droite: &str) -> Option<std::cmp::Ordering> {
         Valeur::Nombre(n) => decimal(droite).map(|d| n.cmp(&d)),
         Valeur::Texte(t) => Some(t.to_lowercase().cmp(&droite.trim().to_lowercase())),
         Valeur::Booleen(b) => {
-            let d = matches!(droite.trim().to_lowercase().as_str(), "1" | "true" | "vrai" | "oui");
+            let d = crate::commun::saisie::oui_non(droite).unwrap_or(false);
             Some(b.cmp(&d))
         }
         Valeur::Null | Valeur::Liste(_) => None,

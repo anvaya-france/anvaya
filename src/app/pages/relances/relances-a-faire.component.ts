@@ -23,7 +23,7 @@ interface Ligne {
 }
 
 /**
- * Trésorerie › Relances à faire : une relance proposée par client dont le retard atteint
+ * Trésorerie › Clients › Relances à faire : une relance proposée par client dont le retard atteint
  * le délai d'un niveau. On vérifie (niveau, canal, aperçu), puis « Faire les relances » : les
  * emails partent, les lettres sont prêtes à imprimer ensemble.
  */

@@ -106,7 +106,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
               class="absolute top-full left-0 z-30 mt-1.5 w-80 rounded-xl border border-zinc-200 bg-white py-1.5 shadow-xl"
               [class.hidden]="!listeOuverte()"
             >
-              <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase" i18n="Modèles d'impression">Modèles</p>
+              <p class="px-3 pt-1 pb-1 text-[10.5px] font-semibold tracking-wider text-zinc-400 uppercase" i18n="modèle de document|Modèles d'impression">Modèles</p>
               <ul class="max-h-80 overflow-y-auto">
                 @for (m of modelesAffiches(); track m.id) {
                   <li>
@@ -196,7 +196,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                 <!-- Modèle : nom, actions, utilisation -->
                 <div id="panneau-modele" role="tabpanel" aria-labelledby="onglet-modele" class="space-y-5" [class.hidden]="onglet() !== 'modele'">
                   <label class="block">
-                    <span class="label" i18n>Nom du modèle</span>
+                    <span class="label" i18n="modèle de document|">Nom du modèle</span>
                     <input class="input" data-modele="nom" [value]="nom()" [disabled]="m.standard" (input)="nom.set(valeur($event))" />
                     @if (m.standard) {
                       <span class="mt-1 block text-xs text-zinc-500" i18n="« Standard » est le nom du modèle livré avec anvaya"

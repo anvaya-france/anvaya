@@ -330,7 +330,7 @@ const CIBLES: [keyof CiblesOperation, string][] = [
     </div>
 
     <section class="card mt-6 p-6" data-operation="historique" aria-labelledby="op-historique">
-      <h2 id="op-historique" class="mb-3 text-base font-semibold text-zinc-900" i18n="Liste des opérations sur les prix">Opérations</h2>
+      <h2 id="op-historique" class="mb-3 text-base font-semibold text-zinc-900" i18n="opérations sur les prix|Liste des opérations sur les prix">Opérations</h2>
       @if (!operations().length) {
         <p class="text-sm text-zinc-500" i18n>Aucune opération pour l'instant.</p>
       } @else {

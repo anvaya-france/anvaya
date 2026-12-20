@@ -603,7 +603,7 @@ pub(crate) fn enregistrer_dans_dico(
                 return erreur(
                     "code",
                     tr!(
-                        "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.",
+                        "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent.",
                         question = ancien,
                         nombre = u.len(),
                         exemple = u[0],
@@ -745,7 +745,7 @@ pub(crate) fn enregistrer_dans_dico(
             TypeQuestion::ChoixUnique => vus.contains(&d.to_lowercase()),
             TypeQuestion::ChoixMultiple => d.split(';').map(str::trim).filter(|x| !x.is_empty()).all(|x| vus.contains(&x.to_lowercase())),
             TypeQuestion::Nombre => super::etat::decimal(&d).is_some(),
-            TypeQuestion::Booleen => ["oui", "non", "1", "0", "true", "false", "vrai", "faux"].contains(&d.to_lowercase().as_str()),
+            TypeQuestion::Booleen => crate::commun::saisie::oui_non(&d).is_some(),
             TypeQuestion::Couleur => hex(&d),
             _ => true,
         };
@@ -754,8 +754,8 @@ pub(crate) fn enregistrer_dans_dico(
                 TypeQuestion::ChoixUnique | TypeQuestion::ChoixMultiple => tr!("Valeur par défaut : le code d'une réponse est attendu."),
                 TypeQuestion::Nombre => tr!("Valeur par défaut : un nombre est attendu."),
                 TypeQuestion::Booleen => tr!("Valeur par défaut : oui ou non est attendu."),
-                TypeQuestion::Couleur => tr!("Valeur par défaut : une couleur #RRVVBB est attendu."),
-                _ => tr!("Valeur par défaut : une valeur est attendu."),
+                TypeQuestion::Couleur => tr!("Valeur par défaut : une couleur #RRVVBB est attendue."),
+                _ => tr!("Valeur par défaut : une valeur est attendue."),
             };
             return erreur("valeurDefaut", message);
         }
@@ -901,14 +901,14 @@ pub(crate) fn enregistrer_dans_dico(
                     let champ = suite.map_or("reponses".to_string(), |k| format!("reponses.{k}.code"));
                     let message = if suite.is_none() {
                         tr!(
-                            "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la retirer impossible tant qu'elles l'utilisent.",
+                            "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la retirer est impossible tant qu'elles l'utilisent.",
                             reponse = r.libelle,
                             nombre = u.len(),
                             exemple = u[0],
                         )
                     } else {
                         tr!(
-                            "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.",
+                            "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent.",
                             reponse = r.libelle,
                             nombre = u.len(),
                             exemple = u[0],
@@ -1196,7 +1196,7 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
         return erreur(
             "id",
             tr!(
-                "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent.",
+                "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer est impossible tant qu'elles l'utilisent.",
                 question = code,
                 nombre = u.len(),
                 exemple = u[0],

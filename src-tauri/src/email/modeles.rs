@@ -159,7 +159,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<Option<ModeleEmail>> {
 
 pub fn enregistrer(conn: &mut Connection, saisie: ModeleEmail) -> Resultat<i64> {
     let Some(nom) = texte(Some(saisie.nom)) else {
-        return erreur("nom", tr!("Le nom du modèle est obligatoire."));
+        return erreur("nom", tr!(sens = "modèle de document"; "Le nom du modèle est obligatoire."));
     };
     let type_document = texte(saisie.type_document);
     if let Some(t) = &type_document {

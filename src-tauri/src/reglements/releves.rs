@@ -20,7 +20,7 @@ use crate::email::modeles::resoudre_avec;
 use crate::email::parametres as reglages_email;
 use crate::error::{AppError, Resultat};
 use crate::i18n::{langue_interface, Langue};
-use crate::impression::donnees::{emetteur_imprime, euros, iban_lisible, ligne_legale};
+use crate::impression::donnees::{emetteur_imprime, iban_lisible, ligne_legale};
 use crate::impression::emetteur::{self, EmetteurFige};
 use crate::impression::fichiers::{self, empreinte};
 use crate::impression::libelles::{langue_typst, libelles};
@@ -29,7 +29,6 @@ use crate::relances::lettres::{formule_lettre, signature_email};
 use crate::relances::parametres::VARIABLES_RELEVE;
 use crate::relances::propositions::{email_client, plus_jours};
 use crate::reglements::model::NatureEcheance;
-use crate::ventes::mentions::date_fr;
 use crate::ventes::repo::aujourd_hui;
 use crate::tr;
 
@@ -37,7 +36,12 @@ fn annee(date: &str) -> String {
     date.get(0..4).unwrap_or("0000").to_string()
 }
 
-/// Montant, ou rien s'il est nul (colonnes clairsemées) : états internes, en français.
+/// Montant d'un état interne (balance âgée, débiteurs), dans la langue de l'interface.
+fn euros(centimes: i64) -> String {
+    format::euros_imprime(langue_interface(), centimes)
+}
+
+/// Montant, ou rien s'il est nul (colonnes clairsemées) : états internes.
 fn ou_vide(montant: i64) -> String {
     if montant == 0 { String::new() } else { euros(montant) }
 }
@@ -248,9 +252,9 @@ pub fn dernier_envoye(conn: &Connection, client_id: i64) -> Resultat<PdfPiece> {
 /// Données d'un état (`modeles/etat.typ`) en paysage ; `rappel` : le titre et sa date, en une phrase.
 fn donnees_etat(e: &EmetteurFige, titre: &str, rappel: String, au: &str, jour: &str, tableau: Tableau, notes: Vec<String>) -> Value {
     let sous_titre = if au == jour {
-        tr!("Au {date}", date = date_fr(au))
+        tr!("Au {date}", date = format::date(langue_interface(), au))
     } else {
-        tr!("Au {date} · établi le {jour}", date = date_fr(au), jour = date_fr(jour))
+        tr!("Au {date} · établi le {jour}", date = format::date(langue_interface(), au), jour = format::date(langue_interface(), jour))
     };
     let langue = langue_interface();
     json!({
@@ -273,7 +277,7 @@ fn note_date(au: &str, jour: &str) -> Option<String> {
     (au != jour).then(|| {
         tr!(
             "Situation au {date} : factures, avoirs et règlements datés de ce jour ou d'avant, affectations et rejets connus à cette date.",
-            date = date_fr(au)
+            date = format::date(langue_interface(), au)
         )
     })
 }
@@ -338,7 +342,7 @@ pub fn pdf_balance_agee(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
         tr!("Crédits : avoirs non imputés et règlements non affectés. Solde : total dû moins crédits."),
     ];
     notes.extend(note_date(au, &jour));
-    let rappel = tr!("Balance âgée des clients au {date}", date = date_fr(au));
+    let rappel = tr!("Balance âgée des clients au {date}", date = format::date(langue_interface(), au));
     let donnees = donnees_etat(&e, &tr!("Balance âgée des clients"), rappel, au, &jour, tableau, notes);
     let (octets, avertissements) = rendre(conn, "etat", donnees, &format!("anvaya/balance-agee/{au}"), &jour, langue_interface())?;
     // i18n-ignorer : nom de fichier (phase 4)
@@ -381,12 +385,12 @@ pub fn pdf_debiteurs(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
                     euros(d.du),
                     ou_vide(d.echu),
                     d.nombre_factures.to_string(),
-                    d.plus_ancienne_echeance.as_deref().map(date_fr).unwrap_or_default(),
+                    d.plus_ancienne_echeance.as_deref().map(|d| format::date(langue_interface(), d)).unwrap_or_default(),
                     if d.retard_max > 0 { tr!("{jours} j", jours = d.retard_max) } else { String::new() },
                     jours(d.delai_moyen),
-                    d.dernier_reglement.as_deref().map(date_fr).unwrap_or_default(),
+                    d.dernier_reglement.as_deref().map(|d| format::date(langue_interface(), d)).unwrap_or_default(),
                     match (&d.derniere_relance_niveau, &d.derniere_relance_date) {
-                        (Some(n), Some(date)) => tr!("Niveau {niveau}, {date}", niveau = n, date = date_fr(date)),
+                        (Some(n), Some(date)) => tr!("Niveau {niveau}, {date}", niveau = n, date = format::date(langue_interface(), date)),
                         _ => String::new(),
                     },
                 ]
@@ -414,7 +418,7 @@ pub fn pdf_debiteurs(conn: &Connection, au: &str) -> Resultat<PdfPiece> {
         tr!("Le plus échu d'abord. Délai moyen : jours entre la facture et son règlement, sur les 12 derniers mois, pondérés par les montants."),
     ];
     notes.extend(note_date(au, &jour));
-    let rappel = tr!("Débiteurs au {date}", date = date_fr(au));
+    let rappel = tr!("Débiteurs au {date}", date = format::date(langue_interface(), au));
     let donnees = donnees_etat(&e, &tr!("Débiteurs"), rappel, au, &jour, tableau, notes);
     let (octets, avertissements) = rendre(conn, "etat", donnees, &format!("anvaya/debiteurs/{au}"), &jour, langue_interface())?;
     // i18n-ignorer : nom de fichier (phase 4)
@@ -521,8 +525,8 @@ pub fn preparer_message(
         courriel::construire_canal(conn, chemin_base, &p, &de, &Courriel { a: &a, cc: &cc, objet: &objet, corps: &corps, pieces: &pieces_jointes }, &message_id)?;
     // Libellé du journal des e-mails, à l'écran : langue de l'interface.
     let libelle = match mode {
-        ModeReleve::Releve => tr!("Relevé du {du} au {au}", du = date_fr(du), au = date_fr(au)),
-        ModeReleve::Situation => tr!("Situation au {date}", date = date_fr(au)),
+        ModeReleve::Releve => tr!("Relevé du {du} au {au}", du = format::date(langue_interface(), du), au = format::date(langue_interface(), au)),
+        ModeReleve::Situation => tr!("Situation au {date}", date = format::date(langue_interface(), au)),
     };
     Ok(PretReleve { canal, client_id, libelle, destinataires, objet, corps, piece: pdf.nom, octets: pdf.octets, message_id })
 }

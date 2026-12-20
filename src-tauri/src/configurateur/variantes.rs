@@ -13,7 +13,7 @@ use super::deblocage::noeud_au;
 use super::etat::{SaisieConfiguration, VarianteSaisie};
 use super::modele::Question;
 use super::prix::{self, Sources};
-use super::{texte, Preparation};
+use super::Preparation;
 use crate::catalogue::prix::{self as prix_catalogue, BaseConfiguree};
 use crate::catalogue::regles::RegleDePrix;
 use crate::error::Resultat;
@@ -102,7 +102,7 @@ fn valeur_demandee(q: &Question, v: &Json) -> String {
         Json::Bool(b) => if *b { tr!("oui") } else { tr!("non") },
         Json::Number(n) => {
             let unite = q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
-            format!("{}{unite}", n.to_string().parse::<Decimal>().map(texte::nombre_fr).unwrap_or_else(|_| n.to_string()))
+            format!("{}{unite}", n.to_string().parse::<Decimal>().map(|d| crate::commun::format::nombre(crate::i18n::langue_interface(), d)).unwrap_or_else(|_| n.to_string()))
         }
         Json::String(t) => t.clone(),
         Json::Object(o) => o.get("nom").and_then(Json::as_str).unwrap_or_default().to_string(),

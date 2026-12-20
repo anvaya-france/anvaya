@@ -117,7 +117,7 @@ export class EcrituresComponent {
   protected readonly colonnes: ColonneListe<EcritureResume>[] = [
     { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (e) => e.date, largeur: "w-28" },
     { id: "journal", libelle: $localize`:journal comptable|Colonne:Journal`, valeur: (e) => e.journal, largeur: "w-20" },
-    { id: "piece", libelle: $localize`:Colonne, pièce comptable:Pièce`, valeur: (e) => e.pieceRef, largeur: "w-40" },
+    { id: "piece", libelle: $localize`:pièce comptable|Colonne:Pièce`, valeur: (e) => e.pieceRef, largeur: "w-40" },
     { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (e) => e.libelle, masquable: false },
     { id: "total", libelle: $localize`:Colonne:Montant`, type: "montant", valeur: (e) => euros(e.total), largeur: "w-32" },
     { id: "etat", libelle: $localize`:Colonne:État`, valeur: (e) => etatEcriture(e).libelle, largeur: "w-36" },

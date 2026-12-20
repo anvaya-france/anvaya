@@ -315,6 +315,7 @@ export const GROUPES_COMPTES_DEFAUT: readonly { titre: string; comptes: { cle: s
     titre: $localize`:Groupe des comptes par défaut:Achats`,
     comptes: [
       { cle: "fournisseurs", libelle: $localize`:Compte comptable par défaut:Fournisseurs` },
+      { cle: "effets_a_payer", libelle: $localize`:Compte comptable par défaut, traites et LCR à payer aux fournisseurs:Effets à payer` },
       { cle: "achats_matieres", libelle: $localize`:Compte comptable par défaut:Achats de matières premières` },
       { cle: "achats_marchandises", libelle: $localize`:Compte comptable par défaut:Achats de marchandises` },
       { cle: "sous_traitance", libelle: $localize`:Compte comptable par défaut:Sous-traitance` },
@@ -330,6 +331,7 @@ export const GROUPES_COMPTES_DEFAUT: readonly { titre: string; comptes: { cle: s
       { cle: "tva_deductible_attente", libelle: $localize`:Compte comptable par défaut:TVA déductible en attente de paiement (services)` },
       { cle: "tva_immobilisations", libelle: $localize`:Compte comptable par défaut:TVA déductible sur immobilisations` },
       { cle: "tva_intracom", libelle: $localize`:Compte comptable par défaut:TVA due intracommunautaire` },
+      { cle: "tva_autoliquidee", libelle: $localize`:Compte comptable par défaut, TVA due sur les achats en autoliquidation:TVA autoliquidée` },
     ],
   },
   {

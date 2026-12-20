@@ -23,7 +23,8 @@ use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
 use crate::tr;
 use crate::impression::fichiers::empreinte;
-use crate::ventes::mentions::{date_fr, euros_fr};
+use crate::commun::format;
+use crate::i18n::langue_interface;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -278,7 +279,7 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
     let deja: Option<String> =
         conn.query_row("SELECT importe_le FROM releves_bancaires WHERE banque_id = ?1 AND empreinte = ?2", params![banque_id, empreinte], |r| r.get(0)).optional()?;
     if let Some(le) = deja {
-        return Err(AppError::validation("fichier", tr!("Ce fichier est déjà importé (le {date}).", date = date_fr(le.get(..10).unwrap_or_default()))));
+        return Err(AppError::validation("fichier", tr!("Ce fichier est déjà importé (le {date}).", date = format::date(langue_interface(), le.get(..10).unwrap_or_default()))));
     }
     let texte = decoder(octets);
     let format = format_de(&texte, fichier)?;
@@ -305,7 +306,7 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
             }
         }
     } else if releves.iter().filter_map(|r| r.compte.as_deref()).collect::<std::collections::BTreeSet<_>>().len() > 1 {
-        return Err(AppError::validation("fichier", tr!("Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banques).")));
+        return Err(AppError::validation("fichier", tr!("Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banque › Banques).")));
     }
 
     let mut bilan = BilanImport::default();
@@ -318,9 +319,9 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
                 "fichier",
                 tr!(
                     "Le relevé ne s'équilibre pas : solde initial {initial} + opérations {operations} ≠ solde final {fin}. Le fichier est peut-être incomplet.",
-                    initial = euros_fr(d),
-                    operations = euros_fr(total),
-                    fin = euros_fr(f)
+                    initial = format::euros(langue_interface(), d),
+                    operations = format::euros(langue_interface(), total),
+                    fin = format::euros(langue_interface(), f)
                 ),
             ));
         }
@@ -347,9 +348,9 @@ pub fn importer_octets(conn: &mut Connection, banque_id: i64, fichier: &str, oct
         {
             bilan.avertissements.push(tr!(
                 "Le solde initial ({initial}) ne suit pas le solde final du relevé précédent du {date} ({fin}) : un relevé manque peut-être.",
-                initial = euros_fr(debut),
-                date = date_fr(date),
-                fin = euros_fr(*fin)
+                initial = format::euros(langue_interface(), debut),
+                date = format::date(langue_interface(), date),
+                fin = format::euros(langue_interface(), *fin)
             ));
         }
         tx.execute(

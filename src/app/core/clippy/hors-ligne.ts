@@ -24,8 +24,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "pdp",
     motsCles: {
       fr: ["pdp", "superpdp", "super pdp", "facture electronique", "plateforme agreee", "peppol", "annuaire", "schematron", "bac a sable", "adresse de reception", "client id"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["super pdp", "superpdp", "pdp", "e-invoice", "e-invoicing", "einvoice", "einvoicing", "electronic invoice", "electronic invoicing", "approved platform", "peppol", "directory", "sandbox", "receiving address", "client id", "client secret", "factur-x", "0225"],
+      "es-ES": ["super pdp", "superpdp", "pdp", "factura electronica", "facturacion electronica", "facturae", "plataforma autorizada", "plataforma de facturacion", "peppol", "directorio", "entorno de pruebas", "modo de pruebas", "sandbox", "direccion de recepcion", "client id", "client secret", "factur-x", "0225"], // i18n-ignorer
     },
     titre: $localize`Facture électronique : configurer Super PDP`,
     route: "/parametres/pdp",
@@ -42,8 +42,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "factures_a_transmettre",
     motsCles: {
       fr: ["factures a transmettre", "a transmettre", "transmettre plusieurs", "actualiser les statuts", "refusee", "rejetee", "avoir interne", "fr:200", "fr:205", "fr:210", "fr:213"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["invoices to submit", "to submit", "submit invoices", "submit several", "submit the invoices", "submit an invoice", "refresh statuses", "refresh the statuses", "invoice status", "declined by the customer", "rejected by the platform", "declined", "rejected", "internal credit note", "fr:200", "fr:205", "fr:210", "fr:213"],
+      "es-ES": ["facturas a transmitir", "pendientes de transmitir", "transmitir", "transmitir varias", "actualizar los estados", "actualizar estados", "estado de la factura", "estado de mis facturas", "rechazada por el cliente", "rechazada por la plataforma", "rechazada", "factura rectificativa interna", "fr:200", "fr:205", "fr:210", "fr:213", "transmit", "a la plataforma"], // i18n-ignorer
     },
     titre: $localize`Suivre les factures transmises`,
     route: "/factures-a-transmettre",
@@ -59,8 +59,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "e_reporting",
     motsCles: {
       fr: ["e-reporting", "ereporting", "encaissee", "212", "vente a un particulier", "ventes aux particuliers", "paiements de particuliers", "international", "regime de tva", "date limite", "declarer"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["e-reporting", "ereporting", "e reporting", "report sales", "reporting deadline", "sales to individuals", "sale to an individual", "payments from individuals", "international sales", "vat scheme", "deadline", "deadlines", "212", "declare", "report to the tax"],
+      "es-ES": ["e-reporting", "ereporting", "e reporting", "declarar ventas", "declarar", "declaracion de ventas", "ventas a particulares", "venta a un particular", "pagos de particulares", "internacional", "regimen de iva", "fecha limite", "fechas limite", "plazo de declaracion", "212"], // i18n-ignorer
     },
     titre: $localize`E-reporting : déclarer ventes et encaissements`,
     route: "/e-reporting",
@@ -77,8 +77,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "outlook_email",
     motsCles: {
       fr: ["outlook", "microsoft", "graph", "office 365", "microsoft 365", "smtp", "email", "mail", "courriel", "envoyer par mail"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["outlook", "microsoft", "graph api", "office 365", "microsoft 365", "smtp", "smtp server", "mail server", "email", "e-mail", "gmail", "send by email", "sending emails", "oauth", "password", "passwords", "tokens", "credential manager"],
+      "es-ES": ["outlook", "microsoft", "graph api", "office 365", "microsoft 365", "smtp", "servidor smtp", "servidor de correo", "correo", "email", "e-mail", "gmail", "enviar por correo", "enviar emails", "oauth"], // i18n-ignorer
     },
     titre: $localize`Configurer l'envoi d'emails (SMTP / Outlook)`,
     route: "/parametres/email",
@@ -94,8 +94,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "gdrive_sauvegarde",
     motsCles: {
       fr: ["google drive", "gdrive", "drive", "sauvegarde", "backup", "restaurer", "restauration", "copie de securite", "cle usb"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["google drive", "gdrive", "drive", "backup", "back up", "restore", "restoring", "usb stick", "usb key", "usb", "off-site", "offsite", "copy of my data", "in the backup", "the backup", "backup file"],
+      "es-ES": ["google drive", "gdrive", "drive", "copia de seguridad", "copias de seguridad", "respaldo", "backup", "restaurar", "restauracion", "memoria usb", "pendrive", "usb", "copia externa"], // i18n-ignorer
     },
     titre: $localize`Sauvegardes locales & Google Drive`,
     route: "/sauvegarde",
@@ -111,8 +111,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "societes",
     motsCles: {
       fr: ["plusieurs societes", "deux societes", "autre societe", "deuxieme societe", "seconde societe", "nouvelle societe", "changer de societe", "plusieurs entreprises", "deux entreprises", "multi-societe", "multisociete", "reprendre le catalogue", "copier le catalogue"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["several companies", "multiple companies", "two companies", "another company", "other company", "second company", "new company", "switch company", "switch companies", "change company", "switch between", "more than one company", "multi-company", "multicompany", "two businesses", "several businesses", "my companies", "copy the catalogue", "another computer", "one company to another", "with my catalogue", "with the catalogue"],
+      "es-ES": ["varias empresas", "dos empresas", "otra empresa", "segunda empresa", "nueva empresa", "cambiar de empresa", "cambiar entre empresas", "multiempresa", "multi-empresa", "mas de una empresa", "varias sociedades", "dos sociedades", "mis empresas", "copiar el catalogo", "otro ordenador", "una empresa a otra", "de una empresa a otra"], // i18n-ignorer
     },
     titre: $localize`Plusieurs sociétés`,
     route: "/societes",
@@ -128,8 +128,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "acompte",
     motsCles: {
       fr: ["acompte", "facture d'acompte", "facture acompte", "30%", "386"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["deposit invoice", "deposit", "down payment", "advance payment", "advance invoice", "upfront payment", "percentage deposit", "386"],
+      "es-ES": ["factura de anticipo", "anticipo", "anticipos", "pago a cuenta", "pago anticipado", "entrega a cuenta", "senal", "386"], // i18n-ignorer
     },
     titre: $localize`Créer une facture d'acompte`,
     route: "/factures/nouveau",
@@ -145,8 +145,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "situation",
     motsCles: {
       fr: ["situation de travaux", "avancement", "retenue de garantie", "travaux"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["progress invoice", "progress invoicing", "progress billing", "stage payment", "interim invoice", "interim application", "valuation", "percentage complete", "retention", "work in progress"],
+      "es-ES": ["certificacion de obra", "certificacion", "certificaciones", "facturacion por avance", "avance de obra", "porcentaje de avance", "avance", "retencion de garantia"], // i18n-ignorer
     },
     titre: $localize`Facturer une situation de travaux`,
     route: "/factures/nouveau",
@@ -161,15 +161,15 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "avoir",
     motsCles: {
       fr: ["avoir", "annuler une facture", "381"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["credit note", "credit notes", "credit memo", "cancel an invoice", "cancel the invoice", "cancel invoice", "void an invoice", "void invoice", "correct an invoice", "381"],
+      "es-ES": ["factura rectificativa", "rectificativa", "rectificar una factura", "rectificar la factura", "abono", "factura de abono", "nota de credito", "anular una factura", "anular la factura", "381", "anular", "anulo una factura", "anulo la factura", "un abono", "hacer un abono", "abonar"], // i18n-ignorer
     },
     titre: $localize`Créer un avoir sur une facture émise`,
     route: "/avoirs/nouveau",
     reponse: [
       $localize`Une facture émise étant légalement inaltérable, toute correction passe par un **avoir** (code \`381\`) :`,
       $localize`- Ouvrez la facture émise puis cliquez sur **Créer un avoir** (ou passez par **+ Nouveau › Avoir**).`,
-      $localize`- Choisissez **Annulation totale** ou **Avoir partiel**, puis émettez-le.`,
+      $localize`- Choisissez **Annuler la facture** ou **Avoir partiel**, puis émettez-le.`,
     ].join("\n"),
     explicationNavigation: $localize`Depuis Nouvel avoir, sélectionnez la facture émise à créditer.`,
   },
@@ -177,8 +177,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "reglement",
     motsCles: {
       fr: ["reglement", "encaisser", "encaissement", "paiement recu", "a paye", "payee", "impaye", "non payee", "virement recu", "cheque recu", "reste a payer", "ecart de reglement"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["payment", "payment received", "customer payment", "record a payment", "record payment", "receive a payment", "take a payment", "customer paid", "has paid", "paid invoice", "mark as paid", "transfer received", "cheque received", "amount due", "payment difference", "short payment", "underpayment", "paid short", "cents short", "allocate a payment", "covers several invoices"],
+      "es-ES": ["cobro", "cobros", "cobrar", "registrar un cobro", "registrar un pago", "pago recibido", "pago del cliente", "ha pagado", "pagada", "marcar como pagada", "transferencia recibida", "cheque recibido", "importe pendiente", "diferencia de cobro", "pendiente de cobro", "centimos de menos", "cubre varias facturas"], // i18n-ignorer
     },
     titre: $localize`Enregistrer un règlement client`,
     route: "/encaissements/nouveau",
@@ -187,7 +187,7 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
       $localize`- Depuis la facture émise, cliquez sur **Enregistrer un règlement** (ou **+ Nouveau › Règlement reçu**).`,
       $localize`- Indiquez la date, le moyen (virement, chèque, carte, espèces) et le montant reçu : il est **réparti automatiquement** sur les factures les plus anciennes du client ; vous pouvez corriger chaque montant.`,
       $localize`- Quelques centimes de différence ? Cochez **Écart** pour solder la facture (seuil dans **Préférences › Règlements**). Ce qui n'est affecté à aucune facture reste **au crédit du client**.`,
-      $localize`- **Trésorerie › Factures non payées** liste tout ce qui reste dû ; cochez les factures d'un client puis **Encaisser la sélection**.`,
+      $localize`- **Trésorerie › Clients › Factures non payées** liste tout ce qui reste dû ; cochez les factures d'un client puis **Encaisser la sélection**.`,
     ].join("\n"),
     explicationNavigation: $localize`Ce formulaire enregistre un règlement et le répartit sur les factures du client.`,
   },
@@ -195,14 +195,14 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "relances",
     motsCles: {
       fr: ["relance", "relancer", "rappel", "mise en demeure", "penalite", "retard de paiement", "indemnite", "40 euros", "impaye", "client en retard"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["payment reminder", "reminder", "reminders", "chase", "chasing", "remind", "formal notice", "letter before action", "late payment", "late-paying", "overdue", "penalty", "penalties", "recovery fee", "40 euros", "late customer", "late payer", "dunning", "agreed date"],
+      "es-ES": ["recordatorio de pago", "recordatorio", "recordatorios", "reclamar", "reclamacion", "reclamar el pago", "requerimiento de pago", "burofax", "intereses de demora", "penalizacion", "penalizaciones", "indemnizacion", "40 euros", "cliente moroso", "moroso", "morosos", "retraso en el pago", "pago atrasado", "con retraso", "fecha acordada"], // i18n-ignorer
     },
     titre: $localize`Relancer les clients en retard`,
     route: "/relances/a-faire",
     reponse: [
       $localize`anvaya propose les relances d'après le retard (**Préférences › Relances**) :`,
-      $localize`- **Trésorerie › Relances à faire** liste chaque client dont une facture a atteint le délai d'un niveau : 1 **rappel**, 2 **relance** (pénalités de retard et indemnité de 40 € pour un professionnel), 3 **mise en demeure** (lettre recommandée).`,
+      $localize`- **Trésorerie › Clients › Relances à faire** liste chaque client dont une facture a atteint le délai d'un niveau : 1 **rappel**, 2 **relance** (pénalités de retard et indemnité de 40 € pour un professionnel), 3 **mise en demeure** (lettre recommandée).`,
       $localize`- Vérifiez le niveau et le canal (email, lettre, téléphone), regardez l'**aperçu**, puis **Faire les relances** : les emails partent, les lettres s'impriment ensemble.`,
       $localize`- Une facture **en litige** ou une **date convenue** se règle dans l'onglet « Règlements » de la facture (**Suivi…**) ; « Ne pas relancer ce client » dans l'onglet « Compte » de sa fiche.`,
     ].join("\n"),
@@ -212,16 +212,16 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "releve",
     motsCles: {
       fr: ["releve", "releve de compte", "situation de compte", "balance agee", "debiteur", "debiteurs", "anciennete", "solde du client", "a une date passee"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["statement of account", "customer statement", "account statement", "statement", "account position", "aged balance", "aged debt", "aged debtors", "debtor", "debtors", "ageing", "aging", "owes me", "owe me", "owed me", "customer balance", "past date"],
+      "es-ES": ["extracto de cuenta", "extracto", "estado de cuenta", "situacion de cuenta", "antiguedad de saldos", "deudores", "deudor", "saldo del cliente", "me debe", "me deben", "me debian", "fecha pasada"], // i18n-ignorer
     },
     titre: $localize`Relevé de compte, débiteurs et balance âgée`,
     route: "/releve-client",
     reponse: [
       $localize`Pour faire le point sur ce que vous doivent vos clients :`,
-      $localize`- **Trésorerie › Relevé de compte** : choisissez le client, puis **Relevé de compte** (mouvements d'une période, avec le solde après chacun) ou **Situation de compte** (factures restant dues et crédits à une date). **Aperçu et impression** ou **Envoyer par email** (texte de l'email dans **Préférences › Relances**).`,
-      $localize`- **Trésorerie › Débiteurs** : les clients qui doivent de l'argent, le plus échu d'abord, avec leur retard, leur délai moyen de paiement et leur dernière relance.`,
-      $localize`- **Comptabilité › Balance âgée** : le reste dû par ancienneté du retard (non échu, 1 à 30 jours… plus de 90 jours). La date peut être passée : la situation est reconstituée à ce jour-là.`,
+      $localize`- **Trésorerie › Clients › Relevé de compte** : choisissez le client, puis **Relevé de compte** (mouvements d'une période, avec le solde après chacun) ou **Situation de compte** (factures restant dues et crédits à une date). **Aperçu et impression** ou **Envoyer par email** (texte de l'email dans **Préférences › Relances**).`,
+      $localize`- **Trésorerie › Clients › Débiteurs** : les clients qui doivent de l'argent, le plus échu d'abord, avec leur retard, leur délai moyen de paiement et leur dernière relance.`,
+      $localize`- **Comptabilité › États › Balance âgée** : le reste dû par ancienneté du retard (non échu, 1 à 30 jours… plus de 90 jours). La date peut être passée : la situation est reconstituée à ce jour-là.`,
     ].join("\n"),
     explicationNavigation: $localize`Cet écran affiche le relevé ou la situation du compte d'un client.`,
   },
@@ -229,14 +229,14 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "remise_cheques",
     motsCles: {
       fr: ["remise de cheque", "remettre en banque", "bordereau", "deposer les cheques", "cheques a encaisser", "cheque impaye", "cheque rejete", "sans provision"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["cheque deposit", "deposit cheques", "deposit the cheques", "deposit my cheques", "pay in cheques", "paying in cheques", "paying-in slip", "paying in slip", "bank the cheques", "cheques to deposit", "bounced cheque", "returned cheque", "unpaid cheque", "rejected cheque", "post-dated", "postdated", "check deposit", "deposit slip", "bounced"],
+      "es-ES": ["remesa de cheques", "remesa", "ingresar cheques", "ingresar los cheques", "ingresar mis cheques", "ingreso de cheques", "depositar cheques", "hoja de remesa", "cheque devuelto", "cheque impagado", "cheque rechazado", "cheque sin fondos", "cheque diferido", "cheque con fecha", "cheques en el banco", "mis cheques", "ingresar", "ingreso los cheques", "ingreso mis cheques"], // i18n-ignorer
     },
     titre: $localize`Remettre des chèques en banque`,
     route: "/remises-cheques/nouvelle",
     reponse: [
       $localize`Les chèques reçus attendent leur remise en banque :`,
-      $localize`- **+ Nouveau › Remise de chèques** (ou **Trésorerie › Chèques reçus**, puis « Remettre en banque ») : choisissez la banque et la date, cochez les chèques (ceux à encaissement différé restent de côté jusqu'à leur date), puis **Créer le bordereau**.`,
+      $localize`- **+ Nouveau › Remise de chèques** (ou **Trésorerie › Banque › Chèques reçus**, puis « Remettre en banque ») : choisissez la banque et la date, cochez les chèques (ceux à encaissement différé restent de côté jusqu'à leur date), puis **Créer le bordereau**.`,
       $localize`- Vérifiez le **Bordereau PDF**, puis **Valider la remise** : le bordereau est numéroté et ne change plus.`,
       $localize`- Un chèque **impayé** ? Ouvrez le règlement et cliquez sur **Rejeter (impayé)…** : les factures qu'il réglait redeviennent dues.`,
     ].join("\n"),
@@ -246,8 +246,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "adresse_ban",
     motsCles: {
       fr: ["adresse", "autocompletion", "ban", "code postal", "ville", "chantier", "multi-adresse"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["address", "autocomplete", "auto-complete", "autocompletion", "address lookup", "address suggestions", "postcode", "postal code", "zip code", "town", "street", "site address", "national address"],
+      "es-ES": ["direccion", "autocompletar", "autocompletado", "codigo postal", "poblacion", "localidad", "municipio", "calle", "direccion de la obra", "sugerencias de direcciones", "base adresse"], // i18n-ignorer
     },
     titre: $localize`Autocomplétion des adresses de France (BAN)`,
     route: "/clients/nouveau",
@@ -262,8 +262,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "client",
     motsCles: {
       fr: ["client", "creer un client", "nouveau client", "siret", "tva client", "particulier", "professionnel", "entreprise"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["customer", "new customer", "create a customer", "add a customer", "customer record", "client", "siret", "customer vat", "individual", "business customer", "trade customer", "private customer", "the siret", "siret number"],
+      "es-ES": ["cliente", "nuevo cliente", "crear un cliente", "alta de cliente", "dar de alta un cliente", "ficha de cliente", "siret", "nif del cliente", "cif del cliente", "particular", "empresa", "cliente profesional", "el siret", "numero siret"], // i18n-ignorer
     },
     titre: $localize`Créer un nouveau client`,
     route: "/clients/nouveau",
@@ -278,8 +278,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "fournisseur",
     motsCles: {
       fr: ["fournisseur", "creer un fournisseur", "nouveau fournisseur"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["supplier", "new supplier", "create a supplier", "add a supplier", "supplier record", "vendor"],
+      "es-ES": ["proveedor", "nuevo proveedor", "crear un proveedor", "alta de proveedor", "dar de alta un proveedor", "ficha de proveedor", "acreedor"], // i18n-ignorer
     },
     titre: $localize`Créer un fournisseur`,
     route: "/fournisseurs/nouveau",
@@ -290,8 +290,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "commande_fournisseur",
     motsCles: {
       fr: ["commande fournisseur", "commandes fournisseurs", "commander aux fournisseurs", "commander", "fournitures", "demande de prix", "demander un prix", "bon de commande", "passer commande", "conditionnement"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["purchase order", "purchase orders", "order from suppliers", "order from a supplier", "order materials", "order the materials", "request for quote", "request a quote", "request for quotation", "rfq", "place an order", "buy materials", "materials", "pack size", "delivered straight", "to the site", "deliver to site"],
+      "es-ES": ["pedido a proveedor", "pedidos a proveedores", "pedir a proveedores", "pedir a los proveedores", "pedir al proveedor", "hacer un pedido", "pedir material", "pedir los materiales", "solicitud de presupuesto", "pedir presupuesto", "orden de compra", "pedido de compra", "materiales", "unidad de embalaje", "pido los materiales", "materiales de un presupuesto", "pido material"], // i18n-ignorer
     },
     titre: $localize`Commander à un fournisseur`,
     route: "/commandes-fournisseurs",
@@ -307,8 +307,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "reception",
     motsCles: {
       fr: ["reception", "receptionner", "recevoir", "a recevoir", "elements a recevoir", "livraison fournisseur", "bon de livraison fournisseur", "reliquat", "reste a recevoir", "commande en retard", "pas encore arrive"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["goods receipt", "goods received", "receive goods", "receive an order", "receive a purchase order", "receive the order", "receiving", "items to receive", "supplier delivery", "delivery note from the supplier", "partial delivery", "back order", "backorder", "not arrived", "delivered more", "late delivery", "receive a", "receive", "abandon", "rest of an order", "rest of the order", "remaining quantity"],
+      "es-ES": ["recepcion", "recibir", "recibir el pedido", "recibir mercancia", "mercancia", "albaran de entrada", "albaran del proveedor", "pendiente de recibir", "entrega parcial", "pedido pendiente", "no ha llegado", "entrego mas", "recibo un pedido", "recibir un pedido", "recibo el pedido", "recibo un"], // i18n-ignorer
     },
     titre: $localize`Réceptionner une commande fournisseur`,
     route: "/elements-a-recevoir",
@@ -324,14 +324,14 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "facture_fournisseur",
     motsCles: {
       fr: ["facture fournisseur", "factures fournisseurs", "facture d'achat", "saisir une facture", "avoir fournisseur", "saisie rapide", "carburant", "joindre la facture", "scan", "doublon", "prix d'achat", "mettre a jour le prix"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["supplier invoice", "supplier invoices", "purchase invoice", "enter a bill", "record a bill", "supplier bill", "purchase bill", "fuel", "petrol", "diesel", "attach the invoice", "scan", "duplicate invoice", "duplicate number", "purchase price", "update the price", "update purchase price", "invoice several goods receipts", "invoice goods receipts", "invoice the goods receipts", "receipts together"],
+      "es-ES": ["factura de proveedor", "facturas de proveedor", "factura de compra", "facturas de compra", "introducir una factura", "registrar una factura de compra", "gasto", "gastos", "combustible", "gasolina", "gasoil", "adjuntar la factura", "escanear", "factura duplicada", "precio de compra", "precios de compra", "actualizar el precio"], // i18n-ignorer
     },
     titre: $localize`Saisir une facture fournisseur`,
     route: "/factures-fournisseurs",
     reponse: [
       $localize`Pour saisir la facture d'un fournisseur :`,
-      $localize`- Depuis ce qui est livré : cochez les réceptions dans **Achats › Réceptions** puis **Facturer la sélection**, ou **Facturer** sur la réception ou la commande (les prestations comprises).`,
+      $localize`- Depuis ce qui est livré : cochez les réceptions dans **Achats › Documents › Réceptions** puis **Facturer la sélection**, ou **Facturer** sur la réception ou la commande (les prestations comprises).`,
       $localize`- Sans détail (carburant, téléphone, loyer) : **+ Nouveau › Facture fournisseur**, puis **Saisie rapide** : un montant HT par compte et par taux.`,
       $localize`- Indiquez le **numéro** et la **date** de la facture du fournisseur (l'échéance suit ses conditions), **joignez** son PDF ou une photo, puis **Enregistrer la facture** : elle reçoit son numéro FF…, ses comptes sont figés. Un même numéro chez le même fournisseur la même année est refusé (doublon).`,
       $localize`- Payée à un autre prix que celui connu : **Mettre à jour le prix d'achat** sur la facture enregistrée. Un retour ou une remise : **Créer un avoir**.`,
@@ -342,8 +342,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "factures_recues",
     motsCles: {
       fr: ["factures recues", "facture recue", "recue par la plateforme", "recues par la plateforme", "facture electronique d'un fournisseur", "facture electronique du fournisseur", "mettre en litige", "en litige", "refuser la facture", "refuser une facture", "approuver", "paiement transmis", "fr:207", "fr:211", "motif de refus"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["received invoices", "received invoice", "invoice received", "invoices received", "received through the platform", "received via the platform", "incoming e-invoice", "incoming invoice", "supplier e-invoice", "dispute", "disputed", "decline the invoice", "decline an invoice", "reject the invoice", "approve", "payment notified", "notify payment", "let the supplier know", "tell the supplier", "reason for declining", "fr:207", "fr:211", "a received invoice", "the received invoice"],
+      "es-ES": ["facturas recibidas", "factura recibida", "recibida por la plataforma", "recibidas por la plataforma", "factura electronica del proveedor", "factura electronica de un proveedor", "en litigio", "poner en litigio", "disputa", "rechazar la factura", "rechazar una factura", "aprobar", "pago transmitido", "comunicar el pago", "avisar al proveedor", "motivo de rechazo", "fr:207", "fr:211", "una factura recibida", "la factura recibida", "aviso al proveedor", "he pagado"], // i18n-ignorer
     },
     titre: $localize`Traiter les factures reçues`,
     route: "/factures-recues",
@@ -359,14 +359,14 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "ecritures",
     motsCles: {
       fr: ["ecriture comptable", "ecritures comptables", "ecritures", "comptabilite", "journal des ventes", "tva sur encaissements", "tva en attente", "44574", "contre-passation", "debut de la comptabilite", "ecriture provisoire"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["journal entry", "journal entries", "accounting entries", "accounting entry", "bookkeeping", "accounting", "posting", "sales journal", "vat on receipts", "vat on services", "cash accounting", "pending vat", "44574", "reversal", "start of accounting", "provisional entry", "provisional journal entry", "no journal entry"],
+      "es-ES": ["asiento", "asientos", "asiento contable", "asientos contables", "contabilidad", "contabilizacion", "diario de ventas", "iva de caja", "criterio de caja", "iva de los servicios", "iva pendiente", "44574", "extorno", "inicio de la contabilidad", "asiento provisional", "provisional"], // i18n-ignorer
     },
     titre: $localize`Écritures comptables`,
     route: "/ecritures",
     reponse: [
       $localize`anvaya tient vos écritures comptables d'après vos pièces :`,
-      $localize`- Une facture ou un avoir émis, un règlement, une remise de chèques, un rejet, un remboursement, un écart de règlement, une facture ou un avoir fournisseur enregistré, un paiement fournisseur, une traite ou un virement SEPA a son écriture (journaux VE, HA, BQ, CA, OD), visible sur sa fiche et dans **Comptabilité › Écritures**.`,
+      $localize`- Une facture ou un avoir émis, un règlement, une remise de chèques, un rejet, un remboursement, un écart de règlement, une facture ou un avoir fournisseur enregistré, un paiement fournisseur, une traite ou un virement SEPA a son écriture (journaux VE, HA, BQ, CA, OD), visible sur sa fiche et dans **Comptabilité › États › Écritures**.`,
       $localize`- Tant qu'elle n'est pas validée, une écriture est **provisoire** : elle suit sa pièce toute seule. Validée, elle ne change plus ; une correction donne une **contre-passation** et une nouvelle écriture.`,
       $localize`- La TVA des services attend l'encaissement en **44574** (44564 sur les achats, sauf fournisseur qui a opté pour les débits) ; une écriture de fin de mois la fait passer en 44571 (44566) pour ce qui est encaissé (payé). La TVA autoliquidée (Union européenne, sous-traitance) suit le taux de la catégorie comptable du fournisseur.`,
       $localize`- Le **début de la comptabilité dans anvaya** et les journaux se règlent dans **Préférences › Comptabilité** ; ce qui restait ouvert à ce jour (factures, avoirs, acomptes, factures fournisseurs) entre en **à-nouveaux** (journal AN). Une écriture impossible (compte manquant) est signalée en haut de la page.`,
@@ -377,15 +377,15 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "saisie_ecriture",
     motsCles: {
       fr: ["saisir une ecriture", "saisir une ecriture comptable", "ecriture manuelle", "nouvelle ecriture", "operation diverse", "operations diverses", "saisie au kilometre", "frais bancaires", "ecriture d'od", "ecriture de salaire", "remboursement d'emprunt", "modifier une ecriture"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["journal entry", "enter a journal entry", "manual journal entry", "manual entry", "new journal entry", "create a journal entry", "add a journal entry", "miscellaneous entry", "miscellaneous journal", "general journal", "quick entry", "bank charges", "loan repayment", "payroll", "depreciation", "edit a journal entry", "balance a journal entry", "balance an entry", "account 411", "account 401", "411", "401", "control account", "mandatory on"],
+      "es-ES": ["introducir un asiento", "registrar un asiento", "crear un asiento", "nuevo asiento", "asiento manual", "asiento de operaciones diversas", "operaciones diversas", "introduccion rapida", "gastos bancarios", "nomina", "nominas", "amortizacion", "prestamo", "modificar un asiento", "cuadrar un asiento", "cuadrar el asiento", "cuadro un asiento", "cuadrar"], // i18n-ignorer
     },
     titre: $localize`Saisir une écriture comptable`,
     route: "/ecritures/nouvelle",
     reponse: [
       $localize`Les factures, règlements, achats et paiements font leurs écritures eux-mêmes ; saisissez le reste (frais bancaires, emprunts, salaires, dotations, à-nouveaux) :`,
       $localize`- **+ Nouveau › Écriture comptable** : journal, date, pièce, libellé, puis une ligne par compte avec un débit ou un crédit. Le total s'équilibre sous vos yeux ; **Entrée** sur la dernière ligne en ajoute une avec le montant qui équilibre.`,
-      $localize`- Sur un compte 41 (clients) ou 40 (fournisseurs), indiquez le client ou le fournisseur ; il est obligatoire sur un compte collectif (411, 401). Une telle écriture ne règle aucune facture dans anvaya : pour un règlement, passez par **Règlement reçu** ou un paiement fournisseur.`,
+      $localize`- Sur un compte 41 (clients) ou 40 (fournisseurs), indiquez le client ou le fournisseur ; il est obligatoire sur un compte collectif (411, 401). Une telle écriture ne règle aucune facture dans anvaya : pour un règlement, passez par **+ Nouveau › Règlement reçu** ou un paiement fournisseur.`,
       $localize`- **Comptabilité › Saisie › Saisie au kilomètre** : un journal et un mois, puis les lignes à la suite au clavier (jour, pièce, compte, tiers, libellé, débit, crédit) ; les lignes de même jour et même pièce forment une écriture, tout s'enregistre en une fois.`,
       $localize`- Une écriture saisie se modifie ou se supprime depuis sa fiche tant qu'elle n'est pas validée ; on ne saisit rien avant le début de la comptabilité dans anvaya ni dans une période verrouillée.`,
     ].join("\n"),
@@ -395,8 +395,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "etats_comptables",
     motsCles: {
       fr: ["grand livre", "balance generale", "balance comptable", "balance des fournisseurs", "balance auxiliaire", "consultation de compte", "consulter un compte", "solde d'un compte", "solde du compte 512", "journal centralisateur", "journaux comptables", "imprimer le grand livre"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["general ledger", "ledger", "trial balance", "account enquiry", "account inquiry", "look up an account", "account balance", "account movements", "movements on", "summary journal", "print the ledger", "opening balance", "nominal ledger", "accounting reports"],
+      "es-ES": ["libro mayor", "balance de sumas y saldos", "sumas y saldos", "balance de comprobacion", "consulta de cuenta", "consultar una cuenta", "movimientos de una cuenta", "movimientos de la cuenta", "saldo de una cuenta", "saldo de la cuenta", "diario centralizador", "libro diario", "diarios contables", "imprimir el mayor", "saldo de apertura", "informes contables"], // i18n-ignorer
     },
     titre: $localize`Grand livre, balance et journaux`,
     route: "/grand-livre",
@@ -414,8 +414,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "lettrage",
     motsCles: {
       fr: ["lettrage", "lettrer", "delettrer", "lettrage partiel", "lettrer un compte", "rapprocher une facture et son reglement", "code de lettrage", "lettrage automatique"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["matching", "match", "unmatch", "partial matching", "matching code", "pair up", "open items", "clearing", "match a", "match an", "match the"],
+      "es-ES": ["punteo", "puntear", "punteado", "despuntear", "punteo parcial", "codigo de punteo", "conciliar una cuenta", "casar apuntes", "casacion de partidas", "partidas abiertas", "punteada", "punteadas", "punteados"], // i18n-ignorer
     },
     titre: $localize`Lettrer les comptes`,
     route: "/lettrage",
@@ -432,8 +432,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "validation_ecritures",
     motsCles: {
       fr: ["valider les ecritures", "validation des ecritures", "valider la comptabilite", "verrouiller la periode", "date de verrouillage", "numero definitif", "cloturer le mois", "concordance", "creer l'exercice suivant"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["validate journal entries", "validate the journal entries", "validate entries", "validation", "validate the accounts", "lock the period", "locking the period", "locked period", "lock date", "period lock", "final number", "close the month", "month-end close", "agree", "next financial year", "validated journal entry", "edit a validated", "validate", "account agree", "doesn t agree", "does not agree", "not agree"],
+      "es-ES": ["validar los asientos", "validar asientos", "validacion de asientos", "validacion", "validar la contabilidad", "bloquear el periodo", "periodo bloqueado", "bloqueo del periodo", "fecha de bloqueo", "numero definitivo", "cerrar el mes", "cierre del mes", "no cuadra", "ejercicio siguiente", "asiento validado", "valido los asientos", "valido", "validar", "validado", "validados"], // i18n-ignorer
     },
     titre: $localize`Valider les écritures`,
     route: "/validation-ecritures",
@@ -450,8 +450,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "rapprochement_bancaire",
     motsCles: {
       fr: ["rapprochement bancaire", "rapprocher", "releve bancaire", "releve de banque", "importer un releve", "ofx", "camt", "cfonb", "pointer", "pointage", "etat de rapprochement", "frais bancaires du releve"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["bank reconciliation", "reconcile", "reconciliation", "bank statement", "import a statement", "ofx", "camt", "cfonb", "qif", "reconciliation statement", "bank charges on the statement", "charges on the statement", "not reconciled", "tick off", "bank feed"],
+      "es-ES": ["conciliacion bancaria", "conciliacion", "extracto bancario", "extracto del banco", "importar un extracto", "importar el extracto", "ofx", "camt", "cfonb", "norma 43", "cuaderno 43", "puntear el extracto", "punteo bancario", "estado de conciliacion", "gastos bancarios del extracto", "comisiones bancarias", "concilia"], // i18n-ignorer
     },
     titre: $localize`Rapprochement bancaire`,
     route: "/rapprochement",
@@ -459,7 +459,7 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
       $localize`Le rapprochement compare le relevé de la banque au compte 512 ; **Trésorerie › Banque › Rapprochement bancaire** :`,
       $localize`- Choisissez la banque, puis **Importer un relevé…** : OFX, CAMT.053, CFONB 120, ou CSV dont vous indiquez les colonnes une fois (retenues pour la banque). Le même fichier est refusé, les opérations déjà importées sont écartées, le relevé doit s'équilibrer.`,
       $localize`- Onglet **À pointer** : les opérations du relevé face aux écritures du compte. L'import pointe déjà ce qui se reconnaît (même montant et une référence commune, ou seuls de ce montant à quelques jours) ; cochez le reste des deux côtés puis **Pointer** (même total).`,
-      $localize`- Sur une opération sans écriture : **Écriture…** pour des frais ou des agios (le compte est retenu pour ce libellé ; **Créer les écritures connues** les refait le mois suivant), **Encaissement…** ou **Paiement…** ouvrent le formulaire prérempli, la facture citée cochée ; au retour l'opération se pointe.`,
+      $localize`- Sur une opération sans écriture : **Écriture…** pour des frais ou des agios (le compte est retenu pour ce libellé ; **Créer les écritures connues** les refait le mois suivant), **Encaissement…** ou **Paiement fournisseur…** ouvrent le formulaire prérempli, la facture citée cochée ; au retour l'opération se pointe.`,
       $localize`- **État de rapprochement** : solde de la banque, solde du compte, ce qui n'est pas pointé de part et d'autre, et l'écart (imprimable). Les écritures d'avant le premier relevé se pointent en une fois.`,
     ].join("\n"),
     explicationNavigation: $localize`Trésorerie › Banque › Rapprochement bancaire : importer les relevés et les pointer avec les écritures.`,
@@ -468,8 +468,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "exports_comptables",
     motsCles: {
       fr: ["exporter pour le comptable", "export comptable", "fec", "fichier des ecritures comptables", "ebp", "sage", "quadratus", "cegid", "importer des ecritures", "import fec", "reprendre les soldes", "a-nouveaux du fec"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["export for the accountant", "for my accountant", "for the accountant", "accountant", "accounting export", "export the accounts", "the fec", "fec file", "a fec", "audit file", "sage export", "to sage", "xero", "quickbooks", "ebp", "quadratus", "cegid", "import journal entries", "import entries", "import of journal entries", "bring over the balances", "old software", "previous software", "undo an import"],
+      "es-ES": ["exportar para el asesor", "para mi asesor", "para el asesor", "asesor", "asesoria", "gestor", "contable externo", "exportacion contable", "exportar la contabilidad", "el fec", "fichero fec", "archivo fec", "contaplus", "contasol", "holded", "a3con", "sage", "ebp", "quadratus", "cegid", "importar asientos", "importar los asientos", "importacion de asientos", "saldos iniciales", "traspasar los saldos", "programa anterior", "antiguo programa", "anular una importacion", "deshacer una importacion", "anulo una importacion", "importacion"], // i18n-ignorer
     },
     titre: $localize`Exporter pour le comptable`,
     route: "/exports-comptables",
@@ -485,8 +485,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "paiement_fournisseur",
     motsCles: {
       fr: ["payer un fournisseur", "payer les fournisseurs", "paiement fournisseur", "factures a payer", "factures fournisseurs a payer", "virement sepa", "fichier de virement", "pain.001", "cheque emis", "cheque debite", "traite", "lcr", "compte fournisseur", "ce que je dois"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["pay a supplier", "pay my suppliers", "pay the supplier", "pay suppliers", "supplier payment", "supplier payments", "invoices to pay", "bills to pay", "pay a bill", "pay bills", "sepa transfer", "sepa bank transfer", "sepa credit transfer", "transfer file", "pain.001", "issued cheque", "cheque debited", "bill of exchange", "lcr", "what i owe", "supplier account", "payment run", "batch payment", "pay several invoices", "pay invoices", "payment to a supplier", "deduct a credit note", "deduct", "from a payment"],
+      "es-ES": ["pagar a un proveedor", "pagar a los proveedores", "pagar al proveedor", "pago a proveedor", "pago a proveedores", "pagos a proveedores", "facturas a pagar", "facturas pendientes de pago", "transferencia sepa", "fichero de transferencias", "remesa de transferencias", "pain.001", "cheque emitido", "cheque cargado", "letra de cambio", "pagare", "lcr", "lo que debo", "cuenta del proveedor", "pago varias facturas", "pagar varias facturas", "facturas de un proveedor"], // i18n-ignorer
     },
     titre: $localize`Payer un fournisseur`,
     route: "/factures-fournisseurs-a-payer",
@@ -503,8 +503,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "devis",
     motsCles: {
       fr: ["devis", "creer un devis", "nouveau devis", "finaliser", "accepter"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["quote", "quotes", "quotation", "estimate", "new quote", "create a quote", "finalise", "finalize", "accept the quote", "accepted quote", "signed quote"],
+      "es-ES": ["presupuesto", "presupuestos", "nuevo presupuesto", "crear un presupuesto", "hacer un presupuesto", "cotizacion", "oferta", "finalizar", "aceptar el presupuesto", "presupuesto aceptado", "presupuesto firmado"], // i18n-ignorer
     },
     titre: $localize`Créer un nouveau devis`,
     route: "/devis/nouveau",
@@ -519,14 +519,14 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "article",
     motsCles: {
       fr: ["article", "ouvrage", "bibliotheque", "marge", "coefficient", "eco-contribution", "produit"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["item", "items", "composite item", "product", "library", "margin", "multiplier", "markup", "mark-up", "eco-contribution", "labour", "material", "bill of materials"],
+      "es-ES": ["articulo", "articulos", "partida", "producto", "biblioteca", "margen", "coeficiente", "ecocontribucion", "eco-contribucion", "mano de obra", "material", "escandallo", "nuevo articulo", "crear un articulo"], // i18n-ignorer
     },
     titre: $localize`Créer un article ou un ouvrage`,
     route: "/bibliotheque/nouveau",
     reponse: [
       $localize`Ouvrez **+ Nouveau › Article** (ou **Bibliothèque › Articles**, bouton « Nouvel article ») :`,
-      $localize`- Choisissez la nature (**Article simple**, **Main d'œuvre** ou **Ouvrage composé** jusqu'à 8 niveaux).`,
+      $localize`- Choisissez la nature : **Fourniture**, **Main-d'œuvre**, **Ouvrage** (jusqu'à 8 niveaux)…`,
       $localize`- Indiquez le prix d'achat HT et le prix de vente ou coefficient : la **marge** se recalcule en temps réel.`,
     ].join("\n"),
     explicationNavigation: $localize`Voici le formulaire Nouvel article avec calcul de marge en direct.`,
@@ -535,8 +535,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "fabdis",
     motsCles: {
       fr: ["fab-dis", "fabdis", "catalogue", "tarif fournisseur", "importer", "excel", "csv"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["fab-dis", "fabdis", "supplier catalogue", "supplier catalog", "price file", "supplier price list", "import a catalogue", "import catalogue", "import a price list", "excel", "csv", "spreadsheet"],
+      "es-ES": ["fab-dis", "fabdis", "catalogo de proveedor", "catalogo del proveedor", "tarifa de proveedor", "tarifa del proveedor", "importar un catalogo", "importar catalogo", "importar tarifas", "importar una tarifa", "excel", "csv", "hoja de calculo"], // i18n-ignorer
     },
     titre: $localize`Importer un catalogue fournisseur (FAB-DIS / Excel)`,
     route: "/catalogues-fournisseurs",
@@ -551,14 +551,14 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "configurateur",
     motsCles: {
       fr: ["configurateur", "configurable", "sur mesure", "fenetre", "menuiserie", "velo", "ordinateur", "compatibilite", "json"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["configurator", "configurable", "made to measure", "made-to-measure", "bespoke", "custom product", "timber window", "joinery", "bike", "computer", "custom pc", "compatibility", "json", "configuration model"],
+      "es-ES": ["configurador", "configurable", "a medida", "sobre medida", "producto a medida", "ventana de madera", "carpinteria", "bicicleta", "ordenador", "pc a medida", "compatibilidad", "json", "modelo de configuracion"], // i18n-ignorer
     },
     titre: $localize`Utiliser le configurateur sur mesure`,
     route: "/configurateur",
     reponse: [
       $localize`Dans **Configurateur** :`,
-      $localize`- Testez les modèles prêts à l'emploi (**Ordinateur**, **Fenêtre bois BTP**, **Vélo**) ou créez vos propres modèles avec questions, règles de compatibilité, formules et grilles dimensionnelles.`,
+      $localize`- Testez les modèles prêts à l'emploi (**Fenêtre bois sur mesure**, **PC assemblé**, **Vélo sur mesure**) ou créez vos propres modèles avec questions, règles de compatibilité, formules et grilles dimensionnelles.`,
       $localize`- Les modèles s'exportent et se partagent librement en **JSON**.`,
     ].join("\n"),
     explicationNavigation: $localize`Voici la liste des produits configurables sur mesure.`,
@@ -567,8 +567,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "societe_mentions",
     motsCles: {
       fr: ["societe", "mention", "logo", "tva", "numerotation", "exercice", "franchise", "293 b", "rcs", "iban"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["company details", "my company", "company identity", "company name", "legal notices", "legal mentions", "logo", "letterhead", "vat number", "numbering", "financial year", "vat franchise", "293 b", "rcs", "iban", "registered office", "trading name"],
+      "es-ES": ["datos de la empresa", "datos de mi empresa", "mi empresa", "identidad de la empresa", "razon social", "menciones legales", "logo", "logotipo", "membrete", "numero de iva", "numeracion", "ejercicio", "franquicia", "293 b", "rcs", "iban", "domicilio social", "nombre comercial"], // i18n-ignorer
     },
     titre: $localize`Régler l'identité de votre société`,
     route: "/parametres/societe",
@@ -579,8 +579,8 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "modeles_email",
     motsCles: {
       fr: ["modele d'email", "modele email", "variable", "signature"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["email template", "email templates", "template", "email text", "email wording", "email subject", "variable", "variables", "signature", "customise the email"],
+      "es-ES": ["plantilla de correo", "plantillas de correo", "plantilla de email", "plantilla", "texto del correo", "asunto del correo", "variable", "variables", "firma", "firma del correo", "firma de los correos", "la firma"], // i18n-ignorer
     },
     titre: $localize`Personnaliser les modèles d'email`,
     route: "/structure/modeles-email",
@@ -591,20 +591,20 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
     id: "modeles_impression",
     motsCles: {
       fr: ["modele d'impression", "modele impression", "mise en page", "pdf", "couleur", "logo", "label", "rge", "colonne"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["print template", "print templates", "pdf layout", "layout", "pdf", "colour", "color", "logo", "label", "rge label", "qualibat", "column", "columns", "house style", "font size", "margins", "look of the pdf", "appearance"],
+      "es-ES": ["plantilla de impresion", "plantillas de impresion", "diseno del pdf", "diseno", "maquetacion", "pdf", "color", "colores", "logo", "etiqueta", "sello rge", "qualibat", "columna", "columnas", "estilo corporativo", "tamano de letra", "margenes", "aspecto"], // i18n-ignorer
     },
     titre: $localize`Personnaliser l'apparence des PDF`,
     route: "/structure/modeles-impression",
-    reponse: $localize`Dans **Paramètres › Modèles d'impression**, réglez la **charte** de tous vos PDF (couleur, texte et labels RGE ou Qualibat en bas de page) et des **modèles** de mise en page : logo, fenêtre de l'enveloppe, style du tableau, colonnes et leurs titres, taille du texte, marges. L'aperçu se met à jour à chaque changement. Cochez « Modèle par défaut » pour un type de document ; un client, un fournisseur ou un document peut en choisir un autre sur sa fiche. Les mentions obligatoires restent toujours imprimées, et une facture émise garde son PDF d'origine.`,
+    reponse: $localize`Dans **Paramètres › Modèles d'impression**, réglez la **charte** de tous vos PDF (couleur, texte et labels RGE ou Qualibat en bas de page) et des **modèles** de mise en page : logo, fenêtre de l'enveloppe, style du tableau, colonnes et leurs titres, taille du texte, marges. L'aperçu se met à jour à chaque changement. Cochez un type de document sous « Modèle par défaut de » ; un client, un fournisseur ou un document peut en choisir un autre sur sa fiche. Les mentions obligatoires restent toujours imprimées, et une facture émise garde son PDF d'origine.`,
     explicationNavigation: $localize`Voici l'éditeur des modèles d'impression, avec son aperçu en direct.`,
   },
   {
     id: "formules",
     motsCles: {
       fr: ["formule", "calcul", "expression", "arrondi"], // i18n-ignorer
-      "en-GB": [],
-      "es-ES": [],
+      "en-GB": ["formula", "formulas", "calculation", "expression", "rounding", "round up", "function", "operators"],
+      "es-ES": ["formula", "formulas", "calculo", "calcular", "expresion", "redondeo", "redondear", "funcion", "funciones", "operadores"],
     },
     titre: $localize`Documentation des formules de calcul`,
     route: "/aide/formules",
@@ -616,15 +616,15 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
 /** Mots d'une question qui demande pourquoi l'écran bloque, par langue. */
 const MOTS_DIAGNOSTIC: MotsParLangue = {
   fr: ["bloque", "erreur", "alerte", "pourquoi", "probleme", "marche pas", "valide pas", "invalide", "manque"], // i18n-ignorer
-  "en-GB": [],
-  "es-ES": [],
+  "en-GB": ["blocked", "block", "stuck", "error", "warning", "alert", "why", "problem", "not working", "doesn t work", "won t", "can t", "cannot", "invalid", "missing", "wrong"],
+  "es-ES": ["se bloquea", "me bloquea", "bloqueado", "bloqueada", "error", "alerta", "aviso", "por que", "porque", "problema", "no funciona", "no me deja", "no valida", "invalido", "falta", "incorrecto"], // i18n-ignorer
 };
 
 /** Mots d'une question qui demande où se trouve un écran, ou comment l'ouvrir ou y créer quelque chose. */
 const MOTS_LIEU: MotsParLangue = {
   fr: ["ou", "trouver", "trouve", "ouvrir", "aller", "acceder", "menu", "ecran", "afficher", "voir", "creer", "cree", "nouveau", "nouvelle", "ajouter"],
-  "en-GB": [],
-  "es-ES": [],
+  "en-GB": ["where", "find", "open", "go to", "access", "menu", "screen", "show", "see", "view", "create", "new", "add"], // i18n-ignorer
+  "es-ES": ["donde", "encontrar", "encuentro", "encuentra", "abrir", "ir a", "acceder", "menu", "pantalla", "mostrar", "ver", "crear", "nuevo", "nueva", "anadir", "agregar"],
 };
 
 /** Réponse « c'est dans … » : montre l'entrée du menu, puis ouvre l'écran. */

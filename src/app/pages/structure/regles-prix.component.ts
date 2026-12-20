@@ -198,7 +198,7 @@ export class ReglesPrixComponent {
   private readonly confirmation = inject(ConfirmationService);
 
   protected readonly onglets: Onglet[] = [
-    { id: "prix", libelle: $localize`:Onglet des règles de prix:Prix` },
+    { id: "prix", libelle: $localize`:onglet des règles de prix|:Prix` },
     { id: "validation", libelle: $localize`:Onglet des règles de validation des devis:Validation des devis` },
   ];
   protected readonly onglet = signal("prix");

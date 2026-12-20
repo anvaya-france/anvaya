@@ -22,7 +22,7 @@ pub struct Metier {
     pub depart: Option<Depart>,
     /// Métier d'intervention (dépannage, chez le client) plutôt que de chantier.
     pub adresse_intervention: bool,
-    /// Texte type de gestion des déchets (Préférences › Documents), à compléter. Imprimé sur les
+    /// Texte type de gestion des déchets (Préférences › Documents commerciaux), à compléter. Imprimé sur les
     /// devis : traduit dans la langue du client avec les documents (phase 4), pas ici.
     pub dechets: &'static str,
 }

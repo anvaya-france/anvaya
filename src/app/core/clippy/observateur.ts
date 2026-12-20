@@ -30,13 +30,13 @@ export const MOTIFS_BOUTONS: Record<"fr" | "en-GB" | "es-ES", MotifsBoutons> = {
   },
   "en-GB": {
     mutation:
-      /\b(save|validate|issue|delete|remove|archive|restore|send|submit|confirm|import|close|finalise|finalize|back up|erase|clear|cancel the invoice|invoice the selection|create the|create a|create an|duplicate|deliver|deactivate|reactivate|install|publish|republish|unpublish|accept the new price|apply|post)\b/i,
+      /\b(save|validate|unvalidate|issue|delete|remove|archive|restore|send|submit|confirm|import|close|finalise|finalize|back up|erase|clear|discard|leave without saving|cancel (the )?invoice|invoice (the )?selection|create|record|duplicate|deliver|deactivate|reactivate|disable|enable|turn off|turn (back )?on|install|publish|republish|unpublish|cancel (the )?publication|accept (the )?new price|apply|post)\b/i,
     ouverturePrioritaire: /^(validate before sending|check the directory)/i,
     ouvertureSure: /((…|\.\.\.)$|^new\b|^edit\b|^try\b|^configure\b|^set up\b|^preview|^replay|^view\b|^see\b|^add a line|^add a heading|^subtotal|^check the directory|^validate before sending|^refresh)/i,
   },
   "es-ES": {
     mutation:
-      /(?<![\p{L}])(guardar|validar|emitir|eliminar|borrar|archivar|restaurar|enviar|transmitir|confirmar|importar|cerrar|finalizar|hacer copia|anular la factura|facturar la selección|crear el|crear la|crear los|crear las|duplicar|entregar|desactivar|reactivar|instalar|publicar|volver a publicar|anular la publicación|aceptar el nuevo precio|aplicar|contabilizar)(?![\p{L}])/iu,
+      /(?<![\p{L}])(guardar|validar|desvalidar|registrar|emitir|enviarme|republicar|entrega|eliminar|borrar|archivar|restaurar|enviar|transmitir|confirmar|importar|cerrar|finalizar|hacer copia|anular la factura|facturar la selección|crear el|crear la|crear los|crear las|duplicar|entregar|desactivar|reactivar|instalar|publicar|volver a publicar|anular la publicación|aceptar el nuevo precio|aplicar|contabilizar)(?![\p{L}])/iu,
     ouverturePrioritaire: /^(validar antes del envío|comprobar el directorio)/i,
     ouvertureSure: /((…|\.\.\.)$|^nuevo\b|^nueva\b|^editar\b|^modificar\b|^probar\b|^configurar\b|^vista previa|^repetir|^ver\b|^añadir una línea|^añadir un título|^subtotal|^comprobar el directorio|^validar antes del envío|^actualizar)/iu,
   },

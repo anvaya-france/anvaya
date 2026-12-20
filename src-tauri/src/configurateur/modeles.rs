@@ -792,7 +792,7 @@ pub fn enregistrer(conn: &mut Connection, s: SaisieModele) -> Resultat<ModeleDet
 pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieModele) -> Resultat<i64> {
     let catalogue = catalogue_propre(tx)?;
     let Some(nom) = texte(&Some(s.nom.clone())) else {
-        return erreur("nom", tr!("Le nom du modèle est obligatoire."));
+        return erreur("nom", tr!(sens = "modèle de configuration"; "Le nom du modèle est obligatoire."));
     };
     if !["aucun", "menuiserie"].contains(&s.dessin.as_str()) {
         return erreur("dessin", tr!("Dessin inconnu."));
@@ -1003,14 +1003,14 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, s: &SaisieModele) -> Result
                 "elements",
                 if garde {
                     tr!(
-                        "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : changer son code impossible tant qu'elles l'utilisent.",
+                        "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : changer son code est impossible tant qu'elles l'utilisent.",
                         sous_produit = ancien,
                         nombre = nombre,
                         formule = formule
                     )
                 } else {
                     tr!(
-                        "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : le retirer impossible tant qu'elles l'utilisent.",
+                        "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : le retirer est impossible tant qu'elles l'utilisent.",
                         sous_produit = ancien,
                         nombre = nombre,
                         formule = formule

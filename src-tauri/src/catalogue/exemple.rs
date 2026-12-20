@@ -191,7 +191,7 @@ pub struct Bilan {
 }
 
 fn invalide(quoi: &str) -> AppError {
-    AppError::base(format!("Catalogue d'exemple invalide : {quoi}."))
+    AppError::base(crate::tr!("Catalogue d'exemple invalide : {quoi}.", quoi = quoi))
 }
 
 fn nombre(texte: &Option<String>, decimales: u32, quoi: &str) -> Resultat<Option<i64>> {
@@ -248,7 +248,7 @@ fn taux_tva(tx: &Transaction<'_>, pourcent: &str) -> Resultat<i64> {
 
 /// Installe le catalogue d'exemple de menuiserie.
 pub fn installer(conn: &mut Connection) -> Resultat<Bilan> {
-    installer_donnees(conn, "Menuiserie", DONNEES)
+    installer_donnees(conn, &crate::tr!("Menuiserie"), DONNEES)
 }
 
 /// Codes du fichier déjà pris dans le catalogue propre : familles, articles, noms de familles

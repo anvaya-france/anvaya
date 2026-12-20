@@ -24,7 +24,8 @@ use super::repo;
 use crate::commun::audit::{self, ActionAudit};
 use crate::error::{AppError, Resultat};
 use crate::tr;
-use crate::ventes::mentions::date_fr;
+use crate::commun::format;
+use crate::i18n::langue_interface;
 use crate::ventes::repo::aujourd_hui;
 
 fn erreur<T>(champ: &str, message: impl Into<String>) -> Resultat<T> {
@@ -187,7 +188,7 @@ pub fn valider(conn: &mut Connection, dossier_sauvegardes: Option<&Path>, jusqu_
     repo::actualiser(conn)?;
     let actuel = verrou(conn)?;
     if verrouiller && actuel.as_deref().is_some_and(|v| jusqu_au < v) {
-        return erreur("jusquAu", tr!("La comptabilité est déjà verrouillée jusqu'au {date} : la date ne recule pas.", date = date_fr(actuel.as_deref().unwrap_or_default())));
+        return erreur("jusquAu", tr!("La comptabilité est déjà verrouillée jusqu'au {date} : la date ne recule pas.", date = format::date(langue_interface(), actuel.as_deref().unwrap_or_default())));
     }
     let bloquantes: Vec<String> = repo::anomalies(conn)?.into_iter().filter(|a| a.gravite == "erreur").map(|a| a.message).collect();
     if !bloquantes.is_empty() {
@@ -202,7 +203,7 @@ pub fn valider(conn: &mut Connection, dossier_sauvegardes: Option<&Path>, jusqu_
     let a_valider: i64 = conn.query_row("SELECT count(*) FROM ecritures WHERE validee_le IS NULL AND date <= ?1", [jusqu_au], |r| r.get(0))?;
     let avance = verrouiller && actuel.as_deref().is_none_or(|v| jusqu_au > v);
     if a_valider == 0 && !avance {
-        return erreur("jusquAu", tr!("Aucune écriture à valider jusqu'au {date}.", date = date_fr(jusqu_au)));
+        return erreur("jusquAu", tr!("Aucune écriture à valider jusqu'au {date}.", date = format::date(langue_interface(), jusqu_au)));
     }
     let desequilibrees: i64 = conn.query_row(
         "SELECT count(*) FROM ecritures e WHERE e.validee_le IS NULL AND e.date <= ?1
@@ -351,7 +352,7 @@ pub fn avertissement_restauration(conn: &Connection, chemin: &Path) -> Resultat<
         [&validee_sauvegarde],
         |r| r.get(0),
     )?;
-    let date = date_fr(derniere.get(..10).unwrap_or_default());
+    let date = format::date(langue_interface(), derniere.get(..10).unwrap_or_default());
     Ok(Some(if perdues == 1 {
         tr!(
             "Cette sauvegarde date d'avant la dernière validation comptable (le {date}) : l'écriture validée depuis sera perdue, et la comptabilité déjà remise au comptable ne correspondra plus.",

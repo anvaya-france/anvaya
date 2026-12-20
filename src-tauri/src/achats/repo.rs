@@ -334,7 +334,7 @@ pub(crate) fn verifier_doublon(conn: &Connection, type_document: TypeAchat, four
         .optional()?;
     match existant {
         Some((notre, date)) => {
-            let date = crate::ventes::mentions::date_fr(&date);
+            let date = crate::commun::format::date(crate::i18n::langue_interface(), &date);
             let avoir = type_document == TypeAchat::AvoirFournisseur;
             let message = match notre {
                 Some(numero) if avoir => tr!("Déjà saisie : l'avoir {numero} du {date} porte ce numéro du fournisseur.", numero = numero, date = date),

@@ -1166,7 +1166,7 @@ fn verifier_commande_facturee(conn: &Connection, avant: &DocumentDetail, lignes:
         if e.mode == ModeFacturation::Quantites && l.quantite < engage {
             return erreur(
                 format!("lignes.{i}.quantite"),
-                tr!("Ligne {numero} : {quantite} au moins (déjà facturé).", numero = i + 1, quantite = suivi::quantite_lisible(engage)),
+                tr!("Ligne {numero} : {quantite} au moins (déjà facturé).", numero = i + 1, quantite = crate::commun::format::quantite(crate::i18n::langue_interface(), engage)),
             );
         }
         if e.mode == ModeFacturation::Avancement {
@@ -1758,8 +1758,8 @@ pub(crate) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
                 if encours > max {
                     calculees.avertissements.push(tr!(
                         "Encours du client après cette facture : {encours} pour un plafond de {plafond}.",
-                        encours = mentions::euros_fr(encours),
-                        plafond = mentions::euros_fr(max)
+                        encours = crate::commun::format::euros(crate::i18n::langue_interface(), encours),
+                        plafond = crate::commun::format::euros(crate::i18n::langue_interface(), max)
                     ));
                 }
             }

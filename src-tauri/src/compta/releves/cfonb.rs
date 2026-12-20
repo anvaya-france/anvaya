@@ -88,7 +88,7 @@ pub fn lire(texte: &str) -> Resultat<Vec<ReleveLu>> {
                 ..Default::default()
             }),
             "04" => {
-                let r = releves.last_mut().ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : l'opération avant tout solde illisible.", n = n)))?;
+                let r = releves.last_mut().ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : opération placée avant le premier solde (enregistrement 01).", n = n)))?;
                 let reference = zone(&l, 105, 120).trim().to_string();
                 r.operations.push(OperationLue {
                     date: date_jjmmaa(&zone(&l, 35, 40)).ok_or_else(|| illisible(tr!("CFONB 120, enregistrement {n} : la date illisible.", n = n)))?,

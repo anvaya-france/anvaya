@@ -466,7 +466,7 @@ async fn synchroniser_recues(db: &Db, etat: &EtatPdp) -> Resultat<ReceptionPdp> 
     Ok(resultat)
 }
 
-/// Achats › Factures reçues › « Actualiser » (et à l'ouverture des pages d'achat).
+/// Achats › Documents › Factures reçues › « Actualiser » (et à l'ouverture des pages d'achat).
 #[tauri::command]
 pub async fn synchroniser_factures_recues_pdp(db: State<'_, Db>, etat: State<'_, EtatPdp>) -> Resultat<ReceptionPdp> {
     let _operation = db.operation();

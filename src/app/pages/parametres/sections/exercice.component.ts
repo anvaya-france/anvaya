@@ -27,7 +27,7 @@ import { DateAppPipe, formaterDate } from "../../../core/i18n/dates";
       <app-section-formulaire
         titre="Exercice en cours"
         i18n-titre
-        description="Le premier exercice peut durer jusqu'à 24 mois, les suivants 12 mois au plus. La clôture se fera depuis Comptabilité › Clôture."
+        description="Le premier exercice peut durer jusqu'à 24 mois, les suivants 12 mois au plus. La clôture se fera depuis Comptabilité › États › Clôture."
         i18n-description
       >
         <form class="card grid gap-5 p-6 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
@@ -59,7 +59,7 @@ import { DateAppPipe, formaterDate } from "../../../core/i18n/dates";
                 <th scope="col" i18n>Période</th>
                 <th scope="col" i18n>Statut</th>
                 <th scope="col" class="text-right" i18n="écriture comptable|Colonne">Écritures</th>
-                <th scope="col" class="text-right" i18n="validation des écritures|Colonne, écritures validées">Validées</th>
+                <th scope="col" class="text-right" i18n="nombre d'écritures validées|Colonne de la liste des exercices">Validées</th>
                 <th scope="col" i18n="Colonne, dernier numéro d'écriture">Dernier n°</th>
               </tr>
             </thead>

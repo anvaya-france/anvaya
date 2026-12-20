@@ -17,7 +17,7 @@ import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 
 /**
- * Trésorerie › Débiteurs (OpenConcerto `customer.dept.list`) : à une date, les
+ * Trésorerie › Clients › Débiteurs (OpenConcerto `customer.dept.list`) : à une date, les
  * clients qui doivent quelque chose, le plus échu d'abord, avec leur retard, leur délai moyen de
  * paiement, leur dernier règlement et leur dernière relance. Actions : relevé, encaisser, relancer.
  */

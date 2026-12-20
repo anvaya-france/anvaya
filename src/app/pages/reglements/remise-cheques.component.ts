@@ -104,7 +104,7 @@ const aujourdHui = () => {
           }
         </button>
         @if (!banques().length) {
-          <p class="w-full text-sm text-amber-800" i18n="Trésorerie › Banques est un chemin du menu">Aucune banque : ajoutez-en une dans Trésorerie › Banques.</p>
+          <p class="w-full text-sm text-amber-800" i18n="Trésorerie › Banque › Banques est un chemin du menu">Aucune banque : ajoutez-en une dans Trésorerie › Banque › Banques.</p>
         }
       </form>
     }

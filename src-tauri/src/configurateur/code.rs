@@ -12,7 +12,7 @@ use serde_json::Value as Json;
 use super::deblocage::noeud_au;
 use super::etat::{emplacement, Noeud, SaisieConfiguration};
 use super::modele::{self, ModeleCharge, Question, TypeQuestion};
-use super::{publication, texte};
+use super::publication;
 use crate::error::{AppError, Resultat};
 use crate::expression::evaluation::Valeur;
 use crate::tr;
@@ -364,7 +364,7 @@ fn ecrire(q: &Question, format: &Format, valeur: Option<&Valeur>, ecrit: &str) -
         }
         (Some(Valeur::Nombre(x)), TypeQuestion::Nombre) => {
             if !x.fract().is_zero() || x.is_sign_negative() {
-                return Err(tr!("« {question} » : {nombre} ne s'écrit pas dans le code (un nombre entier attendu).", question = q.libelle, nombre = texte::nombre_fr(*x)));
+                return Err(tr!("« {question} » : {nombre} ne s'écrit pas dans le code (un nombre entier attendu).", question = q.libelle, nombre = crate::commun::format::nombre(crate::i18n::langue_interface(), *x)));
             }
             let t = x.trunc().normalize().to_string();
             match format {

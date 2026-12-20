@@ -50,9 +50,6 @@
   "Accès refusé par Super PDP (HTTP 403). Vérifiez les droits de votre application.": {
     "texte": "Accès refusé par Super PDP (HTTP 403). Vérifiez les droits de votre application."
   },
-  "Achats de matières premières": {
-    "texte": "Achats de matières premières"
-  },
   "Acompte de {pourcent} sur commande {numero} ({taux})": {
     "texte": "Acompte de {pourcent} sur commande {numero} ({taux})"
   },
@@ -71,14 +68,11 @@
   "Acompte {numero} du {date} déduit : {montant} TTC.": {
     "texte": "Acompte {numero} du {date} déduit : {montant} TTC."
   },
-  "Acompte {numero} reçu sans facture d'acompte ({montant} € non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte.": {
-    "texte": "Acompte {numero} reçu sans facture d'acompte ({montant} € non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte."
+  "Acompte {numero} reçu sans facture d'acompte ({montant} non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte.": {
+    "texte": "Acompte {numero} reçu sans facture d'acompte ({montant} non facturés) : sa TVA est due à l'encaissement. Établissez la facture d'acompte."
   },
   "Acomptes déduits (HT)": {
     "texte": "Acomptes déduits (HT)"
-  },
-  "Acomptes reçus des clients": {
-    "texte": "Acomptes reçus des clients"
   },
   "Acomptes à déduire sur la facture finale du contrat : {acomptes}.": {
     "texte": "Acomptes à déduire sur la facture finale du contrat : {acomptes}."
@@ -311,8 +305,8 @@
   "Avoir fournisseur {numero} : une ligne sans compte d'achat, passée en {compte}.": {
     "texte": "Avoir fournisseur {numero} : une ligne sans compte d'achat, passée en {compte}."
   },
-  "Avoir fournisseur {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.": {
-    "texte": "Avoir fournisseur {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document."
+  "Avoir fournisseur {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document.": {
+    "texte": "Avoir fournisseur {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document."
   },
   "Avoir sur facture n° {numero} du {date}.": {
     "texte": "Avoir sur facture n° {numero} du {date}."
@@ -323,8 +317,8 @@
   "Avoir {numero} : une ligne sans compte de vente, passée en {compte}.": {
     "texte": "Avoir {numero} : une ligne sans compte de vente, passée en {compte}."
   },
-  "Avoir {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.": {
-    "texte": "Avoir {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document."
+  "Avoir {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document.": {
+    "texte": "Avoir {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document."
   },
   "BROUILLON": {
     "texte": "BROUILLON"
@@ -335,9 +329,6 @@
   "Balance âgée des clients au {date}": {
     "texte": "Balance âgée des clients au {date}"
   },
-  "Banque": {
-    "texte": "Banque"
-  },
   "Banque du chèque": {
     "texte": "Banque du chèque"
   },
@@ -346,9 +337,6 @@
   },
   "Banque introuvable.": {
     "texte": "Banque introuvable."
-  },
-  "Bilan d'ouverture": {
-    "texte": "Bilan d'ouverture"
   },
   "Bon de livraison n°": {
     "texte": "Bon de livraison n°"
@@ -368,9 +356,6 @@
   "C'est un modèle par défaut : choisissez-en un autre pour ces documents avant de l'archiver.": {
     "texte": "C'est un modèle par défaut : choisissez-en un autre pour ces documents avant de l'archiver."
   },
-  "CFONB 120, enregistrement {n} : l'opération avant tout solde illisible.": {
-    "texte": "CFONB 120, enregistrement {n} : l'opération avant tout solde illisible."
-  },
   "CFONB 120, enregistrement {n} : la date illisible.": {
     "texte": "CFONB 120, enregistrement {n} : la date illisible."
   },
@@ -386,8 +371,8 @@
   "CFONB 120, enregistrement {n} : le solde illisible.": {
     "texte": "CFONB 120, enregistrement {n} : le solde illisible."
   },
-  "Caisse": {
-    "texte": "Caisse"
+  "CFONB 120, enregistrement {n} : opération placée avant le premier solde (enregistrement 01).": {
+    "texte": "CFONB 120, enregistrement {n} : opération placée avant le premier solde (enregistrement 01)."
   },
   "Calcul impossible : « {operateur} » attend des nombres ; ici {type_obtenu}.": {
     "texte": "Calcul impossible : « {operateur} » attend des nombres ; ici {type_obtenu}."
@@ -409,6 +394,9 @@
   },
   "Carrelage, revêtements de sols": {
     "texte": "Carrelage, revêtements de sols"
+  },
+  "Catalogue d'exemple invalide : {quoi}.": {
+    "texte": "Catalogue d'exemple invalide : {quoi}."
   },
   "Catégorie de TVA inconnue.": {
     "texte": "Catégorie de TVA inconnue."
@@ -623,8 +611,8 @@
   "Ce fichier chiffré est invalide ou endommagé.": {
     "texte": "Ce fichier chiffré est invalide ou endommagé."
   },
-  "Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banques).": {
-    "texte": "Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banques)."
+  "Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banque › Banques).": {
+    "texte": "Ce fichier contient plusieurs comptes : indiquez l'IBAN de la banque (Trésorerie › Banque › Banques)."
   },
   "Ce fichier de sauvegarde est endommagé.": {
     "texte": "Ce fichier de sauvegarde est endommagé."
@@ -941,8 +929,8 @@
   "Cette banque est désactivée.": {
     "texte": "Cette banque est désactivée."
   },
-  "Cette banque n'a pas de compte (Trésorerie › Banques).": {
-    "texte": "Cette banque n'a pas de compte (Trésorerie › Banques)."
+  "Cette banque n'a pas de compte (Trésorerie › Banque › Banques).": {
+    "texte": "Cette banque n'a pas de compte (Trésorerie › Banque › Banques)."
   },
   "Cette catégorie comptable est désactivée.": {
     "texte": "Cette catégorie comptable est désactivée."
@@ -1376,26 +1364,26 @@
   "Choisissez un journal de banque actif.": {
     "texte": "Choisissez un journal de banque actif."
   },
-  "Choisissez un journal de type « achats ».": {
-    "texte": "Choisissez un journal de type « achats »."
+  "Choisissez un journal de type « Achats ».": {
+    "texte": "Choisissez un journal de type « Achats »."
   },
-  "Choisissez un journal de type « an ».": {
-    "texte": "Choisissez un journal de type « an »."
+  "Choisissez un journal de type « Banque ».": {
+    "texte": "Choisissez un journal de type « Banque »."
   },
-  "Choisissez un journal de type « banque ».": {
-    "texte": "Choisissez un journal de type « banque »."
+  "Choisissez un journal de type « Caisse ».": {
+    "texte": "Choisissez un journal de type « Caisse »."
   },
-  "Choisissez un journal de type « caisse ».": {
-    "texte": "Choisissez un journal de type « caisse »."
+  "Choisissez un journal de type « Opérations diverses ».": {
+    "texte": "Choisissez un journal de type « Opérations diverses »."
   },
-  "Choisissez un journal de type « od ».": {
-    "texte": "Choisissez un journal de type « od »."
-  },
-  "Choisissez un journal de type « ventes ».": {
-    "texte": "Choisissez un journal de type « ventes »."
+  "Choisissez un journal de type « Ventes ».": {
+    "texte": "Choisissez un journal de type « Ventes »."
   },
   "Choisissez un journal de type « {type_journal} ».": {
     "texte": "Choisissez un journal de type « {type_journal} »."
+  },
+  "Choisissez un journal de type « À-nouveaux ».": {
+    "texte": "Choisissez un journal de type « À-nouveaux »."
   },
   "Choisissez un journal.": {
     "texte": "Choisissez un journal."
@@ -1436,9 +1424,6 @@
   "Chèques remis": {
     "texte": "Chèques remis"
   },
-  "Chèques à encaisser": {
-    "texte": "Chèques à encaisser"
-  },
   "Classeur Excel illisible : {message}": {
     "texte": "Classeur Excel illisible : {message}"
   },
@@ -1462,9 +1447,6 @@
   },
   "Client introuvable.": {
     "texte": "Client introuvable."
-  },
-  "Clients": {
-    "texte": "Clients"
   },
   "Clé API Gemini invalide. Vérifiez-la dans Préférences › Assistant (Clippy).": {
     "texte": "Clé API Gemini invalide. Vérifiez-la dans Préférences › Assistant (Clippy)."
@@ -1505,8 +1487,8 @@
   "Colonne « {nom} » introuvable.": {
     "texte": "Colonne « {nom} » introuvable."
   },
-  "Colonnes « Debit » et « Credit » (ou « Montant » et « Sens ») introuvables.": {
-    "texte": "Colonnes « Debit » et « Credit » (ou « Montant » et « Sens ») introuvables."
+  "Colonnes « Debit » et « Credit » introuvables, ni « Montant » et « Sens » (ou leurs équivalents anglais « Amount » et « Direction », espagnols « Importe » et « Sentido »).": {
+    "texte": "Colonnes « Debit » et « Credit » introuvables, ni « Montant » et « Sens » (ou leurs équivalents anglais « Amount » et « Direction », espagnols « Importe » et « Sentido »)."
   },
   "Commande fournisseur": {
     "texte": "Commande fournisseur"
@@ -1553,8 +1535,8 @@
   "Compte par défaut « {libelle} » manquant : réglez-le dans Préférences › Comptes par défaut.": {
     "texte": "Compte par défaut « {libelle} » manquant : réglez-le dans Préférences › Comptes par défaut."
   },
-  "Compte {numero} inconnu : créez-le (Préférences › Plan comptable) ou donnez son libellé.": {
-    "texte": "Compte {numero} inconnu : créez-le (Préférences › Plan comptable) ou donnez son libellé."
+  "Compte {numero} inconnu : créez-le (Comptabilité › Paramétrage › Plan comptable) ou donnez son libellé.": {
+    "texte": "Compte {numero} inconnu : créez-le (Comptabilité › Paramétrage › Plan comptable) ou donnez son libellé."
   },
   "Compte {numero} · {libelle}": {
     "texte": "Compte {numero} · {libelle}"
@@ -1976,9 +1958,6 @@
   "EAN « {valeur} » ignoré : enregistré par Excel sans format Texte (écriture scientifique).": {
     "texte": "EAN « {valeur} » ignoré : enregistré par Excel sans format Texte (écriture scientifique)."
   },
-  "Effets à payer": {
-    "texte": "Effets à payer"
-  },
   "Email de l'entreprise": {
     "texte": "Email de l'entreprise"
   },
@@ -2051,8 +2030,8 @@
   "Export": {
     "texte": "Export"
   },
-  "Fabrication et vente": {
-    "texte": "Fabrication et vente"
+  "Fabrication et vente de produits": {
+    "texte": "Fabrication et vente de produits"
   },
   "Facture": {
     "texte": "Facture"
@@ -2081,8 +2060,8 @@
   "Facture d'acompte {numero} : une ligne sans compte de vente, passée en {compte}.": {
     "texte": "Facture d'acompte {numero} : une ligne sans compte de vente, passée en {compte}."
   },
-  "Facture d'acompte {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.": {
-    "texte": "Facture d'acompte {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document."
+  "Facture d'acompte {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document.": {
+    "texte": "Facture d'acompte {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document."
   },
   "Facture d'acompte.": {
     "texte": "Facture d'acompte."
@@ -2111,8 +2090,8 @@
   "Facture fournisseur {numero} : une ligne sans compte d'achat, passée en {compte}.": {
     "texte": "Facture fournisseur {numero} : une ligne sans compte d'achat, passée en {compte}."
   },
-  "Facture fournisseur {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.": {
-    "texte": "Facture fournisseur {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document."
+  "Facture fournisseur {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document.": {
+    "texte": "Facture fournisseur {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document."
   },
   "Facture n° {numero}": {
     "texte": "Facture n° {numero}"
@@ -2120,8 +2099,8 @@
   "Facture refusée : elle ne s'enregistre pas. Le fournisseur doit émettre un avoir.": {
     "texte": "Facture refusée : elle ne s'enregistre pas. Le fournisseur doit émettre un avoir."
   },
-  "Facture refusée ou rejetée par la plateforme : pas de statut « Encaissée ».": {
-    "texte": "Facture refusée ou rejetée par la plateforme : pas de statut « Encaissée »."
+  "Facture refusée par le client ou rejetée par la plateforme : pas de statut « Encaissée ».": {
+    "texte": "Facture refusée par le client ou rejetée par la plateforme : pas de statut « Encaissée »."
   },
   "Facture reçue introuvable.": {
     "texte": "Facture reçue introuvable."
@@ -2147,8 +2126,8 @@
   "Facture {numero} : une ligne sans compte de vente, passée en {compte}.": {
     "texte": "Facture {numero} : une ligne sans compte de vente, passée en {compte}."
   },
-  "Facture {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document.": {
-    "texte": "Facture {numero} : écriture déséquilibrée de {ecart} € ; vérifiez les totaux du document."
+  "Facture {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document.": {
+    "texte": "Facture {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document."
   },
   "Facture électronique : {erreur}": {
     "texte": "Facture électronique : {erreur}"
@@ -2293,9 +2272,6 @@
   },
   "Fournisseur introuvable.": {
     "texte": "Fournisseur introuvable."
-  },
-  "Fournisseurs": {
-    "texte": "Fournisseurs"
   },
   "Gardez l'extension .{extension} du fichier.": {
     "texte": "Gardez l'extension .{extension} du fichier."
@@ -2591,8 +2567,8 @@
   "Je soussigné(e) …… (Nom, prénoms) certifie, en qualité de preneur de la prestation, que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux ans, qu'ils n'auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10 % et qu'ils ont la nature de travaux de rénovation énergétique.": {
     "texte": "Je soussigné(e) …… (Nom, prénoms) certifie, en qualité de preneur de la prestation, que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux ans, qu'ils n'auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10 % et qu'ils ont la nature de travaux de rénovation énergétique."
   },
-  "Je soussigné(e) …… certifie, que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux ans et qu'ils n'auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10 %.": {
-    "texte": "Je soussigné(e) …… certifie, que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux ans et qu'ils n'auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10 %."
+  "Je soussigné(e) …… certifie que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux ans et qu'ils n'auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10 %.": {
+    "texte": "Je soussigné(e) …… certifie que les travaux réalisés concernent des locaux à usage d'habitation achevés depuis plus de deux ans et qu'ils n'auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d'un immeuble neuf au sens du 2° du 2 du I de l'article 257 du CGI, ni d'entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10 %."
   },
   "Joignez un PDF ou une image (PNG, JPEG).": {
     "texte": "Joignez un PDF ou une image (PNG, JPEG)."
@@ -2678,8 +2654,8 @@
   "L'écriture n'est pas équilibrée : débit {debit}, crédit {credit} (écart {ecart}).": {
     "texte": "L'écriture n'est pas équilibrée : débit {debit}, crédit {credit} (écart {ecart})."
   },
-  "La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banques pour l'imprimer sur le bordereau.": {
-    "texte": "La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banques pour l'imprimer sur le bordereau."
+  "La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banque › Banques pour l'imprimer sur le bordereau.": {
+    "texte": "La banque n'a pas d'IBAN : complétez-la dans Trésorerie › Banque › Banques pour l'imprimer sur le bordereau."
   },
   "La banque par défaut doit rester active.": {
     "texte": "La banque par défaut doit rester active."
@@ -2852,11 +2828,11 @@
   "La question « {question} » est lue par le code de configuration de {modeles} : changez d'abord le gabarit.": {
     "texte": "La question « {question} » est lue par le code de configuration de {modeles} : changez d'abord le gabarit."
   },
-  "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.": {
-    "texte": "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent."
+  "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent.": {
+    "texte": "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent."
   },
-  "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent.": {
-    "texte": "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent."
+  "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer est impossible tant qu'elles l'utilisent.": {
+    "texte": "La question « {question} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer est impossible tant qu'elles l'utilisent."
   },
   "La question « {question} » est visée par la {regle} : changez d'abord sa cible.": {
     "texte": "La question « {question} » est visée par la {regle} : changez d'abord sa cible."
@@ -2888,11 +2864,11 @@
   "La réponse de Gemini a été coupée avant la fin. Posez une question plus précise.": {
     "texte": "La réponse de Gemini a été coupée avant la fin. Posez une question plus précise."
   },
-  "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.": {
-    "texte": "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent."
+  "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent.": {
+    "texte": "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent."
   },
-  "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la retirer impossible tant qu'elles l'utilisent.": {
-    "texte": "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la retirer impossible tant qu'elles l'utilisent."
+  "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la retirer est impossible tant qu'elles l'utilisent.": {
+    "texte": "La réponse « {reponse} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la retirer est impossible tant qu'elles l'utilisent."
   },
   "La société ouverte ne se retire pas : ouvrez-en une autre d'abord.": {
     "texte": "La société ouverte ne se retire pas : ouvrez-en une autre d'abord."
@@ -2927,17 +2903,17 @@
   "La validité d'un devis va de 1 à 365 jours.": {
     "texte": "La validité d'un devis va de 1 à 365 jours."
   },
-  "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent.": {
-    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code impossible tant qu'elles l'utilisent."
+  "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent.": {
+    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : changer son code est impossible tant qu'elles l'utilisent."
   },
-  "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent.": {
-    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer impossible tant qu'elles l'utilisent."
+  "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer est impossible tant qu'elles l'utilisent.": {
+    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) (par exemple : {exemple}) : la supprimer est impossible tant qu'elles l'utilisent."
   },
-  "La variable « {variable} » est utilisée par {nombre} formule(s) : changer son code impossible tant qu'elles l'utilisent.": {
-    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) : changer son code impossible tant qu'elles l'utilisent."
+  "La variable « {variable} » est utilisée par {nombre} formule(s) : changer son code est impossible tant qu'elles l'utilisent.": {
+    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) : changer son code est impossible tant qu'elles l'utilisent."
   },
-  "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer impossible tant qu'elles l'utilisent.": {
-    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer impossible tant qu'elles l'utilisent."
+  "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer est impossible tant qu'elles l'utilisent.": {
+    "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer est impossible tant qu'elles l'utilisent."
   },
   "La version {numero} de ce modèle est illisible : publiez-le de nouveau.": {
     "texte": "La version {numero} de ce modèle est illisible : publiez-le de nouveau."
@@ -3347,9 +3323,6 @@
   "Le nom du contact est obligatoire.": {
     "texte": "Le nom du contact est obligatoire."
   },
-  "Le nom du modèle est obligatoire.": {
-    "texte": "Le nom du modèle est obligatoire."
-  },
   "Le nom du tarif est obligatoire.": {
     "texte": "Le nom du tarif est obligatoire."
   },
@@ -3455,11 +3428,11 @@
   "Le sous-produit « {sous_produit} » a des réponses enregistrées ({documents}) : son code ne change pas tant que ces documents sont modifiables et que ces cas de test existent.": {
     "texte": "Le sous-produit « {sous_produit} » a des réponses enregistrées ({documents}) : son code ne change pas tant que ces documents sont modifiables et que ces cas de test existent."
   },
-  "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : changer son code impossible tant qu'elles l'utilisent.": {
-    "texte": "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : changer son code impossible tant qu'elles l'utilisent."
+  "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : changer son code est impossible tant qu'elles l'utilisent.": {
+    "texte": "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : changer son code est impossible tant qu'elles l'utilisent."
   },
-  "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : le retirer impossible tant qu'elles l'utilisent.": {
-    "texte": "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : le retirer impossible tant qu'elles l'utilisent."
+  "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : le retirer est impossible tant qu'elles l'utilisent.": {
+    "texte": "Le sous-produit « {sous_produit} » est utilisé par {nombre} formule(s) (par exemple : {formule}) : le retirer est impossible tant qu'elles l'utilisent."
   },
   "Le tableau n'a pas une case par largeur et par hauteur.": {
     "texte": "Le tableau n'a pas une case par largeur et par hauteur."
@@ -3590,11 +3563,11 @@
   "Les relevés de cette banque ne donnent pas de solde (fichier CSV) : l'écart ne se calcule pas.": {
     "texte": "Les relevés de cette banque ne donnent pas de solde (fichier CSV) : l'écart ne se calcule pas."
   },
-  "Les règles de configuration se contredisent ({codes}) : vérifiez les règles « fixer la réponse » et « visibilité ».": {
-    "texte": "Les règles de configuration se contredisent ({codes}) : vérifiez les règles « fixer la réponse » et « visibilité »."
+  "Les règles de configuration se contredisent ({codes}) : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question ».": {
+    "texte": "Les règles de configuration se contredisent ({codes}) : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question »."
   },
-  "Les règles de configuration se contredisent : vérifiez les règles « fixer la réponse » et « visibilité ».": {
-    "texte": "Les règles de configuration se contredisent : vérifiez les règles « fixer la réponse » et « visibilité »."
+  "Les règles de configuration se contredisent : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question ».": {
+    "texte": "Les règles de configuration se contredisent : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question »."
   },
   "Les soldes du fichier ne s'équilibrent pas.": {
     "texte": "Les soldes du fichier ne s'équilibrent pas."
@@ -3845,8 +3818,8 @@
   "Ligne {n} : le compte {compte} est désactivé.": {
     "texte": "Ligne {n} : le compte {compte} est désactivé."
   },
-  "Ligne {n} : le compte {compte} n'existe pas (Préférences › Plan comptable).": {
-    "texte": "Ligne {n} : le compte {compte} n'existe pas (Préférences › Plan comptable)."
+  "Ligne {n} : le compte {compte} n'existe pas (Comptabilité › Paramétrage › Plan comptable).": {
+    "texte": "Ligne {n} : le compte {compte} n'existe pas (Comptabilité › Paramétrage › Plan comptable)."
   },
   "Ligne {n} : montant illisible.": {
     "texte": "Ligne {n} : montant illisible."
@@ -4586,9 +4559,6 @@
   "Retenue de garantie de {pourcent} ({montant} TTC) : net à payer {net}": {
     "texte": "Retenue de garantie de {pourcent} ({montant} TTC) : net à payer {net}"
   },
-  "Retenues de garantie": {
-    "texte": "Retenues de garantie"
-  },
   "Retirez d'abord les affectations de ce règlement.": {
     "texte": "Retirez d'abord les affectations de ce règlement."
   },
@@ -4780,12 +4750,6 @@
   },
   "Réservé aux tests de bout en bout.": {
     "texte": "Réservé aux tests de bout en bout."
-  },
-  "Résultat (bénéfice)": {
-    "texte": "Résultat (bénéfice)"
-  },
-  "Résultat (perte)": {
-    "texte": "Résultat (perte)"
   },
   "Rôle inconnu.": {
     "texte": "Rôle inconnu."
@@ -4991,27 +4955,6 @@
   "Sérialisation des événements PDP : {e}": {
     "texte": "Sérialisation des événements PDP : {e}"
   },
-  "TVA autoliquidée": {
-    "texte": "TVA autoliquidée"
-  },
-  "TVA collectée": {
-    "texte": "TVA collectée"
-  },
-  "TVA collectée en attente": {
-    "texte": "TVA collectée en attente"
-  },
-  "TVA due intracommunautaire": {
-    "texte": "TVA due intracommunautaire"
-  },
-  "TVA déductible": {
-    "texte": "TVA déductible"
-  },
-  "TVA déductible en attente": {
-    "texte": "TVA déductible en attente"
-  },
-  "TVA déductible sur immobilisations": {
-    "texte": "TVA déductible sur immobilisations"
-  },
   "TVA non applicable": {
     "texte": "TVA non applicable"
   },
@@ -5155,9 +5098,6 @@
   },
   "Transmission PDP introuvable.": {
     "texte": "Transmission PDP introuvable."
-  },
-  "Travaux": {
-    "texte": "Travaux"
   },
   "Travaux du bâtiment": {
     "texte": "Travaux du bâtiment"
@@ -5747,14 +5687,14 @@
   "Valeur par défaut : un nombre est attendu.": {
     "texte": "Valeur par défaut : un nombre est attendu."
   },
-  "Valeur par défaut : une couleur #RRVVBB est attendu.": {
-    "texte": "Valeur par défaut : une couleur #RRVVBB est attendu."
+  "Valeur par défaut : une couleur #RRVVBB est attendue.": {
+    "texte": "Valeur par défaut : une couleur #RRVVBB est attendue."
   },
-  "Valeur par défaut : une valeur du bon type est attendu.": {
-    "texte": "Valeur par défaut : une valeur du bon type est attendu."
+  "Valeur par défaut : une valeur du bon type est attendue.": {
+    "texte": "Valeur par défaut : une valeur du bon type est attendue."
   },
-  "Valeur par défaut : une valeur est attendu.": {
-    "texte": "Valeur par défaut : une valeur est attendu."
+  "Valeur par défaut : une valeur est attendue.": {
+    "texte": "Valeur par défaut : une valeur est attendue."
   },
   "Valeur par défaut : {type_variable} attendu.": {
     "texte": "Valeur par défaut : {type_variable} attendu."
@@ -6168,6 +6108,126 @@
   "commande fournisseur": {
     "texte": "commande fournisseur"
   },
+  "compte comptable par défaut\u0004Achats de marchandises": {
+    "texte": "Achats de marchandises",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Achats de matières premières": {
+    "texte": "Achats de matières premières",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Acomptes reçus des clients": {
+    "texte": "Acomptes reçus des clients",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Banque": {
+    "texte": "Banque",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Bilan d'ouverture": {
+    "texte": "Bilan d'ouverture",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Bilan de clôture": {
+    "texte": "Bilan de clôture",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Caisse": {
+    "texte": "Caisse",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Chèques à encaisser": {
+    "texte": "Chèques à encaisser",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Clients": {
+    "texte": "Clients",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Effets à payer": {
+    "texte": "Effets à payer",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Fournisseurs": {
+    "texte": "Fournisseurs",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Ports et frais facturés": {
+    "texte": "Ports et frais facturés",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Prestations de services": {
+    "texte": "Prestations de services",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Retenues de garantie": {
+    "texte": "Retenues de garantie",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Résultat (bénéfice)": {
+    "texte": "Résultat (bénéfice)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Résultat (perte)": {
+    "texte": "Résultat (perte)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Sous-traitance": {
+    "texte": "Sous-traitance",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004TVA autoliquidée": {
+    "texte": "TVA autoliquidée",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004TVA collectée": {
+    "texte": "TVA collectée",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004TVA collectée en attente d'encaissement (services)": {
+    "texte": "TVA collectée en attente d'encaissement (services)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004TVA due intracommunautaire": {
+    "texte": "TVA due intracommunautaire",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004TVA déductible (biens et services)": {
+    "texte": "TVA déductible (biens et services)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004TVA déductible en attente de paiement (services)": {
+    "texte": "TVA déductible en attente de paiement (services)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004TVA déductible sur immobilisations": {
+    "texte": "TVA déductible sur immobilisations",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Transports sur achats": {
+    "texte": "Transports sur achats",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Travaux (pose)": {
+    "texte": "Travaux (pose)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Ventes de marchandises": {
+    "texte": "Ventes de marchandises",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Ventes de produits finis (fabrication)": {
+    "texte": "Ventes de produits finis (fabrication)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Écarts de règlement (charge)": {
+    "texte": "Écarts de règlement (charge)",
+    "sens": "compte comptable par défaut"
+  },
+  "compte comptable par défaut\u0004Écarts de règlement (produit)": {
+    "texte": "Écarts de règlement (produit)",
+    "sens": "compte comptable par défaut"
+  },
   "conditions de paiement de la facture électronique\u0004Paiement à réception de la facture": {
     "texte": "Paiement à réception de la facture",
     "sens": "conditions de paiement de la facture électronique"
@@ -6471,6 +6531,14 @@
   },
   "min(sous-produits, nombre)": {
     "texte": "min(sous-produits, nombre)"
+  },
+  "modèle de configuration\u0004Le nom du modèle est obligatoire.": {
+    "texte": "Le nom du modèle est obligatoire.",
+    "sens": "modèle de configuration"
+  },
+  "modèle de document\u0004Le nom du modèle est obligatoire.": {
+    "texte": "Le nom du modèle est obligatoire.",
+    "sens": "modèle de document"
   },
   "modèle {modele} : article « {article} » absent": {
     "texte": "modèle {modele} : article « {article} » absent"
@@ -6816,12 +6884,12 @@
     "texte": "  * Relances : /relances/a-faire (« Relances à faire » : clients dont le retard atteint le délai d'un niveau ; niveau 1 rappel, 2 relance avec pénalités pour les professionnels, 3 mise en demeure ; choisir niveau et canal (email, lettre, téléphone), aperçu, puis « Faire les relances » ; « Imprimer les lettres ») et /relances (« Relances envoyées » : historique). Réglages : /parametres/relances (taux des pénalités, indemnité de 40 €, délais, textes avec variables). Sur une facture, onglet « Règlements » : « Suivi… » d'une échéance (litige, date convenue, commentaire). Fiche client, onglet « Compte » : « Relancer », « Ne pas relancer ce client ».",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
-  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004  * Relevés et états, à une date passée ou à venir : /releve-client (« Relevé de compte » : choisir le client, puis « Relevé de compte » (mouvements d'une période, solde après chacun) ou « Situation de compte » (factures restant dues et crédits à une date) ; « Aperçu et impression », « Envoyer par email » ; aussi bouton « Relevé » de l'onglet « Compte » d'un client), /debiteurs (« Débiteurs » : clients qui doivent de l'argent, le plus échu d'abord, retard, délai moyen de paiement, dernière relance ; actions relevé, encaisser, relancer) et /balance-agee (Comptabilité › « Balance âgée » : reste dû par ancienneté du retard, non échu, 1 à 30, 31 à 60, 61 à 90, plus de 90 jours, crédits et solde). Texte de l'email du relevé : /parametres/relances.": {
-    "texte": "  * Relevés et états, à une date passée ou à venir : /releve-client (« Relevé de compte » : choisir le client, puis « Relevé de compte » (mouvements d'une période, solde après chacun) ou « Situation de compte » (factures restant dues et crédits à une date) ; « Aperçu et impression », « Envoyer par email » ; aussi bouton « Relevé » de l'onglet « Compte » d'un client), /debiteurs (« Débiteurs » : clients qui doivent de l'argent, le plus échu d'abord, retard, délai moyen de paiement, dernière relance ; actions relevé, encaisser, relancer) et /balance-agee (Comptabilité › « Balance âgée » : reste dû par ancienneté du retard, non échu, 1 à 30, 31 à 60, 61 à 90, plus de 90 jours, crédits et solde). Texte de l'email du relevé : /parametres/relances.",
+  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004  * Relevés et états, à une date passée ou à venir : /releve-client (« Relevé de compte » : choisir le client, puis « Relevé de compte » (mouvements d'une période, solde après chacun) ou « Situation de compte » (factures restant dues et crédits à une date) ; « Aperçu et impression », « Envoyer par email » ; aussi bouton « Relevé » de l'onglet « Compte » d'un client), /debiteurs (« Débiteurs » : clients qui doivent de l'argent, le plus échu d'abord, retard, délai moyen de paiement, dernière relance ; actions relevé, encaisser, relancer) et /balance-agee (Comptabilité › États › « Balance âgée » : reste dû par ancienneté du retard, non échu, 1 à 30, 31 à 60, 61 à 90, plus de 90 jours, crédits et solde). Texte de l'email du relevé : /parametres/relances.": {
+    "texte": "  * Relevés et états, à une date passée ou à venir : /releve-client (« Relevé de compte » : choisir le client, puis « Relevé de compte » (mouvements d'une période, solde après chacun) ou « Situation de compte » (factures restant dues et crédits à une date) ; « Aperçu et impression », « Envoyer par email » ; aussi bouton « Relevé » de l'onglet « Compte » d'un client), /debiteurs (« Débiteurs » : clients qui doivent de l'argent, le plus échu d'abord, retard, délai moyen de paiement, dernière relance ; actions relevé, encaisser, relancer) et /balance-agee (Comptabilité › États › « Balance âgée » : reste dû par ancienneté du retard, non échu, 1 à 30, 31 à 60, 61 à 90, plus de 90 jours, crédits et solde). Texte de l'email du relevé : /parametres/relances.",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
-  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004  * Remboursements : /remboursements/a-faire (« À rembourser », lien de la page Remboursements : avoirs non imputés et trop-perçus, « Rembourser… » par chèque, virement ou espèces) et /remboursements (« Remboursements » : remboursements faits).": {
-    "texte": "  * Remboursements : /remboursements/a-faire (« À rembourser », lien de la page Remboursements : avoirs non imputés et trop-perçus, « Rembourser… » par chèque, virement ou espèces) et /remboursements (« Remboursements » : remboursements faits).",
+  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004  * Remboursements : /remboursements/a-faire (« Crédits à rembourser », ouvert par « Rembourser un crédit » sur la page Remboursements : avoirs non imputés et trop-perçus, « Rembourser… » par chèque, virement ou espèces) et /remboursements (« Remboursements » : remboursements faits).": {
+    "texte": "  * Remboursements : /remboursements/a-faire (« Crédits à rembourser », ouvert par « Rembourser un crédit » sur la page Remboursements : avoirs non imputés et trop-perçus, « Rembourser… » par chèque, virement ou espèces) et /remboursements (« Remboursements » : remboursements faits).",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
   "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- /aide/formules : documentation des formules de calcul.": {
@@ -6868,8 +6936,8 @@
     "texte": "- /factures et /factures/:id : liste et fiche d'une facture (PDF/A-3b Factur-X EN 16931 figé à l'émission ; sur une facture émise non annulée : boutons « Envoyer par email », « Envoyer via PDP » vers Super PDP, « Créer un avoir », et onglet « Fichiers » avec suivi des transmissions PDP et cycle de vie fr:200–fr:213). /factures-previsionnelles pour les prévisionnelles.",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
-  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- /factures/nouveau : écran « Nouvelle facture » ! C'est ICI qu'on crée :\r\n  * une facture à partir de bons de livraison validés ;\r\n  * une FACTURE D'ACOMPTE, une SITUATION DE TRAVAUX / FACTURE D'AVANCEMENT, un SOLDE ou une facture standard à partir d'un devis accepté ou d'une commande (bouton « Acompte… » qui ouvre le choix % ou € TTC puis « Créer la facture d'acompte ») ;\r\n  * ou une facture libre (/factures/nouveau/libre).\r\n  Note : on peut aussi déclencher un acompte ou une situation depuis la fiche d'un devis accepté (/devis/:id) ou d'une commande (/commandes/:id).": {
-    "texte": "- /factures/nouveau : écran « Nouvelle facture » ! C'est ICI qu'on crée :\r\n  * une facture à partir de bons de livraison validés ;\r\n  * une FACTURE D'ACOMPTE, une SITUATION DE TRAVAUX / FACTURE D'AVANCEMENT, un SOLDE ou une facture standard à partir d'un devis accepté ou d'une commande (bouton « Acompte… » qui ouvre le choix % ou € TTC puis « Créer la facture d'acompte ») ;\r\n  * ou une facture libre (/factures/nouveau/libre).\r\n  Note : on peut aussi déclencher un acompte ou une situation depuis la fiche d'un devis accepté (/devis/:id) ou d'une commande (/commandes/:id).",
+  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- /factures/nouveau : écran « Nouvelle facture » ! C'est ICI qu'on crée :\n  * une facture à partir de bons de livraison validés ;\n  * une FACTURE D'ACOMPTE, une SITUATION DE TRAVAUX / FACTURE D'AVANCEMENT, un SOLDE ou une facture standard à partir d'un devis accepté ou d'une commande (bouton « Acompte… » qui ouvre le choix % ou € TTC puis « Créer la facture d'acompte ») ;\n  * ou une facture libre (/factures/nouveau/libre).\n  Note : on peut aussi déclencher un acompte ou une situation depuis la fiche d'un devis accepté (/devis/:id) ou d'une commande (/commandes/:id).": {
+    "texte": "- /factures/nouveau : écran « Nouvelle facture » ! C'est ICI qu'on crée :\n  * une facture à partir de bons de livraison validés ;\n  * une FACTURE D'ACOMPTE, une SITUATION DE TRAVAUX / FACTURE D'AVANCEMENT, un SOLDE ou une facture standard à partir d'un devis accepté ou d'une commande (bouton « Acompte… » qui ouvre le choix % ou € TTC puis « Créer la facture d'acompte ») ;\n  * ou une facture libre (/factures/nouveau/libre).\n  Note : on peut aussi déclencher un acompte ou une situation depuis la fiche d'un devis accepté (/devis/:id) ou d'une commande (/commandes/:id).",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
   "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- /fournisseurs et /fournisseurs/nouveau : fournisseurs (avec autocomplétion d'adresse BAN/IGN) et contacts (/contacts-fournisseurs).": {
@@ -6904,16 +6972,16 @@
     "texte": "- /tarifs-promotions : listes de prix et barèmes.",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
-  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- Achats (menu Achats › Documents) : /demandes-prix (« Demandes de prix » : brouillon, envoyée, puis « Accepter et commander » qui crée la commande, ou « Refuser… ») et /commandes-fournisseurs (« Commandes fournisseurs » : brouillon, envoyée, clôturée ou annulée ; aussi « + Nouveau › Commande fournisseur »). Sur la fiche : « Aperçu », « Envoyer par email » (PDF au contact du fournisseur, la commande passe à Envoyée), « Marquer comme envoyée » (commande passée par téléphone), « Dupliquer ». Prix et TVA d'achat repris du tarif du fournisseur. Sur un devis accepté ou une commande client en cours, « Commander aux fournisseurs… » propose les fournitures à commander (composants des ouvrages compris, fournisseur principal, quantité arrondie au conditionnement) et crée une commande en brouillon par fournisseur, livrée à l'entreprise ou sur le chantier. Réceptions (phase 7B) : sur une commande envoyée, « Réceptionner » prépare une réception en brouillon avec tout le reste à recevoir (/receptions/:id/modifier : n° du bon de livraison du fournisseur, quantités vraiment arrivées), puis « Valider la réception » (recevoir plus que commandé se confirme) ; la commande devient « Partiellement reçue » ou « Reçue » ; /receptions liste les réceptions, /elements-a-recevoir (« Éléments à recevoir ») ce qui n'est pas encore arrivé avec les retards ; « Clôturer… » abandonne le reste. Un devis ou une commande client affiche sous chaque ligne ce qui est commandé et reçu chez les fournisseurs. Factures fournisseurs (phase 7C) : /factures-fournisseurs et /avoirs-fournisseurs (« + Nouveau › Facture fournisseur ») ; « Facturer » sur une réception validée ou une commande, ou « Facturer la sélection » en cochant des réceptions dans /receptions, crée une facture en brouillon (/factures-fournisseurs/:id/modifier : n° et date de la facture du fournisseur, reçue le, échéance d'après ses conditions, lignes facultatives et « Saisie rapide » d'un montant HT par compte et taux pour carburant, téléphone, loyer ; « Joindre » le PDF ou une photo, affichés à côté) ; « Enregistrer la facture » donne le numéro FF…, fige les comptes et verrouille ; un doublon (même fournisseur, même numéro, même année) est refusé ; « Mettre à jour le prix d'achat » quand le prix payé diffère du prix connu (écart toléré : Préférences › Documents) ; « Créer un avoir » ; « Rouvrir » tant qu'aucun avoir n'en dépend. Paiements fournisseurs (phase 7D, menu Trésorerie › Fournisseurs) : /factures-fournisseurs-a-payer (« Factures fournisseurs à payer » : ce qui reste dû, en retard d'abord ; cocher des factures d'un fournisseur puis « Payer la sélection… » ouvre /paiements-fournisseurs/nouveau où les avoirs du fournisseur se déduisent d'abord, moyen chèque, virement, traite avec son échéance, prélèvement, carte ou espèces ; « Virement SEPA… » pour un ou plusieurs fournisseurs : banque qui paie et date d'exécution, un paiement par fournisseur et un fichier pain.001 (/virements-sepa/:id : « Enregistrer le fichier… » à déposer à la banque, puis « Marquer comme exporté »), IBAN du fournisseur et de la banque obligatoires, format .09 ou .03 réglé par banque dans Trésorerie › Banques) ; /paiements-fournisseurs (« Paiements fournisseurs », filtre « Chèques à débiter », « Débité le… » sur la fiche) ; /virements-sepa ; sur un avoir fournisseur « Remboursement reçu… » ; l'onglet « Compte » de la fiche fournisseur donne le solde dû à une date. Un paiement est entièrement réparti sur des factures (pas d'acompte avant facture pour l'instant). Factures reçues (phase 7E) : /factures-recues (menu Achats › Documents › « Factures reçues ») liste les factures que les fournisseurs adressent par la plateforme Super PDP (« Actualiser » les lit ; état À traiter, Enregistrée, Approuvée, En litige, Refusée, Paiement transmis) ; sur la fiche /factures-recues/:id, le rendu PDF et les données lues ; « Créer le fournisseur » (fiche préremplie, SIREN inconnu), « Enregistrer la facture d'achat » (crée la facture fournisseur en brouillon, préremplie, à vérifier puis « Enregistrer la facture »), puis les réponses envoyées au fournisseur par la plateforme : « Approuver », « Mettre en litige… » et « Refuser… » (motif et commentaire obligatoires ; un refus est définitif, le fournisseur doit faire un avoir), « Paiement transmis » une fois la facture payée. Comptabilité › E-reporting a un onglet « Achats à l'étranger » : factures de fournisseurs établis hors de France déclarées côté acheteur.": {
-    "texte": "- Achats (menu Achats › Documents) : /demandes-prix (« Demandes de prix » : brouillon, envoyée, puis « Accepter et commander » qui crée la commande, ou « Refuser… ») et /commandes-fournisseurs (« Commandes fournisseurs » : brouillon, envoyée, clôturée ou annulée ; aussi « + Nouveau › Commande fournisseur »). Sur la fiche : « Aperçu », « Envoyer par email » (PDF au contact du fournisseur, la commande passe à Envoyée), « Marquer comme envoyée » (commande passée par téléphone), « Dupliquer ». Prix et TVA d'achat repris du tarif du fournisseur. Sur un devis accepté ou une commande client en cours, « Commander aux fournisseurs… » propose les fournitures à commander (composants des ouvrages compris, fournisseur principal, quantité arrondie au conditionnement) et crée une commande en brouillon par fournisseur, livrée à l'entreprise ou sur le chantier. Réceptions (phase 7B) : sur une commande envoyée, « Réceptionner » prépare une réception en brouillon avec tout le reste à recevoir (/receptions/:id/modifier : n° du bon de livraison du fournisseur, quantités vraiment arrivées), puis « Valider la réception » (recevoir plus que commandé se confirme) ; la commande devient « Partiellement reçue » ou « Reçue » ; /receptions liste les réceptions, /elements-a-recevoir (« Éléments à recevoir ») ce qui n'est pas encore arrivé avec les retards ; « Clôturer… » abandonne le reste. Un devis ou une commande client affiche sous chaque ligne ce qui est commandé et reçu chez les fournisseurs. Factures fournisseurs (phase 7C) : /factures-fournisseurs et /avoirs-fournisseurs (« + Nouveau › Facture fournisseur ») ; « Facturer » sur une réception validée ou une commande, ou « Facturer la sélection » en cochant des réceptions dans /receptions, crée une facture en brouillon (/factures-fournisseurs/:id/modifier : n° et date de la facture du fournisseur, reçue le, échéance d'après ses conditions, lignes facultatives et « Saisie rapide » d'un montant HT par compte et taux pour carburant, téléphone, loyer ; « Joindre » le PDF ou une photo, affichés à côté) ; « Enregistrer la facture » donne le numéro FF…, fige les comptes et verrouille ; un doublon (même fournisseur, même numéro, même année) est refusé ; « Mettre à jour le prix d'achat » quand le prix payé diffère du prix connu (écart toléré : Préférences › Documents) ; « Créer un avoir » ; « Rouvrir » tant qu'aucun avoir n'en dépend. Paiements fournisseurs (phase 7D, menu Trésorerie › Fournisseurs) : /factures-fournisseurs-a-payer (« Factures fournisseurs à payer » : ce qui reste dû, en retard d'abord ; cocher des factures d'un fournisseur puis « Payer la sélection… » ouvre /paiements-fournisseurs/nouveau où les avoirs du fournisseur se déduisent d'abord, moyen chèque, virement, traite avec son échéance, prélèvement, carte ou espèces ; « Virement SEPA… » pour un ou plusieurs fournisseurs : banque qui paie et date d'exécution, un paiement par fournisseur et un fichier pain.001 (/virements-sepa/:id : « Enregistrer le fichier… » à déposer à la banque, puis « Marquer comme exporté »), IBAN du fournisseur et de la banque obligatoires, format .09 ou .03 réglé par banque dans Trésorerie › Banques) ; /paiements-fournisseurs (« Paiements fournisseurs », filtre « Chèques à débiter », « Débité le… » sur la fiche) ; /virements-sepa ; sur un avoir fournisseur « Remboursement reçu… » ; l'onglet « Compte » de la fiche fournisseur donne le solde dû à une date. Un paiement est entièrement réparti sur des factures (pas d'acompte avant facture pour l'instant). Factures reçues (phase 7E) : /factures-recues (menu Achats › Documents › « Factures reçues ») liste les factures que les fournisseurs adressent par la plateforme Super PDP (« Actualiser » les lit ; état À traiter, Enregistrée, Approuvée, En litige, Refusée, Paiement transmis) ; sur la fiche /factures-recues/:id, le rendu PDF et les données lues ; « Créer le fournisseur » (fiche préremplie, SIREN inconnu), « Enregistrer la facture d'achat » (crée la facture fournisseur en brouillon, préremplie, à vérifier puis « Enregistrer la facture »), puis les réponses envoyées au fournisseur par la plateforme : « Approuver », « Mettre en litige… » et « Refuser… » (motif et commentaire obligatoires ; un refus est définitif, le fournisseur doit faire un avoir), « Paiement transmis » une fois la facture payée. Comptabilité › E-reporting a un onglet « Achats à l'étranger » : factures de fournisseurs établis hors de France déclarées côté acheteur.",
+  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- Achats (menu Achats › Documents) : /demandes-prix (« Demandes de prix » : brouillon, envoyée, puis « Accepter et commander » qui crée la commande, ou « Refuser… ») et /commandes-fournisseurs (« Commandes fournisseurs » : brouillon, envoyée, clôturée ou annulée ; aussi « + Nouveau › Commande fournisseur »). Sur la fiche : « Aperçu », « Envoyer par email » (PDF au contact du fournisseur, la commande passe à Envoyée), « Marquer comme envoyée » (commande passée par téléphone), « Dupliquer ». Prix et TVA d'achat repris du tarif du fournisseur. Sur un devis accepté ou une commande client en cours, « Commander aux fournisseurs… » propose les fournitures à commander (composants des ouvrages compris, fournisseur principal, quantité arrondie au conditionnement) et crée une commande en brouillon par fournisseur, livrée à l'entreprise ou sur le chantier. Réceptions (phase 7B) : sur une commande envoyée, « Réceptionner » prépare une réception en brouillon avec tout le reste à recevoir (/receptions/:id/modifier : n° du bon de livraison du fournisseur, quantités vraiment arrivées), puis « Valider la réception » (recevoir plus que commandé se confirme) ; la commande devient « Partiellement reçue » ou « Reçue » ; /receptions liste les réceptions, /elements-a-recevoir (« Éléments à recevoir ») ce qui n'est pas encore arrivé avec les retards ; « Clôturer… » abandonne le reste. Un devis ou une commande client affiche sous chaque ligne ce qui est commandé et reçu chez les fournisseurs. Factures fournisseurs (phase 7C) : /factures-fournisseurs et /avoirs-fournisseurs (« + Nouveau › Facture fournisseur ») ; « Facturer » sur une réception validée ou une commande, ou « Facturer la sélection » en cochant des réceptions dans /receptions, crée une facture en brouillon (/factures-fournisseurs/:id/modifier : n° et date de la facture du fournisseur, reçue le, échéance d'après ses conditions, lignes facultatives et « Saisie rapide » d'un montant HT par compte et taux pour carburant, téléphone, loyer ; « Joindre (PDF ou image)… » le PDF ou une photo, affichés à côté) ; « Enregistrer la facture » donne le numéro FF…, fige les comptes et verrouille ; un doublon (même fournisseur, même numéro, même année) est refusé ; « Mettre à jour le prix d'achat » quand le prix payé diffère du prix connu (écart toléré : Préférences › Documents commerciaux) ; « Créer un avoir » ; « Rouvrir » tant qu'aucun avoir n'en dépend. Paiements fournisseurs (phase 7D, menu Trésorerie › Fournisseurs) : /factures-fournisseurs-a-payer (« Factures fournisseurs à payer » : ce qui reste dû, en retard d'abord ; cocher des factures d'un fournisseur puis « Payer la sélection… » ouvre /paiements-fournisseurs/nouveau où les avoirs du fournisseur se déduisent d'abord, moyen chèque, virement, traite avec son échéance, prélèvement, carte ou espèces ; « Virement SEPA… » pour un ou plusieurs fournisseurs : banque qui paie et date d'exécution, un paiement par fournisseur et un fichier pain.001 (/virements-sepa/:id : « Enregistrer le fichier… » à déposer à la banque, puis « Marquer comme exporté »), IBAN du fournisseur et de la banque obligatoires, format .09 ou .03 réglé par banque dans Trésorerie › Banque › Banques) ; /paiements-fournisseurs (« Paiements fournisseurs », filtre « Chèques à débiter », « Débité le… » sur la fiche) ; /virements-sepa ; sur un avoir fournisseur « Remboursement reçu… » ; l'onglet « Compte » de la fiche fournisseur donne le solde dû à une date. Un paiement est entièrement réparti sur des factures (pas d'acompte avant facture pour l'instant). Factures reçues (phase 7E) : /factures-recues (menu Achats › Documents › « Factures reçues ») liste les factures que les fournisseurs adressent par la plateforme Super PDP (« Actualiser » les lit ; état À traiter, Enregistrée, Approuvée, En litige, Refusée, Paiement transmis) ; sur la fiche /factures-recues/:id, le rendu PDF et les données lues ; « Créer le fournisseur » (fiche préremplie, SIREN inconnu), « Enregistrer la facture d'achat » (crée la facture fournisseur en brouillon, préremplie, à vérifier puis « Enregistrer la facture »), puis les réponses envoyées au fournisseur par la plateforme : « Approuver », « Mettre en litige… » et « Refuser… » (motif et commentaire obligatoires ; un refus est définitif, le fournisseur doit faire un avoir), « Paiement transmis » une fois la facture payée. Comptabilité › États › E-reporting a un onglet « Achats à l'étranger » : factures de fournisseurs établis hors de France déclarées côté acheteur.": {
+    "texte": "- Achats (menu Achats › Documents) : /demandes-prix (« Demandes de prix » : brouillon, envoyée, puis « Accepter et commander » qui crée la commande, ou « Refuser… ») et /commandes-fournisseurs (« Commandes fournisseurs » : brouillon, envoyée, clôturée ou annulée ; aussi « + Nouveau › Commande fournisseur »). Sur la fiche : « Aperçu », « Envoyer par email » (PDF au contact du fournisseur, la commande passe à Envoyée), « Marquer comme envoyée » (commande passée par téléphone), « Dupliquer ». Prix et TVA d'achat repris du tarif du fournisseur. Sur un devis accepté ou une commande client en cours, « Commander aux fournisseurs… » propose les fournitures à commander (composants des ouvrages compris, fournisseur principal, quantité arrondie au conditionnement) et crée une commande en brouillon par fournisseur, livrée à l'entreprise ou sur le chantier. Réceptions (phase 7B) : sur une commande envoyée, « Réceptionner » prépare une réception en brouillon avec tout le reste à recevoir (/receptions/:id/modifier : n° du bon de livraison du fournisseur, quantités vraiment arrivées), puis « Valider la réception » (recevoir plus que commandé se confirme) ; la commande devient « Partiellement reçue » ou « Reçue » ; /receptions liste les réceptions, /elements-a-recevoir (« Éléments à recevoir ») ce qui n'est pas encore arrivé avec les retards ; « Clôturer… » abandonne le reste. Un devis ou une commande client affiche sous chaque ligne ce qui est commandé et reçu chez les fournisseurs. Factures fournisseurs (phase 7C) : /factures-fournisseurs et /avoirs-fournisseurs (« + Nouveau › Facture fournisseur ») ; « Facturer » sur une réception validée ou une commande, ou « Facturer la sélection » en cochant des réceptions dans /receptions, crée une facture en brouillon (/factures-fournisseurs/:id/modifier : n° et date de la facture du fournisseur, reçue le, échéance d'après ses conditions, lignes facultatives et « Saisie rapide » d'un montant HT par compte et taux pour carburant, téléphone, loyer ; « Joindre (PDF ou image)… » le PDF ou une photo, affichés à côté) ; « Enregistrer la facture » donne le numéro FF…, fige les comptes et verrouille ; un doublon (même fournisseur, même numéro, même année) est refusé ; « Mettre à jour le prix d'achat » quand le prix payé diffère du prix connu (écart toléré : Préférences › Documents commerciaux) ; « Créer un avoir » ; « Rouvrir » tant qu'aucun avoir n'en dépend. Paiements fournisseurs (phase 7D, menu Trésorerie › Fournisseurs) : /factures-fournisseurs-a-payer (« Factures fournisseurs à payer » : ce qui reste dû, en retard d'abord ; cocher des factures d'un fournisseur puis « Payer la sélection… » ouvre /paiements-fournisseurs/nouveau où les avoirs du fournisseur se déduisent d'abord, moyen chèque, virement, traite avec son échéance, prélèvement, carte ou espèces ; « Virement SEPA… » pour un ou plusieurs fournisseurs : banque qui paie et date d'exécution, un paiement par fournisseur et un fichier pain.001 (/virements-sepa/:id : « Enregistrer le fichier… » à déposer à la banque, puis « Marquer comme exporté »), IBAN du fournisseur et de la banque obligatoires, format .09 ou .03 réglé par banque dans Trésorerie › Banque › Banques) ; /paiements-fournisseurs (« Paiements fournisseurs », filtre « Chèques à débiter », « Débité le… » sur la fiche) ; /virements-sepa ; sur un avoir fournisseur « Remboursement reçu… » ; l'onglet « Compte » de la fiche fournisseur donne le solde dû à une date. Un paiement est entièrement réparti sur des factures (pas d'acompte avant facture pour l'instant). Factures reçues (phase 7E) : /factures-recues (menu Achats › Documents › « Factures reçues ») liste les factures que les fournisseurs adressent par la plateforme Super PDP (« Actualiser » les lit ; état À traiter, Enregistrée, Approuvée, En litige, Refusée, Paiement transmis) ; sur la fiche /factures-recues/:id, le rendu PDF et les données lues ; « Créer le fournisseur » (fiche préremplie, SIREN inconnu), « Enregistrer la facture d'achat » (crée la facture fournisseur en brouillon, préremplie, à vérifier puis « Enregistrer la facture »), puis les réponses envoyées au fournisseur par la plateforme : « Approuver », « Mettre en litige… » et « Refuser… » (motif et commentaire obligatoires ; un refus est définitif, le fournisseur doit faire un avoir), « Paiement transmis » une fois la facture payée. Comptabilité › États › E-reporting a un onglet « Achats à l'étranger » : factures de fournisseurs établis hors de France déclarées côté acheteur.",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
   "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- Comptabilité (phase 10) : /ecritures (Comptabilité › États › « Écritures ») liste les écritures comptables qu'anvaya tient d'après les pièces : factures et avoirs émis (journal VE : 411 du client, produits, TVA), règlements, remises de chèques, rejets, remboursements (journal de la banque ou CA), écarts de règlement et « TVA sur encaissements » de fin de mois (OD : la TVA des services attend l'encaissement en 44574 puis passe en 44571). Une écriture est « Provisoire » tant qu'elle n'est pas validée et suit sa pièce toute seule ; validée, elle ne change plus (une correction donne une contre-passation). Les fiches de facture (onglet Règlements), de règlement et de remise montrent leur écriture ; /ecritures/:id en donne les lignes. Achats (étape 10B) : factures et avoirs fournisseurs enregistrés (journal HA : charges ou immobilisations, TVA déductible 44566, 44562 pour les immobilisations, 44564 en attente pour les services sauf fournisseur ayant opté pour les débits, case de sa fiche ; TVA autoliquidée au taux de la catégorie comptable du fournisseur, 4452 pour l'Union européenne, 44571 pour la sous-traitance), paiements fournisseurs (401 / banque ; traite 401 / 403 puis 403 / banque à son échéance), virement SEPA (une écriture par lot), « TVA sur décaissements » de fin de mois (44564 vers 44566). « Tout recalculer » refait les écritures provisoires. Les anomalies (compte manquant) s'affichent en haut de la page. Début de la comptabilité dans anvaya et journaux : /parametres/comptabilite. Ce qui restait ouvert au début de la comptabilité (factures, avoirs, acomptes, factures fournisseurs d'avant) entre en à-nouveaux (journal AN, contrepartie 890) pour se lettrer avec les règlements qui suivent. Une facture fournisseur dont l'écriture est validée ne se rouvre plus. Écritures saisies (étape 10C) : /ecritures/nouvelle (« + Nouveau › Écriture comptable » : journal, date, pièce, libellé, lignes compte / client ou fournisseur sur un compte 41 ou 40, obligatoire sur 411 et 401 / débit ou crédit ; équilibre affiché, Entrée sur la dernière ligne ajoute la ligne qui équilibre) et /ecritures/saisie (« Saisie au kilomètre » : un journal et un mois, des lignes jour / pièce / compte / tiers / libellé / débit / crédit, les lignes de même jour et même pièce forment une écriture) ; une écriture saisie se modifie (/ecritures/:id/modifier) ou se supprime tant qu'elle n'est pas validée ; rien avant le début de la comptabilité ni dans une période verrouillée. États : /consultation-compte (mouvements d'un compte, d'un client ou d'un fournisseur avec solde progressif), /grand-livre (plage de comptes, ou clients, ou fournisseurs), /balance (générale, clients, fournisseurs : ouverture, mouvements, clôture, sous-totaux par classe), /journaux-comptables (centralisateur par journal et par mois, double-clic : détail) ; chacun s'imprime et s'exporte (Excel, CSV), option « Écritures validées seulement » ; les classes 6 et 7 repartent de zéro au début de l'exercice. N'enregistrez ni ne supprimez jamais une écriture à la place de l'utilisateur. Lettrage et validation (étape 10D) : /lettrage (Comptabilité › Contrôle › « Lettrage » : un compte et un client ou fournisseur, les lignes non lettrées ou lettrées en partie ; les factures et leurs règlements, avoirs et écarts se lettrent tout seuls d'après les affectations, code AA, AB… en minuscules s'il est partiel ; « Lettrer » les lignes cochées, « Délettrer » un lettrage fait à la main, « Lettrer par montant » ; un lettrage automatique se corrige par l'affectation de la pièce) ; /validation-ecritures (« Validation » : « Valider jusqu'au » une date passée, sauvegarde d'abord, numéros définitifs continus par exercice, « Verrouiller la période » avance la date de verrouillage qui ne recule jamais ; une écriture impossible à faire bloque ; la concordance compare le compte de chaque client et fournisseur à ses factures non payées et crédits). Préférences › Exercice liste les exercices avec leurs écritures validées et « Créer l'exercice suivant ». Ne lettrez, ne délettrez et ne validez jamais à la place de l'utilisateur : la validation est définitive. Rapprochement bancaire (étape 10E) : /rapprochement (Trésorerie › Banque › « Rapprochement bancaire », une banque) : « Importer un relevé… » (OFX, CAMT.053, CFONB 120 ou CSV dont on choisit les colonnes une fois par banque ; un fichier déjà importé est refusé, les opérations déjà là écartées, le relevé doit s'équilibrer) ; onglet « À pointer » : les opérations du relevé et les lignes du compte de la banque, « Pointer » celles cochées (même total), « Pointer automatiquement » (même montant et une référence commune, ou seuls de ce montant à quelques jours près), « Pointer les écritures d'avant le premier relevé » ; sur une opération : « Écriture… » (frais, agios : la contrepartie est retenue pour ce libellé, « Créer les écritures connues » les refait), « Encaissement… » ou « Paiement fournisseur… » (formulaires préremplis, la facture citée cochée ; au retour l'opération se pointe) ; onglets « Pointées » (« Dépointer »), « Relevés » (supprimer un relevé) et « État de rapprochement » (solde de la banque, solde du compte, ce qui n'est pas pointé, écart ; imprimable). Ne pointez, n'importez ni ne créez d'écriture à la place de l'utilisateur.": {
     "texte": "- Comptabilité (phase 10) : /ecritures (Comptabilité › États › « Écritures ») liste les écritures comptables qu'anvaya tient d'après les pièces : factures et avoirs émis (journal VE : 411 du client, produits, TVA), règlements, remises de chèques, rejets, remboursements (journal de la banque ou CA), écarts de règlement et « TVA sur encaissements » de fin de mois (OD : la TVA des services attend l'encaissement en 44574 puis passe en 44571). Une écriture est « Provisoire » tant qu'elle n'est pas validée et suit sa pièce toute seule ; validée, elle ne change plus (une correction donne une contre-passation). Les fiches de facture (onglet Règlements), de règlement et de remise montrent leur écriture ; /ecritures/:id en donne les lignes. Achats (étape 10B) : factures et avoirs fournisseurs enregistrés (journal HA : charges ou immobilisations, TVA déductible 44566, 44562 pour les immobilisations, 44564 en attente pour les services sauf fournisseur ayant opté pour les débits, case de sa fiche ; TVA autoliquidée au taux de la catégorie comptable du fournisseur, 4452 pour l'Union européenne, 44571 pour la sous-traitance), paiements fournisseurs (401 / banque ; traite 401 / 403 puis 403 / banque à son échéance), virement SEPA (une écriture par lot), « TVA sur décaissements » de fin de mois (44564 vers 44566). « Tout recalculer » refait les écritures provisoires. Les anomalies (compte manquant) s'affichent en haut de la page. Début de la comptabilité dans anvaya et journaux : /parametres/comptabilite. Ce qui restait ouvert au début de la comptabilité (factures, avoirs, acomptes, factures fournisseurs d'avant) entre en à-nouveaux (journal AN, contrepartie 890) pour se lettrer avec les règlements qui suivent. Une facture fournisseur dont l'écriture est validée ne se rouvre plus. Écritures saisies (étape 10C) : /ecritures/nouvelle (« + Nouveau › Écriture comptable » : journal, date, pièce, libellé, lignes compte / client ou fournisseur sur un compte 41 ou 40, obligatoire sur 411 et 401 / débit ou crédit ; équilibre affiché, Entrée sur la dernière ligne ajoute la ligne qui équilibre) et /ecritures/saisie (« Saisie au kilomètre » : un journal et un mois, des lignes jour / pièce / compte / tiers / libellé / débit / crédit, les lignes de même jour et même pièce forment une écriture) ; une écriture saisie se modifie (/ecritures/:id/modifier) ou se supprime tant qu'elle n'est pas validée ; rien avant le début de la comptabilité ni dans une période verrouillée. États : /consultation-compte (mouvements d'un compte, d'un client ou d'un fournisseur avec solde progressif), /grand-livre (plage de comptes, ou clients, ou fournisseurs), /balance (générale, clients, fournisseurs : ouverture, mouvements, clôture, sous-totaux par classe), /journaux-comptables (centralisateur par journal et par mois, double-clic : détail) ; chacun s'imprime et s'exporte (Excel, CSV), option « Écritures validées seulement » ; les classes 6 et 7 repartent de zéro au début de l'exercice. N'enregistrez ni ne supprimez jamais une écriture à la place de l'utilisateur. Lettrage et validation (étape 10D) : /lettrage (Comptabilité › Contrôle › « Lettrage » : un compte et un client ou fournisseur, les lignes non lettrées ou lettrées en partie ; les factures et leurs règlements, avoirs et écarts se lettrent tout seuls d'après les affectations, code AA, AB… en minuscules s'il est partiel ; « Lettrer » les lignes cochées, « Délettrer » un lettrage fait à la main, « Lettrer par montant » ; un lettrage automatique se corrige par l'affectation de la pièce) ; /validation-ecritures (« Validation » : « Valider jusqu'au » une date passée, sauvegarde d'abord, numéros définitifs continus par exercice, « Verrouiller la période » avance la date de verrouillage qui ne recule jamais ; une écriture impossible à faire bloque ; la concordance compare le compte de chaque client et fournisseur à ses factures non payées et crédits). Préférences › Exercice liste les exercices avec leurs écritures validées et « Créer l'exercice suivant ». Ne lettrez, ne délettrez et ne validez jamais à la place de l'utilisateur : la validation est définitive. Rapprochement bancaire (étape 10E) : /rapprochement (Trésorerie › Banque › « Rapprochement bancaire », une banque) : « Importer un relevé… » (OFX, CAMT.053, CFONB 120 ou CSV dont on choisit les colonnes une fois par banque ; un fichier déjà importé est refusé, les opérations déjà là écartées, le relevé doit s'équilibrer) ; onglet « À pointer » : les opérations du relevé et les lignes du compte de la banque, « Pointer » celles cochées (même total), « Pointer automatiquement » (même montant et une référence commune, ou seuls de ce montant à quelques jours près), « Pointer les écritures d'avant le premier relevé » ; sur une opération : « Écriture… » (frais, agios : la contrepartie est retenue pour ce libellé, « Créer les écritures connues » les refait), « Encaissement… » ou « Paiement fournisseur… » (formulaires préremplis, la facture citée cochée ; au retour l'opération se pointe) ; onglets « Pointées » (« Dépointer »), « Relevés » (supprimer un relevé) et « État de rapprochement » (solde de la banque, solde du compte, ce qui n'est pas pointé, écart ; imprimable). Ne pointez, n'importez ni ne créez d'écriture à la place de l'utilisateur.",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
-  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- Menu latéral (repliable en barre d'icônes), avec un filtre rapide en haut. En tête, le bouton « + Nouveau » crée depuis n'importe quel écran. Puis « Mon Tableau » et les groupes par domaine ; Paramètres et Aide en bas. Il n'y a pas de menu « Saisie » : on crée par « + Nouveau » ou par le bouton « Nouveau… » de chaque liste.": {
-    "texte": "- Menu latéral (repliable en barre d'icônes), avec un filtre rapide en haut. En tête, le bouton « + Nouveau » crée depuis n'importe quel écran. Puis « Mon Tableau » et les groupes par domaine ; Paramètres et Aide en bas. Il n'y a pas de menu « Saisie » : on crée par « + Nouveau » ou par le bouton « Nouveau… » de chaque liste.",
+  "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- Menu latéral (repliable en barre d'icônes), avec un filtre rapide en haut. En tête, le bouton « + Nouveau » crée depuis n'importe quel écran. Puis « Mon Tableau » et les groupes par domaine ; Paramètres et Aide en bas. Il n'y a pas de menu « Saisie » pour créer les documents (devis, factures, commandes…) : on les crée par « + Nouveau » ou par le bouton « Nouveau… » de chaque liste. Comptabilité › Saisie ne sert qu'aux écritures comptables.": {
+    "texte": "- Menu latéral (repliable en barre d'icônes), avec un filtre rapide en haut. En tête, le bouton « + Nouveau » crée depuis n'importe quel écran. Puis « Mon Tableau » et les groupes par domaine ; Paramètres et Aide en bas. Il n'y a pas de menu « Saisie » pour créer les documents (devis, factures, commandes…) : on les crée par « + Nouveau » ou par le bouton « Nouveau… » de chaque liste. Comptabilité › Saisie ne sert qu'aux écritures comptables.",
     "sens": "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés"
   },
   "prompt de Clippy pour l'IA, noms techniques entre guillemets droits, accents graves ou crochets inchangés\u0004- Règlements clients (menu Trésorerie) : /factures-non-payees (« Factures non payées » : une ligne par échéance due, retenues de garantie comprises ; cocher des lignes d'un même client puis « Encaisser la sélection ») et /encaissements (« Encaissements »).": {
@@ -7434,9 +7502,9 @@
   "utilisé aussi par une règle de prix": {
     "texte": "utilisé aussi par une règle de prix"
   },
-  "valeur de la variable echeance d'un e-mail, sans date d'échéance\u0004réception de la facture": {
-    "texte": "réception de la facture",
-    "sens": "valeur de la variable echeance d'un e-mail, sans date d'échéance"
+  "valeur de la variable echeance d'un e-mail sans date d'échéance, à la place d'une date (« à régler au plus tard le … »)\u0004jour de réception de la facture": {
+    "texte": "jour de réception de la facture",
+    "sens": "valeur de la variable echeance d'un e-mail sans date d'échéance, à la place d'une date (« à régler au plus tard le … »)"
   },
   "variable {variable} : type {type_ici} ici, {type_fichier} dans le fichier": {
     "texte": "variable {variable} : type {type_ici} ici, {type_fichier} dans le fichier"
@@ -7483,11 +7551,11 @@
   "{avant}{ecrit} : deux champs collés ne se relisent pas toujours ; séparez-les par un texte fixe ({avant}-{ecrit}) ou donnez une longueur fixe au premier ({largeur:4}, codes externes de même longueur).": {
     "texte": "{avant}{ecrit} : deux champs collés ne se relisent pas toujours ; séparez-les par un texte fixe ({avant}-{ecrit}) ou donnez une longueur fixe au premier ({largeur:4}, codes externes de même longueur)."
   },
-  "{banque} : BIC invalide (Trésorerie › Banques).": {
-    "texte": "{banque} : BIC invalide (Trésorerie › Banques)."
+  "{banque} : BIC invalide (Trésorerie › Banque › Banques).": {
+    "texte": "{banque} : BIC invalide (Trésorerie › Banque › Banques)."
   },
-  "{banque} : IBAN manquant ou invalide (Trésorerie › Banques).": {
-    "texte": "{banque} : IBAN manquant ou invalide (Trésorerie › Banques)."
+  "{banque} : IBAN manquant ou invalide (Trésorerie › Banque › Banques).": {
+    "texte": "{banque} : IBAN manquant ou invalide (Trésorerie › Banque › Banques)."
   },
   "{chemin} : {message}": {
     "texte": "{chemin} : {message}"
@@ -8160,12 +8228,6 @@
   },
   "Écart avec la banque": {
     "texte": "Écart avec la banque"
-  },
-  "Écarts de règlement (charge)": {
-    "texte": "Écarts de règlement (charge)"
-  },
-  "Écarts de règlement (produit)": {
-    "texte": "Écarts de règlement (produit)"
   },
   "Échange impossible avec le serveur : {e}.": {
     "texte": "Échange impossible avec le serveur : {e}."

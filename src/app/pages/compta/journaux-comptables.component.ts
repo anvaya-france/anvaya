@@ -89,7 +89,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
           <thead>
             <tr>
               <th scope="col" class="w-28" i18n>Date</th>
-              <th scope="col" class="w-36" i18n="Colonne, pièce comptable">Pièce</th>
+              <th scope="col" class="w-36" i18n="pièce comptable|Colonne">Pièce</th>
               <th scope="col" class="w-28" i18n="Colonne, numéro de compte">Compte</th>
               <th scope="col" class="w-28" i18n="Colonne, client ou fournisseur">Tiers</th>
               <th scope="col" i18n="Colonne">Libellé</th>
@@ -221,7 +221,7 @@ export class JournauxComptablesComponent {
     if (!d) return;
     const colonnes: ColonneListe<LigneJournal>[] = [
       { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (l) => l.date },
-      { id: "piece", libelle: $localize`:Colonne, pièce comptable:Pièce`, valeur: (l) => l.pieceRef },
+      { id: "piece", libelle: $localize`:pièce comptable|Colonne:Pièce`, valeur: (l) => l.pieceRef },
       { id: "compte", libelle: $localize`:Colonne, numéro de compte:Compte`, valeur: (l) => l.compte },
       { id: "intitule", libelle: $localize`:Colonne:Intitulé du compte`, valeur: (l) => l.compteLibelle },
       { id: "tiers", libelle: $localize`:Colonne, client ou fournisseur:Tiers`, valeur: (l) => l.tiersCode },

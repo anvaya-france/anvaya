@@ -21,7 +21,7 @@ use crate::impression::commands::{Apercu, EtatImpression};
 use crate::impression::pieces::PdfPiece;
 use crate::sauvegarde::EtatSauvegarde;
 
-/// Comptabilité › Écritures : les écritures à jour et les anomalies.
+/// Comptabilité › États › Écritures : les écritures à jour et les anomalies.
 #[tauri::command]
 pub async fn tableau_ecritures(db: State<'_, Db>) -> Resultat<TableauEcritures> {
     repo::tableau(&mut *db.connexion()?)
