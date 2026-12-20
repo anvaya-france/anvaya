@@ -59,6 +59,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0042_modeles_impression.sql"),
     include_str!("../migrations/0043_langues.sql"),
     include_str!("../migrations/0044_textes_traduits.sql"),
+    include_str!("../migrations/0045_textes_standard.sql"),
+    include_str!("../migrations/0046_bon_pour_accord.sql"),
 ];
 
 /// Base de la société ouverte, partagée entre les commandes Tauri (phase 14 : une base par
@@ -765,9 +767,9 @@ mod tests {
         assert!(conn.execute("UPDATE clients SET langue = 'qps' WHERE id = 1", []).is_err());
         assert!(conn.execute("UPDATE clients SET langue = 'en' WHERE id = 1", []).is_err());
         // Une traduction de texte : jamais en français, qui reste dans la colonne d'origine.
-        conn.execute("INSERT INTO textes_traduits VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Your invoice')", []).unwrap();
-        assert!(conn.execute("INSERT INTO textes_traduits VALUES ('modeles_email', 1, 'objet', 'fr', 'Votre facture')", []).is_err());
-        assert!(conn.execute("INSERT INTO textes_traduits VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Invoice')", []).is_err());
+        conn.execute("INSERT INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Your invoice')", []).unwrap();
+        assert!(conn.execute("INSERT INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES ('modeles_email', 1, 'objet', 'fr', 'Votre facture')", []).is_err());
+        assert!(conn.execute("INSERT INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Invoice')", []).is_err());
     }
 
     #[test]

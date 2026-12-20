@@ -6,6 +6,8 @@ import { NOM_APPLICATION } from "../../core/application";
 import { DEPARTS, Depart, departsProposes } from "../../core/catalogue/departs";
 import { appeler, versErreurApp } from "../../core/commande";
 import { choisirFichierAOuvrir } from "../../core/dialogues";
+import { changerLangue } from "../../core/i18n/chargement";
+import { LANGUES, Langue, LangueDocument, langueCourante } from "../../core/i18n/langue";
 import { selonNombre } from "../../core/i18n/pluriel";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { bicValidator, ibanValidator } from "../../core/validation/identifiants";
@@ -54,6 +56,27 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
           <p class="text-base font-semibold text-zinc-900" i18n>Bienvenue dans {{ nomApplication // i18n(ph="application") }}</p>
           <p class="text-sm text-zinc-500" i18n>Quelques informations sur votre entreprise pour établir vos devis et factures.</p>
         </div>
+        <!-- Langue de l'interface, détectée au premier lancement : à choisir avant de saisir quoi que ce soit
+             (la fenêtre se recharge). -->
+        @if (etape() === 1) {
+          <div class="ml-auto flex shrink-0 gap-1" role="radiogroup" aria-label="Langue de l'interface" i18n-aria-label data-assistant="langue">
+            @for (l of langues; track l.code) {
+              <button
+                type="button"
+                role="radio"
+                class="rounded-lg px-2.5 py-1.5 text-sm font-medium transition disabled:cursor-wait"
+                [class]="l.code === langue ? 'bg-brand-100 text-brand-800' : 'text-zinc-600 hover:bg-zinc-100'"
+                [attr.aria-checked]="l.code === langue"
+                [attr.lang]="l.code"
+                [attr.data-langue]="l.code"
+                [disabled]="changementLangue()"
+                (click)="choisirLangue(l.code)"
+              >
+                {{ l.nom }}
+              </button>
+            }
+          </div>
+        }
       </div>
     </header>
 
@@ -200,6 +223,12 @@ export class AssistantComponent {
     { n: 4, titre: $localize`:Étape de l'assistant de démarrage:Catalogue` },
   ];
   protected readonly nomApplication = NOM_APPLICATION;
+  /** Langues proposées, chacune écrite dans sa langue ; la courante est celle détectée au premier lancement. */
+  protected readonly langues = LANGUES;
+  protected readonly langue = langueCourante();
+  protected readonly changementLangue = signal(false);
+  /** Enregistre la langue et recharge la fenêtre (remplacé dans les tests). */
+  protected changer: (langue: Langue) => Promise<void> = changerLangue;
   /** Bâtiment d'abord pour des travaux, les autres exemples d'abord sinon. */
   protected readonly departsAffiches = computed(() =>
     this.activiteChoisie() === "travaux" ? DEPARTS : [...DEPARTS.filter((d) => !d.batiment), ...DEPARTS.filter((d) => d.batiment)],
@@ -336,6 +365,21 @@ export class AssistantComponent {
       } catch (e) {
         this.notifications.erreur(versErreurApp(e).message);
       }
+    }
+  }
+
+  /**
+   * Change la langue de l'interface et recharge la fenêtre. La société est encore vierge : ses
+   * libellés par défaut (unités, moyens de paiement, modèles…) suivent la nouvelle langue (Rust).
+   */
+  protected async choisirLangue(langue: LangueDocument): Promise<void> {
+    if (langue === this.langue || this.changementLangue()) return;
+    this.changementLangue.set(true);
+    try {
+      await this.changer(langue);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+      this.changementLangue.set(false);
     }
   }
 

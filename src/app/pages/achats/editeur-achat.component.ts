@@ -220,7 +220,7 @@ export class EditeurAchatComponent implements AvecModificationsNonEnregistrees {
     return this.parametres
       .tauxTva()
       .filter((t) => t.actif || utilises.has(t.id))
-      .map((t) => ({ id: t.id, taux: t.taux, libelle: t.libelle }));
+      .map((t) => ({ id: t.id, taux: t.taux, libelle: t.libelleAffiche || t.libelle }));
   });
   protected readonly tvaParDefaut = computed<TvaLigne>(() => {
     const d = this.parametres.tauxTva().find((t) => t.parDefaut);

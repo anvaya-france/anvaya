@@ -636,7 +636,7 @@ Some manufacturers' catalogues show a photo of the door or the bike: it can repl
 
 ## Sample « Fenêtre bois sur mesure »
 
-`donnees/configurateur-exemple.json` is a shared-model file (see « Sharing models »). It is installed through the import with the starter catalogue of a new database, or on demand from Produits configurables. What exists is reused by code; refused if the model exists (« déjà installé »).
+`donnees/configurateur-exemple.json` is a shared-model file (see « Sharing models »). It is installed through the import with the starter catalogue of a new database, or on demand from Produits configurables. What exists is reused by code; refused if the model exists (« déjà installé »). Like the PC and bike samples, it is installed in the interface language from `configurateur-exemple.en-GB.json` / `.es-ES.json` (same codes, formulas and prices; see « Starter catalogue files » in [catalogue.md](catalogue.md)).
 
 **Articles:**
 - `FEN-BOIS-SM`: produit, family « Menuiseries extérieures », delay 28 days.

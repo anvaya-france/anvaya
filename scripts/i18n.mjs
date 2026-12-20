@@ -548,6 +548,13 @@ async function verifier() {
     console.log(`  ✘ ${m.emplacements[0] ?? m.id} « ${m.texte.slice(0, 60)} » : commence par une espace (un « : » dans la description d'un $localize ?)`);
     erreurs++;
   }
+  // Texte de gabarit qui commence par « : » juste après un élément ou une valeur (« <span>: texte</span> ») :
+  // $localize le lit comme un bloc de métadonnées et plante à l'exécution (« Unterminated $localize
+  // metadata block »). Mettre le « : » avant l'élément. Les traductions ne sont pas concernées.
+  for (const m of tous.filter((m) => !m.rust && /\{\$[^}]+\}:/.test(m.texte))) {
+    console.log(`  ✘ ${m.emplacements[0] ?? m.id} « ${m.texte.slice(0, 60)} » : un texte commence par « : » après un élément ($localize plante)`);
+    erreurs++;
+  }
   // Placeholder anonyme d'un gabarit (`{$INTERPOLATION}`) : le traducteur ne sait pas ce qu'il contient.
   const anonymes = tous.filter((m) => /\{\$INTERPOLATION(_\d+)?\}/.test(m.texte));
   if (anonymes.length) {

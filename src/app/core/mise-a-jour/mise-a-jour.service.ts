@@ -3,6 +3,7 @@ import { Router } from "@angular/router";
 import { isTauri } from "@tauri-apps/api/core";
 
 import { ConfirmationService } from "../../shared/ui/confirmation";
+import { Langue, langueCourante } from "../i18n/langue";
 import { PagesAffichees } from "../../shared/ui/garde-modifications";
 import { NotificationService } from "../../shared/ui/notifications";
 
@@ -17,7 +18,7 @@ export type EtatMiseAJour = "jamais" | "recherche" | "a-jour" | "disponible" | "
 
 export interface NouvelleVersion {
   version: string;
-  /** Notes de version (corps de la release), s'il y en a. */
+  /** Notes de version dans la langue de l'interface (sinon en français), s'il y en a. */
   notes: string | null;
   date: string | null;
 }
@@ -27,6 +28,8 @@ interface MiseAJourPlugin {
   version: string;
   body?: string;
   date?: string;
+  /** Le `latest.json` tel que publié (dont `notes_langues`). */
+  rawJson?: Record<string, unknown>;
   downloadAndInstall(
     surEvenement: (e: { event: "Started"; data: { contentLength?: number } } | { event: "Progress"; data: { chunkLength: number } } | { event: "Finished" }) => void,
   ): Promise<void>;
@@ -34,6 +37,19 @@ interface MiseAJourPlugin {
 
 /** Délai avant la recherche automatique : le démarrage n'attend jamais le réseau. */
 const DELAI_DEMARRAGE = 5_000;
+
+/**
+ * Notes de version à afficher dans `langue`. Le `latest.json` (scripts/construire-version.mjs)
+ * garde le français dans `notes` (lu par le plugin, et par les versions d'anvaya antérieures aux
+ * traductions) et les autres langues dans `notes_langues` : `{ "en-GB": "…", "es-ES": "…" }`.
+ * Une langue absente se replie sur le français.
+ */
+export function notesDansLangue(francais: string | null | undefined, manifeste: Record<string, unknown> | null | undefined, langue: Langue): string | null {
+  const autres = manifeste?.["notes_langues"];
+  const traduites = autres && typeof autres === "object" ? (autres as Record<string, unknown>)[langue] : undefined;
+  if (langue !== "fr" && typeof traduites === "string" && traduites.trim()) return traduites.trim();
+  return francais?.trim() || null;
+}
 
 /** Message lisible d'une erreur du plugin (réseau, release sans latest.json, signature…). */
 export function messageErreurMiseAJour(e: unknown): string {
@@ -97,7 +113,7 @@ export class MiseAJourService {
       const mise = (await check()) as MiseAJourPlugin | null;
       this.mise = mise;
       this.derniereVerification.set(new Date());
-      this.nouvelle.set(mise ? { version: mise.version, notes: mise.body?.trim() || null, date: mise.date ?? null } : null);
+      this.nouvelle.set(mise ? { version: mise.version, notes: notesDansLangue(mise.body, mise.rawJson, langueCourante()), date: mise.date ?? null } : null);
       this.etat.set(mise ? "disponible" : "a-jour");
       return !!mise;
     } catch (e) {

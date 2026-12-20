@@ -20,6 +20,7 @@ pub mod pays;
 pub mod preferences;
 pub mod saisie;
 pub mod textes;
+pub mod textes_standard;
 
 use crate::error::{AppError, Resultat};
 

@@ -1,0 +1,524 @@
+{
+  "_commentaire": "Electrical starter catalogue: indicative prices, to be adjusted. Amounts in euros; quantities and multipliers written French-style (decimal comma). Labour and composite items at 10% VAT (renovation of a dwelling more than 2 years old), to be adjusted to the site.",
+  "proprietes": [
+    {
+      "code": "section_mm2",
+      "nom": "Cross-section (mm²)",
+      "groupe": "Electrical",
+      "type": "nombre",
+      "min": "0,5",
+      "max": "240",
+      "filtrable": true
+    },
+    {
+      "code": "calibre_a",
+      "nom": "Rating (A)",
+      "groupe": "Electrical",
+      "type": "nombre",
+      "min": "1",
+      "max": "125",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-LUM",
+      "libelle": "Light fitting (indicative)",
+      "montant": "0,30"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-LED",
+      "libelle": "LED lamp or spotlight (indicative)",
+      "montant": "0,12"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-DET",
+      "libelle": "Smoke alarm (indicative)",
+      "montant": "0,05"
+    }
+  ],
+  "familles": [
+    {
+      "code": "ELEC",
+      "chemin": "Electrical",
+      "coefficient": "1,5",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_APP",
+      "chemin": "Electrical/Wiring accessories",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_CAB",
+      "chemin": "Electrical/Cables and conduits",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "section_mm2"
+      ]
+    },
+    {
+      "code": "ELEC_TAB",
+      "chemin": "Electrical/Consumer unit and protection",
+      "coefficient": "1,45",
+      "tva": "20",
+      "proprietes": [
+        "calibre_a"
+      ]
+    },
+    {
+      "code": "ELEC_ECL",
+      "chemin": "Electrical/Lighting and safety",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_MO",
+      "chemin": "Electrical/Labour",
+      "tva": "10"
+    },
+    {
+      "code": "ELEC_OUV",
+      "chemin": "Electrical/Composite items",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "ELEC-PC16",
+      "designation": "Recessed 2P+E 16 A socket outlet, white (module and plate)",
+      "nature": "fourniture",
+      "famille": "Electrical/Wiring accessories",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-PC16-DBL",
+      "designation": "Double 2P+E 16 A socket outlet, white",
+      "nature": "fourniture",
+      "famille": "Electrical/Wiring accessories",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,8",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-INT-VV",
+      "designation": "Two-way switch 10 A, white (module and plate)",
+      "nature": "fourniture",
+      "famille": "Electrical/Wiring accessories",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,3",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-BOI-67",
+      "designation": "Flush back box Ø 67 mm, 40 mm deep, for drylined walls",
+      "nature": "fourniture",
+      "famille": "Electrical/Wiring accessories",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,55",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-BOI-DCL",
+      "designation": "DCL ceiling box with cover",
+      "nature": "fourniture",
+      "famille": "Electrical/Wiring accessories",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-DCL",
+      "designation": "DCL E27 lampholder with plug",
+      "nature": "fourniture",
+      "famille": "Electrical/Wiring accessories",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,2",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-ICTA-20",
+      "designation": "ICTA flexible conduit Ø 20 mm, empty (per metre)",
+      "nature": "fourniture",
+      "famille": "Electrical/Cables and conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,32",
+      "coefficient": "1,5",
+      "perte": "5"
+    },
+    {
+      "code": "ELEC-ICTA-PF15",
+      "designation": "ICTA flexible conduit Ø 20 mm, pre-wired 3G1.5 mm² (per metre)",
+      "nature": "fourniture",
+      "famille": "Electrical/Cables and conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,05",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "1,5"
+      }
+    },
+    {
+      "code": "ELEC-ICTA-PF25",
+      "designation": "ICTA flexible conduit Ø 20 mm, pre-wired 3G2.5 mm² (per metre)",
+      "nature": "fourniture",
+      "famille": "Electrical/Cables and conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,48",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "2,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G15",
+      "designation": "R2V cable 3G1.5 mm² (per metre)",
+      "nature": "fourniture",
+      "famille": "Electrical/Cables and conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,95",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "1,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G25",
+      "designation": "R2V cable 3G2.5 mm² (per metre)",
+      "nature": "fourniture",
+      "famille": "Electrical/Cables and conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,45",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "2,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G6",
+      "designation": "R2V cable 3G6 mm² for a hob (per metre)",
+      "nature": "fourniture",
+      "famille": "Electrical/Cables and conduits",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "3,8",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "6"
+      }
+    },
+    {
+      "code": "ELEC-TAB-2R",
+      "designation": "2-row consumer unit, 26 modules, with door",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "46",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "ELEC-DIS-10",
+      "designation": "Phase + neutral circuit breaker 10 A, type C, 4.5 kA",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "10"
+      }
+    },
+    {
+      "code": "ELEC-DIS-16",
+      "designation": "Phase + neutral circuit breaker 16 A, type C, 4.5 kA",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "16"
+      }
+    },
+    {
+      "code": "ELEC-DIS-20",
+      "designation": "Phase + neutral circuit breaker 20 A, type C, 4.5 kA",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,5",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "20"
+      }
+    },
+    {
+      "code": "ELEC-DIS-32",
+      "designation": "Phase + neutral circuit breaker 32 A, type C, 4.5 kA",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "9,4",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "32"
+      }
+    },
+    {
+      "code": "ELEC-ID40-A",
+      "designation": "RCD 40 A 30 mA type A",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "54",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "40"
+      }
+    },
+    {
+      "code": "ELEC-ID40-AC",
+      "designation": "RCD 40 A 30 mA type AC",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "27",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "40"
+      }
+    },
+    {
+      "code": "ELEC-PEIGNE",
+      "designation": "Phase + neutral busbar, 13 modules",
+      "nature": "fourniture",
+      "famille": "Electrical/Consumer unit and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,8",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "ELEC-SPOT-LED",
+      "designation": "Adjustable recessed LED spotlight 6 W, 3000 K, IP20",
+      "nature": "fourniture",
+      "famille": "Electrical/Lighting and safety",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "9,5",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-LED"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-PLAF-LED",
+      "designation": "LED ceiling light 18 W, Ø 300 mm, 4000 K",
+      "nature": "fourniture",
+      "famille": "Electrical/Lighting and safety",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-LUM"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-DAAF",
+      "designation": "Standalone smoke alarm (DAAF), NF EN 14604, 10-year battery",
+      "nature": "fourniture",
+      "famille": "Electrical/Lighting and safety",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,5",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-DET"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-MO",
+      "designation": "Electrician labour",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Electrical/Labour",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "36",
+      "prixVente": "55"
+    },
+    {
+      "code": "ELEC-DEP",
+      "designation": "Travel (zone 1)",
+      "nature": "prestation",
+      "famille": "Electrical/Labour",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "ELEC-DEPAN",
+      "designation": "Emergency call-out: travel and first hour",
+      "description": "Travel, diagnosis and first hour of the job. Parts extra; further hours at the hourly rate.",
+      "nature": "prestation",
+      "famille": "Electrical/Labour",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "45",
+      "prixVente": "95"
+    },
+    {
+      "code": "ELEC-OUV-PC16",
+      "designation": "16 A socket outlet, supplied and fitted",
+      "nature": "ouvrage",
+      "famille": "Electrical/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a 2P+E 16 A socket outlet flush-mounted in a drylined wall, fed by pre-wired 3G2.5 mm² ICTA conduit (8 m on average). Connection and testing included.",
+      "composants": [
+        {
+          "code": "ELEC-PC16",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-67",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ICTA-PF25",
+          "quantite": "8",
+          "perte": "5"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "0,75"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-OUV-PL",
+      "designation": "Single-switched lighting point",
+      "nature": "ouvrage",
+      "famille": "Electrical/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a ceiling lighting point controlled by one switch: DCL box and lampholder, switch flush-mounted in a drylined wall, pre-wired 3G1.5 mm² ICTA conduit (10 m on average). Light fitting not included.",
+      "composants": [
+        {
+          "code": "ELEC-INT-VV",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-67",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-DCL",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-DCL",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ICTA-PF15",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-OUV-TAB",
+      "designation": "Fitted 2-row consumer unit (two-bedroom home)",
+      "nature": "ouvrage",
+      "famille": "Electrical/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply, fitting and connection of a 2-row consumer unit: 40 A 30 mA type A and type AC RCDs, 11 circuit breakers (3 × 10 A, 5 × 16 A, 2 × 20 A, 1 × 32 A), busbars. Circuit labelling and testing included; removal of the old consumer unit not included.",
+      "composants": [
+        {
+          "code": "ELEC-TAB-2R",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ID40-A",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ID40-AC",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-DIS-10",
+          "quantite": "3"
+        },
+        {
+          "code": "ELEC-DIS-16",
+          "quantite": "5"
+        },
+        {
+          "code": "ELEC-DIS-20",
+          "quantite": "2"
+        },
+        {
+          "code": "ELEC-DIS-32",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-PEIGNE",
+          "quantite": "2"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "6"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

@@ -1,0 +1,431 @@
+{
+  "_commentaire": "Masonry, structural work starter catalogue: indicative prices, to be adjusted. Amounts in euros; quantities and multipliers written French-style (decimal comma). Labour and composite items at 10% VAT (renovation of a dwelling more than 2 years old), to be adjusted to the site.",
+  "proprietes": [],
+  "ecoContributions": [
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MAC-SAC",
+      "libelle": "Binder, mortar or render in a 25 to 35 kg bag (indicative)",
+      "montant": "0,05"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MAC-BLOC",
+      "libelle": "Concrete block or brick, each (indicative)",
+      "montant": "0,01"
+    }
+  ],
+  "familles": [
+    {
+      "code": "MAC",
+      "chemin": "Masonry",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_LIANT",
+      "chemin": "Masonry/Binders, mortars and renders",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_BLOC",
+      "chemin": "Masonry/Blocks and bricks",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_BETON",
+      "chemin": "Masonry/Concrete and reinforcement",
+      "coefficient": "1,25",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_GRAV",
+      "chemin": "Masonry/Rubble and hire",
+      "tva": "10"
+    },
+    {
+      "code": "MAC_MO",
+      "chemin": "Masonry/Labour",
+      "tva": "10"
+    },
+    {
+      "code": "MAC_OUV",
+      "chemin": "Masonry/Composite items",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "MAC-CIM-35",
+      "designation": "Grey cement CEM II/B 32.5 R, 35 kg bag",
+      "nature": "fourniture",
+      "famille": "Masonry/Binders, mortars and renders",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-CHAUX-25",
+      "designation": "Natural hydraulic lime NHL 3.5, 25 kg bag",
+      "nature": "fourniture",
+      "famille": "Masonry/Binders, mortars and renders",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,9",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-MORT-35",
+      "designation": "Ready-to-mix masonry mortar, 35 kg bag",
+      "nature": "fourniture",
+      "famille": "Masonry/Binders, mortars and renders",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-ENDUIT-MONO",
+      "designation": "Coloured one-coat façade render, 25 kg bag",
+      "nature": "fourniture",
+      "famille": "Masonry/Binders, mortars and renders",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "13,8",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-SABLE-BB",
+      "designation": "Washed sand 0/4, bulk bag of about 1 t",
+      "nature": "fourniture",
+      "famille": "Masonry/Binders, mortars and renders",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "62",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-GRAV-BB",
+      "designation": "Concrete aggregate 4/20, bulk bag of about 1 t",
+      "nature": "fourniture",
+      "famille": "Masonry/Binders, mortars and renders",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "64",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-BLOC-20",
+      "designation": "Hollow concrete block 20 × 20 × 50 cm, B40",
+      "nature": "fourniture",
+      "famille": "Masonry/Blocks and bricks",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1,75",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BLOC-15",
+      "designation": "Hollow concrete block 15 × 20 × 50 cm, B40",
+      "nature": "fourniture",
+      "famille": "Masonry/Blocks and bricks",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1,45",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BLOC-U20",
+      "designation": "U-block for ring beams 20 × 20 × 50 cm",
+      "nature": "fourniture",
+      "famille": "Masonry/Blocks and bricks",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BRIQ-20",
+      "designation": "Hollow clay brick 20 × 30 × 50 cm",
+      "nature": "fourniture",
+      "famille": "Masonry/Blocks and bricks",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,8",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-LINTEAU-140",
+      "designation": "Prestressed concrete lintel 20 × 9 cm, 1.40 m long",
+      "nature": "fourniture",
+      "famille": "Masonry/Blocks and bricks",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-BPE-C25",
+      "designation": "Ready-mixed concrete C25/30 delivered by truck mixer (per m³)",
+      "nature": "fourniture",
+      "famille": "Masonry/Concrete and reinforcement",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "148",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-TS-ST25",
+      "designation": "Welded mesh ST 25 C, 2.40 × 6.00 m sheet",
+      "nature": "fourniture",
+      "famille": "Masonry/Concrete and reinforcement",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "49",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-HA-10",
+      "designation": "High-bond steel bar (HA) Ø 10, 6 m long",
+      "nature": "fourniture",
+      "famille": "Masonry/Concrete and reinforcement",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "5,8",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-HA-12",
+      "designation": "High-bond steel bar (HA) Ø 12, 6 m long",
+      "nature": "fourniture",
+      "famille": "Masonry/Concrete and reinforcement",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-CHAIN-8",
+      "designation": "Ring beam reinforcement cage 4 HA 8, 15 × 15 cm links, 6 m long",
+      "nature": "fourniture",
+      "famille": "Masonry/Concrete and reinforcement",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "15,5",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-POLYANE",
+      "designation": "Polyethylene membrane 150 µm under slab (per m²)",
+      "nature": "fourniture",
+      "famille": "Masonry/Concrete and reinforcement",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "0,45",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-BENNE-8",
+      "designation": "Rubble skip hire 8 m³ (delivery, collection and disposal)",
+      "nature": "prestation",
+      "famille": "Masonry/Rubble and hire",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "380",
+      "prixVente": "470"
+    },
+    {
+      "code": "MAC-EVAC-GRAV",
+      "designation": "Rubble removal to a sorting centre, loading included (per m³)",
+      "nature": "prestation",
+      "famille": "Masonry/Rubble and hire",
+      "unite": "m³",
+      "tva": "10",
+      "prixAchat": "42",
+      "prixVente": "78"
+    },
+    {
+      "code": "MAC-LOC-BET",
+      "designation": "Electric cement mixer hire 160 L (per day)",
+      "nature": "prestation",
+      "famille": "Masonry/Rubble and hire",
+      "unite": "j",
+      "tva": "10",
+      "prixAchat": "18",
+      "prixVente": "32"
+    },
+    {
+      "code": "MAC-MO",
+      "designation": "Bricklayer labour",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Masonry/Labour",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "36",
+      "prixVente": "52"
+    },
+    {
+      "code": "MAC-MO-AIDE",
+      "designation": "Bricklayer's labourer",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Masonry/Labour",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "28",
+      "prixVente": "42"
+    },
+    {
+      "code": "MAC-DEP",
+      "designation": "Travel and site set-up",
+      "nature": "prestation",
+      "famille": "Masonry/Labour",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "30",
+      "prixVente": "65"
+    },
+    {
+      "code": "MAC-OUV-MUR20",
+      "designation": "20 cm concrete block wall",
+      "nature": "ouvrage",
+      "famille": "Masonry/Composite items",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Supply and laying of 20 × 20 × 50 cm hollow concrete blocks in mortar, 1 cm joints, on an existing foundation. Ring beams, lintels and render not included.",
+      "composants": [
+        {
+          "code": "MAC-BLOC-20",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-MORT-35",
+          "quantite": "0,5"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,8"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "MAC-OUV-DALLE12",
+      "designation": "12 cm reinforced concrete ground-bearing slab",
+      "nature": "ouvrage",
+      "famille": "Masonry/Composite items",
+      "unite": "m²",
+      "tva": "10",
+      "description": "12 cm C25/30 concrete slab on existing compacted hardcore: polyethylene membrane, ST 25 C welded mesh, pouring and floating, concrete delivered by truck mixer. Excavation and hardcore not included.",
+      "composants": [
+        {
+          "code": "MAC-BPE-C25",
+          "quantite": "0,12",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-TS-ST25",
+          "quantite": "0,08",
+          "perte": "10"
+        },
+        {
+          "code": "MAC-POLYANE",
+          "quantite": "1",
+          "perte": "15"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,6"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,5"
+        }
+      ]
+    },
+    {
+      "code": "MAC-OUV-ENDUIT",
+      "designation": "One-coat façade render",
+      "nature": "ouvrage",
+      "famille": "Masonry/Composite items",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Coloured one-coat render applied in a single pass of about 15 mm on blockwork, scraped finish. Scaffolding and protection not included.",
+      "composants": [
+        {
+          "code": "MAC-ENDUIT-MONO",
+          "quantite": "0,9",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,45"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,35"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

@@ -96,7 +96,10 @@ export interface Exercice {
 
 export interface TauxTva {
   id: number;
+  /** Libellé français : le champ du formulaire. */
   libelle: string;
+  /** Libellé dans la langue de l'interface (listes, choix) : sa traduction si elle existe. */
+  libelleAffiche?: string;
   /** Centièmes de pourcent. */
   taux: number;
   compteCollecte: string | null;
@@ -157,7 +160,10 @@ export interface MoyenPaiement {
 
 export interface ConditionPaiement {
   id: number | null;
+  /** Libellé français : le champ du formulaire. */
   libelle: string;
+  /** Libellé dans la langue de l'interface (listes, choix) : sa traduction si elle existe. */
+  libelleAffiche?: string;
   jours: number;
   finDeMois: boolean;
   jourDuMois: number | null;

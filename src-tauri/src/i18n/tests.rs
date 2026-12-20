@@ -117,3 +117,18 @@ fn message_de_declencheur_traduit_a_l_execution() {
     assert!(traduire_texte(Langue::Pseudo, &message).starts_with("⟦Un document"));
 }
 
+
+#[test]
+fn langue_du_systeme() {
+    // Identifiants de langue Windows : la variante régionale ne compte pas.
+    assert_eq!(depuis_langid(0x040c), Some(Langue::Fr)); // fr-FR
+    assert_eq!(depuis_langid(0x080c), Some(Langue::Fr)); // fr-BE
+    assert_eq!(depuis_langid(0x0809), Some(Langue::EnGb)); // en-GB
+    assert_eq!(depuis_langid(0x0409), Some(Langue::EnGb)); // en-US
+    assert_eq!(depuis_langid(0x0c0a), Some(Langue::EsEs)); // es-ES
+    assert_eq!(depuis_langid(0x080a), Some(Langue::EsEs)); // es-MX
+    assert_eq!(depuis_langid(0x0407), None); // de-DE
+    assert_eq!(depuis_langid(0x0816), None); // pt-PT
+    // Sur la machine de test : une langue proposée ou rien, jamais la pseudo-langue.
+    assert_ne!(langue_systeme(), Some(Langue::Pseudo));
+}

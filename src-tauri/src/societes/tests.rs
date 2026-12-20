@@ -420,3 +420,91 @@ fn copie_refusee_sans_dossier_laisse() {
     assert_eq!(registre.societes.len(), 1);
     assert_eq!(fs::read_dir(e.dossier_donnees.join("Societes")).map(|d| d.count()).unwrap_or(0), 0, "aucun dossier laissé");
 }
+
+#[test]
+fn nouvelle_societe_dans_la_langue_de_l_interface() {
+    use crate::i18n::Langue;
+    let d = DossierTemp::new("langue");
+    let e = d.emplacements();
+    let mut registre = Registre::charger(&e.dossier_donnees);
+    let p = principale(&e, &registre);
+    let source = ouvrir_base(&p, false).unwrap();
+    let unite = |conn: &Connection| -> String { conn.query_row("SELECT libelle FROM unites WHERE code = 'h'", [], |r| r.get(0)).unwrap() };
+    let anglais = crate::commun::textes_standard::libelles(Langue::EnGb);
+    let heure = anglais.iter().find(|l| l.table == "unites" && l.cle == crate::commun::textes_standard::Cle::Code("h")).unwrap().texte.clone();
+    assert_eq!(unite(&source), "heure", "la principale reste en français");
+
+    // Nouvelle société, interface en anglais : ses libellés par défaut en anglais.
+    let (neuve, _) = creer_en(&e, &mut registre, "English Ltd", None, Langue::EnGb).unwrap();
+    let conn = Connection::open(e.chemin_base(&neuve)).unwrap();
+    assert_eq!(unite(&conn), heure);
+    let catalogue: String = conn.query_row("SELECT nom FROM catalogues WHERE type = 'propre'", [], |r| r.get(0)).unwrap();
+    assert_ne!(catalogue, "Mes articles");
+    // Les textes configurables gardent leur français ; leurs traductions viennent à l'ouverture.
+    let taux: String = conn.query_row("SELECT libelle FROM taux_tva WHERE id = 1", [], |r| r.get(0)).unwrap();
+    assert_eq!(taux, "TVA 20 %");
+
+    // Copie d'une société : les libellés de la source.
+    let (copie, _) = creer_en(&e, &mut registre, "Copie", Some((&p.chemin_base, "Principale")), Langue::EnGb).unwrap();
+    let conn = Connection::open(e.chemin_base(&copie)).unwrap();
+    assert_eq!(unite(&conn), "heure");
+
+    // À l'ouverture, les traductions des textes standard sont posées.
+    let ouverte = ouvrir_base(&e.societe(&neuve), false).unwrap();
+    assert!(compter(&ouverte, "SELECT count(*) FROM textes_traduits WHERE francais_standard IS NOT NULL") > 0);
+}
+
+#[test]
+fn langue_du_premier_lancement() {
+    use crate::i18n::Langue;
+    let d = DossierTemp::new("langue-demarrage");
+    let e = d.emplacements();
+
+    // Premier lancement : la langue du système, écrite au registre avant la création de la base.
+    let mut registre = Registre::charger(&e.dossier_donnees);
+    assert_eq!(langue_de_demarrage(&e, &mut registre, || Some(Langue::EsEs)), Langue::EsEs);
+    assert_eq!(Registre::charger(&e.dossier_donnees).langue.as_deref(), Some("es-ES"));
+    // Ensuite, celle du registre, quel que soit le système.
+    assert_eq!(langue_de_demarrage(&e, &mut registre, || Some(Langue::EnGb)), Langue::EsEs);
+
+    // Langue du système non proposée (ou pseudo-langue) : le français.
+    let mut registre = Registre::default();
+    assert_eq!(langue_de_demarrage(&e, &mut registre, || None), Langue::Fr);
+    let mut registre = Registre::default();
+    assert_eq!(langue_de_demarrage(&e, &mut registre, || Some(Langue::Pseudo)), Langue::Fr);
+
+    // Installation d'avant le choix de la langue (une base existe, registre sans langue) : le français.
+    let mut registre = Registre::default();
+    drop(ouvrir_base(&principale(&e, &registre), false).unwrap());
+    assert_eq!(langue_de_demarrage(&e, &mut registre, || Some(Langue::EnGb)), Langue::Fr);
+    assert_eq!(registre.langue.as_deref(), Some("fr"));
+}
+
+#[test]
+fn langue_changee_dans_une_societe_vierge() {
+    use crate::commun::textes_standard::{libelles, Cle};
+    use crate::i18n::Langue;
+    let conn = crate::db::ouvrir_en_memoire();
+    let unite = |conn: &Connection| -> String { conn.query_row("SELECT libelle FROM unites WHERE code = 'h'", [], |r| r.get(0)).unwrap() };
+    let heure = |l: Langue| libelles(l).into_iter().find(|x| x.table == "unites" && x.cle == Cle::Code("h")).unwrap().texte;
+
+    // Base neuve : vierge, ses libellés suivent la langue, aller et retour.
+    assert!(societe_vierge(&conn).unwrap());
+    assert!(relocaliser_si_vierge(&conn, Langue::EnGb).unwrap());
+    assert_eq!(unite(&conn), heure(Langue::EnGb));
+    assert!(relocaliser_si_vierge(&conn, Langue::EsEs).unwrap());
+    assert_eq!(unite(&conn), heure(Langue::EsEs));
+    assert!(relocaliser_si_vierge(&conn, Langue::Fr).unwrap());
+    assert_eq!(unite(&conn), "heure");
+
+    // Un client saisi : la société n'est plus vierge, rien ne change.
+    ajouter_client(&conn, "Dupont");
+    assert!(!societe_vierge(&conn).unwrap());
+    assert!(!relocaliser_si_vierge(&conn, Langue::EnGb).unwrap());
+    assert_eq!(unite(&conn), "heure");
+
+    // Assistant terminé : plus vierge non plus.
+    let conn = crate::db::ouvrir_en_memoire();
+    conn.execute("UPDATE societe SET configuree = 1", []).unwrap();
+    assert!(!societe_vierge(&conn).unwrap());
+}

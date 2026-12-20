@@ -1,0 +1,522 @@
+{
+  "_commentaire": "Catálogo inicial Yesería, aislamiento, pintura: precios orientativos, que deben adaptarse. Importes en euros; cantidades y coeficientes escritos a la francesa (coma decimal). Mano de obra y partidas al 10 % de IVA (reforma de una vivienda de más de 2 años), que debe adaptarse a la obra.",
+  "proprietes": [
+    {
+      "code": "resistance_r",
+      "nom": "Resistencia térmica R (m²·K/W)",
+      "groupe": "Aislamiento",
+      "type": "nombre",
+      "min": "0",
+      "max": "15",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PP-PLAQ",
+      "libelle": "Placa de yeso laminado, por m² (orientativo)",
+      "montant": "0,03"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PP-ISOL",
+      "libelle": "Aislante de lana mineral, por m² (orientativo)",
+      "montant": "0,02"
+    }
+  ],
+  "familles": [
+    {
+      "code": "PP",
+      "chemin": "Yesería, aislamiento, pintura",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PP_PLAQ",
+      "chemin": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PP_ISOL",
+      "chemin": "Yesería, aislamiento, pintura/Aislamiento",
+      "coefficient": "1,3",
+      "tva": "20",
+      "proprietes": [
+        "resistance_r"
+      ]
+    },
+    {
+      "code": "PP_PREP",
+      "chemin": "Yesería, aislamiento, pintura/Preparación y protección",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "PP_PEINT",
+      "chemin": "Yesería, aislamiento, pintura/Pinturas",
+      "coefficient": "1,4",
+      "tva": "20"
+    },
+    {
+      "code": "PP_MO",
+      "chemin": "Yesería, aislamiento, pintura/Mano de obra",
+      "tva": "10"
+    },
+    {
+      "code": "PP_OUV",
+      "chemin": "Yesería, aislamiento, pintura/Partidas",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "PP-BA13",
+      "designation": "Placa de yeso laminado BA13 estándar 2,50 × 1,20 m (por m²)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,35",
+      "perte": "10",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-PLAQ"
+        }
+      ]
+    },
+    {
+      "code": "PP-BA13-H",
+      "designation": "Placa de yeso laminado BA13 hidrófuga H1 2,50 × 1,20 m (por m²)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "4,7",
+      "coefficient": "1,35",
+      "perte": "10",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-PLAQ"
+        }
+      ]
+    },
+    {
+      "code": "PP-RAIL-48",
+      "designation": "Canal R48 de acero galvanizado, longitud 3 m",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,4",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-MONT-48",
+      "designation": "Montante M48 de acero galvanizado, longitud 2,50 m",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,7",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-FOUR-530",
+      "designation": "Maestra F530 de acero galvanizado, longitud 3 m",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-APPUI",
+      "designation": "Apoyo intermedio regulable para maestra F530",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,55",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-VIS-25",
+      "designation": "Tornillos TTPC 25 mm para placa de yeso (caja de 1000)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "boîte",
+      "tva": "20",
+      "prixAchat": "14",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-BANDE",
+      "designation": "Cinta de juntas de papel microperforada, rollo de 150 m",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,8",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-ENDUIT-JT",
+      "designation": "Pasta de juntas en polvo, fraguado 3 h (por kg)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Placas, perfilería y juntas",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "1,05",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-LV-45",
+      "designation": "Lana de vidrio 45 mm para tabique, R 1,1 (por m²)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Aislamiento",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "1,1"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LV-100",
+      "designation": "Lana de vidrio GR 32 100 mm con papel kraft, R 3,15 (por m²)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Aislamiento",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "5,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "3,15"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LV-120",
+      "designation": "Lana de vidrio GR 32 120 mm con papel kraft, R 3,75 (por m²)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Aislamiento",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "6,9",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "3,75"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LR-100",
+      "designation": "Panel de lana de roca 100 mm, R 2,9 (por m²)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Aislamiento",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "9,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "2,9"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-ENDUIT-LIS",
+      "designation": "Pasta de alisado, cubo de 25 kg (por kg)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Preparación y protección",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "1,3",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-RUBAN",
+      "designation": "Cinta de carrocero 48 mm × 50 m",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Preparación y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,6",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-BACHE",
+      "designation": "Lona de protección de polietileno 4 × 5 m",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Preparación y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,3",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-IMP",
+      "designation": "Imprimación acrílica, blanca (por litro)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Pinturas",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-ACR-MAT",
+      "designation": "Pintura acrílica mate, blanca, paredes y techos (por litro)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Pinturas",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "6,1",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-ACR-VEL",
+      "designation": "Pintura acrílica satinada, blanca, paredes (por litro)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Pinturas",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-FACADE",
+      "designation": "Pintura de fachada acrílica de siloxano (por litro)",
+      "nature": "fourniture",
+      "famille": "Yesería, aislamiento, pintura/Pinturas",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "9,6",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-MO-PLAQ",
+      "designation": "Mano de obra de instalador de placas de yeso",
+      "description": "IVA al 10 %: obras en una vivienda terminada hace más de 2 años; 20 % para un local profesional o una vivienda nueva.",
+      "nature": "main_oeuvre",
+      "famille": "Yesería, aislamiento, pintura/Mano de obra",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "34",
+      "prixVente": "50"
+    },
+    {
+      "code": "PP-MO-PEINT",
+      "designation": "Mano de obra de pintor",
+      "description": "IVA al 10 %: obras en una vivienda terminada hace más de 2 años; 20 % para un local profesional o una vivienda nueva.",
+      "nature": "main_oeuvre",
+      "famille": "Yesería, aislamiento, pintura/Mano de obra",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "32",
+      "prixVente": "47"
+    },
+    {
+      "code": "PP-DEP",
+      "designation": "Desplazamiento (zona 1)",
+      "nature": "prestation",
+      "famille": "Yesería, aislamiento, pintura/Mano de obra",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "PP-OUV-CL72",
+      "designation": "Tabique 72/48 con aislamiento",
+      "nature": "ouvrage",
+      "famille": "Yesería, aislamiento, pintura/Partidas",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Tabique de distribución 72/48: canales y montantes M48 cada 60 cm, una placa BA13 por cada cara, lana de vidrio de 45 mm, tornillos, cintas y juntas. Listo para pintar; altura de hasta 2,60 m.",
+      "composants": [
+        {
+          "code": "PP-BA13",
+          "quantite": "2",
+          "perte": "10"
+        },
+        {
+          "code": "PP-RAIL-48",
+          "quantite": "0,27"
+        },
+        {
+          "code": "PP-MONT-48",
+          "quantite": "0,7"
+        },
+        {
+          "code": "PP-LV-45",
+          "quantite": "1",
+          "perte": "5"
+        },
+        {
+          "code": "PP-VIS-25",
+          "quantite": "0,03"
+        },
+        {
+          "code": "PP-BANDE",
+          "quantite": "0,01"
+        },
+        {
+          "code": "PP-ENDUIT-JT",
+          "quantite": "0,6"
+        },
+        {
+          "code": "PP-MO-PLAQ",
+          "quantite": "0,7"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-DOUB",
+      "designation": "Trasdosado aislante de lana de vidrio 120 mm sobre maestras",
+      "nature": "ouvrage",
+      "famille": "Yesería, aislamiento, pintura/Partidas",
+      "unite": "m²",
+      "tva": "5,5",
+      "description": "Trasdosado de los muros que dan al exterior: maestras F530 sobre apoyos intermedios, lana de vidrio GR 32 de 120 mm (R 3,75), placa BA13, tornillos, cintas y juntas. Listo para pintar. IVA al 5,5 %: aislamiento térmico de una vivienda terminada hace más de 2 años (artículo 278-0 bis A del CGI, Código General de Impuestos francés; R ≥ 3,7 m²·K/W para los muros); en caso contrario, IVA al 10 %.",
+      "composants": [
+        {
+          "code": "PP-BA13",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "PP-FOUR-530",
+          "quantite": "0,6"
+        },
+        {
+          "code": "PP-APPUI",
+          "quantite": "1,5"
+        },
+        {
+          "code": "PP-LV-120",
+          "quantite": "1",
+          "perte": "5"
+        },
+        {
+          "code": "PP-VIS-25",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-BANDE",
+          "quantite": "0,005"
+        },
+        {
+          "code": "PP-ENDUIT-JT",
+          "quantite": "0,35"
+        },
+        {
+          "code": "PP-MO-PLAQ",
+          "quantite": "0,6"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-PEINT",
+      "designation": "Pintura de paredes, 2 manos, acrílica satinada",
+      "nature": "ouvrage",
+      "famille": "Yesería, aislamiento, pintura/Partidas",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Protección de suelos, emplastecido y lijado ligero, una mano de imprimación y dos manos de pintura acrílica satinada blanca sobre paredes en buen estado.",
+      "composants": [
+        {
+          "code": "PP-BACHE",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-RUBAN",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-ENDUIT-LIS",
+          "quantite": "0,3"
+        },
+        {
+          "code": "PP-IMP",
+          "quantite": "0,1"
+        },
+        {
+          "code": "PP-ACR-VEL",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-MO-PEINT",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-PLAF",
+      "designation": "Pintura de techo, 2 manos, acrílica mate",
+      "nature": "ouvrage",
+      "famille": "Yesería, aislamiento, pintura/Partidas",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Protección de suelos y paredes, emplastecido y lijado ligero, una mano de imprimación y dos manos de pintura acrílica mate blanca sobre techo en buen estado.",
+      "composants": [
+        {
+          "code": "PP-BACHE",
+          "quantite": "0,03"
+        },
+        {
+          "code": "PP-RUBAN",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-ENDUIT-LIS",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-IMP",
+          "quantite": "0,1"
+        },
+        {
+          "code": "PP-ACR-MAT",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-MO-PEINT",
+          "quantite": "0,45"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

@@ -3,16 +3,18 @@
 //! informatique (PC assemblé), cycles (vélo sur mesure), et les métiers du bâtiment
 //! (électricité, plomberie, chauffage, maçonnerie, plâtrerie-peinture : articles et ouvrages,
 //! sans produit configurable). Plusieurs s'installent côte à côte. Une base neuve ne reçoit
-//! rien d'office.
+//! rien d'office. Les articles et les questions arrivent dans la langue de l'interface.
 
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
+use super::exemple::{fichier_traduit, FichierTraduit};
 use crate::configurateur::exemple::{self as exemples, Exemple};
 use crate::db::Db;
-use crate::tr;
 use crate::error::Resultat;
+use crate::i18n::{langue_interface, Langue};
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -43,13 +45,13 @@ impl Depart {
     }
 
     /// Catalogue d'articles d'un métier du bâtiment (format de catalogue-exemple.json).
-    fn donnees(self) -> Option<&'static str> {
+    pub(crate) fn donnees(self) -> Option<FichierTraduit> {
         match self {
-            Self::Electricite => Some(include_str!("../../donnees/catalogue-electricite.json")),
-            Self::Plomberie => Some(include_str!("../../donnees/catalogue-plomberie.json")),
-            Self::Chauffage => Some(include_str!("../../donnees/catalogue-chauffage.json")),
-            Self::Maconnerie => Some(include_str!("../../donnees/catalogue-maconnerie.json")),
-            Self::PlatreriePeinture => Some(include_str!("../../donnees/catalogue-platrerie-peinture.json")),
+            Self::Electricite => Some(fichier_traduit!("catalogue-electricite")),
+            Self::Plomberie => Some(fichier_traduit!("catalogue-plomberie")),
+            Self::Chauffage => Some(fichier_traduit!("catalogue-chauffage")),
+            Self::Maconnerie => Some(fichier_traduit!("catalogue-maconnerie")),
+            Self::PlatreriePeinture => Some(fichier_traduit!("catalogue-platrerie-peinture")),
             Self::Menuiserie | Self::Informatique | Self::Cycles => None,
         }
     }
@@ -63,8 +65,14 @@ pub struct BilanDepart {
     pub produits_configurables: usize,
 }
 
-/// Installe un catalogue de départ ; refusé si l'un de ses codes est déjà pris (déjà installé).
+/// Installe un catalogue de départ dans la langue de l'interface ; refusé si l'un de ses codes
+/// est déjà pris (déjà installé).
 pub fn installer(conn: &mut Connection, depart: Depart) -> Resultat<BilanDepart> {
+    installer_en(conn, depart, langue_interface())
+}
+
+/// Installe un catalogue de départ dans une langue (repli sur le français).
+pub fn installer_en(conn: &mut Connection, depart: Depart, langue: Langue) -> Resultat<BilanDepart> {
     let avant: i64 = conn.query_row(
         "SELECT count(*) FROM articles WHERE catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')",
         [],
@@ -72,18 +80,18 @@ pub fn installer(conn: &mut Connection, depart: Depart) -> Resultat<BilanDepart>
     )?;
     let exemple = match depart {
         Depart::Menuiserie => {
-            super::exemple::installer(conn)?;
+            super::exemple::installer_en(conn, langue)?;
             Some(Exemple::Fenetre)
         }
         Depart::Informatique => Some(Exemple::Pc),
         Depart::Cycles => Some(Exemple::Velo),
         _ => None,
     };
-    if let Some(json) = depart.donnees() {
-        super::exemple::installer_donnees(conn, &depart.nom(), json)?;
+    if let Some(fichier) = depart.donnees() {
+        super::exemple::installer_donnees(conn, &depart.nom(), fichier.dans(langue))?;
     }
     if let Some(exemple) = exemple {
-        exemples::installer_exemple(conn, exemple)?;
+        exemples::installer_exemple_en(conn, exemple, langue)?;
     }
     let apres: i64 = conn.query_row(
         "SELECT count(*) FROM articles WHERE catalogue_id = (SELECT id FROM catalogues WHERE type = 'propre')",
@@ -107,25 +115,44 @@ mod tests {
         conn.query_row("SELECT count(*) FROM articles", [], |r| r.get(0)).unwrap()
     }
 
+    const LANGUES: [Langue; 3] = [Langue::Fr, Langue::EnGb, Langue::EsEs];
+
+    /// Le même scénario dans chaque langue des données.
     #[test]
     fn catalogues_de_depart() {
-        // Une base neuve est vide.
-        let mut conn = ouvrir_en_memoire();
-        assert_eq!(articles(&conn), 0);
-        let b = installer(&mut conn, Depart::Menuiserie).unwrap();
-        assert_eq!((b.nom.as_str(), b.articles as i64), ("Menuiserie", articles(&conn)));
-        assert!(conn.query_row("SELECT EXISTS (SELECT 1 FROM articles WHERE code = 'FEN-BOIS-SM')", [], |r| r.get::<_, bool>(0)).unwrap());
-        // Le catalogue de menuiserie se refuse sur un catalogue qui a déjà des articles.
-        assert!(installer(&mut conn, Depart::Menuiserie).is_err());
-        // Informatique et cycles s'ajoutent à tout catalogue.
-        let pc = installer(&mut conn, Depart::Informatique).unwrap();
-        assert_eq!(pc.articles, 26, "25 composants et le PC");
-        let velo = installer(&mut conn, Depart::Cycles).unwrap();
-        assert_eq!(velo.articles, 14, "13 pièces et le vélo");
+        for langue in LANGUES {
+            // Une base neuve est vide.
+            let mut conn = ouvrir_en_memoire();
+            assert_eq!(articles(&conn), 0);
+            let b = installer_en(&mut conn, Depart::Menuiserie, langue).unwrap();
+            assert_eq!((b.nom.as_str(), b.articles as i64), ("Menuiserie", articles(&conn)), "{langue:?}");
+            assert!(conn.query_row("SELECT EXISTS (SELECT 1 FROM articles WHERE code = 'FEN-BOIS-SM')", [], |r| r.get::<_, bool>(0)).unwrap());
+            // Le catalogue de menuiserie se refuse sur un catalogue qui a déjà des articles.
+            assert!(installer_en(&mut conn, Depart::Menuiserie, langue).is_err());
+            // Informatique et cycles s'ajoutent à tout catalogue.
+            let pc = installer_en(&mut conn, Depart::Informatique, langue).unwrap();
+            assert_eq!(pc.articles, 26, "{langue:?} : 25 composants et le PC");
+            let velo = installer_en(&mut conn, Depart::Cycles, langue).unwrap();
+            assert_eq!(velo.articles, 14, "{langue:?} : 13 pièces et le vélo");
 
-        let mut seul = ouvrir_en_memoire();
-        let pc = installer(&mut seul, Depart::Informatique).unwrap();
-        assert_eq!(pc.articles as i64, articles(&seul));
+            let mut seul = ouvrir_en_memoire();
+            let pc = installer_en(&mut seul, Depart::Informatique, langue).unwrap();
+            assert_eq!(pc.articles as i64, articles(&seul));
+        }
+    }
+
+    /// Les désignations arrivent dans la langue demandée.
+    #[test]
+    fn catalogue_dans_la_langue_demandee() {
+        let designation = |langue| {
+            let mut conn = ouvrir_en_memoire();
+            installer_en(&mut conn, Depart::Electricite, langue).unwrap();
+            conn.query_row("SELECT designation FROM articles WHERE code = 'ELEC-MO'", [], |r| r.get::<_, String>(0)).unwrap()
+        };
+        assert_eq!(designation(Langue::Fr), "Main-d'œuvre électricien");
+        assert_eq!(designation(Langue::EnGb), "Electrician labour");
+        assert_eq!(designation(Langue::EsEs), "Mano de obra de electricista");
+        assert_eq!(designation(Langue::Pseudo), "Main-d'œuvre électricien", "repli sur le français");
     }
 
     const BATIMENT: [Depart; 6] =
@@ -136,10 +163,16 @@ mod tests {
     /// n'importe quel ordre.
     #[test]
     fn catalogues_des_metiers_du_batiment() {
+        for langue in LANGUES {
+            metiers_du_batiment(langue);
+        }
+    }
+
+    fn metiers_du_batiment(langue: Langue) {
         use crate::catalogue::{repo, Nature};
         for depart in &BATIMENT[1..] {
             let mut conn = ouvrir_en_memoire();
-            let b = installer(&mut conn, *depart).unwrap();
+            let b = installer_en(&mut conn, *depart, langue).unwrap();
             assert_eq!(b.articles as i64, articles(&conn), "{depart:?}");
             assert!((20..=40).contains(&b.articles), "{depart:?} : {} articles", b.articles);
             assert_eq!(b.produits_configurables, 0);
@@ -151,13 +184,13 @@ mod tests {
             assert!(ouvrages.len() >= 2, "{depart:?} : ouvrages");
             assert!(ouvrages.iter().all(|o| o.cout > 0), "{depart:?} : ouvrages chiffrés par leurs composants");
 
-            let refus = installer(&mut conn, *depart).unwrap_err().to_string();
+            let refus = installer_en(&mut conn, *depart, langue).unwrap_err().to_string();
             assert!(refus.contains("déjà installé"), "{refus}");
             assert_eq!(articles(&conn), b.articles as i64, "rien d'écrit");
         }
         for ordre in [BATIMENT.to_vec(), BATIMENT.iter().rev().copied().collect()] {
             let mut conn = ouvrir_en_memoire();
-            let total: usize = ordre.iter().map(|d| installer(&mut conn, *d).unwrap().articles).sum();
+            let total: usize = ordre.iter().map(|d| installer_en(&mut conn, *d, langue).unwrap().articles).sum();
             assert_eq!(total as i64, articles(&conn));
         }
     }

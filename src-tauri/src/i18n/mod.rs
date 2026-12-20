@@ -108,6 +108,47 @@ impl rusqlite::types::FromSql for Langue {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Langue du système (premier lancement)
+// ---------------------------------------------------------------------------
+
+/// Langue d'affichage du système, si c'est le français, l'anglais ou l'espagnol : sous Windows,
+/// la langue d'interface de l'utilisateur (pas le format régional : un anglophone installé en
+/// France a souvent un Windows en anglais avec des formats français). Sert de langue de
+/// l'interface au tout premier lancement (`societes::langue_de_demarrage`).
+pub fn langue_systeme() -> Option<Langue> {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            // Sans argument ni pointeur : sûre à appeler.
+            safe fn GetUserDefaultUILanguage() -> u16;
+        }
+        depuis_langid(GetUserDefaultUILanguage())
+    }
+    #[cfg(not(windows))]
+    {
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .filter_map(|v| std::env::var(v).ok())
+            .find(|v| !v.trim().is_empty())
+            .and_then(|v| Langue::depuis_code(&v))
+            .filter(|l| *l != Langue::Pseudo)
+    }
+}
+
+/// Une langue depuis un identifiant de langue Windows (`LANGID`) : sa langue principale (10 bits
+/// de poids faible), quelle que soit la variante régionale.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn depuis_langid(langid: u16) -> Option<Langue> {
+    match langid & 0x3ff {
+        0x0c => Some(Langue::Fr),
+        0x09 => Some(Langue::EnGb),
+        0x0a => Some(Langue::EsEs),
+        _ => None,
+    }
+}
+
 static LANGUE_INTERFACE: AtomicU8 = AtomicU8::new(0);
 
 /// Langue de l'interface (français tant qu'elle n'est pas lue dans le registre).

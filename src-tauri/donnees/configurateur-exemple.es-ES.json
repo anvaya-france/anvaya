@@ -1,0 +1,339 @@
+{
+  "format": "anvaya-configurateur",
+  "version": 1,
+  "modele": "FEN-BOIS",
+  "familles": [{"code": "MENU_EXT", "nom": "Carpintería exterior", "tva": "20"}],
+  "articles": [
+    {
+      "code": "POI-FEN-STD",
+      "designation": "Manilla de ventana estándar",
+      "nature": "fourniture",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6",
+      "prixVente": "12"
+    },
+    {
+      "code": "POI-FEN-CLE",
+      "designation": "Manilla de ventana con llave",
+      "nature": "fourniture",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "13",
+      "prixVente": "27"
+    },
+    {
+      "code": "MO-POSE",
+      "designation": "Mano de obra de instalación",
+      "nature": "main_oeuvre",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "34",
+      "prixVente": "55"
+    }
+  ],
+  "variables": [
+    {"code": "dessin_couleur", "type": "texte", "description": "Tono de la madera, para el dibujo (#RRGGBB)."},
+    {"code": "dessin_couleur_int", "type": "texte", "description": "Color interior, para el dibujo."},
+    {"code": "dessin_couleur_ext", "type": "texte", "description": "Color exterior, para el dibujo."},
+    {"code": "dessin_vantaux", "type": "nombre", "description": "Número de hojas."},
+    {"code": "dessin_ouverture", "type": "texte", "description": "Apertura de una hoja, para el dibujo."},
+    {
+      "code": "dessin_imposte_hauteur",
+      "type": "nombre",
+      "expression": "if(imposte <> 'aucune', hauteur_imposte, null)",
+      "description": "Altura del montante (mm), para el dibujo."
+    },
+    {"code": "dessin_imposte_ouverture", "type": "texte", "description": "Apertura del montante, para el dibujo."},
+    {"code": "dessin_remplissage", "type": "texte", "description": "Vidrio transparente, vidrio mate o panel, para el dibujo."},
+    {"code": "dessin_croisillons_h", "type": "nombre", "description": "Barrotillos horizontales por hoja."},
+    {"code": "dessin_croisillons_v", "type": "nombre", "description": "Barrotillos verticales por hoja."},
+    {"code": "dessin_poignee", "type": "texte", "description": "Manilla del dibujo: standard o cle."}
+  ],
+  "questions": [
+    {
+      "code": "essence",
+      "type": "choix_unique",
+      "libelle": "Especie de madera",
+      "obligatoire": true,
+      "aide": "El roble está incluido en el precio; el pino es más barato y el alerce, más duradero.",
+      "reponses": [
+        {
+          "code": "chene",
+          "libelle": "Roble",
+          "description": "Duro y duradero, con veteado marcado.",
+          "prix": "90",
+          "variables": {"dessin_couleur": "#b5814a"}
+        },
+        {"code": "pin", "libelle": "Pino", "description": "Ligero, para pintar o lasurar.", "prix": "0", "variables": {"dessin_couleur": "#e3c48f"}},
+        {
+          "code": "meleze",
+          "libelle": "Alerce",
+          "description": "Conífera muy resistente a la intemperie.",
+          "prix": "140",
+          "variables": {"dessin_couleur": "#c98a54"}
+        }
+      ]
+    },
+    {
+      "code": "largeur",
+      "type": "nombre",
+      "libelle": "Ancho",
+      "unite": "mm",
+      "min": 400,
+      "max": 2400,
+      "pas": 1,
+      "defaut": "1000",
+      "obligatoire": true,
+      "aide": "Ancho total del marco, medido en el hueco.",
+      "exemple": "1200"
+    },
+    {
+      "code": "hauteur",
+      "type": "nombre",
+      "libelle": "Alto",
+      "unite": "mm",
+      "min": 400,
+      "max": 2250,
+      "pas": 1,
+      "defaut": "1250",
+      "obligatoire": true,
+      "aide": "Alto total del marco.",
+      "exemple": "1450"
+    },
+    {
+      "code": "composition",
+      "type": "choix_unique",
+      "libelle": "Número de hojas",
+      "obligatoire": true,
+      "imprimer": false,
+      "reponses": [
+        {"code": "1v", "libelle": "Una hoja", "prix": "0", "variables": {"dessin_vantaux": "1"}},
+        {
+          "code": "2v",
+          "libelle": "Dos hojas",
+          "parDefaut": true,
+          "prix": "120",
+          "disponibleSi": "largeur >= 700",
+          "description": "A partir de 700 mm de ancho.",
+          "variables": {"dessin_vantaux": "2"}
+        },
+        {"code": "3v", "libelle": "Tres hojas", "prix": "230", "variables": {"dessin_vantaux": "3"}}
+      ]
+    },
+    {
+      "code": "imposte",
+      "type": "choix_unique",
+      "libelle": "Montante",
+      "aide": "Parte superior separada por un travesaño.",
+      "reponses": [
+        {"code": "aucune", "libelle": "Sin montante", "prix": "0"},
+        {"code": "fixe", "libelle": "Montante fijo", "prix": "95", "variables": {"dessin_imposte_ouverture": "fixe"}},
+        {"code": "soufflet", "libelle": "Montante abatible", "prix": "180", "variables": {"dessin_imposte_ouverture": "soufflet"}}
+      ]
+    },
+    {
+      "code": "hauteur_imposte",
+      "type": "nombre",
+      "libelle": "Altura del montante",
+      "unite": "mm",
+      "min": 250,
+      "max": 600,
+      "pas": 1,
+      "defaut": "400",
+      "visibleSi": "imposte <> 'aucune'"
+    },
+    {
+      "code": "ouverture",
+      "type": "choix_unique",
+      "libelle": "Apertura",
+      "obligatoire": true,
+      "aide": "Izquierda o derecha: lado de las bisagras, visto desde el interior.",
+      "reponses": [
+        {
+          "code": "oscillo_g",
+          "libelle": "Oscilobatiente, bisagras a la izquierda",
+          "parDefaut": true,
+          "prix": "30",
+          "variables": {"dessin_ouverture": "oscillo_g"}
+        },
+        {"code": "oscillo_d", "libelle": "Oscilobatiente, bisagras a la derecha", "prix": "30", "variables": {"dessin_ouverture": "oscillo_d"}},
+        {"code": "francaise_g", "libelle": "Practicable, bisagras a la izquierda", "prix": "20", "variables": {"dessin_ouverture": "francaise_g"}},
+        {"code": "francaise_d", "libelle": "Practicable, bisagras a la derecha", "prix": "20", "variables": {"dessin_ouverture": "francaise_d"}},
+        {"code": "soufflet", "libelle": "Abatible", "prix": "75", "variables": {"dessin_ouverture": "soufflet"}},
+        {"code": "fixe", "libelle": "Fija", "prix": "0", "variables": {"dessin_ouverture": "fixe"}}
+      ]
+    },
+    {
+      "code": "vitrage",
+      "type": "choix_unique",
+      "libelle": "Acristalamiento",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "dv", "libelle": "Doble acristalamiento 4/16/4 argón", "description": "Ug 1,1 W/m²·K", "prix": "0"},
+        {
+          "code": "tv",
+          "libelle": "Triple acristalamiento 4/12/4/12/4",
+          "description": "Ug 0,6 W/m²·K - 95 € el m²",
+          "formule": "95 * largeur * hauteur / 1000000"
+        },
+        {
+          "code": "securite",
+          "libelle": "Doble acristalamiento laminado de seguridad",
+          "description": "44.2/16/4 - 70 € el m²",
+          "formule": "70 * largeur * hauteur / 1000000"
+        },
+        {
+          "code": "depoli",
+          "libelle": "Doble acristalamiento mate",
+          "description": "Para el cuarto de baño.",
+          "prix": "40",
+          "variables": {"dessin_remplissage": "depoli"}
+        }
+      ]
+    },
+    {
+      "code": "couleur_int",
+      "type": "choix_unique",
+      "libelle": "Color interior",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "naturel", "libelle": "Madera natural (lasur incoloro)", "prix": "0"},
+        {"code": "ral9016", "libelle": "Blanco RAL 9016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_int": "#f1f0ea"}},
+        {"code": "ral7016", "libelle": "Gris antracita RAL 7016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_int": "#383e42"}}
+      ]
+    },
+    {
+      "code": "couleur_ext",
+      "type": "choix_unique",
+      "libelle": "Color exterior",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "naturel", "libelle": "Madera natural (lasur incoloro)", "prix": "0"},
+        {"code": "ral9016", "libelle": "Blanco RAL 9016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_ext": "#f1f0ea"}},
+        {"code": "ral7016", "libelle": "Gris antracita RAL 7016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_ext": "#383e42"}}
+      ]
+    },
+    {
+      "code": "poignee",
+      "type": "choix_unique",
+      "libelle": "Manilla",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "standard", "libelle": "Manilla estándar", "prix": "12", "article": "POI-FEN-STD", "variables": {"dessin_poignee": "standard"}},
+        {"code": "cle", "libelle": "Manilla con llave", "prix": "27", "article": "POI-FEN-CLE", "variables": {"dessin_poignee": "cle"}}
+      ]
+    },
+    {
+      "code": "securite",
+      "type": "choix_unique",
+      "libelle": "Seguridad",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "standard", "libelle": "Cierre estándar", "prix": "0"},
+        {"code": "renforcee", "libelle": "Cierre reforzado (rodillos antipalanca)", "prix": "85"}
+      ]
+    },
+    {
+      "code": "croisillons",
+      "type": "choix_unique",
+      "libelle": "Barrotillos",
+      "aide": "Barrotillos pegados al vidrio.",
+      "reponses": [
+        {"code": "aucun", "libelle": "Sin barrotillos", "prix": "0"},
+        {"code": "quatre", "libelle": "4 cuadros por hoja", "prix": "35", "variables": {"dessin_croisillons_h": "1", "dessin_croisillons_v": "1"}},
+        {"code": "six", "libelle": "6 cuadros por hoja", "prix": "50", "variables": {"dessin_croisillons_h": "2", "dessin_croisillons_v": "1"}}
+      ]
+    },
+    {"code": "pose", "type": "booleen", "libelle": "Instalación a nuestro cargo", "defaut": "non", "aide": "Mano de obra calculada según la superficie."}
+  ],
+  "modeles": [
+    {"code": "VANTAIL", "nom": "Hoja", "etapes": [{"code": "ouverture", "libelle": "Apertura", "ordre": 10, "questions": ["ouverture"]}]},
+    {
+      "code": "FEN-BOIS",
+      "nom": "Ventana de madera",
+      "dessin": "menuiserie",
+      "texteDevis": "Ventana de madera, {label(essence)}, {label(composition)}, {largeur} × {hauteur} mm",
+      "etapes": [
+        {"code": "bois", "libelle": "Madera", "ordre": 10, "questions": ["essence"]},
+        {
+          "code": "dimensions",
+          "libelle": "Dimensiones",
+          "ordre": 20,
+          "description": "Medidas totales del marco, en milímetros.",
+          "questions": ["largeur", "hauteur"]
+        },
+        {"code": "composition", "libelle": "Composición", "ordre": 30, "questions": ["composition", "imposte", "hauteur_imposte"]},
+        {"code": "vitrage", "libelle": "Acristalamiento", "ordre": 40, "questions": ["vitrage"]},
+        {"code": "couleurs", "libelle": "Colores", "ordre": 50, "questions": ["couleur_int", "couleur_ext"]},
+        {"code": "quincaillerie", "libelle": "Herrajes", "ordre": 60, "questions": ["poignee", "securite", "croisillons"]},
+        {"code": "pose", "libelle": "Instalación", "ordre": 70, "facultative": true, "questions": ["pose"]}
+      ],
+      "sousProduits": [{"code": "vantaux", "libelle": "Aperturas", "modele": "VANTAIL", "min": 1, "max": 3, "nombre": "dessin_vantaux", "ordre": 35}],
+      "regles": [
+        {
+          "nom": "Tres hojas: 1200 mm como mínimo",
+          "action": "bloquer",
+          "condition": "composition = '3v' AND largeur < 1200",
+          "message": "Ancho insuficiente para tres hojas (1200 mm como mínimo)."
+        },
+        {
+          "nom": "Ventana grande: dos instaladores",
+          "action": "avertir",
+          "condition": "pose AND largeur * hauteur > 2500000",
+          "message": "Por encima de 2,5 m², prevea dos instaladores."
+        },
+        {
+          "nom": "Seguridad reforzada: manilla con llave",
+          "action": "fixer_reponse",
+          "condition": "securite = 'renforcee'",
+          "cible": "poignee",
+          "expression": "'cle'"
+        },
+        {
+          "nom": "Instalación de la ventana",
+          "action": "ajouter_article",
+          "condition": "pose",
+          "cible": "MO-POSE",
+          "expression": "ceil(largeur * hauteur / 1000000 * 1.5 + 1)"
+        }
+      ]
+    }
+  ],
+  "produits": [
+    {
+      "code": "FEN-BOIS-SM",
+      "designation": "Ventana de madera a medida",
+      "description": "Ventana de madera maciza fabricada en el taller a la medida del hueco.",
+      "nature": "produit",
+      "unite": "u",
+      "tva": "20",
+      "famille": "MENU_EXT",
+      "delaiJours": 28,
+      "modele": "FEN-BOIS",
+      "grille": {
+        "questionLargeur": "largeur",
+        "questionHauteur": "hauteur",
+        "largeurs": [800, 1200, 1800, 2400],
+        "hauteurs": [900, 1400, 1800, 2250],
+        "prix": [["420", "520", "690", "860"], ["520", "640", "830", "1030"], ["610", "750", "960", "1190"], ["700", "860", "1090", "1350"]]
+      },
+      "formuleCout": "150 + 210 * largeur * hauteur / 1000000",
+      "reglages": {
+        "reponses": [
+          {"question": "essence", "reponse": "chene", "serie": true},
+          {"question": "composition", "reponse": "1v", "serie": true},
+          {"question": "imposte", "reponse": "aucune", "serie": true},
+          {"question": "ouverture", "reponse": "oscillo_g", "serie": true},
+          {"question": "ouverture", "reponse": "oscillo_d", "serie": true},
+          {"question": "vitrage", "reponse": "dv", "serie": true},
+          {"question": "couleur_int", "reponse": "naturel", "serie": true},
+          {"question": "couleur_ext", "reponse": "naturel", "serie": true},
+          {"question": "poignee", "reponse": "standard", "serie": true},
+          {"question": "securite", "reponse": "standard", "serie": true},
+          {"question": "croisillons", "reponse": "aucun", "serie": true}
+        ]
+      }
+    }
+  ]
+}

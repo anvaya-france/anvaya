@@ -161,7 +161,7 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
         }
         <app-liste cle="conditions-paiement" titreExport="Conditions de paiement" i18n-titreExport [colonnes]="colonnes" [lignes]="conditions()" [cleLigne]="cleCondition">
           <ng-template appActionsLigne let-c>
-            <button type="button" class="btn-icon" [attr.aria-label]="aria.actionsPour(c.libelle)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: c }">
+            <button type="button" class="btn-icon" [attr.aria-label]="aria.actionsPour(c.libelleAffiche || c.libelle)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: c }">
               <app-icon name="more-horizontal" class="size-5" />
             </button>
           </ng-template>
@@ -174,7 +174,7 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
             <span class="label" i18n="Condition de paiement par défaut des clients">Clients</span>
             <select class="input" data-defaut="clients" (change)="defaut('conditionClients', $any($event.target).value)">
               @for (c of conditionsActives(); track c.id) {
-                <option [value]="c.id" [selected]="c.id === documents()?.conditionClients">{{ c.libelle }}</option>
+                <option [value]="c.id" [selected]="c.id === documents()?.conditionClients">{{ c.libelleAffiche || c.libelle }}</option>
               }
             </select>
           </label>
@@ -182,7 +182,7 @@ export function decrireCondition(c: Pick<ConditionPaiement, "jours" | "finDeMois
             <span class="label" i18n="Condition de paiement par défaut des fournisseurs">Fournisseurs</span>
             <select class="input" data-defaut="fournisseurs" (change)="defaut('conditionFournisseurs', $any($event.target).value)">
               @for (c of conditionsActives(); track c.id) {
-                <option [value]="c.id" [selected]="c.id === documents()?.conditionFournisseurs">{{ c.libelle }}</option>
+                <option [value]="c.id" [selected]="c.id === documents()?.conditionFournisseurs">{{ c.libelleAffiche || c.libelle }}</option>
               }
             </select>
           </label>
@@ -242,7 +242,7 @@ export class ReglementsComponent {
 
   protected readonly cleCondition = (c: ConditionPaiement) => c.id ?? 0;
   protected readonly colonnes: ColonneListe<ConditionPaiement>[] = [
-    { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (c) => c.libelle, masquable: false },
+    { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (c) => c.libelleAffiche || c.libelle, masquable: false },
     { id: "delai", libelle: $localize`:échéance (date)|Colonne, mode de calcul de l'échéance:Échéance`, valeur: (c) => decrireCondition(c) },
     { id: "moyen", libelle: $localize`:Colonne, moyen de paiement:Moyen`, valeur: (c) => this.moyens().find((m) => m.code === c.moyen)?.libelle ?? null },
     {
@@ -352,7 +352,7 @@ export class ReglementsComponent {
   protected async supprimer(c: ConditionPaiement): Promise<void> {
     const ok = await this.confirmation.confirmer({
       titre: $localize`Supprimer cette condition ?`,
-      message: $localize`La condition « ${c.libelle}:libelle: » sera supprimée.`,
+      message: $localize`La condition « ${c.libelleAffiche || c.libelle}:libelle: » sera supprimée.`,
       libelleConfirmer: $localize`:Bouton:Supprimer`,
       danger: true,
     });

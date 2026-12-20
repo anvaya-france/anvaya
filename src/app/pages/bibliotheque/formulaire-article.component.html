@@ -116,7 +116,7 @@
           <select id="tauxTvaId" class="input" formControlName="tauxTvaId">
             <option [ngValue]="null">@if (tauxHerite(); as taux) {<ng-container i18n="accord avec « TVA »|Taux de TVA repris de la famille">Héritée de la famille ({{ taux // i18n(ph="taux") }})</ng-container>} @else {<ng-container i18n="Aucun choix fait dans une liste">- Choisir -</ng-container>}</option>
             @for (t of tauxProposes(); track t.id) {
-              <option [ngValue]="t.id">@if (t.actif) {{{ t.libelle }}} @else {<ng-container i18n="accord avec « taux de TVA »|Taux de TVA inactif">{{ t.libelle // i18n(ph="taux") }} (inactif)</ng-container>}</option>
+              <option [ngValue]="t.id">@if (t.actif) {{{ t.libelleAffiche || t.libelle }}} @else {<ng-container i18n="accord avec « taux de TVA »|Taux de TVA inactif">{{ t.libelleAffiche || t.libelle // i18n(ph="taux") }} (inactif)</ng-container>}</option>
             }
           </select>
         </app-champ>

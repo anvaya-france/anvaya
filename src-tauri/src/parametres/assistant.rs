@@ -80,6 +80,10 @@ pub fn terminer(conn: &mut Connection, saisie: SaisieAssistant) -> Resultat<Etat
         banques::enregistrer_dans(&tx, Banque { par_defaut: true, ..banque }, true)?;
     }
     tx.commit()?;
+    // Le texte type de gestion des déchets a sa traduction standard, comme à l'ouverture.
+    if let Err(e) = crate::commun::textes_standard::mettre_en_place(conn) {
+        eprintln!("Traductions des textes standard non posées : {e}");
+    }
     etat(conn)
 }
 

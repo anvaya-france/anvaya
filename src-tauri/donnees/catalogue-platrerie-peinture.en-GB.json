@@ -1,0 +1,522 @@
+{
+  "_commentaire": "Plastering, insulation, painting starter catalogue: indicative prices, to be adjusted. Amounts in euros; quantities and multipliers written French-style (decimal comma). Labour and composite items at 10% VAT (renovation of a dwelling more than 2 years old), to be adjusted to the site.",
+  "proprietes": [
+    {
+      "code": "resistance_r",
+      "nom": "Thermal resistance R (m²K/W)",
+      "groupe": "Insulation",
+      "type": "nombre",
+      "min": "0",
+      "max": "15",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PP-PLAQ",
+      "libelle": "Plasterboard, per m² (indicative)",
+      "montant": "0,03"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PP-ISOL",
+      "libelle": "Mineral wool insulation, per m² (indicative)",
+      "montant": "0,02"
+    }
+  ],
+  "familles": [
+    {
+      "code": "PP",
+      "chemin": "Plastering, insulation, painting",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PP_PLAQ",
+      "chemin": "Plastering, insulation, painting/Boards, framing and joints",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PP_ISOL",
+      "chemin": "Plastering, insulation, painting/Insulation",
+      "coefficient": "1,3",
+      "tva": "20",
+      "proprietes": [
+        "resistance_r"
+      ]
+    },
+    {
+      "code": "PP_PREP",
+      "chemin": "Plastering, insulation, painting/Preparation and protection",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "PP_PEINT",
+      "chemin": "Plastering, insulation, painting/Paints",
+      "coefficient": "1,4",
+      "tva": "20"
+    },
+    {
+      "code": "PP_MO",
+      "chemin": "Plastering, insulation, painting/Labour",
+      "tva": "10"
+    },
+    {
+      "code": "PP_OUV",
+      "chemin": "Plastering, insulation, painting/Composite items",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "PP-BA13",
+      "designation": "Standard BA13 plasterboard 2.50 × 1.20 m (per m²)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,35",
+      "perte": "10",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-PLAQ"
+        }
+      ]
+    },
+    {
+      "code": "PP-BA13-H",
+      "designation": "Moisture-resistant BA13 plasterboard H1 2.50 × 1.20 m (per m²)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "4,7",
+      "coefficient": "1,35",
+      "perte": "10",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-PLAQ"
+        }
+      ]
+    },
+    {
+      "code": "PP-RAIL-48",
+      "designation": "Galvanised steel track R48, 3 m long",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,4",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-MONT-48",
+      "designation": "Galvanised steel stud M48, 2.50 m long",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,7",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-FOUR-530",
+      "designation": "Galvanised steel furring channel F530, 3 m long",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-APPUI",
+      "designation": "Adjustable intermediate bracket for F530 furring channel",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,55",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-VIS-25",
+      "designation": "TTPC 25 mm plasterboard screws (box of 1000)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "boîte",
+      "tva": "20",
+      "prixAchat": "14",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-BANDE",
+      "designation": "Micro-perforated paper joint tape, 150 m roll",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,8",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-ENDUIT-JT",
+      "designation": "Powder jointing compound, 3-hour set (per kg)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Boards, framing and joints",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "1,05",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PP-LV-45",
+      "designation": "Glass wool 45 mm for partitions, R 1.1 (per m²)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Insulation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "1,1"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LV-100",
+      "designation": "Kraft-faced glass wool GR 32 100 mm, R 3.15 (per m²)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Insulation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "5,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "3,15"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LV-120",
+      "designation": "Kraft-faced glass wool GR 32 120 mm, R 3.75 (per m²)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Insulation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "6,9",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "3,75"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-LR-100",
+      "designation": "Rock wool slab 100 mm, R 2.9 (per m²)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Insulation",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "9,6",
+      "coefficient": "1,3",
+      "perte": "5",
+      "proprietes": {
+        "resistance_r": "2,9"
+      },
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PP-ISOL"
+        }
+      ]
+    },
+    {
+      "code": "PP-ENDUIT-LIS",
+      "designation": "Ready-mixed skim finish, 25 kg tub (per kg)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Preparation and protection",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "1,3",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-RUBAN",
+      "designation": "Masking tape 48 mm × 50 m",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Preparation and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,6",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-BACHE",
+      "designation": "Polyethylene dust sheet 4 × 5 m",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Preparation and protection",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,3",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "PP-IMP",
+      "designation": "Acrylic primer, white (per litre)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Paints",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-ACR-MAT",
+      "designation": "Matt acrylic paint, white, walls and ceilings (per litre)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Paints",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "6,1",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-ACR-VEL",
+      "designation": "Eggshell acrylic paint, white, walls (per litre)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Paints",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-FACADE",
+      "designation": "Acrylic siloxane masonry paint (per litre)",
+      "nature": "fourniture",
+      "famille": "Plastering, insulation, painting/Paints",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "9,6",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PP-MO-PLAQ",
+      "designation": "Drylining labour",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Plastering, insulation, painting/Labour",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "34",
+      "prixVente": "50"
+    },
+    {
+      "code": "PP-MO-PEINT",
+      "designation": "Painter labour",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Plastering, insulation, painting/Labour",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "32",
+      "prixVente": "47"
+    },
+    {
+      "code": "PP-DEP",
+      "designation": "Travel (zone 1)",
+      "nature": "prestation",
+      "famille": "Plastering, insulation, painting/Labour",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "PP-OUV-CL72",
+      "designation": "Insulated 72/48 partition",
+      "nature": "ouvrage",
+      "famille": "Plastering, insulation, painting/Composite items",
+      "unite": "m²",
+      "tva": "10",
+      "description": "72/48 internal partition: tracks and M48 studs at 60 cm centres, one BA13 board on each side, 45 mm glass wool, screws, tape and jointing. Ready for painting; height up to 2.60 m.",
+      "composants": [
+        {
+          "code": "PP-BA13",
+          "quantite": "2",
+          "perte": "10"
+        },
+        {
+          "code": "PP-RAIL-48",
+          "quantite": "0,27"
+        },
+        {
+          "code": "PP-MONT-48",
+          "quantite": "0,7"
+        },
+        {
+          "code": "PP-LV-45",
+          "quantite": "1",
+          "perte": "5"
+        },
+        {
+          "code": "PP-VIS-25",
+          "quantite": "0,03"
+        },
+        {
+          "code": "PP-BANDE",
+          "quantite": "0,01"
+        },
+        {
+          "code": "PP-ENDUIT-JT",
+          "quantite": "0,6"
+        },
+        {
+          "code": "PP-MO-PLAQ",
+          "quantite": "0,7"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-DOUB",
+      "designation": "Insulated dry lining with 120 mm glass wool on furring channels",
+      "nature": "ouvrage",
+      "famille": "Plastering, insulation, painting/Composite items",
+      "unite": "m²",
+      "tva": "5,5",
+      "description": "Dry lining of external walls: F530 furring channels on intermediate brackets, 120 mm GR 32 glass wool (R 3.75), BA13 board, screws, tape and jointing. Ready for painting. VAT at 5.5%: thermal insulation of a dwelling completed more than 2 years ago (Article 278-0 bis A of the French General Tax Code (CGI), R ≥ 3.7 m²K/W for walls); otherwise, VAT at 10%.",
+      "composants": [
+        {
+          "code": "PP-BA13",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "PP-FOUR-530",
+          "quantite": "0,6"
+        },
+        {
+          "code": "PP-APPUI",
+          "quantite": "1,5"
+        },
+        {
+          "code": "PP-LV-120",
+          "quantite": "1",
+          "perte": "5"
+        },
+        {
+          "code": "PP-VIS-25",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-BANDE",
+          "quantite": "0,005"
+        },
+        {
+          "code": "PP-ENDUIT-JT",
+          "quantite": "0,35"
+        },
+        {
+          "code": "PP-MO-PLAQ",
+          "quantite": "0,6"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-PEINT",
+      "designation": "Wall painting, 2 coats, eggshell acrylic",
+      "nature": "ouvrage",
+      "famille": "Plastering, insulation, painting/Composite items",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Floor protection, filling and light sanding, one coat of primer and two coats of white eggshell acrylic paint on walls in good condition.",
+      "composants": [
+        {
+          "code": "PP-BACHE",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-RUBAN",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-ENDUIT-LIS",
+          "quantite": "0,3"
+        },
+        {
+          "code": "PP-IMP",
+          "quantite": "0,1"
+        },
+        {
+          "code": "PP-ACR-VEL",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-MO-PEINT",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "PP-OUV-PLAF",
+      "designation": "Ceiling painting, 2 coats, matt acrylic",
+      "nature": "ouvrage",
+      "famille": "Plastering, insulation, painting/Composite items",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Floor and wall protection, filling and light sanding, one coat of primer and two coats of white matt acrylic paint on a ceiling in good condition.",
+      "composants": [
+        {
+          "code": "PP-BACHE",
+          "quantite": "0,03"
+        },
+        {
+          "code": "PP-RUBAN",
+          "quantite": "0,02"
+        },
+        {
+          "code": "PP-ENDUIT-LIS",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-IMP",
+          "quantite": "0,1"
+        },
+        {
+          "code": "PP-ACR-MAT",
+          "quantite": "0,2"
+        },
+        {
+          "code": "PP-MO-PEINT",
+          "quantite": "0,45"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

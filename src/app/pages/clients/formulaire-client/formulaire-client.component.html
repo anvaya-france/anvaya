@@ -290,9 +290,9 @@
         <select id="tauxTvaId" class="input" formControlName="tauxTvaId">
           @for (t of tauxTva(); track t.id) {
             @if (t.actif) {
-              <option [ngValue]="t.id">{{ t.libelle }}</option>
+              <option [ngValue]="t.id">{{ t.libelleAffiche || t.libelle }}</option>
             } @else {
-              <option [ngValue]="t.id" i18n="accord avec « taux de TVA »|">{{ t.libelle // i18n(ph="libelle") }} (inactif)</option>
+              <option [ngValue]="t.id" i18n="accord avec « taux de TVA »|">{{ t.libelleAffiche || t.libelle // i18n(ph="libelle") }} (inactif)</option>
             }
           }
         </select>
@@ -302,9 +302,9 @@
           <option [ngValue]="null">-</option>
           @for (c of conditions(); track c.id) {
             @if (c.actif) {
-              <option [ngValue]="c.id">{{ c.libelle }}</option>
+              <option [ngValue]="c.id">{{ c.libelleAffiche || c.libelle }}</option>
             } @else {
-              <option [ngValue]="c.id" i18n="accord avec « condition de paiement »|">{{ c.libelle // i18n(ph="libelle") }} (inactive)</option>
+              <option [ngValue]="c.id" i18n="accord avec « condition de paiement »|">{{ c.libelleAffiche || c.libelle // i18n(ph="libelle") }} (inactive)</option>
             }
           }
         </select>

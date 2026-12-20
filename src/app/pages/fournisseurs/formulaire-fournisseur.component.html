@@ -133,7 +133,7 @@
         <select id="conditionPaiementId" class="input" formControlName="conditionPaiementId">
           <option [ngValue]="null">-</option>
           @for (c of conditions(); track c.id) {
-            <option [ngValue]="c.id">{{ libelleCondition(c.libelle, c.actif) }}</option>
+            <option [ngValue]="c.id">{{ libelleCondition(c.libelleAffiche || c.libelle, c.actif) }}</option>
           }
         </select>
       </app-champ>

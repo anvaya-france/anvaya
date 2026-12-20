@@ -133,7 +133,7 @@ export class ModelesEmailComponent {
       libelle: $localize`:Colonne, type de document auquel sert le modèle d'email:Pour`,
       valeur: (m) => (m.typeDocument ? LIBELLES_TYPE_MODELE[m.typeDocument] : $localize`Tous les documents`),
     },
-    { id: "objet", libelle: $localize`:Colonne, objet d'un email:Objet`, valeur: (m) => m.objet },
+    { id: "objet", libelle: $localize`:Colonne, objet d'un email:Objet`, valeur: (m) => m.objetAffiche || m.objet },
     { id: "defaut", libelle: $localize`:accord avec « modèle »|Colonne:Par défaut`, valeur: (m) => (m.parDefaut ? $localize`Oui` : "") },
     {
       id: "actif",

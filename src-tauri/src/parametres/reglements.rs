@@ -8,8 +8,11 @@ use tauri::State;
 
 use super::comptes::verifier_compte;
 use super::{erreur, texte};
+use crate::commun::textes::traduit;
+use crate::commun::textes_standard::nom_moyen_paiement;
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::i18n::{self, Langue};
 use crate::tr;
 
 /// Délais maximaux entre professionnels (art. L441-10 du Code de commerce).
@@ -31,7 +34,12 @@ pub struct MoyenPaiement {
 pub struct ConditionPaiement {
     #[serde(default)]
     pub id: Option<i64>,
+    /// Libellé français (champ du formulaire).
     pub libelle: String,
+    /// Libellé dans la langue de l'interface (listes, choix) : sa traduction si elle existe.
+    /// Ignoré à l'enregistrement.
+    #[serde(default)]
+    pub libelle_affiche: String,
     pub jours: i64,
     pub fin_de_mois: bool,
     pub jour_du_mois: Option<u32>,
@@ -84,11 +92,14 @@ pub fn date_echeance(date: NaiveDate, jours: i64, fin_de_mois: bool, jour_du_moi
 
 // --- Moyens de paiement ------------------------------------------------------------
 
-pub fn lister_moyens(conn: &Connection) -> Resultat<Vec<MoyenPaiement>> {
+/// Les moyens de paiement, noms dans `langue` (celle de l'interface).
+pub fn lister_moyens(conn: &Connection, langue: Langue) -> Resultat<Vec<MoyenPaiement>> {
     let mut stmt = conn.prepare("SELECT code, libelle, compte, actif, ordre FROM moyens_paiement ORDER BY ordre")?;
     let liste = stmt
         .query_map([], |r| {
-            Ok(MoyenPaiement { code: r.get(0)?, libelle: r.get(1)?, compte: r.get(2)?, actif: r.get(3)?, ordre: r.get(4)? })
+            let code: String = r.get(0)?;
+            let libelle = nom_moyen_paiement(&code, &r.get::<_, String>(1)?, langue);
+            Ok(MoyenPaiement { code, libelle, compte: r.get(2)?, actif: r.get(3)?, ordre: r.get(4)? })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(liste)
@@ -108,7 +119,8 @@ pub fn modifier_moyen(conn: &Connection, code: &str, compte: Option<String>, act
 
 // --- Conditions de paiement ----------------------------------------------------------
 
-pub fn lister_conditions(conn: &Connection) -> Resultat<Vec<ConditionPaiement>> {
+/// Les conditions, libellés affichés dans `langue` (celle de l'interface).
+pub fn lister_conditions(conn: &Connection, langue: Langue) -> Resultat<Vec<ConditionPaiement>> {
     let mut stmt = conn.prepare(
         "SELECT id, libelle, jours, fin_de_mois, jour_du_mois, moyen, actif, ordre
            FROM conditions_paiement ORDER BY ordre, id",
@@ -118,6 +130,7 @@ pub fn lister_conditions(conn: &Connection) -> Resultat<Vec<ConditionPaiement>> 
             Ok(ConditionPaiement {
                 id: r.get(0)?,
                 libelle: r.get(1)?,
+                libelle_affiche: String::new(),
                 jours: r.get(2)?,
                 fin_de_mois: r.get(3)?,
                 jour_du_mois: r.get(4)?,
@@ -126,8 +139,14 @@ pub fn lister_conditions(conn: &Connection) -> Resultat<Vec<ConditionPaiement>> 
                 ordre: r.get(7)?,
             })
         })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(liste)
+        .collect::<rusqlite::Result<Vec<ConditionPaiement>>>()?;
+    Ok(liste
+        .into_iter()
+        .map(|c| ConditionPaiement {
+            libelle_affiche: traduit(conn, "conditions_paiement", c.id.unwrap_or_default(), "libelle", langue, &c.libelle),
+            ..c
+        })
+        .collect())
 }
 
 fn valider_condition(conn: &Connection, c: &ConditionPaiement) -> Resultat<()> {
@@ -230,7 +249,7 @@ pub fn supprimer_condition(conn: &Connection, id: i64) -> Resultat<()> {
 
 #[tauri::command]
 pub async fn lister_moyens_paiement(db: State<'_, Db>) -> Resultat<Vec<MoyenPaiement>> {
-    lister_moyens(&*db.connexion()?)
+    lister_moyens(&*db.connexion()?, i18n::langue_interface())
 }
 
 #[tauri::command]
@@ -240,7 +259,7 @@ pub async fn modifier_moyen_paiement(db: State<'_, Db>, code: String, compte: Op
 
 #[tauri::command]
 pub async fn lister_conditions_paiement(db: State<'_, Db>) -> Resultat<Vec<ConditionPaiement>> {
-    lister_conditions(&*db.connexion()?)
+    lister_conditions(&*db.connexion()?, i18n::langue_interface())
 }
 
 #[tauri::command]
@@ -263,6 +282,7 @@ mod tests {
         ConditionPaiement {
             id: None,
             libelle: "Test".into(),
+            libelle_affiche: String::new(),
             jours,
             fin_de_mois,
             jour_du_mois,
@@ -305,14 +325,16 @@ mod tests {
     #[test]
     fn conditions_et_moyens() {
         let conn = ouvrir_en_memoire();
-        assert_eq!(lister_conditions(&conn).unwrap().len(), 5);
+        assert_eq!(lister_conditions(&conn, Langue::Fr).unwrap().len(), 5);
         let id = enregistrer_condition(&conn, ConditionPaiement { libelle: "Le 10".into(), ..condition(0, false, Some(10)) }).unwrap();
         enregistrer_condition(&conn, ConditionPaiement { id: Some(id), libelle: "Le 15".into(), ..condition(0, false, Some(15)) }).unwrap();
-        assert!(lister_conditions(&conn).unwrap().iter().any(|c| c.libelle == "Le 15" && c.jour_du_mois == Some(15)));
+        assert!(lister_conditions(&conn, Langue::Fr).unwrap().iter().any(|c| c.libelle == "Le 15" && c.jour_du_mois == Some(15)));
         supprimer_condition(&conn, id).unwrap();
         assert!(supprimer_condition(&conn, 1).is_err(), "condition par défaut des clients");
 
-        assert_eq!(lister_moyens(&conn).unwrap().len(), 6);
+        assert_eq!(lister_moyens(&conn, Langue::Fr).unwrap().len(), 6);
+        let anglais = lister_moyens(&conn, Langue::EnGb).unwrap();
+        assert!(anglais.iter().all(|m| !m.libelle.is_empty()) && !anglais.iter().any(|m| m.libelle == "Virement"), "noms dans la langue de l'interface");
         modifier_moyen(&conn, "especes", Some("53".into()), false).unwrap();
         assert!(modifier_moyen(&conn, "especes", Some("999".into()), true).is_err());
         assert!(modifier_moyen(&conn, "inconnu", None, true).is_err());

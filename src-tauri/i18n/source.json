@@ -131,6 +131,9 @@
   "Aperçu : « transaction » ou « payment ».": {
     "texte": "Aperçu : « transaction » ou « payment »."
   },
+  "Appareils sanitaires et canalisations déposés triés : métaux repris par un ferrailleur, chauffe-eau confiés à la filière DEEE, le reste en déchetterie professionnelle ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Appareils sanitaires et canalisations déposés triés : métaux repris par un ferrailleur, chauffe-eau confiés à la filière DEEE, le reste en déchetterie professionnelle ; coût d'enlèvement compris dans le devis."
+  },
   "Application ID Microsoft Entra ID manquant.": {
     "texte": "Application ID Microsoft Entra ID manquant."
   },
@@ -290,6 +293,9 @@
   "Authentification refusée par Super PDP : {detail}": {
     "texte": "Authentification refusée par Super PDP : {detail}"
   },
+  "Autoliquidation : TVA due par le preneur (art. 283-2 nonies du CGI).": {
+    "texte": "Autoliquidation : TVA due par le preneur (art. 283-2 nonies du CGI)."
+  },
   "Autorisation {service} annulée dans le navigateur.": {
     "texte": "Autorisation {service} annulée dans le navigateur."
   },
@@ -320,6 +326,9 @@
   "Avoir {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document.": {
     "texte": "Avoir {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document."
   },
+  "Avoir {numero} – {entreprise}": {
+    "texte": "Avoir {numero} – {entreprise}"
+  },
   "BROUILLON": {
     "texte": "BROUILLON"
   },
@@ -340,6 +349,9 @@
   },
   "Bon de livraison n°": {
     "texte": "Bon de livraison n°"
+  },
+  "Bon de livraison {numero} – {entreprise}": {
+    "texte": "Bon de livraison {numero} – {entreprise}"
   },
   "Bon de réception": {
     "texte": "Bon de réception"
@@ -394,6 +406,9 @@
   },
   "Carrelage, revêtements de sols": {
     "texte": "Carrelage, revêtements de sols"
+  },
+  "Carrelages, faïences et gravats déposés triés en déchets inertes et évacués vers une installation de stockage agréée ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Carrelages, faïences et gravats déposés triés en déchets inertes et évacués vers une installation de stockage agréée ; coût d'enlèvement compris dans le devis."
   },
   "Catalogue d'exemple invalide : {quoi}.": {
     "texte": "Catalogue d'exemple invalide : {quoi}."
@@ -1178,6 +1193,9 @@
   "Charpente": {
     "texte": "Charpente"
   },
+  "Chaudières, radiateurs et équipements déposés repris par la filière DEEE ou un ferrailleur ; fluides frigorigènes récupérés par un opérateur attesté ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Chaudières, radiateurs et équipements déposés repris par la filière DEEE ou un ferrailleur ; fluides frigorigènes récupérés par un opérateur attesté ; coût d'enlèvement compris dans le devis."
+  },
   "Chauffage, climatisation": {
     "texte": "Chauffage, climatisation"
   },
@@ -1415,6 +1433,12 @@
   "Choisissez « fin de mois » ou un jour du mois, pas les deux.": {
     "texte": "Choisissez « fin de mois » ou un jour du mois, pas les deux."
   },
+  "Chutes de bois et bois déposés triés sur le chantier et confiés à une filière de valorisation du bois ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Chutes de bois et bois déposés triés sur le chantier et confiés à une filière de valorisation du bois ; coût d'enlèvement compris dans le devis."
+  },
+  "Chutes de plaques de plâtre triées à part et confiées à une filière de recyclage du plâtre ; isolants et emballages évacués en déchetterie professionnelle ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Chutes de plaques de plâtre triées à part et confiées à une filière de recyclage du plâtre ; isolants et emballages évacués en déchetterie professionnelle ; coût d'enlèvement compris dans le devis."
+  },
   "Chèque introuvable.": {
     "texte": "Chèque introuvable."
   },
@@ -1495,6 +1519,9 @@
   },
   "Commande n°": {
     "texte": "Commande n°"
+  },
+  "Commande {numero} – {entreprise}": {
+    "texte": "Commande {numero} – {entreprise}"
   },
   "Commercial introuvable.": {
     "texte": "Commercial introuvable."
@@ -1712,6 +1739,9 @@
   "Cycles": {
     "texte": "Cycles"
   },
+  "Câbles, appareillages et équipements électriques déposés (DEEE) repris et confiés à une filière agréée ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Câbles, appareillages et équipements électriques déposés (DEEE) repris et confiés à une filière agréée ; coût d'enlèvement compris dans le devis."
+  },
   "Date": {
     "texte": "Date"
   },
@@ -1814,6 +1844,9 @@
   "Demande de prix": {
     "texte": "Demande de prix"
   },
+  "Demande de prix {numero} – {entreprise}": {
+    "texte": "Demande de prix {numero} – {entreprise}"
+  },
   "Dernière relance": {
     "texte": "Dernière relance"
   },
@@ -1862,8 +1895,14 @@
   "Deux étapes portent ce code : changez le libellé de l'une d'elles.": {
     "texte": "Deux étapes portent ce code : changez le libellé de l'une d'elles."
   },
+  "Devis gratuit. Date, signature et mention « Bon pour accord ».": {
+    "texte": "Devis gratuit. Date, signature et mention « Bon pour accord »."
+  },
   "Devis valable jusqu'au {date}.": {
     "texte": "Devis valable jusqu'au {date}."
+  },
+  "Devis {numero} – {entreprise}": {
+    "texte": "Devis {numero} – {entreprise}"
   },
   "Dimension en millimètres, supérieure à zéro.": {
     "texte": "Dimension en millimètres, supérieure à zéro."
@@ -1906,6 +1945,12 @@
   },
   "Débiteurs au {date}": {
     "texte": "Débiteurs au {date}"
+  },
+  "Déchets du chantier triés (inertes, bois, métaux, plâtre, DEEE, déchets dangereux) et évacués en déchetterie professionnelle ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Déchets du chantier triés (inertes, bois, métaux, plâtre, DEEE, déchets dangereux) et évacués en déchetterie professionnelle ; coût d'enlèvement compris dans le devis."
+  },
+  "Déchets verts (tailles, souches, tontes) évacués vers une plateforme de compostage ; terres et gravats triés en déchets inertes ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Déchets verts (tailles, souches, tontes) évacués vers une plateforme de compostage ; terres et gravats triés en déchets inertes ; coût d'enlèvement compris dans le devis."
   },
   "Déchiffrement interrompu : {erreur}": {
     "texte": "Déchiffrement interrompu : {erreur}"
@@ -1967,6 +2012,9 @@
   "En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {nom}.": {
     "texte": "En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {nom}."
   },
+  "En cas de retard de paiement, des pénalités égales à trois fois le taux d'intérêt légal sont exigibles (art. L441-10 du Code de commerce).": {
+    "texte": "En cas de retard de paiement, des pénalités égales à trois fois le taux d'intérêt légal sont exigibles (art. L441-10 du Code de commerce)."
+  },
   "En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal (art. L441-10 du Code de commerce).": {
     "texte": "En cas de retard de paiement, pénalités au taux de trois fois le taux d'intérêt légal (art. L441-10 du Code de commerce)."
   },
@@ -2023,6 +2071,15 @@
   },
   "Exercice introuvable.": {
     "texte": "Exercice introuvable."
+  },
+  "Exonération de TVA, art. 262 I du CGI.": {
+    "texte": "Exonération de TVA, art. 262 I du CGI."
+  },
+  "Exonération de TVA, art. 262 ter I du CGI.": {
+    "texte": "Exonération de TVA, art. 262 ter I du CGI."
+  },
+  "Exonération de TVA.": {
+    "texte": "Exonération de TVA."
   },
   "Expliquez en quelques mots au fournisseur ce qui ne va pas.": {
     "texte": "Expliquez en quelques mots au fournisseur ce qui ne va pas."
@@ -2129,6 +2186,9 @@
   "Facture {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document.": {
     "texte": "Facture {numero} : écriture déséquilibrée de {ecart} ; vérifiez les totaux du document."
   },
+  "Facture {numero} – {entreprise}": {
+    "texte": "Facture {numero} – {entreprise}"
+  },
   "Facture électronique : {erreur}": {
     "texte": "Facture électronique : {erreur}"
   },
@@ -2161,6 +2221,9 @@
   },
   "Fenêtre bois sur mesure": {
     "texte": "Fenêtre bois sur mesure"
+  },
+  "Ferrailles et éléments métalliques déposés repris par un ferrailleur pour recyclage ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Ferrailles et éléments métalliques déposés repris par un ferrailleur pour recyclage ; coût d'enlèvement compris dans le devis."
   },
   "Fiche de l'entreprise incomplète : {champs}.": {
     "texte": "Fiche de l'entreprise incomplète : {champs}."
@@ -2320,6 +2383,12 @@
   },
   "Grandeur inconnue.": {
     "texte": "Grandeur inconnue."
+  },
+  "Gravats d'enduit triés en déchets inertes ; pots et produits de traitement déposés en déchetterie professionnelle ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Gravats d'enduit triés en déchets inertes ; pots et produits de traitement déposés en déchetterie professionnelle ; coût d'enlèvement compris dans le devis."
+  },
+  "Gravats et déchets inertes (béton, briques, parpaings) triés sur le chantier et évacués vers une installation de stockage de déchets inertes agréée ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Gravats et déchets inertes (béton, briques, parpaings) triés sur le chantier et évacués vers une installation de stockage de déchets inertes agréée ; coût d'enlèvement compris dans le devis."
   },
   "Génération aléatoire OAuth impossible : {erreur}": {
     "texte": "Génération aléatoire OAuth impossible : {erreur}"
@@ -3884,11 +3953,17 @@
   "Maçonnerie, gros œuvre": {
     "texte": "Maçonnerie, gros œuvre"
   },
+  "Membranes et isolants déposés triés et évacués en déchetterie professionnelle ; produits bitumineux usagés traités comme déchets dangereux ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Membranes et isolants déposés triés et évacués en déchetterie professionnelle ; produits bitumineux usagés traités comme déchets dangereux ; coût d'enlèvement compris dans le devis."
+  },
   "Menuiserie": {
     "texte": "Menuiserie"
   },
   "Menuiserie, agencement": {
     "texte": "Menuiserie, agencement"
+  },
+  "Menuiseries déposées (bois, PVC, aluminium) et vitrages triés et confiés à une filière de recyclage ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Menuiseries déposées (bois, PVC, aluminium) et vitrages triés et confiés à une filière de recyclage ; coût d'enlèvement compris dans le devis."
   },
   "Merci d'indiquer le numéro de la facture dans le libellé du virement.": {
     "texte": "Merci d'indiquer le numéro de la facture dans le libellé du virement."
@@ -3919,6 +3994,12 @@
   },
   "Migration : clé étrangère invalide dans la table {table}": {
     "texte": "Migration : clé étrangère invalide dans la table {table}"
+  },
+  "Mise en demeure de payer": {
+    "texte": "Mise en demeure de payer"
+  },
+  "Mise en demeure de payer : {entreprise}": {
+    "texte": "Mise en demeure de payer : {entreprise}"
   },
   "Modèle Gemini non pris en charge : « {modele} ».": {
     "texte": "Modèle Gemini non pris en charge : « {modele} »."
@@ -4292,6 +4373,9 @@
   "Pointage introuvable.": {
     "texte": "Pointage introuvable."
   },
+  "Pots, solvants et restes de peinture (déchets dangereux) déposés en déchetterie professionnelle ; emballages vides et protections triés ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Pots, solvants et restes de peinture (déchets dangereux) déposés en déchetterie professionnelle ; emballages vides et protections triés ; coût d'enlèvement compris dans le devis."
+  },
   "Pour cet article : un prix fixe ou une formule.": {
     "texte": "Pour cet article : un prix fixe ou une formule."
   },
@@ -4424,6 +4508,12 @@
   "Quota de l'API Gemini atteint temporairement. Patientez quelques instants avant de réessayer.": {
     "texte": "Quota de l'API Gemini atteint temporairement. Patientez quelques instants avant de réessayer."
   },
+  "Rappel de paiement": {
+    "texte": "Rappel de paiement"
+  },
+  "Rappel de paiement : {entreprise}": {
+    "texte": "Rappel de paiement : {entreprise}"
+  },
   "Rapport de validation Super PDP illisible : {e}": {
     "texte": "Rapport de validation Super PDP illisible : {e}"
   },
@@ -4442,11 +4532,20 @@
   "Relance (aperçu)": {
     "texte": "Relance (aperçu)"
   },
+  "Relance : factures impayées": {
+    "texte": "Relance : factures impayées"
+  },
+  "Relance : factures impayées, {entreprise}": {
+    "texte": "Relance : factures impayées, {entreprise}"
+  },
   "Relance introuvable.": {
     "texte": "Relance introuvable."
   },
   "Relance {numero}": {
     "texte": "Relance {numero}"
+  },
+  "Relevé de compte : {entreprise}": {
+    "texte": "Relevé de compte : {entreprise}"
   },
   "Relevé de compte du {du} au {au}": {
     "texte": "Relevé de compte du {du} au {au}"
@@ -5006,6 +5105,9 @@
   "Terrassement, VRD": {
     "texte": "Terrassement, VRD"
   },
+  "Terres et matériaux excavés réemployés sur place autant que possible, l'excédent évacué vers une installation de stockage de déchets inertes agréée ; coût d'évacuation compris dans le devis.": {
+    "texte": "Terres et matériaux excavés réemployés sur place autant que possible, l'excédent évacué vers une installation de stockage de déchets inertes agréée ; coût d'évacuation compris dans le devis."
+  },
   "Texte du devis : {erreur}": {
     "texte": "Texte du devis : {erreur}"
   },
@@ -5110,6 +5212,9 @@
   },
   "Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans {secondes} s.": {
     "texte": "Trop de requêtes vers Super PDP (HTTP 429). Réessayez dans {secondes} s."
+  },
+  "Tuiles, ardoises et gravats triés en déchets inertes ; zinc et métaux repris par un ferrailleur ; coût d'enlèvement compris dans le devis.": {
+    "texte": "Tuiles, ardoises et gravats triés en déchets inertes ; zinc et métaux repris par un ferrailleur ; coût d'enlèvement compris dans le devis."
   },
   "Type d'adresse non prévu ici.": {
     "texte": "Type d'adresse non prévu ici."
@@ -5750,6 +5855,9 @@
   "Votre code client : {code}": {
     "texte": "Votre code client : {code}"
   },
+  "Votre commande {numero} – {entreprise}": {
+    "texte": "Votre commande {numero} – {entreprise}"
+  },
   "Votre inscription Azure doit être configurée en « Application cliente publique / bureau » (sans secret client).": {
     "texte": "Votre inscription Azure doit être configurée en « Application cliente publique / bureau » (sans secret client)."
   },
@@ -5767,6 +5875,34 @@
   },
   "Vérification de sécurité échouée": {
     "texte": "Vérification de sécurité échouée"
+  },
+  "abréviation d'unité imprimée\u0004boîte": {
+    "texte": "boîte",
+    "sens": "abréviation d'unité imprimée"
+  },
+  "abréviation d'unité imprimée\u0004forfait": {
+    "texte": "forfait",
+    "sens": "abréviation d'unité imprimée"
+  },
+  "abréviation d'unité imprimée\u0004j": {
+    "texte": "j",
+    "sens": "abréviation d'unité imprimée"
+  },
+  "abréviation d'unité imprimée\u0004lot": {
+    "texte": "lot",
+    "sens": "abréviation d'unité imprimée"
+  },
+  "abréviation d'unité imprimée\u0004ml": {
+    "texte": "ml",
+    "sens": "abréviation d'unité imprimée"
+  },
+  "abréviation d'unité imprimée\u0004paire": {
+    "texte": "paire",
+    "sens": "abréviation d'unité imprimée"
+  },
+  "abréviation d'unité imprimée\u0004u": {
+    "texte": "u",
+    "sens": "abréviation d'unité imprimée"
   },
   "accord avec « facture »\u0004Acceptée": {
     "texte": "Acceptée",
@@ -6515,6 +6651,50 @@
   "le prix est trop grand": {
     "texte": "le prix est trop grand"
   },
+  "libellé d'un taux de TVA\u0004Autoliquidation (sous-traitance BTP)": {
+    "texte": "Autoliquidation (sous-traitance BTP)",
+    "sens": "libellé d'un taux de TVA"
+  },
+  "libellé d'un taux de TVA\u0004Exonérée": {
+    "texte": "Exonérée",
+    "sens": "libellé d'un taux de TVA"
+  },
+  "libellé d'un taux de TVA\u0004TVA 10 %": {
+    "texte": "TVA 10 %",
+    "sens": "libellé d'un taux de TVA"
+  },
+  "libellé d'un taux de TVA\u0004TVA 2,1 %": {
+    "texte": "TVA 2,1 %",
+    "sens": "libellé d'un taux de TVA"
+  },
+  "libellé d'un taux de TVA\u0004TVA 20 %": {
+    "texte": "TVA 20 %",
+    "sens": "libellé d'un taux de TVA"
+  },
+  "libellé d'un taux de TVA\u0004TVA 5,5 %": {
+    "texte": "TVA 5,5 %",
+    "sens": "libellé d'un taux de TVA"
+  },
+  "libellé d'une condition de paiement\u000430 jours": {
+    "texte": "30 jours",
+    "sens": "libellé d'une condition de paiement"
+  },
+  "libellé d'une condition de paiement\u000430 jours fin de mois": {
+    "texte": "30 jours fin de mois",
+    "sens": "libellé d'une condition de paiement"
+  },
+  "libellé d'une condition de paiement\u000445 jours fin de mois": {
+    "texte": "45 jours fin de mois",
+    "sens": "libellé d'une condition de paiement"
+  },
+  "libellé d'une condition de paiement\u000460 jours": {
+    "texte": "60 jours",
+    "sens": "libellé d'une condition de paiement"
+  },
+  "libellé d'une condition de paiement\u0004À réception": {
+    "texte": "À réception",
+    "sens": "libellé d'une condition de paiement"
+  },
   "lieu et date d'une lettre\u0004{ville}, le {date}": {
     "texte": "{ville}, le {date}",
     "sens": "lieu et date d'une lettre"
@@ -6600,6 +6780,142 @@
   "nature fourniture": {
     "texte": "nature fourniture"
   },
+  "nom d'un modèle d'e-mail\u0004Accusé de réception de commande": {
+    "texte": "Accusé de réception de commande",
+    "sens": "nom d'un modèle d'e-mail"
+  },
+  "nom d'un modèle d'e-mail\u0004Commande fournisseur": {
+    "texte": "Commande fournisseur",
+    "sens": "nom d'un modèle d'e-mail"
+  },
+  "nom d'un modèle d'e-mail\u0004Demande de prix": {
+    "texte": "Demande de prix",
+    "sens": "nom d'un modèle d'e-mail"
+  },
+  "nom d'un modèle d'e-mail\u0004Envoi de l'avoir": {
+    "texte": "Envoi de l'avoir",
+    "sens": "nom d'un modèle d'e-mail"
+  },
+  "nom d'un modèle d'e-mail\u0004Envoi de la facture": {
+    "texte": "Envoi de la facture",
+    "sens": "nom d'un modèle d'e-mail"
+  },
+  "nom d'un modèle d'e-mail\u0004Envoi du bon de livraison": {
+    "texte": "Envoi du bon de livraison",
+    "sens": "nom d'un modèle d'e-mail"
+  },
+  "nom d'un modèle d'e-mail\u0004Envoi du devis": {
+    "texte": "Envoi du devis",
+    "sens": "nom d'un modèle d'e-mail"
+  },
+  "nom d'un modèle d'impression\u0004Standard": {
+    "texte": "Standard",
+    "sens": "nom d'un modèle d'impression"
+  },
+  "nom d'un moyen de paiement\u0004Carte bancaire": {
+    "texte": "Carte bancaire",
+    "sens": "nom d'un moyen de paiement"
+  },
+  "nom d'un moyen de paiement\u0004Chèque": {
+    "texte": "Chèque",
+    "sens": "nom d'un moyen de paiement"
+  },
+  "nom d'un moyen de paiement\u0004Espèces": {
+    "texte": "Espèces",
+    "sens": "nom d'un moyen de paiement"
+  },
+  "nom d'un moyen de paiement\u0004Prélèvement SEPA": {
+    "texte": "Prélèvement SEPA",
+    "sens": "nom d'un moyen de paiement"
+  },
+  "nom d'un moyen de paiement\u0004Traite / LCR": {
+    "texte": "Traite / LCR",
+    "sens": "nom d'un moyen de paiement"
+  },
+  "nom d'un moyen de paiement\u0004Virement": {
+    "texte": "Virement",
+    "sens": "nom d'un moyen de paiement"
+  },
+  "nom d'un niveau de relance\u0004Mise en demeure": {
+    "texte": "Mise en demeure",
+    "sens": "nom d'un niveau de relance"
+  },
+  "nom d'un niveau de relance\u0004Rappel de paiement": {
+    "texte": "Rappel de paiement",
+    "sens": "nom d'un niveau de relance"
+  },
+  "nom d'un niveau de relance\u0004Relance": {
+    "texte": "Relance",
+    "sens": "nom d'un niveau de relance"
+  },
+  "nom d'une catégorie comptable\u0004Export hors UE": {
+    "texte": "Export hors UE",
+    "sens": "nom d'une catégorie comptable"
+  },
+  "nom d'une catégorie comptable\u0004Sous-traitance BTP (autoliquidation)": {
+    "texte": "Sous-traitance BTP (autoliquidation)",
+    "sens": "nom d'une catégorie comptable"
+  },
+  "nom d'une catégorie comptable\u0004Union européenne": {
+    "texte": "Union européenne",
+    "sens": "nom d'une catégorie comptable"
+  },
+  "nom d'une unité de vente\u0004boîte": {
+    "texte": "boîte",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004centimètre": {
+    "texte": "centimètre",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004forfait": {
+    "texte": "forfait",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004heure": {
+    "texte": "heure",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004jour": {
+    "texte": "jour",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004kilogramme": {
+    "texte": "kilogramme",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004litre": {
+    "texte": "litre",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004lot": {
+    "texte": "lot",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004millimètre": {
+    "texte": "millimètre",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004mètre carré": {
+    "texte": "mètre carré",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004mètre cube": {
+    "texte": "mètre cube",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004mètre linéaire": {
+    "texte": "mètre linéaire",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004paire": {
+    "texte": "paire",
+    "sens": "nom d'une unité de vente"
+  },
+  "nom d'une unité de vente\u0004unité": {
+    "texte": "unité",
+    "sens": "nom d'une unité de vente"
+  },
   "nom de type de valeur\u0004oui/non": {
     "texte": "oui/non",
     "sens": "nom de type de valeur"
@@ -6627,6 +6943,10 @@
   "nom de type de valeur\u0004vide": {
     "texte": "vide",
     "sens": "nom de type de valeur"
+  },
+  "nom du catalogue des articles de l'utilisateur\u0004Mes articles": {
+    "texte": "Mes articles",
+    "sens": "nom du catalogue des articles de l'utilisateur"
   },
   "nom du fichier d'un relevé\u0004Relevé de compte - {client} - {date}": {
     "texte": "Relevé de compte - {client} - {date}",
@@ -7502,6 +7822,14 @@
   "utilisé aussi par une règle de prix": {
     "texte": "utilisé aussi par une règle de prix"
   },
+  "valeur d'une réponse oui ou non, écrite dans un texte\u0004non": {
+    "texte": "non",
+    "sens": "valeur d'une réponse oui ou non, écrite dans un texte"
+  },
+  "valeur d'une réponse oui ou non, écrite dans un texte\u0004oui": {
+    "texte": "oui",
+    "sens": "valeur d'une réponse oui ou non, écrite dans un texte"
+  },
   "valeur de la variable echeance d'un e-mail sans date d'échéance, à la place d'une date (« à régler au plus tard le … »)\u0004jour de réception de la facture": {
     "texte": "jour de réception de la facture",
     "sens": "valeur de la variable echeance d'un e-mail sans date d'échéance, à la place d'une date (« à régler au plus tard le … »)"
@@ -7670,6 +7998,48 @@
   },
   "{forme} au capital de {capital}": {
     "texte": "{forme} au capital de {capital}"
+  },
+  "{formule}\n\nMalgré nos relances, les factures suivantes demeurent impayées :\n\n{tableau}\n\n{paragraphe_penalites}\n\nPar la présente, nous vous mettons en demeure de nous régler la somme de {total_reclame} au plus tard le {date_limite}.\n\nÀ défaut de paiement à cette date, nous engagerons sans autre avis une procédure de recouvrement (injonction de payer), dont les frais resteront à votre charge.\n\nVeuillez agréer nos salutations distinguées.": {
+    "texte": "{formule}\n\nMalgré nos relances, les factures suivantes demeurent impayées :\n\n{tableau}\n\n{paragraphe_penalites}\n\nPar la présente, nous vous mettons en demeure de nous régler la somme de {total_reclame} au plus tard le {date_limite}.\n\nÀ défaut de paiement à cette date, nous engagerons sans autre avis une procédure de recouvrement (injonction de payer), dont les frais resteront à votre charge.\n\nVeuillez agréer nos salutations distinguées."
+  },
+  "{formule}\n\nMalgré notre précédent rappel, les factures suivantes restent impayées :\n\n{liste_factures}\n\nRestant dû : {montant_du}.\n{paragraphe_penalites}\n\nMerci de régler la somme de {total_reclame} au plus tard le {date_limite}.\n\n{signature}": {
+    "texte": "{formule}\n\nMalgré notre précédent rappel, les factures suivantes restent impayées :\n\n{liste_factures}\n\nRestant dû : {montant_du}.\n{paragraphe_penalites}\n\nMerci de régler la somme de {total_reclame} au plus tard le {date_limite}.\n\n{signature}"
+  },
+  "{formule}\n\nMalgré notre précédent rappel, les factures suivantes restent impayées à ce jour :\n\n{tableau}\n\n{paragraphe_penalites}\n\nNous vous demandons de régler la somme de {total_reclame} au plus tard le {date_limite}. À défaut, nous serons contraints de vous adresser une mise en demeure.\n\nVeuillez agréer nos salutations distinguées.": {
+    "texte": "{formule}\n\nMalgré notre précédent rappel, les factures suivantes restent impayées à ce jour :\n\n{tableau}\n\n{paragraphe_penalites}\n\nNous vous demandons de régler la somme de {total_reclame} au plus tard le {date_limite}. À défaut, nous serons contraints de vous adresser une mise en demeure.\n\nVeuillez agréer nos salutations distinguées."
+  },
+  "{formule}\n\nNous vous remercions de votre commande. Vous trouverez ci-joint l'accusé de réception {numero} du {date}, d'un montant de {total_ttc} TTC.\n\n{signature}": {
+    "texte": "{formule}\n\nNous vous remercions de votre commande. Vous trouverez ci-joint l'accusé de réception {numero} du {date}, d'un montant de {total_ttc} TTC.\n\n{signature}"
+  },
+  "{formule}\n\nPourriez-vous nous indiquer vos meilleurs prix et délais pour les articles de la demande {numero} ci-jointe ?\n\n{signature}": {
+    "texte": "{formule}\n\nPourriez-vous nous indiquer vos meilleurs prix et délais pour les articles de la demande {numero} ci-jointe ?\n\n{signature}"
+  },
+  "{formule}\n\nSauf erreur de notre part, les factures suivantes sont arrivées à échéance et restent à régler :\n\n{liste_factures}\n\nTotal restant dû : {montant_du}.\n\nIl s'agit sans doute d'un simple oubli : pourriez-vous procéder au règlement avant le {date_limite} ? Si votre paiement est déjà parti, merci de ne pas tenir compte de ce message.\n\n{signature}": {
+    "texte": "{formule}\n\nSauf erreur de notre part, les factures suivantes sont arrivées à échéance et restent à régler :\n\n{liste_factures}\n\nTotal restant dû : {montant_du}.\n\nIl s'agit sans doute d'un simple oubli : pourriez-vous procéder au règlement avant le {date_limite} ? Si votre paiement est déjà parti, merci de ne pas tenir compte de ce message.\n\n{signature}"
+  },
+  "{formule}\n\nSauf erreur ou omission de notre part, nous n'avons pas encore reçu le règlement des factures suivantes, arrivées à échéance :\n\n{tableau}\n\nIl s'agit sans doute d'un simple oubli. Nous vous remercions de bien vouloir régler la somme de {montant_du} avant le {date_limite}. Si votre paiement nous est parvenu entre-temps, merci de ne pas tenir compte de ce courrier.\n\nNous restons à votre disposition pour toute question et vous prions d'agréer nos salutations distinguées.": {
+    "texte": "{formule}\n\nSauf erreur ou omission de notre part, nous n'avons pas encore reçu le règlement des factures suivantes, arrivées à échéance :\n\n{tableau}\n\nIl s'agit sans doute d'un simple oubli. Nous vous remercions de bien vouloir régler la somme de {montant_du} avant le {date_limite}. Si votre paiement nous est parvenu entre-temps, merci de ne pas tenir compte de ce courrier.\n\nNous restons à votre disposition pour toute question et vous prions d'agréer nos salutations distinguées."
+  },
+  "{formule}\n\nVeuillez trouver ci-joint le bon de livraison {numero} du {date}.\n\n{signature}": {
+    "texte": "{formule}\n\nVeuillez trouver ci-joint le bon de livraison {numero} du {date}.\n\n{signature}"
+  },
+  "{formule}\n\nVeuillez trouver ci-joint le relevé de votre compte.\n\n{signature}": {
+    "texte": "{formule}\n\nVeuillez trouver ci-joint le relevé de votre compte.\n\n{signature}"
+  },
+  "{formule}\n\nVeuillez trouver ci-joint notre avoir {numero} du {date}, d'un montant de {total_ttc} TTC.\n\n{signature}": {
+    "texte": "{formule}\n\nVeuillez trouver ci-joint notre avoir {numero} du {date}, d'un montant de {total_ttc} TTC.\n\n{signature}"
+  },
+  "{formule}\n\nVeuillez trouver ci-joint notre devis {numero} du {date}, d'un montant de {total_ttc} TTC, valable jusqu'au {validite}.\n\nPour l'accepter, il suffit de nous le retourner signé avec la mention « Bon pour accord ». Nous restons à votre disposition pour toute question.\n\n{signature}": {
+    "texte": "{formule}\n\nVeuillez trouver ci-joint notre devis {numero} du {date}, d'un montant de {total_ttc} TTC, valable jusqu'au {validite}.\n\nPour l'accepter, il suffit de nous le retourner signé avec la mention « Bon pour accord ». Nous restons à votre disposition pour toute question.\n\n{signature}"
+  },
+  "{formule}\n\nVeuillez trouver ci-joint notre facture {numero} du {date}, d'un montant de {net_a_payer}, à régler au plus tard le {echeance}.\n\nNous vous remercions de votre confiance.\n\n{signature}": {
+    "texte": "{formule}\n\nVeuillez trouver ci-joint notre facture {numero} du {date}, d'un montant de {net_a_payer}, à régler au plus tard le {echeance}.\n\nNous vous remercions de votre confiance.\n\n{signature}"
+  },
+  "{formule}\n\nVeuillez trouver ci-jointe notre commande {numero} du {date}, d'un montant de {total_ht} HT. Merci de nous confirmer sa bonne réception et la date de livraison.\n\n{signature}": {
+    "texte": "{formule}\n\nVeuillez trouver ci-jointe notre commande {numero} du {date}, d'un montant de {total_ht} HT. Merci de nous confirmer sa bonne réception et la date de livraison.\n\n{signature}"
+  },
+  "{formule}\n\nVous trouverez ci-joint notre mise en demeure de payer la somme de {total_reclame} au plus tard le {date_limite}, pour les factures suivantes :\n\n{liste_factures}\n\n{signature}": {
+    "texte": "{formule}\n\nVous trouverez ci-joint notre mise en demeure de payer la somme de {total_reclame} au plus tard le {date_limite}, pour les factures suivantes :\n\n{liste_factures}\n\n{signature}"
   },
   "{fournisseur} : BIC invalide (fiche fournisseur).": {
     "texte": "{fournisseur} : BIC invalide (fiche fournisseur)."

@@ -100,7 +100,7 @@ fn condition_vraie(r: &RegleValidation, ctx: &dyn Contexte) -> bool {
 }
 
 fn message(r: &RegleValidation, ctx: &dyn Contexte) -> String {
-    texte::rendre(&r.message, ctx).unwrap_or_else(|_| r.nom.clone())
+    texte::rendre(&r.message, ctx, crate::i18n::langue_interface()).unwrap_or_else(|_| r.nom.clone())
 }
 
 /// Valeur d'une réponse gardée par la copie de configuration.

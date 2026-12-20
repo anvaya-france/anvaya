@@ -884,7 +884,7 @@ impl<'m> Noeud<'m> {
             if !self.condition_regle(r, anomalies) {
                 continue;
             }
-            let message = texte::rendre(r.message.as_deref().unwrap_or(&r.nom), self).unwrap_or_else(|e| {
+            let message = texte::rendre(r.message.as_deref().unwrap_or(&r.nom), self, crate::i18n::langue_interface()).unwrap_or_else(|e| {
                 anomalies.push(tr!("Règle « {regle} », message : {erreur}", regle = r.nom, erreur = e));
                 r.message.clone().unwrap_or_default()
             });

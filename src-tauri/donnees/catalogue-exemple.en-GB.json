@@ -1,0 +1,673 @@
+{
+  "_commentaire": "Sample catalogue installed in a new database: indicative prices, to be adjusted. Amounts in euros; quantities and multipliers written French-style (decimal comma).",
+  "proprietes": [
+    {
+      "code": "essence",
+      "nom": "Species",
+      "groupe": "Timber",
+      "type": "liste",
+      "filtrable": true,
+      "valeurs": [
+        { "code": "chene", "libelle": "Oak" },
+        { "code": "hetre", "libelle": "Beech" },
+        { "code": "sapin", "libelle": "Fir" },
+        { "code": "meleze", "libelle": "Larch" },
+        { "code": "bouleau", "libelle": "Birch" },
+        { "code": "pin", "libelle": "Pine" }
+      ]
+    },
+    {
+      "code": "classe_emploi",
+      "nom": "Use class",
+      "groupe": "Timber",
+      "type": "nombre",
+      "min": "1",
+      "max": "5",
+      "filtrable": true
+    },
+    {
+      "code": "poids",
+      "nom": "Weight",
+      "groupe": "Logistics",
+      "type": "nombre",
+      "unite": "kg"
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "ameublement",
+      "code": "EA-RANG",
+      "libelle": "Storage, timber shelving (indicative)",
+      "montant": "0,50"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MI",
+      "libelle": "Interior joinery, door set (indicative)",
+      "montant": "1,20"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-OUT",
+      "libelle": "Small power tools (indicative)",
+      "montant": "0,25"
+    }
+  ],
+  "familles": [
+    {
+      "code": "BOIS",
+      "chemin": "Solid timber",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence",
+        "classe_emploi"
+      ]
+    },
+    {
+      "code": "CHENE",
+      "chemin": "Solid timber/Oak"
+    },
+    {
+      "code": "HETRE",
+      "chemin": "Solid timber/Beech"
+    },
+    {
+      "code": "RESINEUX",
+      "chemin": "Solid timber/Softwoods"
+    },
+    {
+      "code": "MELEZE",
+      "chemin": "Solid timber/Larch"
+    },
+    {
+      "code": "PANNEAUX",
+      "chemin": "Panels",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence"
+      ]
+    },
+    {
+      "code": "PARQUETS",
+      "chemin": "Wood flooring",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence"
+      ]
+    },
+    {
+      "code": "MENUISERIES",
+      "chemin": "Joinery",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "QUINCAILLERIE",
+      "chemin": "Ironmongery",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "FINITIONS",
+      "chemin": "Finishes",
+      "coefficient": "1,5",
+      "tva": "20"
+    },
+    {
+      "code": "VITRAGE",
+      "chemin": "Glazing",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAIN_OEUVRE",
+      "chemin": "Labour",
+      "tva": "20"
+    },
+    {
+      "code": "OUVRAGES",
+      "chemin": "Composite items",
+      "tva": "20"
+    }
+  ],
+  "articles": [
+    {
+      "code": "CHE-PLA-27",
+      "designation": "Solid oak, 27 mm board (joinery grade)",
+      "nature": "fourniture",
+      "famille": "Solid timber/Oak",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "1850",
+      "coefficient": "1,35",
+      "perte": "15",
+      "proprietes": {
+        "essence": "chene",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "CHE-AVI-40",
+      "designation": "Square-edged oak 40 × 140 mm",
+      "nature": "fourniture",
+      "famille": "Solid timber/Oak",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "14,8",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "chene",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "PLI-CHE-70",
+      "designation": "Solid oak skirting board 70 × 10 mm",
+      "nature": "fourniture",
+      "famille": "Solid timber/Oak",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,5",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "chene"
+      }
+    },
+    {
+      "code": "HET-PLA-27",
+      "designation": "Steamed beech, 27 mm board",
+      "nature": "fourniture",
+      "famille": "Solid timber/Beech",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "1150",
+      "coefficient": "1,35",
+      "perte": "15",
+      "proprietes": {
+        "essence": "hetre",
+        "classe_emploi": "1"
+      }
+    },
+    {
+      "code": "SAP-RAB-27",
+      "designation": "Planed fir 27 × 200 mm",
+      "nature": "fourniture",
+      "famille": "Solid timber/Softwoods",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "sapin",
+        "classe_emploi": "2"
+      }
+    },
+    {
+      "code": "MEL-TER-27",
+      "designation": "Larch decking board 27 × 145 mm",
+      "nature": "fourniture",
+      "famille": "Solid timber/Larch",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,35",
+      "perte": "5",
+      "proprietes": {
+        "essence": "meleze",
+        "classe_emploi": "3"
+      },
+      "associations": [
+        {
+          "code": "LAM-MEL-45",
+          "type": "obligatoire",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "LAM-MEL-45",
+      "designation": "Larch decking joist 45 × 70 mm",
+      "nature": "fourniture",
+      "famille": "Solid timber/Larch",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,35",
+      "proprietes": {
+        "essence": "meleze",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "CTP-BOU-18",
+      "designation": "Birch plywood 18 mm",
+      "nature": "fourniture",
+      "famille": "Panels",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "34",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "bouleau"
+      }
+    },
+    {
+      "code": "MDF-19",
+      "designation": "Standard MDF 19 mm",
+      "nature": "fourniture",
+      "famille": "Panels",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "11,5",
+      "coefficient": "1,35",
+      "perte": "10",
+      "baremes": [
+        {
+          "nom": "Negotiated supplier price",
+          "sorte": "achat",
+          "prix": "10,9"
+        }
+      ]
+    },
+    {
+      "code": "MEL-BLA-19",
+      "designation": "White melamine-faced board 19 mm",
+      "nature": "fourniture",
+      "famille": "Panels",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "13,9",
+      "coefficient": "1,35",
+      "perte": "10"
+    },
+    {
+      "code": "OSB-18",
+      "designation": "OSB 3, 18 mm",
+      "nature": "fourniture",
+      "famille": "Panels",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "9,8",
+      "coefficient": "1,35",
+      "perte": "5"
+    },
+    {
+      "code": "PDT-CHE-40",
+      "designation": "Solid oak worktop 40 mm",
+      "nature": "fourniture",
+      "famille": "Panels",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "120",
+      "coefficient": "1,35",
+      "proprietes": {
+        "essence": "chene"
+      }
+    },
+    {
+      "code": "PAR-CHE-14",
+      "designation": "Solid oak flooring 14 mm, rustic grade",
+      "nature": "fourniture",
+      "famille": "Wood flooring",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "38",
+      "coefficient": "1,35",
+      "perte": "8",
+      "proprietes": {
+        "essence": "chene"
+      },
+      "associations": [
+        {
+          "code": "COL-PAR",
+          "type": "accessoire",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "COL-PAR",
+      "designation": "Polyurethane flooring adhesive",
+      "nature": "fourniture",
+      "famille": "Wood flooring",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "6",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "POR-ALV-83",
+      "designation": "Hollow-core interior door 204 × 83, pre-painted",
+      "nature": "fourniture",
+      "famille": "Joinery",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "95",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "HUI-BOI-83",
+      "designation": "Timber door frame 204 × 83",
+      "nature": "fourniture",
+      "famille": "Joinery",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "45",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CHA-INV-35",
+      "designation": "Soft-close concealed hinge Ø 35 mm",
+      "nature": "fourniture",
+      "famille": "Ironmongery",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,2",
+      "coefficient": "1,6",
+      "references": [
+        {
+          "type": "fabricant",
+          "reference": "CH35-110-F"
+        }
+      ]
+    },
+    {
+      "code": "COU-TIR-450",
+      "designation": "Full-extension drawer runners 450 mm",
+      "nature": "fourniture",
+      "famille": "Ironmongery",
+      "unite": "paire",
+      "tva": "20",
+      "prixAchat": "14,5",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "PAU-140",
+      "designation": "Lift-off hinge 140 mm, brass finish",
+      "nature": "fourniture",
+      "famille": "Ironmongery",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "SER-ENC",
+      "designation": "Mortice lock with key",
+      "nature": "fourniture",
+      "famille": "Ironmongery",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "18,9",
+      "coefficient": "1,6",
+      "references": [
+        {
+          "type": "fabricant",
+          "reference": "SE-4050-CL"
+        }
+      ],
+      "associations": [
+        {
+          "code": "BEQ-INOX",
+          "type": "associe",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "BEQ-INOX",
+      "designation": "Stainless steel lever handle set on roses",
+      "nature": "fourniture",
+      "famille": "Ironmongery",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "VIS-INOX-550",
+      "designation": "A2 stainless steel screws 5 × 50 (box of 200)",
+      "nature": "fourniture",
+      "famille": "Ironmongery",
+      "unite": "boîte",
+      "tva": "20",
+      "prixAchat": "22",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "VER-PU",
+      "designation": "Clear polyurethane varnish",
+      "nature": "fourniture",
+      "famille": "Finishes",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "HUI-DUR",
+      "designation": "Hardwax oil for wood",
+      "nature": "fourniture",
+      "famille": "Finishes",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "32",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "LAS-EXT",
+      "designation": "Exterior wood stain",
+      "nature": "fourniture",
+      "famille": "Finishes",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "19",
+      "coefficient": "1,5",
+      "baremes": [
+        {
+          "nom": "Launch promotion",
+          "type": "promotion",
+          "remise": "10",
+          "debut": "+0",
+          "fin": "+60"
+        }
+      ]
+    },
+    {
+      "code": "VIT-4164",
+      "designation": "Double glazing 4/16/4 argon",
+      "nature": "fourniture",
+      "famille": "Glazing",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "62",
+      "coefficient": "1,3",
+      "perte": "5"
+    },
+    {
+      "code": "TAB-CHE-SM",
+      "designation": "Made-to-measure solid oak shelf",
+      "description": "Solid oak shelf or board, cut and finished in the workshop, sold per m².",
+      "nature": "produit",
+      "famille": "Joinery",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "95",
+      "prixVente": "180",
+      "baremes": [
+        {
+          "nom": "Quantity pricing",
+          "prixMin": "155",
+          "paliers": [
+            {
+              "aPartirDe": "2",
+              "prix": "165"
+            },
+            {
+              "aPartirDe": "5",
+              "remise": "15"
+            }
+          ]
+        }
+      ],
+      "proprietes": {
+        "essence": "chene"
+      },
+      "eco": [
+        {
+          "filiere": "ameublement",
+          "code": "EA-RANG"
+        }
+      ]
+    },
+    {
+      "code": "MO-ATE",
+      "designation": "Workshop labour (manufacturing)",
+      "nature": "main_oeuvre",
+      "famille": "Labour",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "32",
+      "prixVente": "52"
+    },
+    {
+      "code": "MO-POSE",
+      "designation": "Fitting labour",
+      "nature": "main_oeuvre",
+      "famille": "Labour",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "34",
+      "prixVente": "55"
+    },
+    {
+      "code": "MO-FIN",
+      "designation": "Finishing labour (sanding, varnishing)",
+      "nature": "main_oeuvre",
+      "famille": "Labour",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "30",
+      "prixVente": "48"
+    },
+    {
+      "code": "DEP-FOR",
+      "designation": "Travel and site costs",
+      "nature": "prestation",
+      "famille": "Labour",
+      "unite": "forfait",
+      "tva": "20",
+      "prixAchat": "18",
+      "prixVente": "45"
+    },
+    {
+      "code": "OUV-PARQ",
+      "designation": "Glued solid oak flooring, laid",
+      "nature": "ouvrage",
+      "famille": "Composite items",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Supply and glue-down laying of 14 mm solid oak flooring, rustic grade, on a flat, dry subfloor. Cuts and offcuts included.",
+      "composants": [
+        {
+          "code": "PAR-CHE-14",
+          "quantite": "1",
+          "perte": "8"
+        },
+        {
+          "code": "COL-PAR",
+          "quantite": "1,2"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "0,45"
+        }
+      ]
+    },
+    {
+      "code": "OUV-PLIN",
+      "designation": "Oak skirting boards, fitted",
+      "nature": "ouvrage",
+      "famille": "Composite items",
+      "unite": "ml",
+      "tva": "10",
+      "coefficient": "1,45",
+      "description": "Supply and fitting of solid oak skirting boards 70 × 10 mm, glued and nailed.",
+      "composants": [
+        {
+          "code": "PLI-CHE-70",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "0,15"
+        }
+      ]
+    },
+    {
+      "code": "KIT-PORTE",
+      "designation": "Interior door ironmongery kit",
+      "nature": "ouvrage",
+      "famille": "Composite items",
+      "unite": "u",
+      "tva": "20",
+      "composants": [
+        {
+          "code": "PAU-140",
+          "quantite": "3"
+        },
+        {
+          "code": "SER-ENC",
+          "quantite": "1"
+        },
+        {
+          "code": "BEQ-INOX",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "OUV-BLOC",
+      "designation": "Interior door set, fitted",
+      "nature": "ouvrage",
+      "famille": "Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a 204 × 83 interior door set: timber frame, pre-painted hollow-core door, hinges, lock and lever handles.",
+      "composants": [
+        {
+          "code": "POR-ALV-83",
+          "quantite": "1"
+        },
+        {
+          "code": "HUI-BOI-83",
+          "quantite": "1"
+        },
+        {
+          "code": "KIT-PORTE",
+          "quantite": "1"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "2,5"
+        }
+      ]
+    }
+  ],
+  "regles": [
+    {
+      "nom": "Stainless steel screws: −10% from 10 boxes",
+      "action": "remise_pourcent",
+      "condition": "article.code = 'VIS-INOX-550' AND quantite >= 10",
+      "expression": "10"
+    }
+  ]
+}

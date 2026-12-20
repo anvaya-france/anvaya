@@ -5,14 +5,24 @@
 //   npm run version:construire -- --notes notes.md   avec les nouveautés (texte affiché dans anvaya)
 //   npm run version:construire -- --sans-build       réécrit seulement latest.json
 //
+// Notes : français obligatoire, puis facultativement des sections `[en-GB]` et `[es-ES]`, chacune
+// ouverte par ce marqueur sur une ligne seule (format : scripts/notes-version.mjs). anvaya les
+// affiche dans la langue de son interface, sinon en français.
+//
+// Traductions : la construction est refusée s'il manque une traduction en-GB ou es-ES, ou si
+// `i18n:verifier` trouve une erreur (contrôle fait avant le build, sur des messages extraits du
+// code à l'instant ; docs/i18n.md). `--sans-build` ne construit rien et ne contrôle pas.
+//
 // Clé de signature : TAURI_SIGNING_PRIVATE_KEY / _PASSWORD si définies, sinon
 // ~/.tauri/anvaya-updater.key et ~/.tauri/anvaya-updater.password. Ne jamais la committer :
 // la perdre empêche toute mise à jour des installations existantes.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { champsNotes, lireNotes } from "./notes-version.mjs";
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -24,6 +34,16 @@ const option = (nom) => {
 const config = JSON.parse(readFileSync(join(racine, "src-tauri", "tauri.conf.json"), "utf8"));
 const version = config.version;
 const depot = "https://github.com/anvaya-france/anvaya";
+
+// Les notes sont lues avant la construction : une erreur de format n'attend pas la fin du build.
+const fichierNotes = option("--notes");
+let notes;
+try {
+  notes = fichierNotes ? lireNotes(readFileSync(resolve(process.cwd(), fichierNotes), "utf8")) : { fr: `anvaya ${version}` };
+} catch (e) {
+  console.error(e.message);
+  process.exit(1);
+}
 
 function cle() {
   if (process.env.TAURI_SIGNING_PRIVATE_KEY) return;
@@ -38,8 +58,55 @@ function cle() {
   process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD = existsSync(motDePasse) ? readFileSync(motDePasse, "utf8").trim() : "";
 }
 
+/**
+ * Garde des traductions : `i18n.mjs verifier --complet --extraire`. Les messages sont extraits du
+ * code à l'instant, pour qu'un texte ajouté sans extraction ne passe pas inaperçu. Les sources
+ * suivies par Git et le contexte de travail sont remis tels qu'ils étaient : la garde n'écrit rien
+ * dans le dépôt (les catalogues de traduction, eux, ne sont jamais écrits par `verifier`).
+ */
+function traductions() {
+  const extraits = [
+    join(racine, "src", "locale", "messages.json"),
+    join(racine, "src-tauri", "i18n", "source.json"),
+    join(racine, ".i18n", "contexte.xlf"),
+    join(racine, ".i18n", "contexte-rust.json"),
+  ];
+  const avant = extraits.map((f) => (existsSync(f) ? readFileSync(f) : null));
+  console.log("Contrôle des traductions (extraction des messages puis i18n:verifier --complet)…");
+  const r = spawnSync(process.execPath, [join(racine, "scripts", "i18n.mjs"), "verifier", "--complet", "--extraire"], {
+    cwd: racine,
+    stdio: "inherit",
+  });
+  let sourcesEnRetard = false;
+  extraits.forEach((f, i) => {
+    const maintenant = existsSync(f) ? readFileSync(f) : null;
+    if (avant[i] === null) {
+      if (maintenant !== null && i < 2) rmSync(f);
+    } else if (maintenant === null || !avant[i].equals(maintenant)) {
+      if (i < 2) sourcesEnRetard = true;
+      writeFileSync(f, avant[i]);
+    }
+  });
+  if (r.status !== 0) {
+    console.error(
+      `\nVersion refusée : traductions manquantes ou en erreur (détail ci-dessus).\n` +
+        `Pour compléter : npm run i18n:extraire, npm run i18n:fusionner, traduire les lots de .i18n/lots/,\n` +
+        `npm run i18n:integrer, puis npm run i18n:verifier -- --complet --details jusqu'à 0 erreur et 0 manquante\n` +
+        `(docs/i18n.md, « Processus de traduction »). Relancer ensuite la construction.`,
+    );
+    process.exit(1);
+  }
+  if (sourcesEnRetard) {
+    console.log(
+      "Note : src/locale/messages.json ou src-tauri/i18n/source.json n'étaient pas à jour (laissés tels quels) ;\n" +
+        "toutes les traductions existent. Penser à npm run i18n:extraire puis i18n:fusionner, et à committer.",
+    );
+  }
+}
+
 if (!args.includes("--sans-build")) {
   cle();
+  traductions();
   console.log(`Construction d'anvaya ${version} (installeurs signés)…`);
   const r = spawnSync("npx", ["tauri", "build"], { cwd: racine, stdio: "inherit", shell: true, env: process.env });
   if (r.status !== 0) process.exit(r.status ?? 1);
@@ -66,7 +133,6 @@ if (!nsis) {
   process.exit(1);
 }
 
-const notes = option("--notes");
 const plateformes = {
   // L'installeur NSIS par défaut ; MSI pour qui a installé le .msi.
   "windows-x86_64": { signature: nsis.signature, url: nsis.url },
@@ -76,7 +142,7 @@ if (msi) plateformes["windows-x86_64-msi"] = { signature: msi.signature, url: ms
 
 const manifeste = {
   version,
-  notes: notes ? readFileSync(resolve(process.cwd(), notes), "utf8").trim() : `anvaya ${version}`,
+  ...champsNotes(notes),
   pub_date: new Date().toISOString(),
   platforms: plateformes,
 };

@@ -7,7 +7,9 @@ use rusqlite::{named_params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::commun::saisie::texte;
+use crate::commun::textes::traduit;
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
 use crate::tr;
 
 /// Variables des modèles et leur description (affichée dans Paramètres › Modèles d'email).
@@ -51,6 +53,10 @@ pub struct ModeleEmail {
     /// Vide : pour tous les documents.
     pub type_document: Option<String>,
     pub objet: String,
+    /// Objet dans la langue de l'interface (liste des modèles) : sa traduction si elle existe.
+    /// Ignoré à l'enregistrement.
+    #[serde(default)]
+    pub objet_affiche: String,
     pub corps: String,
     #[serde(default)]
     pub par_defaut: bool,
@@ -128,6 +134,7 @@ fn modele(r: &rusqlite::Row<'_>) -> rusqlite::Result<ModeleEmail> {
         id: r.get(0)?,
         nom: r.get(1)?,
         type_document: r.get(2)?,
+        objet_affiche: r.get(3)?,
         objet: r.get(3)?,
         corps: r.get(4)?,
         par_defaut: r.get(5)?,
@@ -136,10 +143,14 @@ fn modele(r: &rusqlite::Row<'_>) -> rusqlite::Result<ModeleEmail> {
     })
 }
 
-pub fn lister(conn: &Connection) -> Resultat<Vec<ModeleEmail>> {
+/// Les modèles, objets affichés dans `langue` (celle de l'interface).
+pub fn lister(conn: &Connection, langue: Langue) -> Resultat<Vec<ModeleEmail>> {
     let mut stmt = conn.prepare(&format!("SELECT {COLONNES} FROM modeles_email ORDER BY ordre, nom"))?;
-    let liste = stmt.query_map([], modele)?.collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(liste)
+    let liste = stmt.query_map([], modele)?.collect::<rusqlite::Result<Vec<ModeleEmail>>>()?;
+    Ok(liste
+        .into_iter()
+        .map(|m| ModeleEmail { objet_affiche: traduit(conn, "modeles_email", m.id.unwrap_or_default(), "objet", langue, &m.objet), ..m })
+        .collect())
 }
 
 /// Modèles actifs utilisables pour un type de document, le modèle par défaut d'abord.

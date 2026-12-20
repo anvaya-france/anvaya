@@ -167,7 +167,7 @@ pub async fn variables_modeles_email() -> Resultat<Vec<Variable>> {
 
 #[tauri::command]
 pub async fn lister_modeles_email(db: State<'_, Db>) -> Resultat<Vec<ModeleEmail>> {
-    modeles::lister(&*db.connexion()?)
+    modeles::lister(&*db.connexion()?, crate::i18n::langue_interface())
 }
 
 #[tauri::command]

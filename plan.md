@@ -360,12 +360,13 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
 
 ### U. Configurator: lessons from the « universal quoting assistant » design(steps U0–U6)
 - **Origin (2026-12-15).** The configurator was compared with the design document « Assistant de chiffrage universel — conception » (2026-12-14). The engine already covers its generic model.
-- **Out of scope for good (user decision, 2026-12-15).** anvaya is a local, single-computer, French-only app. The following are therefore never counted as gaps:
-  - language internationalisation, API exposure, a public catalogue;
-  - foreign currencies and tax systems;
+- **Out of scope for good (user decision, 2026-12-15).** anvaya is a local, single-computer app for businesses in France, under French law. The following are therefore never counted as gaps:
+  - a multilingual catalogue, API exposure, a public catalogue;
+  - foreign currencies, foreign countries and their tax systems;
   - customer portal and online quotes;
   - mobile and multi-user work;
   - webhooks and ERP / CRM connectors.
+- **Revised for languages (user decision, 2026-12-18).** The 2026-12-15 decision also listed language internationalisation. It is revised for the language of the interface and of documents only: the interface is in French, English (en-GB) and Spanish (es-ES), and documents are issued in each client's language, for English- and Spanish-speaking businesses working in France. Law and accounting stay French (VAT, PCG, FEC, Factur-X). The rest of the list above stays out of scope: multilingual catalogue, currencies, foreign countries, API, portal, mobile, webhooks and ERP. Rules in [docs/i18n.md](docs/i18n.md).
 - **Steps** (each reviewed):
   - **U1** greyed answers explained, what unblocks them, nearest accepted value (no migration);
   - **U2** model draft, expected-price test cases, dated publication and rollback (migration 0037). User decision taken by default (no answer): a model stays live until its first publication, so nothing changes for an existing database.

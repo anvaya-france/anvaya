@@ -436,7 +436,7 @@ fn ligne_imprimee(langue: Langue, d: &DocumentDetail, l: &Ligne) -> LigneImprime
                 designation,
                 description: lignes_option(l.description.as_deref()),
                 quantite: if montant_seul { String::new() } else { quantite(l.quantite) },
-                unite: if montant_seul { String::new() } else { l.unite.clone().unwrap_or_default() },
+                unite: if montant_seul { String::new() } else { crate::impression::libelles::unite_imprimee(langue, l.unite.as_deref().unwrap_or_default()) },
                 prix: if montant_seul { String::new() } else { format::prix_imprime(langue, l.prix_unitaire) },
                 remise: if l.remise > 0 { pourcent(l.remise) } else { String::new() },
                 tva: pourcent(l.taux_tva),

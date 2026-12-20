@@ -6,7 +6,6 @@ import {
   effect,
   inject,
   input,
-  isDevMode,
   signal,
   untracked,
 } from "@angular/core";
@@ -34,40 +33,35 @@ const TRADUCTIONS: readonly LangueTraduction[] = ["en-GB", "es-ES"];
  *       <textarea id="conditionsGenerales" class="input" formControlName="conditionsGenerales"></textarea>
  *     </app-texte-multilingue>
  *   </app-champ>
- *
- * Visible en mode développement seulement, comme le choix de la langue, tant que les traductions
- * ne sont pas livrées : sinon le champ français s'affiche seul, exactement comme avant.
  */
 @Component({
   selector: "app-texte-multilingue",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { "[class]": "visible ? 'block' : 'contents'" },
+  host: { class: "block" },
   template: `
-    @if (visible) {
-      <div class="mb-1.5 flex flex-wrap items-center gap-1" role="group" [attr.aria-label]="libelleGroupe" data-texte-multilingue="langues">
-        @for (o of onglets; track o.code) {
-          <button
-            type="button"
-            class="rounded px-2 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            [class]="onglet() === o.code ? 'bg-brand-100 text-brand-800' : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700'"
-            [attr.aria-pressed]="onglet() === o.code"
-            [attr.data-langue-texte]="o.code"
-            [title]="o.nom"
-            [disabled]="o.code !== 'fr' && sansLigne()"
-            (click)="onglet.set(o.code)"
-          >
-            {{ o.libelle }}@if (o.code !== "fr" && traduit(o.code)) {<span aria-hidden="true"> •</span>}
-          </button>
-        }
-        @if (sansLigne()) {
-          <span class="text-xs text-zinc-400" data-texte-multilingue="sans-ligne" i18n>Enregistrez d'abord le texte français.</span>
-        }
-      </div>
-    }
-    <div [class]="!visible || onglet() === 'fr' ? 'contents' : 'hidden'">
+    <div class="mb-1.5 flex flex-wrap items-center gap-1" role="group" [attr.aria-label]="libelleGroupe" data-texte-multilingue="langues">
+      @for (o of onglets; track o.code) {
+        <button
+          type="button"
+          class="rounded px-2 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          [class]="onglet() === o.code ? 'bg-brand-100 text-brand-800' : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700'"
+          [attr.aria-pressed]="onglet() === o.code"
+          [attr.data-langue-texte]="o.code"
+          [title]="o.nom"
+          [disabled]="o.code !== 'fr' && sansLigne()"
+          (click)="onglet.set(o.code)"
+        >
+          {{ o.libelle }}@if (o.code !== "fr" && traduit(o.code)) {<span aria-hidden="true"> •</span>}
+        </button>
+      }
+      @if (sansLigne()) {
+        <span class="text-xs text-zinc-400" data-texte-multilingue="sans-ligne" i18n>Enregistrez d'abord le texte français.</span>
+      }
+    </div>
+    <div [class]="onglet() === 'fr' ? 'contents' : 'hidden'">
       <ng-content />
     </div>
-    @if (visible && onglet() !== "fr") {
+    @if (onglet() !== "fr") {
       @if (multiligne()) {
         <textarea
           class="input resize-y"
@@ -121,7 +115,6 @@ export class TexteMultilingueComponent {
   /** Longueur maximale, comme le champ français. */
   readonly longueurMax = input<number | null>(null);
 
-  protected readonly visible = isDevMode();
   protected readonly libelleGroupe = $localize`Langue du texte`;
   protected readonly onglets: readonly { code: Onglet; libelle: string; nom: string }[] = [
     { code: "fr", libelle: $localize`:Onglet, abréviation de français:FR`, nom: infoLangue("fr").nom },
@@ -180,7 +173,7 @@ export class TexteMultilingueComponent {
       this.onglet.set("fr");
       return;
     }
-    if (!this.visible || !this.service.disponible) return;
+    if (!this.service.disponible) return;
     try {
       const lus = await this.service.lire(table, ligne);
       if (n !== this.lecture) return;
@@ -199,7 +192,7 @@ export class TexteMultilingueComponent {
     const ligne = this.ligneId();
     const textes = this.textes();
     const enregistres = this.enregistres();
-    if (ligne === null || ligne === undefined || !this.visible || !this.service.disponible) return;
+    if (ligne === null || ligne === undefined || !this.service.disponible) return;
     if (TRADUCTIONS.every((l) => textes[l] === enregistres[l])) return;
     const champ = this.champ();
     try {

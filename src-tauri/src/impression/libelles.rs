@@ -14,6 +14,26 @@ pub struct LangueTypst {
     pub region: &'static str,
 }
 
+/// L'unité imprimée sur une ligne de document. Les unités créées par défaut ont un code français
+/// (`ml` pour mètre linéaire, qu'un lecteur anglais lirait millilitre ; `u`, `forfait`…) : dans un
+/// document anglais ou espagnol, leur abréviation suit la langue du document. Une unité créée par
+/// l'utilisateur, et les symboles universels (kg, l, m², m³, mm, cm, h), s'impriment tels quels.
+pub fn unite_imprimee(langue: Langue, code: &str) -> String {
+    if langue == Langue::Fr {
+        return code.to_string();
+    }
+    match code {
+        "u" => tr!(langue, sens = "abréviation d'unité imprimée"; "u"),
+        "paire" => tr!(langue, sens = "abréviation d'unité imprimée"; "paire"),
+        "boîte" => tr!(langue, sens = "abréviation d'unité imprimée"; "boîte"),
+        "lot" => tr!(langue, sens = "abréviation d'unité imprimée"; "lot"),
+        "ml" => tr!(langue, sens = "abréviation d'unité imprimée"; "ml"),
+        "j" => tr!(langue, sens = "abréviation d'unité imprimée"; "j"),
+        "forfait" => tr!(langue, sens = "abréviation d'unité imprimée"; "forfait"),
+        autre => autre.to_string(),
+    }
+}
+
 pub fn langue_typst(langue: Langue) -> LangueTypst {
     match langue {
         Langue::EnGb => LangueTypst { lang: "en", region: "GB" },
@@ -95,5 +115,18 @@ mod tests {
         assert_eq!((fr.page.as_str(), fr.numero.as_str(), fr.date.as_str()), ("Page", "N°", "Date :"));
         assert!(libelles(Langue::Pseudo).total.starts_with("⟦Total HT"));
         assert_eq!(langue_typst(Langue::EsEs).lang, "es");
+    }
+
+    #[test]
+    fn unites_imprimees_dans_la_langue_du_document() {
+        // « ml » (mètre linéaire) se lirait millilitre en anglais.
+        assert_eq!(unite_imprimee(Langue::Fr, "ml"), "ml");
+        assert_eq!(unite_imprimee(Langue::EnGb, "ml"), "lm");
+        assert_eq!(unite_imprimee(Langue::EnGb, "forfait"), "lump sum");
+        assert_eq!(unite_imprimee(Langue::EsEs, "u"), "ud.");
+        assert_eq!(unite_imprimee(Langue::EsEs, "forfait"), "tanto alzado");
+        // Symboles universels et unités de l'utilisateur : tels quels.
+        assert_eq!(unite_imprimee(Langue::EnGb, "m²"), "m²");
+        assert_eq!(unite_imprimee(Langue::EsEs, "sac"), "sac");
     }
 }

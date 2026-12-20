@@ -1,0 +1,339 @@
+{
+  "format": "anvaya-configurateur",
+  "version": 1,
+  "modele": "FEN-BOIS",
+  "familles": [{"code": "MENU_EXT", "nom": "Exterior joinery", "tva": "20"}],
+  "articles": [
+    {
+      "code": "POI-FEN-STD",
+      "designation": "Standard window handle",
+      "nature": "fourniture",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6",
+      "prixVente": "12"
+    },
+    {
+      "code": "POI-FEN-CLE",
+      "designation": "Locking window handle",
+      "nature": "fourniture",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "13",
+      "prixVente": "27"
+    },
+    {
+      "code": "MO-POSE",
+      "designation": "Fitting labour",
+      "nature": "main_oeuvre",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "34",
+      "prixVente": "55"
+    }
+  ],
+  "variables": [
+    {"code": "dessin_couleur", "type": "texte", "description": "Timber shade, for the drawing (#RRGGBB)."},
+    {"code": "dessin_couleur_int", "type": "texte", "description": "Interior colour, for the drawing."},
+    {"code": "dessin_couleur_ext", "type": "texte", "description": "Exterior colour, for the drawing."},
+    {"code": "dessin_vantaux", "type": "nombre", "description": "Number of sashes."},
+    {"code": "dessin_ouverture", "type": "texte", "description": "Opening type of a sash, for the drawing."},
+    {
+      "code": "dessin_imposte_hauteur",
+      "type": "nombre",
+      "expression": "if(imposte <> 'aucune', hauteur_imposte, null)",
+      "description": "Fanlight height (mm), for the drawing."
+    },
+    {"code": "dessin_imposte_ouverture", "type": "texte", "description": "Fanlight opening, for the drawing."},
+    {"code": "dessin_remplissage", "type": "texte", "description": "Clear glazing, frosted glazing or panel, for the drawing."},
+    {"code": "dessin_croisillons_h", "type": "nombre", "description": "Horizontal glazing bars per sash."},
+    {"code": "dessin_croisillons_v", "type": "nombre", "description": "Vertical glazing bars per sash."},
+    {"code": "dessin_poignee", "type": "texte", "description": "Handle in the drawing: standard or cle."}
+  ],
+  "questions": [
+    {
+      "code": "essence",
+      "type": "choix_unique",
+      "libelle": "Timber species",
+      "obligatoire": true,
+      "aide": "Oak is included in the price; pine is cheaper, larch more durable.",
+      "reponses": [
+        {
+          "code": "chene",
+          "libelle": "Oak",
+          "description": "Hard and durable, with a pronounced grain.",
+          "prix": "90",
+          "variables": {"dessin_couleur": "#b5814a"}
+        },
+        {"code": "pin", "libelle": "Pine", "description": "Light, for painting or staining.", "prix": "0", "variables": {"dessin_couleur": "#e3c48f"}},
+        {
+          "code": "meleze",
+          "libelle": "Larch",
+          "description": "Softwood that stands up very well to the weather.",
+          "prix": "140",
+          "variables": {"dessin_couleur": "#c98a54"}
+        }
+      ]
+    },
+    {
+      "code": "largeur",
+      "type": "nombre",
+      "libelle": "Width",
+      "unite": "mm",
+      "min": 400,
+      "max": 2400,
+      "pas": 1,
+      "defaut": "1000",
+      "obligatoire": true,
+      "aide": "Overall outer frame width, measured in the reveal.",
+      "exemple": "1200"
+    },
+    {
+      "code": "hauteur",
+      "type": "nombre",
+      "libelle": "Height",
+      "unite": "mm",
+      "min": 400,
+      "max": 2250,
+      "pas": 1,
+      "defaut": "1250",
+      "obligatoire": true,
+      "aide": "Overall outer frame height.",
+      "exemple": "1450"
+    },
+    {
+      "code": "composition",
+      "type": "choix_unique",
+      "libelle": "Number of sashes",
+      "obligatoire": true,
+      "imprimer": false,
+      "reponses": [
+        {"code": "1v", "libelle": "One sash", "prix": "0", "variables": {"dessin_vantaux": "1"}},
+        {
+          "code": "2v",
+          "libelle": "Two sashes",
+          "parDefaut": true,
+          "prix": "120",
+          "disponibleSi": "largeur >= 700",
+          "description": "From 700 mm wide.",
+          "variables": {"dessin_vantaux": "2"}
+        },
+        {"code": "3v", "libelle": "Three sashes", "prix": "230", "variables": {"dessin_vantaux": "3"}}
+      ]
+    },
+    {
+      "code": "imposte",
+      "type": "choix_unique",
+      "libelle": "Fanlight",
+      "aide": "Upper section separated by a transom.",
+      "reponses": [
+        {"code": "aucune", "libelle": "No fanlight", "prix": "0"},
+        {"code": "fixe", "libelle": "Fixed fanlight", "prix": "95", "variables": {"dessin_imposte_ouverture": "fixe"}},
+        {"code": "soufflet", "libelle": "Bottom-hung fanlight", "prix": "180", "variables": {"dessin_imposte_ouverture": "soufflet"}}
+      ]
+    },
+    {
+      "code": "hauteur_imposte",
+      "type": "nombre",
+      "libelle": "Fanlight height",
+      "unite": "mm",
+      "min": 250,
+      "max": 600,
+      "pas": 1,
+      "defaut": "400",
+      "visibleSi": "imposte <> 'aucune'"
+    },
+    {
+      "code": "ouverture",
+      "type": "choix_unique",
+      "libelle": "Opening",
+      "obligatoire": true,
+      "aide": "Left or right: hinge side, viewed from inside.",
+      "reponses": [
+        {
+          "code": "oscillo_g",
+          "libelle": "Tilt and turn, hinges on the left",
+          "parDefaut": true,
+          "prix": "30",
+          "variables": {"dessin_ouverture": "oscillo_g"}
+        },
+        {"code": "oscillo_d", "libelle": "Tilt and turn, hinges on the right", "prix": "30", "variables": {"dessin_ouverture": "oscillo_d"}},
+        {"code": "francaise_g", "libelle": "Side-hung, hinges on the left", "prix": "20", "variables": {"dessin_ouverture": "francaise_g"}},
+        {"code": "francaise_d", "libelle": "Side-hung, hinges on the right", "prix": "20", "variables": {"dessin_ouverture": "francaise_d"}},
+        {"code": "soufflet", "libelle": "Bottom-hung", "prix": "75", "variables": {"dessin_ouverture": "soufflet"}},
+        {"code": "fixe", "libelle": "Fixed", "prix": "0", "variables": {"dessin_ouverture": "fixe"}}
+      ]
+    },
+    {
+      "code": "vitrage",
+      "type": "choix_unique",
+      "libelle": "Glazing",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "dv", "libelle": "Double glazing 4/16/4 argon", "description": "Ug 1.1 W/m²K", "prix": "0"},
+        {
+          "code": "tv",
+          "libelle": "Triple glazing 4/12/4/12/4",
+          "description": "Ug 0.6 W/m²K - €95 per m²",
+          "formule": "95 * largeur * hauteur / 1000000"
+        },
+        {
+          "code": "securite",
+          "libelle": "Laminated safety double glazing",
+          "description": "44.2/16/4 - €70 per m²",
+          "formule": "70 * largeur * hauteur / 1000000"
+        },
+        {
+          "code": "depoli",
+          "libelle": "Frosted double glazing",
+          "description": "For the bathroom.",
+          "prix": "40",
+          "variables": {"dessin_remplissage": "depoli"}
+        }
+      ]
+    },
+    {
+      "code": "couleur_int",
+      "type": "choix_unique",
+      "libelle": "Interior colour",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "naturel", "libelle": "Natural timber (clear stain)", "prix": "0"},
+        {"code": "ral9016", "libelle": "White RAL 9016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_int": "#f1f0ea"}},
+        {"code": "ral7016", "libelle": "Anthracite grey RAL 7016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_int": "#383e42"}}
+      ]
+    },
+    {
+      "code": "couleur_ext",
+      "type": "choix_unique",
+      "libelle": "Exterior colour",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "naturel", "libelle": "Natural timber (clear stain)", "prix": "0"},
+        {"code": "ral9016", "libelle": "White RAL 9016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_ext": "#f1f0ea"}},
+        {"code": "ral7016", "libelle": "Anthracite grey RAL 7016", "prix": "65", "delai": 7, "variables": {"dessin_couleur_ext": "#383e42"}}
+      ]
+    },
+    {
+      "code": "poignee",
+      "type": "choix_unique",
+      "libelle": "Handle",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "standard", "libelle": "Standard handle", "prix": "12", "article": "POI-FEN-STD", "variables": {"dessin_poignee": "standard"}},
+        {"code": "cle", "libelle": "Locking handle", "prix": "27", "article": "POI-FEN-CLE", "variables": {"dessin_poignee": "cle"}}
+      ]
+    },
+    {
+      "code": "securite",
+      "type": "choix_unique",
+      "libelle": "Security",
+      "obligatoire": true,
+      "reponses": [
+        {"code": "standard", "libelle": "Standard locking", "prix": "0"},
+        {"code": "renforcee", "libelle": "Enhanced locking (anti-lift rollers)", "prix": "85"}
+      ]
+    },
+    {
+      "code": "croisillons",
+      "type": "choix_unique",
+      "libelle": "Glazing bars",
+      "aide": "Glazing bars bonded to the glass.",
+      "reponses": [
+        {"code": "aucun", "libelle": "No glazing bars", "prix": "0"},
+        {"code": "quatre", "libelle": "4 panes per sash", "prix": "35", "variables": {"dessin_croisillons_h": "1", "dessin_croisillons_v": "1"}},
+        {"code": "six", "libelle": "6 panes per sash", "prix": "50", "variables": {"dessin_croisillons_h": "2", "dessin_croisillons_v": "1"}}
+      ]
+    },
+    {"code": "pose", "type": "booleen", "libelle": "Fitted by us", "defaut": "non", "aide": "Labour charged according to the area."}
+  ],
+  "modeles": [
+    {"code": "VANTAIL", "nom": "Sash", "etapes": [{"code": "ouverture", "libelle": "Opening", "ordre": 10, "questions": ["ouverture"]}]},
+    {
+      "code": "FEN-BOIS",
+      "nom": "Timber window",
+      "dessin": "menuiserie",
+      "texteDevis": "Timber window, {label(essence)}, {label(composition)}, {largeur} × {hauteur} mm",
+      "etapes": [
+        {"code": "bois", "libelle": "Timber", "ordre": 10, "questions": ["essence"]},
+        {
+          "code": "dimensions",
+          "libelle": "Dimensions",
+          "ordre": 20,
+          "description": "Overall outer frame dimensions, in millimetres.",
+          "questions": ["largeur", "hauteur"]
+        },
+        {"code": "composition", "libelle": "Layout", "ordre": 30, "questions": ["composition", "imposte", "hauteur_imposte"]},
+        {"code": "vitrage", "libelle": "Glazing", "ordre": 40, "questions": ["vitrage"]},
+        {"code": "couleurs", "libelle": "Colours", "ordre": 50, "questions": ["couleur_int", "couleur_ext"]},
+        {"code": "quincaillerie", "libelle": "Ironmongery", "ordre": 60, "questions": ["poignee", "securite", "croisillons"]},
+        {"code": "pose", "libelle": "Fitting", "ordre": 70, "facultative": true, "questions": ["pose"]}
+      ],
+      "sousProduits": [{"code": "vantaux", "libelle": "Openings", "modele": "VANTAIL", "min": 1, "max": 3, "nombre": "dessin_vantaux", "ordre": 35}],
+      "regles": [
+        {
+          "nom": "Three sashes: 1,200 mm minimum",
+          "action": "bloquer",
+          "condition": "composition = '3v' AND largeur < 1200",
+          "message": "Width too small for three sashes (1,200 mm minimum)."
+        },
+        {
+          "nom": "Large window: two fitters",
+          "action": "avertir",
+          "condition": "pose AND largeur * hauteur > 2500000",
+          "message": "Above 2.5 m², allow for two fitters."
+        },
+        {
+          "nom": "Enhanced security: locking handle",
+          "action": "fixer_reponse",
+          "condition": "securite = 'renforcee'",
+          "cible": "poignee",
+          "expression": "'cle'"
+        },
+        {
+          "nom": "Window fitting",
+          "action": "ajouter_article",
+          "condition": "pose",
+          "cible": "MO-POSE",
+          "expression": "ceil(largeur * hauteur / 1000000 * 1.5 + 1)"
+        }
+      ]
+    }
+  ],
+  "produits": [
+    {
+      "code": "FEN-BOIS-SM",
+      "designation": "Made-to-measure timber window",
+      "description": "Solid timber window made in the workshop to the size of the opening.",
+      "nature": "produit",
+      "unite": "u",
+      "tva": "20",
+      "famille": "MENU_EXT",
+      "delaiJours": 28,
+      "modele": "FEN-BOIS",
+      "grille": {
+        "questionLargeur": "largeur",
+        "questionHauteur": "hauteur",
+        "largeurs": [800, 1200, 1800, 2400],
+        "hauteurs": [900, 1400, 1800, 2250],
+        "prix": [["420", "520", "690", "860"], ["520", "640", "830", "1030"], ["610", "750", "960", "1190"], ["700", "860", "1090", "1350"]]
+      },
+      "formuleCout": "150 + 210 * largeur * hauteur / 1000000",
+      "reglages": {
+        "reponses": [
+          {"question": "essence", "reponse": "chene", "serie": true},
+          {"question": "composition", "reponse": "1v", "serie": true},
+          {"question": "imposte", "reponse": "aucune", "serie": true},
+          {"question": "ouverture", "reponse": "oscillo_g", "serie": true},
+          {"question": "ouverture", "reponse": "oscillo_d", "serie": true},
+          {"question": "vitrage", "reponse": "dv", "serie": true},
+          {"question": "couleur_int", "reponse": "naturel", "serie": true},
+          {"question": "couleur_ext", "reponse": "naturel", "serie": true},
+          {"question": "poignee", "reponse": "standard", "serie": true},
+          {"question": "securite", "reponse": "standard", "serie": true},
+          {"question": "croisillons", "reponse": "aucun", "serie": true}
+        ]
+      }
+    }
+  ]
+}

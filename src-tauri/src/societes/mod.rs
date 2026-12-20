@@ -341,6 +341,14 @@ pub fn ouvrir_base(societe: &SocieteOuverte, sauvegarde_demarrage: bool) -> Resu
         crate::sauvegarde::sauvegarde_avant_migration(&conn, &societe.dossier_sauvegardes)?;
     }
     db::migrer(&mut conn)?;
+    // Toute première base (premier lancement) : ses libellés par défaut dans la langue de l'interface.
+    if !existait {
+        crate::commun::textes_standard::localiser_nouvelle_societe(&conn, crate::i18n::langue_interface())?;
+    }
+    // Traductions des textes standard (modèles d'e-mail, relances, mentions…) encore en place.
+    if let Err(e) = crate::commun::textes_standard::mettre_en_place(&conn) {
+        eprintln!("Traductions des textes standard non posées : {e}");
+    }
     // Fichiers joints que plus aucune ligne ne désigne (étape C7b).
     if let Err(e) = crate::configurateur::fichiers::nettoyer(&conn) {
         eprintln!("Nettoyage des fichiers joints impossible : {e}");
@@ -376,6 +384,59 @@ pub fn societe_de_demarrage(emplacements: &Emplacements, registre: &Registre) ->
         chemin = emplacements.chemin_base(&derniere).display()
     );
     (principale, Some(message))
+}
+
+/// Langue de l'interface au démarrage (docs/i18n.md) : celle du registre. Sans langue au registre :
+/// - au tout premier lancement (aucune base de société), la langue du système (`systeme`) si elle
+///   est proposée, sinon le français ;
+/// - pour une installation d'avant le choix de la langue (des bases existent), le français, comme
+///   avant.
+///
+/// Le choix est écrit dans le registre tout de suite, avant la création de la première base : ses
+/// libellés par défaut sont alors écrits dans cette langue (`ouvrir_base`).
+pub fn langue_de_demarrage(
+    emplacements: &Emplacements,
+    registre: &mut Registre,
+    systeme: impl FnOnce() -> Option<crate::i18n::Langue>,
+) -> crate::i18n::Langue {
+    use crate::i18n::Langue;
+    if let Some(langue) = registre.langue.as_deref().and_then(Langue::depuis_code) {
+        return langue;
+    }
+    let premier_lancement = !registre.societes.iter().any(|e| emplacements.chemin_base(e).exists());
+    let langue = if premier_lancement { systeme().filter(|l| *l != Langue::Pseudo).unwrap_or_default() } else { Langue::Fr };
+    registre.langue = Some(langue.code().to_string());
+    if let Err(e) = registre.enregistrer(&emplacements.dossier_donnees) {
+        eprintln!("Registre des sociétés : {e}");
+    }
+    langue
+}
+
+/// Société encore vierge : assistant de démarrage pas terminé, ni client, ni fournisseur, ni
+/// article, ni document, ni écriture.
+pub fn societe_vierge(conn: &Connection) -> Resultat<bool> {
+    Ok(conn.query_row(
+        "SELECT NOT EXISTS (SELECT 1 FROM societe WHERE configuree)
+            AND NOT EXISTS (SELECT 1 FROM clients)
+            AND NOT EXISTS (SELECT 1 FROM fournisseurs)
+            AND NOT EXISTS (SELECT 1 FROM articles)
+            AND NOT EXISTS (SELECT 1 FROM documents_vente)
+            AND NOT EXISTS (SELECT 1 FROM documents_achat)
+            AND NOT EXISTS (SELECT 1 FROM ecritures)",
+        [],
+        |r| r.get(0),
+    )?)
+}
+
+/// Changement de la langue de l'interface (phase 7) : une société encore vierge (assistant de
+/// démarrage en cours) reprend ses libellés par défaut dans la nouvelle langue, s'ils valent encore
+/// leur texte par défaut dans l'une des trois langues. Renvoie `true` si elle était vierge.
+pub fn relocaliser_si_vierge(conn: &Connection, langue: crate::i18n::Langue) -> Resultat<bool> {
+    if !societe_vierge(conn)? {
+        return Ok(false);
+    }
+    crate::commun::textes_standard::localiser_nouvelle_societe(conn, langue)?;
+    Ok(true)
 }
 
 /// Note l'ouverture d'une société dans le registre : dernière ouverte, date, nom et SIREN relus.
@@ -426,12 +487,24 @@ pub fn creer_vide(emplacements: &Emplacements, registre: &mut Registre, nom: &st
 /// Crée une société : son dossier, sa base à jour (le nom pré-rempli dans sa fiche, l'assistant
 /// demandera le reste à l'ouverture) et son entrée dans le registre. `depuis` : la base et le nom de
 /// la société dont le catalogue et les réglages sont repris (étape 14B). Tout ou rien : en cas
-/// d'échec, le dossier est retiré.
+/// d'échec, le dossier est retiré. Les libellés par défaut d'une base neuve (unités, noms des
+/// modèles…) sont écrits dans la langue de l'interface ; une copie garde ceux de la source.
 pub fn creer(
     emplacements: &Emplacements,
     registre: &mut Registre,
     nom: &str,
     depuis: Option<(&Path, &str)>,
+) -> Resultat<(EntreeSociete, Option<copie::BilanCopie>)> {
+    creer_en(emplacements, registre, nom, depuis, crate::i18n::langue_interface())
+}
+
+/// [`creer`], les libellés par défaut dans `langue`.
+pub(crate) fn creer_en(
+    emplacements: &Emplacements,
+    registre: &mut Registre,
+    nom: &str,
+    depuis: Option<(&Path, &str)>,
+    langue: crate::i18n::Langue,
 ) -> Resultat<(EntreeSociete, Option<copie::BilanCopie>)> {
     let nom = nom_valide(nom)?;
     let (id, dossier) = emplacements.nouveau_dossier()?;
@@ -441,7 +514,10 @@ pub fn creer(
         conn.execute("UPDATE societe SET raison_sociale = ?1 WHERE id = 1", [&nom])?;
         match depuis {
             Some((source, nom_source)) => copie::copier(&mut conn, source, nom_source).map(Some),
-            None => Ok(None),
+            None => {
+                crate::commun::textes_standard::localiser_nouvelle_societe(&conn, langue)?;
+                Ok(None)
+            }
         }
     })();
     let bilan = match resultat {

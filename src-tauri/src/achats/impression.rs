@@ -60,7 +60,7 @@ fn ligne_imprimee(d: &DocumentAchat, l: &super::model::LigneAchat) -> LigneImpri
                 designation,
                 description: lignes_option(l.description.as_deref()),
                 quantite: if montant_seul { String::new() } else { format::quantite(langue, l.quantite) },
-                unite: if montant_seul { String::new() } else { l.unite.clone().unwrap_or_default() },
+                unite: if montant_seul { String::new() } else { crate::impression::libelles::unite_imprimee(langue, l.unite.as_deref().unwrap_or_default()) },
                 prix: if avec_prix && !montant_seul { format::prix_imprime(langue, l.prix_unitaire) } else { String::new() },
                 remise: if avec_prix && l.remise > 0 { format::pourcent(langue, l.remise) } else { String::new() },
                 tva: if avec_prix { format::pourcent(langue, l.taux_tva) } else { String::new() },

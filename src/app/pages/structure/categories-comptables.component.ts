@@ -63,7 +63,7 @@ import { NotificationService } from "../../shared/ui/notifications";
           <select id="categorie-taux-vente" class="input" formControlName="tauxTvaVenteId">
             <option [ngValue]="null" i18n="Taux de TVA habituels">Taux habituels</option>
             @for (t of parametres.tauxActifs(); track t.id) {
-              <option [ngValue]="t.id">{{ t.libelle }}</option>
+              <option [ngValue]="t.id">{{ t.libelleAffiche || t.libelle }}</option>
             }
           </select>
         </app-champ>
@@ -71,7 +71,7 @@ import { NotificationService } from "../../shared/ui/notifications";
           <select id="categorie-taux-achat" class="input" formControlName="tauxTvaAchatId">
             <option [ngValue]="null" i18n="Taux de TVA habituels">Taux habituels</option>
             @for (t of parametres.tauxActifs(); track t.id) {
-              <option [ngValue]="t.id">{{ t.libelle }}</option>
+              <option [ngValue]="t.id">{{ t.libelleAffiche || t.libelle }}</option>
             }
           </select>
         </app-champ>
@@ -165,8 +165,10 @@ export class CategoriesComptablesComponent {
   private readonly notifications = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
 
-  private readonly libelleTaux = (id: number | null) =>
-    id === null ? null : (this.parametres.tauxTva().find((t) => t.id === id)?.libelle ?? null);
+  private readonly libelleTaux = (id: number | null) => {
+    const t = id === null ? undefined : this.parametres.tauxTva().find((x) => x.id === id);
+    return t ? t.libelleAffiche || t.libelle : null;
+  };
 
   protected readonly textes = {
     actions: (nom: string) => $localize`Actions pour ${nom}:nom:`,

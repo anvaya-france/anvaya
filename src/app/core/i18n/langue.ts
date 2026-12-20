@@ -22,8 +22,8 @@ export interface InfoLangue {
 
 export const LANGUES: readonly (InfoLangue & { code: LangueDocument })[] = [
   { code: "fr", nom: "Français", locale: "fr-FR" },
-  { code: "en-GB", nom: "English (United Kingdom)", locale: "en-GB" },
-  { code: "es-ES", nom: "Español (España)", locale: "es-ES" },
+  { code: "en-GB", nom: "English", locale: "en-GB" },
+  { code: "es-ES", nom: "Español", locale: "es-ES" },
 ];
 
 /** Pseudo-langue de test (développement) : textes traduits encadrés de `⟦…⟧`, formats français. */

@@ -131,7 +131,7 @@ describe("langues", () => {
   it("propose pour les documents les trois langues, jamais la pseudo-langue", () => {
     // Mêmes codes que la contrainte CHECK des colonnes `langue` (migration 0043).
     expect(LANGUES.map((l) => l.code)).toEqual(["fr", "en-GB", "es-ES"]);
-    expect(infoLangue("es-ES").nom).toBe("Español (España)");
+    expect(LANGUES.map((l) => l.nom)).toEqual(["Français", "English", "Español"]);
   });
 
   it("choisit la forme du pluriel selon la langue", () => {

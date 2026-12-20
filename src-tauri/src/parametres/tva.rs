@@ -6,15 +6,20 @@ use tauri::State;
 
 use super::comptes::verifier_compte;
 use super::{erreur, texte};
+use crate::commun::textes::traduit;
 use crate::db::Db;
 use crate::error::Resultat;
+use crate::i18n::{self, Langue};
 use crate::tr;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TauxTva {
     pub id: i64,
+    /// Libellé français (champ du formulaire).
     pub libelle: String,
+    /// Libellé dans la langue de l'interface (listes, choix) : sa traduction si elle existe.
+    pub libelle_affiche: String,
     /// En centièmes de pourcent (20 % → 2000).
     pub taux: i64,
     pub compte_collecte: Option<String>,
@@ -48,7 +53,8 @@ pub struct SaisieTaux {
     pub code_exoneration: Option<String>,
 }
 
-pub fn lister(conn: &Connection) -> Resultat<Vec<TauxTva>> {
+/// Les taux, libellés affichés dans `langue` (celle de l'interface).
+pub fn lister(conn: &Connection, langue: Langue) -> Resultat<Vec<TauxTva>> {
     let mut stmt = conn.prepare(
         "SELECT t.id, t.libelle, t.taux, t.compte_collecte, t.compte_deductible, t.mention,
                 t.par_defaut, t.actif, t.ordre,
@@ -68,6 +74,7 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<TauxTva>> {
             Ok(TauxTva {
                 id: r.get(0)?,
                 libelle: r.get(1)?,
+                libelle_affiche: String::new(),
                 taux: r.get(2)?,
                 compte_collecte: r.get(3)?,
                 compte_deductible: r.get(4)?,
@@ -80,8 +87,11 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<TauxTva>> {
                 code_exoneration: r.get(11)?,
             })
         })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(liste)
+        .collect::<rusqlite::Result<Vec<TauxTva>>>()?;
+    Ok(liste
+        .into_iter()
+        .map(|t| TauxTva { libelle_affiche: traduit(conn, "taux_tva", t.id, "libelle", langue, &t.libelle), ..t })
+        .collect())
 }
 
 /// Crée (sans `id`) ou modifie un taux. Renvoie son identifiant.
@@ -179,7 +189,7 @@ pub fn definir_par_defaut(conn: &mut Connection, id: i64) -> Resultat<()> {
 
 /// Supprime un taux jamais utilisé ; sinon, il faut le désactiver.
 pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
-    let Some(taux) = lister(conn)?.into_iter().find(|t| t.id == id) else {
+    let Some(taux) = lister(conn, Langue::Fr)?.into_iter().find(|t| t.id == id) else {
         return erreur("id", tr!("Taux introuvable."));
     };
     if taux.par_defaut {
@@ -194,7 +204,7 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
 
 #[tauri::command]
 pub async fn lister_taux_tva(db: State<'_, Db>) -> Resultat<Vec<TauxTva>> {
-    lister(&*db.connexion()?)
+    lister(&*db.connexion()?, i18n::langue_interface())
 }
 
 #[tauri::command]
@@ -234,13 +244,13 @@ mod tests {
     #[test]
     fn taux_initiaux_et_defaut_unique() {
         let mut conn = ouvrir_en_memoire();
-        let liste = lister(&conn).unwrap();
+        let liste = lister(&conn, Langue::Fr).unwrap();
         assert_eq!(liste.iter().filter(|t| t.par_defaut).count(), 1);
         assert_eq!(liste.iter().find(|t| t.par_defaut).unwrap().taux, 2000);
 
         let id = enregistrer(&conn, saisie(850)).unwrap();
         definir_par_defaut(&mut conn, id).unwrap();
-        let liste = lister(&conn).unwrap();
+        let liste = lister(&conn, Langue::Fr).unwrap();
         assert_eq!(liste.iter().filter(|t| t.par_defaut).count(), 1);
         assert!(liste.iter().any(|t| t.id == id && t.par_defaut));
 
@@ -264,7 +274,7 @@ mod tests {
             [],
         )
         .unwrap();
-        let dix = lister(&conn).unwrap().into_iter().find(|t| t.taux == 1000).unwrap();
+        let dix = lister(&conn, Langue::Fr).unwrap().into_iter().find(|t| t.taux == 1000).unwrap();
         assert!(dix.utilise);
         assert!(supprimer(&conn, dix.id).is_err(), "taux utilisé par un client");
     }

@@ -17,6 +17,8 @@
     "i18n:verifier": "node scripts/i18n.mjs verifier",
     "i18n:reperer": "node scripts/i18n.mjs reperer",
     "i18n:integrer": "node scripts/i18n.mjs integrer",
+    "i18n:relecture": "node scripts/i18n.mjs relecture",
+    "recette:langues": "node e2e/outils/recette-langues.mjs",
     "verifier:facturx": "node scripts/verifier-facturx.mjs",
     "verifier:facturx:pdp": "node scripts/verifier-facturx-pdp.mjs",
     "stats:telechargements": "node scripts/stats-telechargements.mjs",

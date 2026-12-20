@@ -9,13 +9,15 @@ use crate::tr;
 
 /// Valeur écrite dans un texte : nombre à la française, oui/non, liste séparée par des virgules.
 /// Les modèles de texte (`texte_devis`, messages des règles) sont saisis en français : ils restent
-/// en français, nombres compris.
-pub fn formater(v: &Valeur) -> String {
+/// en français, nombres compris. Seul le oui / non suit `langue` : celle du document où la ligne
+/// est ajoutée (désignation, description), ou celle de l'interface (messages).
+pub fn formater(v: &Valeur, langue: Langue) -> String {
     match v {
         Valeur::Null => String::new(),
         Valeur::Nombre(n) => format::nombre(Langue::Fr, *n),
         Valeur::Texte(t) => t.clone(),
-        Valeur::Booleen(b) => if *b { "oui" } else { "non" }.into(),
+        Valeur::Booleen(true) => tr!(langue, sens = "valeur d'une réponse oui ou non, écrite dans un texte"; "oui"),
+        Valeur::Booleen(false) => tr!(langue, sens = "valeur d'une réponse oui ou non, écrite dans un texte"; "non"),
         Valeur::Liste(l) => l.join(", "),
     }
 }
@@ -41,9 +43,10 @@ pub fn parties(modele: &str) -> Result<Vec<String>, String> {
     Ok(liste)
 }
 
-/// Rend un modèle de texte : `{expression}` est remplacé par sa valeur ; `{{` et `}}` donnent
-/// une accolade. Une partie qui ne s'évalue pas donne une erreur (message en français).
-pub fn rendre(modele: &str, ctx: &dyn Contexte) -> Result<String, String> {
+/// Rend un modèle de texte : `{expression}` est remplacé par sa valeur (un oui / non dans
+/// `langue`, voir [`formater`]) ; `{{` et `}}` donnent une accolade. Une partie qui ne s'évalue
+/// pas donne une erreur (message dans la langue de l'interface).
+pub fn rendre(modele: &str, ctx: &dyn Contexte, langue: Langue) -> Result<String, String> {
     let mut sortie = String::new();
     let mut reste = modele;
     while let Some(i) = reste.find(['{', '}']) {
@@ -63,7 +66,7 @@ pub fn rendre(modele: &str, ctx: &dyn Contexte) -> Result<String, String> {
             // La partie citée avec ses accolades, telle qu'écrite dans le modèle de texte.
             tr!("{partie} : {message}", partie = format!("{{{formule}}}"), message = e.message)
         })?;
-        sortie.push_str(&formater(&valeur));
+        sortie.push_str(&formater(&valeur, langue));
         reste = &reste[i + 2 + fin..];
     }
     sortie.push_str(reste);
@@ -90,9 +93,14 @@ mod tests {
         ctx.valeurs.insert("largeur".into(), Valeur::Nombre(1200.into()));
         ctx.valeurs.insert("pose".into(), Valeur::Booleen(true));
         ctx.libelles.insert("essence".into(), "Chêne".into());
-        assert_eq!(rendre("Fenêtre {label(essence)} {largeur} mm, pose {pose} {{x}}", &ctx).unwrap(), "Fenêtre Chêne 1200 mm, pose oui {x}");
-        assert_eq!(rendre("Sans {vide}  ici", &ctx).unwrap(), "Sans ici", "une valeur vide disparaît avec ses espaces");
-        assert!(rendre("{largeur", &ctx).unwrap_err().contains("sans fermante"));
-        assert!(rendre("{1 +}", &ctx).unwrap_err().starts_with("{1 +}"));
+        assert_eq!(rendre("Fenêtre {label(essence)} {largeur} mm, pose {pose} {{x}}", &ctx, Langue::Fr).unwrap(), "Fenêtre Chêne 1200 mm, pose oui {x}");
+        assert_eq!(rendre("Sans {vide}  ici", &ctx, Langue::Fr).unwrap(), "Sans ici", "une valeur vide disparaît avec ses espaces");
+        assert!(rendre("{largeur", &ctx, Langue::Fr).unwrap_err().contains("sans fermante"));
+        assert!(rendre("{1 +}", &ctx, Langue::Fr).unwrap_err().starts_with("{1 +}"));
+        // Le oui / non suit la langue du document ; le reste du modèle reste tel qu'il est saisi.
+        assert_eq!(rendre("pose {pose}, {largeur} mm", &ctx, Langue::EnGb).unwrap(), "pose yes, 1200 mm");
+        assert_eq!(rendre("pose {pose}", &ctx, Langue::EsEs).unwrap(), "pose sí");
+        assert_eq!(formater(&Valeur::Booleen(false), Langue::EnGb), "no");
+        assert_eq!(formater(&Valeur::Booleen(false), Langue::Fr), "non");
     }
 }

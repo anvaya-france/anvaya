@@ -94,7 +94,7 @@ import { versDecimaleLocale } from "../../../core/i18n/nombres";
 
     <app-liste cle="taux-tva" titreExport="Taux de TVA" i18n-titreExport="liste des taux de TVA|Nom du fichier exporté" [colonnes]="colonnes" [lignes]="service.tauxTva()" [cleLigne]="cle">
       <ng-template appCellule="libelle" let-t>
-        <span class="font-medium text-zinc-900">{{ t.libelle }}</span>
+        <span class="font-medium text-zinc-900">{{ t.libelleAffiche || t.libelle }}</span>
         @if (t.parDefaut) {
           <span class="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800" i18n="Taux de TVA par défaut">Par défaut</span>
         }
@@ -103,7 +103,7 @@ import { versDecimaleLocale } from "../../../core/i18n/nombres";
         }
       </ng-template>
       <ng-template appActionsLigne let-t>
-        <button type="button" class="btn-icon" [attr.aria-label]="aria.actionsPour(t.libelle)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: t }">
+        <button type="button" class="btn-icon" [attr.aria-label]="aria.actionsPour(t.libelleAffiche || t.libelle)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: t }">
           <app-icon name="more-horizontal" class="size-5" />
         </button>
       </ng-template>
@@ -139,7 +139,7 @@ export class TvaComponent {
 
   protected readonly cle = (t: TauxTva) => t.id;
   protected readonly colonnes: ColonneListe<TauxTva>[] = [
-    { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (t) => t.libelle, masquable: false },
+    { id: "libelle", libelle: $localize`:Colonne:Libellé`, valeur: (t) => t.libelleAffiche || t.libelle, masquable: false },
     { id: "taux", libelle: $localize`:Colonne, taux de TVA:Taux`, type: "statut", valeur: (t) => t.taux, texte: (t) => libelleTaux(t.taux) },
     { id: "collecte", libelle: $localize`:Colonne:TVA collectée`, valeur: (t) => t.compteCollecte },
     { id: "deductible", libelle: $localize`:Colonne:TVA déductible`, valeur: (t) => t.compteDeductible },
@@ -216,7 +216,7 @@ export class TvaComponent {
   protected async parDefaut(t: TauxTva): Promise<void> {
     try {
       await this.service.definirTauxParDefaut(t.id);
-      this.notifications.succes($localize`« ${t.libelle}:libelle: » est maintenant le taux par défaut.`);
+      this.notifications.succes($localize`« ${t.libelleAffiche || t.libelle}:libelle: » est maintenant le taux par défaut.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }
@@ -225,14 +225,14 @@ export class TvaComponent {
   protected async supprimer(t: TauxTva): Promise<void> {
     const ok = await this.confirmation.confirmer({
       titre: $localize`Supprimer ce taux ?`,
-      message: $localize`Le taux « ${t.libelle}:libelle: » sera supprimé. Un taux déjà utilisé ne peut être que désactivé.`,
+      message: $localize`Le taux « ${t.libelleAffiche || t.libelle}:libelle: » sera supprimé. Un taux déjà utilisé ne peut être que désactivé.`,
       libelleConfirmer: $localize`:Bouton:Supprimer`,
       danger: true,
     });
     if (!ok) return;
     try {
       await this.service.supprimerTaux(t.id);
-      this.notifications.succes($localize`Taux « ${t.libelle}:libelle: » supprimé.`);
+      this.notifications.succes($localize`Taux « ${t.libelleAffiche || t.libelle}:libelle: » supprimé.`);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     }

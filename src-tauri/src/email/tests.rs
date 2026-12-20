@@ -142,7 +142,7 @@ fn variables_des_modeles() {
     assert!(modeles::verifier("Bonjour {inconnu}", "corps").unwrap_err().to_string().contains("{inconnu}"));
     assert!(modeles::verifier("Bonjour {numero", "corps").is_err());
     let conn = ouvrir_en_memoire();
-    let liste = modeles::lister(&conn).unwrap();
+    let liste = modeles::lister(&conn, crate::i18n::Langue::Fr).unwrap();
     assert_eq!(liste.iter().filter(|m| m.par_defaut).count(), 7, "un modèle par défaut par type, achats compris");
     for m in &liste {
         modeles::verifier(&m.objet, "objet").unwrap();

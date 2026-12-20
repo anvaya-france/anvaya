@@ -1,0 +1,673 @@
+{
+  "_commentaire": "Catálogo de ejemplo instalado en una base de datos nueva: precios orientativos, que deben adaptarse. Importes en euros; cantidades y coeficientes escritos a la francesa (coma decimal).",
+  "proprietes": [
+    {
+      "code": "essence",
+      "nom": "Especie",
+      "groupe": "Madera",
+      "type": "liste",
+      "filtrable": true,
+      "valeurs": [
+        { "code": "chene", "libelle": "Roble" },
+        { "code": "hetre", "libelle": "Haya" },
+        { "code": "sapin", "libelle": "Abeto" },
+        { "code": "meleze", "libelle": "Alerce" },
+        { "code": "bouleau", "libelle": "Abedul" },
+        { "code": "pin", "libelle": "Pino" }
+      ]
+    },
+    {
+      "code": "classe_emploi",
+      "nom": "Clase de uso",
+      "groupe": "Madera",
+      "type": "nombre",
+      "min": "1",
+      "max": "5",
+      "filtrable": true
+    },
+    {
+      "code": "poids",
+      "nom": "Peso",
+      "groupe": "Logística",
+      "type": "nombre",
+      "unite": "kg"
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "ameublement",
+      "code": "EA-RANG",
+      "libelle": "Almacenaje, estantería de madera (orientativo)",
+      "montant": "0,50"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MI",
+      "libelle": "Carpintería interior, block de puerta (orientativo)",
+      "montant": "1,20"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-OUT",
+      "libelle": "Pequeña herramienta eléctrica (orientativo)",
+      "montant": "0,25"
+    }
+  ],
+  "familles": [
+    {
+      "code": "BOIS",
+      "chemin": "Madera maciza",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence",
+        "classe_emploi"
+      ]
+    },
+    {
+      "code": "CHENE",
+      "chemin": "Madera maciza/Roble"
+    },
+    {
+      "code": "HETRE",
+      "chemin": "Madera maciza/Haya"
+    },
+    {
+      "code": "RESINEUX",
+      "chemin": "Madera maciza/Coníferas"
+    },
+    {
+      "code": "MELEZE",
+      "chemin": "Madera maciza/Alerce"
+    },
+    {
+      "code": "PANNEAUX",
+      "chemin": "Tableros",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence"
+      ]
+    },
+    {
+      "code": "PARQUETS",
+      "chemin": "Parquets",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "essence"
+      ]
+    },
+    {
+      "code": "MENUISERIES",
+      "chemin": "Carpintería",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "QUINCAILLERIE",
+      "chemin": "Herrajes",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "FINITIONS",
+      "chemin": "Acabados",
+      "coefficient": "1,5",
+      "tva": "20"
+    },
+    {
+      "code": "VITRAGE",
+      "chemin": "Acristalamiento",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAIN_OEUVRE",
+      "chemin": "Mano de obra",
+      "tva": "20"
+    },
+    {
+      "code": "OUVRAGES",
+      "chemin": "Partidas",
+      "tva": "20"
+    }
+  ],
+  "articles": [
+    {
+      "code": "CHE-PLA-27",
+      "designation": "Roble macizo, tablón de 27 mm (calidad carpintería)",
+      "nature": "fourniture",
+      "famille": "Madera maciza/Roble",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "1850",
+      "coefficient": "1,35",
+      "perte": "15",
+      "proprietes": {
+        "essence": "chene",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "CHE-AVI-40",
+      "designation": "Roble canteado 40 × 140 mm",
+      "nature": "fourniture",
+      "famille": "Madera maciza/Roble",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "14,8",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "chene",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "PLI-CHE-70",
+      "designation": "Rodapié de roble macizo 70 × 10 mm",
+      "nature": "fourniture",
+      "famille": "Madera maciza/Roble",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,5",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "chene"
+      }
+    },
+    {
+      "code": "HET-PLA-27",
+      "designation": "Haya vaporizada, tablón de 27 mm",
+      "nature": "fourniture",
+      "famille": "Madera maciza/Haya",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "1150",
+      "coefficient": "1,35",
+      "perte": "15",
+      "proprietes": {
+        "essence": "hetre",
+        "classe_emploi": "1"
+      }
+    },
+    {
+      "code": "SAP-RAB-27",
+      "designation": "Abeto cepillado 27 × 200 mm",
+      "nature": "fourniture",
+      "famille": "Madera maciza/Coníferas",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "sapin",
+        "classe_emploi": "2"
+      }
+    },
+    {
+      "code": "MEL-TER-27",
+      "designation": "Tabla de tarima exterior de alerce 27 × 145 mm",
+      "nature": "fourniture",
+      "famille": "Madera maciza/Alerce",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,35",
+      "perte": "5",
+      "proprietes": {
+        "essence": "meleze",
+        "classe_emploi": "3"
+      },
+      "associations": [
+        {
+          "code": "LAM-MEL-45",
+          "type": "obligatoire",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "LAM-MEL-45",
+      "designation": "Rastrel de alerce 45 × 70 mm",
+      "nature": "fourniture",
+      "famille": "Madera maciza/Alerce",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,35",
+      "proprietes": {
+        "essence": "meleze",
+        "classe_emploi": "3"
+      }
+    },
+    {
+      "code": "CTP-BOU-18",
+      "designation": "Contrachapado de abedul 18 mm",
+      "nature": "fourniture",
+      "famille": "Tableros",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "34",
+      "coefficient": "1,35",
+      "perte": "10",
+      "proprietes": {
+        "essence": "bouleau"
+      }
+    },
+    {
+      "code": "MDF-19",
+      "designation": "MDF estándar 19 mm",
+      "nature": "fourniture",
+      "famille": "Tableros",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "11,5",
+      "coefficient": "1,35",
+      "perte": "10",
+      "baremes": [
+        {
+          "nom": "Tarifa de proveedor negociada",
+          "sorte": "achat",
+          "prix": "10,9"
+        }
+      ]
+    },
+    {
+      "code": "MEL-BLA-19",
+      "designation": "Tablero melaminado blanco 19 mm",
+      "nature": "fourniture",
+      "famille": "Tableros",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "13,9",
+      "coefficient": "1,35",
+      "perte": "10"
+    },
+    {
+      "code": "OSB-18",
+      "designation": "OSB 3, 18 mm",
+      "nature": "fourniture",
+      "famille": "Tableros",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "9,8",
+      "coefficient": "1,35",
+      "perte": "5"
+    },
+    {
+      "code": "PDT-CHE-40",
+      "designation": "Encimera de roble macizo 40 mm",
+      "nature": "fourniture",
+      "famille": "Tableros",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "120",
+      "coefficient": "1,35",
+      "proprietes": {
+        "essence": "chene"
+      }
+    },
+    {
+      "code": "PAR-CHE-14",
+      "designation": "Parquet de roble macizo 14 mm, calidad rústica",
+      "nature": "fourniture",
+      "famille": "Parquets",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "38",
+      "coefficient": "1,35",
+      "perte": "8",
+      "proprietes": {
+        "essence": "chene"
+      },
+      "associations": [
+        {
+          "code": "COL-PAR",
+          "type": "accessoire",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "COL-PAR",
+      "designation": "Adhesivo de poliuretano para parquet",
+      "nature": "fourniture",
+      "famille": "Parquets",
+      "unite": "kg",
+      "tva": "20",
+      "prixAchat": "6",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "POR-ALV-83",
+      "designation": "Puerta interior alveolar 204 × 83, prepintada",
+      "nature": "fourniture",
+      "famille": "Carpintería",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "95",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "HUI-BOI-83",
+      "designation": "Cerco de madera 204 × 83",
+      "nature": "fourniture",
+      "famille": "Carpintería",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "45",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CHA-INV-35",
+      "designation": "Bisagra invisible Ø 35 mm con cierre amortiguado",
+      "nature": "fourniture",
+      "famille": "Herrajes",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,2",
+      "coefficient": "1,6",
+      "references": [
+        {
+          "type": "fabricant",
+          "reference": "CH35-110-F"
+        }
+      ]
+    },
+    {
+      "code": "COU-TIR-450",
+      "designation": "Guías de cajón 450 mm, extracción total",
+      "nature": "fourniture",
+      "famille": "Herrajes",
+      "unite": "paire",
+      "tva": "20",
+      "prixAchat": "14,5",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "PAU-140",
+      "designation": "Pernio 140 mm, acabado latón",
+      "nature": "fourniture",
+      "famille": "Herrajes",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "SER-ENC",
+      "designation": "Cerradura embutida con llave",
+      "nature": "fourniture",
+      "famille": "Herrajes",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "18,9",
+      "coefficient": "1,6",
+      "references": [
+        {
+          "type": "fabricant",
+          "reference": "SE-4050-CL"
+        }
+      ],
+      "associations": [
+        {
+          "code": "BEQ-INOX",
+          "type": "associe",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "BEQ-INOX",
+      "designation": "Juego de manillas de acero inoxidable con roseta",
+      "nature": "fourniture",
+      "famille": "Herrajes",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "VIS-INOX-550",
+      "designation": "Tornillos de acero inoxidable A2 5 × 50 (caja de 200)",
+      "nature": "fourniture",
+      "famille": "Herrajes",
+      "unite": "boîte",
+      "tva": "20",
+      "prixAchat": "22",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "VER-PU",
+      "designation": "Barniz de poliuretano incoloro",
+      "nature": "fourniture",
+      "famille": "Acabados",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "HUI-DUR",
+      "designation": "Aceite duro para madera",
+      "nature": "fourniture",
+      "famille": "Acabados",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "32",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "LAS-EXT",
+      "designation": "Lasur para exterior",
+      "nature": "fourniture",
+      "famille": "Acabados",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "19",
+      "coefficient": "1,5",
+      "baremes": [
+        {
+          "nom": "Promoción de lanzamiento",
+          "type": "promotion",
+          "remise": "10",
+          "debut": "+0",
+          "fin": "+60"
+        }
+      ]
+    },
+    {
+      "code": "VIT-4164",
+      "designation": "Doble acristalamiento 4/16/4 argón",
+      "nature": "fourniture",
+      "famille": "Acristalamiento",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "62",
+      "coefficient": "1,3",
+      "perte": "5"
+    },
+    {
+      "code": "TAB-CHE-SM",
+      "designation": "Balda de roble macizo a medida",
+      "description": "Balda o estante de roble macizo, cortado y acabado en el taller, vendido por m².",
+      "nature": "produit",
+      "famille": "Carpintería",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "95",
+      "prixVente": "180",
+      "baremes": [
+        {
+          "nom": "Precio por cantidad",
+          "prixMin": "155",
+          "paliers": [
+            {
+              "aPartirDe": "2",
+              "prix": "165"
+            },
+            {
+              "aPartirDe": "5",
+              "remise": "15"
+            }
+          ]
+        }
+      ],
+      "proprietes": {
+        "essence": "chene"
+      },
+      "eco": [
+        {
+          "filiere": "ameublement",
+          "code": "EA-RANG"
+        }
+      ]
+    },
+    {
+      "code": "MO-ATE",
+      "designation": "Mano de obra de taller (fabricación)",
+      "nature": "main_oeuvre",
+      "famille": "Mano de obra",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "32",
+      "prixVente": "52"
+    },
+    {
+      "code": "MO-POSE",
+      "designation": "Mano de obra de instalación",
+      "nature": "main_oeuvre",
+      "famille": "Mano de obra",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "34",
+      "prixVente": "55"
+    },
+    {
+      "code": "MO-FIN",
+      "designation": "Mano de obra de acabado (lijado, barnizado)",
+      "nature": "main_oeuvre",
+      "famille": "Mano de obra",
+      "unite": "h",
+      "tva": "20",
+      "prixAchat": "30",
+      "prixVente": "48"
+    },
+    {
+      "code": "DEP-FOR",
+      "designation": "Desplazamiento y gastos de obra",
+      "nature": "prestation",
+      "famille": "Mano de obra",
+      "unite": "forfait",
+      "tva": "20",
+      "prixAchat": "18",
+      "prixVente": "45"
+    },
+    {
+      "code": "OUV-PARQ",
+      "designation": "Colocación de parquet de roble macizo encolado",
+      "nature": "ouvrage",
+      "famille": "Partidas",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Suministro y colocación encolada de parquet de roble macizo de 14 mm, calidad rústica, sobre soporte plano y seco. Cortes y recortes incluidos.",
+      "composants": [
+        {
+          "code": "PAR-CHE-14",
+          "quantite": "1",
+          "perte": "8"
+        },
+        {
+          "code": "COL-PAR",
+          "quantite": "1,2"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "0,45"
+        }
+      ]
+    },
+    {
+      "code": "OUV-PLIN",
+      "designation": "Rodapiés de roble colocados",
+      "nature": "ouvrage",
+      "famille": "Partidas",
+      "unite": "ml",
+      "tva": "10",
+      "coefficient": "1,45",
+      "description": "Suministro y colocación de rodapiés de roble macizo de 70 × 10 mm, encolados y clavados.",
+      "composants": [
+        {
+          "code": "PLI-CHE-70",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "0,15"
+        }
+      ]
+    },
+    {
+      "code": "KIT-PORTE",
+      "designation": "Kit de herrajes para puerta interior",
+      "nature": "ouvrage",
+      "famille": "Partidas",
+      "unite": "u",
+      "tva": "20",
+      "composants": [
+        {
+          "code": "PAU-140",
+          "quantite": "3"
+        },
+        {
+          "code": "SER-ENC",
+          "quantite": "1"
+        },
+        {
+          "code": "BEQ-INOX",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "OUV-BLOC",
+      "designation": "Block de puerta interior instalado",
+      "nature": "ouvrage",
+      "famille": "Partidas",
+      "unite": "u",
+      "tva": "10",
+      "description": "Suministro e instalación de un block de puerta interior 204 × 83: cerco de madera, puerta alveolar prepintada, pernios, cerradura y manillas.",
+      "composants": [
+        {
+          "code": "POR-ALV-83",
+          "quantite": "1"
+        },
+        {
+          "code": "HUI-BOI-83",
+          "quantite": "1"
+        },
+        {
+          "code": "KIT-PORTE",
+          "quantite": "1"
+        },
+        {
+          "code": "MO-POSE",
+          "quantite": "2,5"
+        }
+      ]
+    }
+  ],
+  "regles": [
+    {
+      "nom": "Tornillos inoxidables: −10 % a partir de 10 cajas",
+      "action": "remise_pourcent",
+      "condition": "article.code = 'VIS-INOX-550' AND quantite >= 10",
+      "expression": "10"
+    }
+  ]
+}

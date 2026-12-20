@@ -1,0 +1,492 @@
+{
+  "_commentaire": "Plumbing and sanitaryware starter catalogue: indicative prices, to be adjusted. Amounts in euros; quantities and multipliers written French-style (decimal comma). Labour and composite items at 10% VAT (renovation of a dwelling more than 2 years old), to be adjusted to the site.",
+  "proprietes": [
+    {
+      "code": "diametre_ext",
+      "nom": "Outside diameter",
+      "groupe": "Plumbing",
+      "type": "nombre",
+      "unite": "mm",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-PLB-CE",
+      "libelle": "Electric water heater (indicative)",
+      "montant": "7"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PLB-SAN",
+      "libelle": "Sanitary appliance, ceramic or resin (indicative)",
+      "montant": "0,60"
+    }
+  ],
+  "familles": [
+    {
+      "code": "PLB",
+      "chemin": "Plumbing and sanitaryware",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_TUBE",
+      "chemin": "Plumbing and sanitaryware/Pipes and fittings",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "diametre_ext"
+      ]
+    },
+    {
+      "code": "PLB_EVAC",
+      "chemin": "Plumbing and sanitaryware/Waste",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "diametre_ext"
+      ]
+    },
+    {
+      "code": "PLB_ROB",
+      "chemin": "Plumbing and sanitaryware/Taps and valves",
+      "coefficient": "1,4",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_SAN",
+      "chemin": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_MO",
+      "chemin": "Plumbing and sanitaryware/Labour",
+      "tva": "10"
+    },
+    {
+      "code": "PLB_OUV",
+      "chemin": "Plumbing and sanitaryware/Composite items",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "PLB-CU-14",
+      "designation": "Hard-drawn copper tube 14/16, 4 m length (per metre)",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Pipes and fittings",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "8,2",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-PER-16",
+      "designation": "Bare PEX pipe Ø 16 × 1.5, coil (per metre)",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Pipes and fittings",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,72",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-MC-16",
+      "designation": "Multilayer pipe Ø 16 × 2, coil (per metre)",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Pipes and fittings",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,6",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-RAC-MC16",
+      "designation": "Multilayer press fitting Ø 16, elbow or tee",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Pipes and fittings",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,9",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-COU-CU16",
+      "designation": "Copper solder elbow 90° Ø 16 (bag of 10)",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Pipes and fittings",
+      "unite": "lot",
+      "tva": "20",
+      "prixAchat": "7,5",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-RAC-LT",
+      "designation": "Brass male-female fitting 15/21",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Pipes and fittings",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-FLEX",
+      "designation": "Stainless steel flexible supply hose 15/21, 50 cm",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Pipes and fittings",
+      "unite": "paire",
+      "tva": "20",
+      "prixAchat": "8,9",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-PVC-40",
+      "designation": "PVC waste pipe Ø 40, NF Me (per metre)",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Waste",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "2,1",
+      "coefficient": "1,5",
+      "perte": "10",
+      "proprietes": {
+        "diametre_ext": "40"
+      }
+    },
+    {
+      "code": "PLB-PVC-100",
+      "designation": "PVC waste pipe Ø 100, NF Me (per metre)",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Waste",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "5,4",
+      "coefficient": "1,5",
+      "perte": "10",
+      "proprietes": {
+        "diametre_ext": "100"
+      }
+    },
+    {
+      "code": "PLB-PVC-CO40",
+      "designation": "PVC bend Ø 40, 87° 30'",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Waste",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,95",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "40"
+      }
+    },
+    {
+      "code": "PLB-COLLE",
+      "designation": "PVC solvent cement, 250 ml tin",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Waste",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-SIPH",
+      "designation": "PVC basin trap Ø 32, removable bottom",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Waste",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-ROB-AR",
+      "designation": "Quarter-turn isolating valve 15/21, brass",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Taps and valves",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-MIT-LAV",
+      "designation": "Basin mixer tap, ceramic cartridge, chrome, with pop-up waste",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Taps and valves",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "48",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-MIT-DOU",
+      "designation": "Wall-mounted thermostatic shower mixer, chrome",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Taps and valves",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "92",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-WC-POS",
+      "designation": "Floor-standing close-coupled WC pack, horizontal outlet, 3/6 L flush, seat",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "158",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-WC-BATI",
+      "designation": "Freestanding frame for wall-hung WC, with flush plate",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "205",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PLB-WC-SUSP",
+      "designation": "Rimless wall-hung WC pan, soft-close seat",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "150",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-LAV",
+      "designation": "Ceramic basin 60 cm with pedestal",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "82",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-REC-DOU",
+      "designation": "Low-profile shower tray 90 × 90 cm, resin, with waste",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "145",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-CE-200",
+      "designation": "Electric water heater 200 L, steatite element, vertical wall-mounted",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "520",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-PLB-CE"
+        }
+      ]
+    },
+    {
+      "code": "PLB-GS",
+      "designation": "Safety group 20/27 for water heater, NF",
+      "nature": "fourniture",
+      "famille": "Plumbing and sanitaryware/Sanitaryware and water heaters",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "17,5",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PLB-MO",
+      "designation": "Plumber labour",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Plumbing and sanitaryware/Labour",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "37",
+      "prixVente": "57"
+    },
+    {
+      "code": "PLB-DEP",
+      "designation": "Travel (zone 1)",
+      "nature": "prestation",
+      "famille": "Plumbing and sanitaryware/Labour",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "PLB-DEPAN",
+      "designation": "Emergency call-out: travel and first hour",
+      "description": "Travel, diagnosis and first hour of the job (leak, simple unblocking). Parts extra; further hours at the hourly rate.",
+      "nature": "prestation",
+      "famille": "Plumbing and sanitaryware/Labour",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "48",
+      "prixVente": "98"
+    },
+    {
+      "code": "PLB-OUV-CE200",
+      "designation": "200 L water heater replacement, fitted",
+      "nature": "ouvrage",
+      "famille": "Plumbing and sanitaryware/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Removal and disposal of the existing water heater; supply and fitting of a 200 L vertical wall-mounted electric water heater with a new safety group, flexible hoses and fittings; filling and commissioning. Electrical connection to the existing circuit.",
+      "composants": [
+        {
+          "code": "PLB-CE-200",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-GS",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-FLEX",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-RAC-LT",
+          "quantite": "4"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "4"
+        }
+      ]
+    },
+    {
+      "code": "PLB-OUV-WCS",
+      "designation": "Wall-hung WC, fitted",
+      "nature": "ouvrage",
+      "famille": "Plumbing and sanitaryware/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a wall-hung WC: freestanding frame with flush plate, rimless pan and seat, connection to the Ø 100 waste and to the water supply with an isolating valve. Boxing-in of the frame (plasterboard, tiling) not included.",
+      "composants": [
+        {
+          "code": "PLB-WC-BATI",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-WC-SUSP",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-PVC-100",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "PLB-ROB-AR",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "4"
+        }
+      ]
+    },
+    {
+      "code": "PLB-OUV-LAV",
+      "designation": "Pedestal basin with mixer tap, fitted",
+      "nature": "ouvrage",
+      "famille": "Plumbing and sanitaryware/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a 60 cm ceramic pedestal basin with mixer tap and pop-up waste, isolating valves, flexible hoses, trap and connection to the Ø 40 waste.",
+      "composants": [
+        {
+          "code": "PLB-LAV",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-MIT-LAV",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-FLEX",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-ROB-AR",
+          "quantite": "2"
+        },
+        {
+          "code": "PLB-SIPH",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-PVC-40",
+          "quantite": "1,5",
+          "perte": "10"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "2,5"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

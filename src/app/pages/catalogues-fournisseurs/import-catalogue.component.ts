@@ -245,7 +245,7 @@ const ENCODAGES: { id: Encodage; libelle: string }[] = [
                       <option [ngValue]="'?'" disabled i18n>Choisir le taux…</option>
                       <option [ngValue]="null" i18n>Sans TVA (taux de la famille liée ou du devis)</option>
                       @for (x of taux(); track x.id) {
-                        <option [ngValue]="x.id">{{ x.libelle }}</option>
+                        <option [ngValue]="x.id">{{ x.libelleAffiche || x.libelle }}</option>
                       }
                     </select>
                   </label>

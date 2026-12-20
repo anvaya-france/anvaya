@@ -1,0 +1,524 @@
+{
+  "_commentaire": "Catálogo inicial Electricidad: precios orientativos, que deben adaptarse. Importes en euros; cantidades y coeficientes escritos a la francesa (coma decimal). Mano de obra y partidas al 10 % de IVA (reforma de una vivienda de más de 2 años), que debe adaptarse a la obra.",
+  "proprietes": [
+    {
+      "code": "section_mm2",
+      "nom": "Sección (mm²)",
+      "groupe": "Electricidad",
+      "type": "nombre",
+      "min": "0,5",
+      "max": "240",
+      "filtrable": true
+    },
+    {
+      "code": "calibre_a",
+      "nom": "Calibre (A)",
+      "groupe": "Electricidad",
+      "type": "nombre",
+      "min": "1",
+      "max": "125",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-LUM",
+      "libelle": "Luminaria (orientativo)",
+      "montant": "0,30"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-LED",
+      "libelle": "Lámpara o foco LED (orientativo)",
+      "montant": "0,12"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-ELEC-DET",
+      "libelle": "Detector de humo (orientativo)",
+      "montant": "0,05"
+    }
+  ],
+  "familles": [
+    {
+      "code": "ELEC",
+      "chemin": "Electricidad",
+      "coefficient": "1,5",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_APP",
+      "chemin": "Electricidad/Mecanismos",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_CAB",
+      "chemin": "Electricidad/Cables y conductos",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "section_mm2"
+      ]
+    },
+    {
+      "code": "ELEC_TAB",
+      "chemin": "Electricidad/Cuadro y protección",
+      "coefficient": "1,45",
+      "tva": "20",
+      "proprietes": [
+        "calibre_a"
+      ]
+    },
+    {
+      "code": "ELEC_ECL",
+      "chemin": "Electricidad/Iluminación y seguridad",
+      "coefficient": "1,6",
+      "tva": "20"
+    },
+    {
+      "code": "ELEC_MO",
+      "chemin": "Electricidad/Mano de obra",
+      "tva": "10"
+    },
+    {
+      "code": "ELEC_OUV",
+      "chemin": "Electricidad/Partidas",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "ELEC-PC16",
+      "designation": "Base de enchufe 2P+T 16 A empotrada, blanca (mecanismo y placa)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Mecanismos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-PC16-DBL",
+      "designation": "Base de enchufe doble 2P+T 16 A, blanca",
+      "nature": "fourniture",
+      "famille": "Electricidad/Mecanismos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,8",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-INT-VV",
+      "designation": "Conmutador 10 A, blanco (mecanismo y placa)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Mecanismos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,3",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-BOI-67",
+      "designation": "Caja de empotrar Ø 67 mm, 40 mm de profundidad, para tabique de placa de yeso",
+      "nature": "fourniture",
+      "famille": "Electricidad/Mecanismos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,55",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-BOI-DCL",
+      "designation": "Caja de techo DCL con tapa",
+      "nature": "fourniture",
+      "famille": "Electricidad/Mecanismos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-DCL",
+      "designation": "Portalámparas DCL E27 con clavija",
+      "nature": "fourniture",
+      "famille": "Electricidad/Mecanismos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,2",
+      "coefficient": "1,6"
+    },
+    {
+      "code": "ELEC-ICTA-20",
+      "designation": "Tubo corrugado ICTA Ø 20 mm, vacío (por metro)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cables y conductos",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,32",
+      "coefficient": "1,5",
+      "perte": "5"
+    },
+    {
+      "code": "ELEC-ICTA-PF15",
+      "designation": "Tubo corrugado ICTA Ø 20 mm, precableado 3G1,5 mm² (por metro)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cables y conductos",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,05",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "1,5"
+      }
+    },
+    {
+      "code": "ELEC-ICTA-PF25",
+      "designation": "Tubo corrugado ICTA Ø 20 mm, precableado 3G2,5 mm² (por metro)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cables y conductos",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,48",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "2,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G15",
+      "designation": "Cable R2V 3G1,5 mm² (por metro)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cables y conductos",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,95",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "1,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G25",
+      "designation": "Cable R2V 3G2,5 mm² (por metro)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cables y conductos",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,45",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "2,5"
+      }
+    },
+    {
+      "code": "ELEC-R2V-3G6",
+      "designation": "Cable R2V 3G6 mm² para placa de cocina (por metro)",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cables y conductos",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "3,8",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "section_mm2": "6"
+      }
+    },
+    {
+      "code": "ELEC-TAB-2R",
+      "designation": "Cuadro eléctrico de 2 filas, 26 módulos, con puerta",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "46",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "ELEC-DIS-10",
+      "designation": "Interruptor automático fase + neutro 10 A, curva C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "10"
+      }
+    },
+    {
+      "code": "ELEC-DIS-16",
+      "designation": "Interruptor automático fase + neutro 16 A, curva C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,2",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "16"
+      }
+    },
+    {
+      "code": "ELEC-DIS-20",
+      "designation": "Interruptor automático fase + neutro 20 A, curva C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "6,5",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "20"
+      }
+    },
+    {
+      "code": "ELEC-DIS-32",
+      "designation": "Interruptor automático fase + neutro 32 A, curva C, 4,5 kA",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "9,4",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "32"
+      }
+    },
+    {
+      "code": "ELEC-ID40-A",
+      "designation": "Interruptor diferencial 40 A 30 mA tipo A",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "54",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "40"
+      }
+    },
+    {
+      "code": "ELEC-ID40-AC",
+      "designation": "Interruptor diferencial 40 A 30 mA tipo AC",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "27",
+      "coefficient": "1,45",
+      "proprietes": {
+        "calibre_a": "40"
+      }
+    },
+    {
+      "code": "ELEC-PEIGNE",
+      "designation": "Peine de conexión fase + neutro, 13 módulos",
+      "nature": "fourniture",
+      "famille": "Electricidad/Cuadro y protección",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,8",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "ELEC-SPOT-LED",
+      "designation": "Foco LED empotrable orientable 6 W, 3000 K, IP20",
+      "nature": "fourniture",
+      "famille": "Electricidad/Iluminación y seguridad",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "9,5",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-LED"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-PLAF-LED",
+      "designation": "Plafón LED 18 W, Ø 300 mm, 4000 K",
+      "nature": "fourniture",
+      "famille": "Electricidad/Iluminación y seguridad",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-LUM"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-DAAF",
+      "designation": "Detector de humo autónomo (DAAF) NF EN 14604, pila de 10 años",
+      "nature": "fourniture",
+      "famille": "Electricidad/Iluminación y seguridad",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,5",
+      "coefficient": "1,6",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-ELEC-DET"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-MO",
+      "designation": "Mano de obra de electricista",
+      "description": "IVA al 10 %: obras en una vivienda terminada hace más de 2 años; 20 % para un local profesional o una vivienda nueva.",
+      "nature": "main_oeuvre",
+      "famille": "Electricidad/Mano de obra",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "36",
+      "prixVente": "55"
+    },
+    {
+      "code": "ELEC-DEP",
+      "designation": "Desplazamiento (zona 1)",
+      "nature": "prestation",
+      "famille": "Electricidad/Mano de obra",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "ELEC-DEPAN",
+      "designation": "Reparación urgente: desplazamiento y primera hora",
+      "description": "Desplazamiento, diagnóstico y primera hora de intervención. Piezas aparte; horas siguientes según la tarifa por hora.",
+      "nature": "prestation",
+      "famille": "Electricidad/Mano de obra",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "45",
+      "prixVente": "95"
+    },
+    {
+      "code": "ELEC-OUV-PC16",
+      "designation": "Base de enchufe 16 A suministrada e instalada",
+      "nature": "ouvrage",
+      "famille": "Electricidad/Partidas",
+      "unite": "u",
+      "tva": "10",
+      "description": "Suministro e instalación de una base de enchufe 2P+T 16 A empotrada en tabique de placa de yeso, alimentada con tubo ICTA precableado 3G2,5 mm² (8 m de media). Conexión y pruebas incluidas.",
+      "composants": [
+        {
+          "code": "ELEC-PC16",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-67",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ICTA-PF25",
+          "quantite": "8",
+          "perte": "5"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "0,75"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-OUV-PL",
+      "designation": "Punto de luz sencillo",
+      "nature": "ouvrage",
+      "famille": "Electricidad/Partidas",
+      "unite": "u",
+      "tva": "10",
+      "description": "Suministro e instalación de un punto de luz en techo accionado por un interruptor: caja y portalámparas DCL, interruptor empotrado en tabique de placa de yeso, tubo ICTA precableado 3G1,5 mm² (10 m de media). Luminaria no incluida.",
+      "composants": [
+        {
+          "code": "ELEC-INT-VV",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-67",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-BOI-DCL",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-DCL",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ICTA-PF15",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "ELEC-OUV-TAB",
+      "designation": "Cuadro eléctrico de 2 filas equipado (vivienda de dos dormitorios)",
+      "nature": "ouvrage",
+      "famille": "Electricidad/Partidas",
+      "unite": "u",
+      "tva": "10",
+      "description": "Suministro, instalación y conexión de un cuadro de 2 filas: interruptores diferenciales 40 A 30 mA tipo A y tipo AC, 11 interruptores automáticos (3 × 10 A, 5 × 16 A, 2 × 20 A, 1 × 32 A), peines. Identificación de circuitos y pruebas incluidas; desmontaje del cuadro antiguo no incluido.",
+      "composants": [
+        {
+          "code": "ELEC-TAB-2R",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ID40-A",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-ID40-AC",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-DIS-10",
+          "quantite": "3"
+        },
+        {
+          "code": "ELEC-DIS-16",
+          "quantite": "5"
+        },
+        {
+          "code": "ELEC-DIS-20",
+          "quantite": "2"
+        },
+        {
+          "code": "ELEC-DIS-32",
+          "quantite": "1"
+        },
+        {
+          "code": "ELEC-PEIGNE",
+          "quantite": "2"
+        },
+        {
+          "code": "ELEC-MO",
+          "quantite": "6"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

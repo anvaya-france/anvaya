@@ -174,7 +174,13 @@ pub async fn lire_parametres_documents(db: State<'_, Db>) -> Resultat<Parametres
 
 #[tauri::command]
 pub async fn enregistrer_parametres_documents(db: State<'_, Db>, parametres: ParametresDocuments) -> Resultat<ParametresDocuments> {
-    enregistrer(&*db.connexion()?, parametres)
+    let conn = db.connexion()?;
+    let lus = enregistrer(&conn, parametres)?;
+    // Un texte standard repris (texte type de gestion des déchets d'un métier) reçoit sa traduction.
+    if let Err(e) = crate::commun::textes_standard::mettre_en_place(&conn) {
+        eprintln!("Traductions des textes standard non posées : {e}");
+    }
+    Ok(lus)
 }
 
 #[cfg(test)]

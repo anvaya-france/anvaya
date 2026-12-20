@@ -1,0 +1,492 @@
+{
+  "_commentaire": "Catálogo inicial Fontanería y sanitarios: precios orientativos, que deben adaptarse. Importes en euros; cantidades y coeficientes escritos a la francesa (coma decimal). Mano de obra y partidas al 10 % de IVA (reforma de una vivienda de más de 2 años), que debe adaptarse a la obra.",
+  "proprietes": [
+    {
+      "code": "diametre_ext",
+      "nom": "Diámetro exterior",
+      "groupe": "Fontanería",
+      "type": "nombre",
+      "unite": "mm",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-PLB-CE",
+      "libelle": "Termo eléctrico (orientativo)",
+      "montant": "7"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-PLB-SAN",
+      "libelle": "Aparato sanitario, cerámico o de resina (orientativo)",
+      "montant": "0,60"
+    }
+  ],
+  "familles": [
+    {
+      "code": "PLB",
+      "chemin": "Fontanería y sanitarios",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_TUBE",
+      "chemin": "Fontanería y sanitarios/Tubos y accesorios",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "diametre_ext"
+      ]
+    },
+    {
+      "code": "PLB_EVAC",
+      "chemin": "Fontanería y sanitarios/Evacuación",
+      "coefficient": "1,5",
+      "tva": "20",
+      "proprietes": [
+        "diametre_ext"
+      ]
+    },
+    {
+      "code": "PLB_ROB",
+      "chemin": "Fontanería y sanitarios/Grifería",
+      "coefficient": "1,4",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_SAN",
+      "chemin": "Fontanería y sanitarios/Sanitarios y termos",
+      "coefficient": "1,35",
+      "tva": "20"
+    },
+    {
+      "code": "PLB_MO",
+      "chemin": "Fontanería y sanitarios/Mano de obra",
+      "tva": "10"
+    },
+    {
+      "code": "PLB_OUV",
+      "chemin": "Fontanería y sanitarios/Partidas",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "PLB-CU-14",
+      "designation": "Tubo de cobre rígido 14/16, barra de 4 m (por metro)",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Tubos y accesorios",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "8,2",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-PER-16",
+      "designation": "Tubo PEX desnudo Ø 16 × 1,5, en rollo (por metro)",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Tubos y accesorios",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "0,72",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-MC-16",
+      "designation": "Tubo multicapa Ø 16 × 2, en rollo (por metro)",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Tubos y accesorios",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "1,6",
+      "coefficient": "1,5",
+      "perte": "5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-RAC-MC16",
+      "designation": "Accesorio de prensar multicapa Ø 16, codo o te",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Tubos y accesorios",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "3,9",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-COU-CU16",
+      "designation": "Codo de cobre para soldar 90° Ø 16 (bolsa de 10)",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Tubos y accesorios",
+      "unite": "lot",
+      "tva": "20",
+      "prixAchat": "7,5",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "16"
+      }
+    },
+    {
+      "code": "PLB-RAC-LT",
+      "designation": "Racor de latón macho-hembra 15/21",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Tubos y accesorios",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,6",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-FLEX",
+      "designation": "Latiguillo de alimentación de acero inoxidable 15/21, 50 cm",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Tubos y accesorios",
+      "unite": "paire",
+      "tva": "20",
+      "prixAchat": "8,9",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-PVC-40",
+      "designation": "Tubo de PVC de evacuación Ø 40, NF Me (por metro)",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Evacuación",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "2,1",
+      "coefficient": "1,5",
+      "perte": "10",
+      "proprietes": {
+        "diametre_ext": "40"
+      }
+    },
+    {
+      "code": "PLB-PVC-100",
+      "designation": "Tubo de PVC de evacuación Ø 100, NF Me (por metro)",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Evacuación",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "5,4",
+      "coefficient": "1,5",
+      "perte": "10",
+      "proprietes": {
+        "diametre_ext": "100"
+      }
+    },
+    {
+      "code": "PLB-PVC-CO40",
+      "designation": "Codo de PVC Ø 40 a 87° 30'",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Evacuación",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "0,95",
+      "coefficient": "1,5",
+      "proprietes": {
+        "diametre_ext": "40"
+      }
+    },
+    {
+      "code": "PLB-COLLE",
+      "designation": "Adhesivo para PVC, bote de 250 ml",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Evacuación",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-SIPH",
+      "designation": "Sifón de lavabo de PVC Ø 32, vaso desmontable",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Evacuación",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4,8",
+      "coefficient": "1,5"
+    },
+    {
+      "code": "PLB-ROB-AR",
+      "designation": "Llave de paso de cuarto de vuelta 15/21, latón",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Grifería",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-MIT-LAV",
+      "designation": "Grifo monomando de lavabo, cartucho cerámico, cromado, con desagüe",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Grifería",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "48",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-MIT-DOU",
+      "designation": "Grifo termostático de ducha mural, cromado",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Grifería",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "92",
+      "coefficient": "1,4"
+    },
+    {
+      "code": "PLB-WC-POS",
+      "designation": "Inodoro completo de suelo, salida horizontal, mecanismo 3/6 L, tapa",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Sanitarios y termos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "158",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-WC-BATI",
+      "designation": "Bastidor autoportante para inodoro suspendido, con pulsador",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Sanitarios y termos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "205",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PLB-WC-SUSP",
+      "designation": "Taza de inodoro suspendida sin brida, tapa de caída amortiguada",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Sanitarios y termos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "150",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-LAV",
+      "designation": "Lavabo cerámico de 60 cm con pedestal",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Sanitarios y termos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "82",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-REC-DOU",
+      "designation": "Plato de ducha extraplano 90 × 90 cm, de resina, con válvula",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Sanitarios y termos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "145",
+      "coefficient": "1,35",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-PLB-SAN"
+        }
+      ]
+    },
+    {
+      "code": "PLB-CE-200",
+      "designation": "Termo eléctrico 200 L, resistencia de esteatita, vertical mural",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Sanitarios y termos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "520",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-PLB-CE"
+        }
+      ]
+    },
+    {
+      "code": "PLB-GS",
+      "designation": "Grupo de seguridad 20/27 para termo, NF",
+      "nature": "fourniture",
+      "famille": "Fontanería y sanitarios/Sanitarios y termos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "17,5",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "PLB-MO",
+      "designation": "Mano de obra de fontanero",
+      "description": "IVA al 10 %: obras en una vivienda terminada hace más de 2 años; 20 % para un local profesional o una vivienda nueva.",
+      "nature": "main_oeuvre",
+      "famille": "Fontanería y sanitarios/Mano de obra",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "37",
+      "prixVente": "57"
+    },
+    {
+      "code": "PLB-DEP",
+      "designation": "Desplazamiento (zona 1)",
+      "nature": "prestation",
+      "famille": "Fontanería y sanitarios/Mano de obra",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "PLB-DEPAN",
+      "designation": "Reparación urgente: desplazamiento y primera hora",
+      "description": "Desplazamiento, diagnóstico y primera hora de intervención (fuga, desatasco sencillo). Piezas aparte; horas siguientes según la tarifa por hora.",
+      "nature": "prestation",
+      "famille": "Fontanería y sanitarios/Mano de obra",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "48",
+      "prixVente": "98"
+    },
+    {
+      "code": "PLB-OUV-CE200",
+      "designation": "Sustitución de termo de 200 L instalado",
+      "nature": "ouvrage",
+      "famille": "Fontanería y sanitarios/Partidas",
+      "unite": "u",
+      "tva": "10",
+      "description": "Desmontaje y retirada del termo existente; suministro e instalación de un termo eléctrico de 200 L vertical mural con grupo de seguridad nuevo, latiguillos y racores; llenado y puesta en marcha. Conexión eléctrica a la línea existente.",
+      "composants": [
+        {
+          "code": "PLB-CE-200",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-GS",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-FLEX",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-RAC-LT",
+          "quantite": "4"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "4"
+        }
+      ]
+    },
+    {
+      "code": "PLB-OUV-WCS",
+      "designation": "Instalación de inodoro suspendido",
+      "nature": "ouvrage",
+      "famille": "Fontanería y sanitarios/Partidas",
+      "unite": "u",
+      "tva": "10",
+      "description": "Suministro e instalación de un inodoro suspendido: bastidor autoportante con pulsador, taza sin brida y tapa, conexión a la evacuación Ø 100 y a la alimentación con llave de paso. Revestimiento del bastidor (placa de yeso, alicatado) no incluido.",
+      "composants": [
+        {
+          "code": "PLB-WC-BATI",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-WC-SUSP",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-PVC-100",
+          "quantite": "1",
+          "perte": "10"
+        },
+        {
+          "code": "PLB-ROB-AR",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "4"
+        }
+      ]
+    },
+    {
+      "code": "PLB-OUV-LAV",
+      "designation": "Lavabo con pedestal instalado con grifo monomando",
+      "nature": "ouvrage",
+      "famille": "Fontanería y sanitarios/Partidas",
+      "unite": "u",
+      "tva": "10",
+      "description": "Suministro e instalación de un lavabo cerámico de 60 cm con pedestal, grifo monomando y desagüe, llaves de paso, latiguillos, sifón y conexión a la evacuación Ø 40.",
+      "composants": [
+        {
+          "code": "PLB-LAV",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-MIT-LAV",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-FLEX",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-ROB-AR",
+          "quantite": "2"
+        },
+        {
+          "code": "PLB-SIPH",
+          "quantite": "1"
+        },
+        {
+          "code": "PLB-PVC-40",
+          "quantite": "1,5",
+          "perte": "10"
+        },
+        {
+          "code": "PLB-MO",
+          "quantite": "2,5"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

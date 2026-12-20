@@ -77,6 +77,7 @@ use crate::catalogue::evaluation::{Catalogue, EcoDetail};
 use crate::catalogue::prix::{self as prix_catalogue, BaseConfiguree, ContextePrix, DetailPrix};
 use crate::catalogue::regles;
 use crate::error::{AppError, Resultat};
+use crate::i18n::Langue;
 use crate::tr;
 use crate::expression::evaluation::Valeur;
 
@@ -100,6 +101,10 @@ pub struct DemandeConfiguration {
     /// Une version précise (cas de test rejoués sur une version) ; jamais envoyée par l'écran.
     #[serde(skip)]
     pub version_id: Option<i64>,
+    /// Langue du document où la ligne est ajoutée : le oui / non de la désignation et de la
+    /// description. Absente : celle du client, sinon le français.
+    #[serde(default)]
+    pub langue: Option<Langue>,
 }
 
 /// Version publiée du modèle utilisée par une évaluation (étape U2).
@@ -427,32 +432,32 @@ fn etapes(racine: &Noeud, a: &Affichage) -> Vec<EtapeEtat> {
 }
 
 /// Réponse écrite dans la description de la ligne : libellés saisis en français, nombre en français.
-fn valeur_lisible(n: &Noeud, q: &Question) -> Option<String> {
+fn valeur_lisible(n: &Noeud, q: &Question, langue: Langue) -> Option<String> {
     let v = n.valeurs.get(&q.code)?;
     Some(match (q.type_question, v) {
         (TypeQuestion::ChoixUnique | TypeQuestion::ChoixMultiple, _) => n.libelles.get(&q.code).cloned()?,
-        (_, Valeur::Nombre(d)) => format!("{}{}", crate::commun::format::nombre(crate::i18n::Langue::Fr, *d), q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default()),
-        (_, v) => texte::formater(v),
+        (_, Valeur::Nombre(d)) => format!("{}{}", crate::commun::format::nombre(Langue::Fr, *d), q.unite.as_deref().map(|u| format!(" {u}")).unwrap_or_default()),
+        (_, v) => texte::formater(v, langue),
     })
 }
 
 /// Description : une ligne par réponse imprimée, puis une ligne par sous-produit, à toute
 /// profondeur (audit : les sous-produits des sous-produits manquaient).
-fn description(n: &Noeud) -> Vec<String> {
+fn description(n: &Noeud, langue: Langue) -> Vec<String> {
     let mut lignes: Vec<String> = n
         .modele
         .questions
         .iter()
         .filter(|q| q.imprimer_devis && n.visibles.contains(&q.code))
-        .filter_map(|q| valeur_lisible(n, q).map(|v| format!("{} : {v}", q.libelle_devis.as_deref().unwrap_or(&q.libelle))))
+        .filter_map(|q| valeur_lisible(n, q, langue).map(|v| format!("{} : {v}", q.libelle_devis.as_deref().unwrap_or(&q.libelle))))
         .collect();
-    sous_produits_decrits(n, "", true, &mut lignes);
+    sous_produits_decrits(n, "", true, &mut lignes, langue);
     lignes
 }
 
 /// Une ligne par sous-produit (« Vantail 2 · Ferrure 1 : … »), ses sous-produits ensuite ;
 /// `imprimees` : seulement les réponses imprimées sur le devis.
-fn sous_produits_decrits(n: &Noeud, prefixe: &str, imprimees: bool, lignes: &mut Vec<String>) {
+fn sous_produits_decrits(n: &Noeud, prefixe: &str, imprimees: bool, lignes: &mut Vec<String>, langue: Langue) {
     for liste in &n.enfants {
         for e in liste {
             let nom = if prefixe.is_empty() { e.libelle.clone() } else { format!("{prefixe} · {}", e.libelle) };
@@ -462,7 +467,7 @@ fn sous_produits_decrits(n: &Noeud, prefixe: &str, imprimees: bool, lignes: &mut
                 .iter()
                 .filter(|q| (!imprimees || q.imprimer_devis) && e.visibles.contains(&q.code))
                 .filter_map(|q| {
-                    valeur_lisible(e, q).map(|v| match (imprimees, q.type_question) {
+                    valeur_lisible(e, q, langue).map(|v| match (imprimees, q.type_question) {
                         // Un oui/non seul ne dit rien : il garde son libellé (audit : « Vantail 1 : non »).
                         (true, TypeQuestion::Booleen) => format!("{} : {v}", q.libelle_devis.as_deref().unwrap_or(&q.libelle)),
                         (true, _) => v,
@@ -473,7 +478,7 @@ fn sous_produits_decrits(n: &Noeud, prefixe: &str, imprimees: bool, lignes: &mut
             if !valeurs.is_empty() {
                 lignes.push(format!("{nom} : {}", valeurs.join(", ")));
             }
-            sous_produits_decrits(e, &nom, imprimees, lignes);
+            sous_produits_decrits(e, &nom, imprimees, lignes, langue);
         }
     }
 }
@@ -481,19 +486,19 @@ fn sous_produits_decrits(n: &Noeud, prefixe: &str, imprimees: bool, lignes: &mut
 /// Description pour le fabricant : toutes les réponses posées, imprimées ou non pour le client
 /// (quincaillerie, joints…), et tous les sous-produits (audit : la commande fournisseur ne les
 /// avait pas).
-fn description_fabrication(n: &Noeud) -> Vec<String> {
+fn description_fabrication(n: &Noeud, langue: Langue) -> Vec<String> {
     let mut lignes: Vec<String> = n
         .modele
         .questions
         .iter()
         .filter(|q| n.visibles.contains(&q.code))
-        .filter_map(|q| valeur_lisible(n, q).map(|v| format!("{} : {v}", q.libelle)))
+        .filter_map(|q| valeur_lisible(n, q, langue).map(|v| format!("{} : {v}", q.libelle)))
         .collect();
-    sous_produits_decrits(n, "", false, &mut lignes);
+    sous_produits_decrits(n, "", false, &mut lignes, langue);
     lignes
 }
 
-fn reponses_json(n: &Noeud) -> Json {
+fn reponses_json(n: &Noeud, langue: Langue) -> Json {
     Json::Array(
         n.modele
             .questions
@@ -504,7 +509,7 @@ fn reponses_json(n: &Noeud) -> Json {
                     "question": q.code,
                     "libelle": q.libelle,
                     "valeur": vers_json(n.valeurs.get(&q.code)),
-                    "texte": valeur_lisible(n, q),
+                    "texte": valeur_lisible(n, q, langue),
                 })
             })
             .collect(),
@@ -512,7 +517,7 @@ fn reponses_json(n: &Noeud) -> Json {
 }
 
 /// Sous-produits d'un nœud, à toute profondeur : réponses de chaque instance.
-fn sous_produits_json(n: &Noeud) -> Json {
+fn sous_produits_json(n: &Noeud, langue: Langue) -> Json {
     Json::Array(
         n.modele
             .sous_produits
@@ -522,7 +527,7 @@ fn sous_produits_json(n: &Noeud) -> Json {
                 let instances: Vec<Json> = n
                     .enfants
                     .get(rang)
-                    .map(|l| l.iter().map(|e| json!({ "libelle": e.libelle, "reponses": reponses_json(e), "sousProduits": sous_produits_json(e) })).collect())
+                    .map(|l| l.iter().map(|e| json!({ "libelle": e.libelle, "reponses": reponses_json(e, langue), "sousProduits": sous_produits_json(e, langue) })).collect())
                     .unwrap_or_default();
                 json!({ "code": sp.code, "libelle": sp.libelle, "instances": instances })
             })
@@ -548,6 +553,8 @@ struct Copie<'a> {
     version: Option<&'a VersionEtat>,
     variantes: &'a [variantes::VarianteEtat],
     code: Option<&'a str>,
+    /// Langue du document : oui / non des réponses.
+    langue: Langue,
 }
 
 /// Copie gardée par la ligne de document (étape C7a), version 1 : tout ce qu'il faut pour la
@@ -561,8 +568,8 @@ fn configuration_json(c: &Copie) -> Json {
         "article": { "id": c.article.id, "code": c.article.code, "designation": c.article.designation, "unite": c.article.unite },
         "date": c.date,
         "saisie": c.saisie,
-        "reponses": reponses_json(c.racine),
-        "sousProduits": sous_produits_json(c.racine),
+        "reponses": reponses_json(c.racine, c.langue),
+        "sousProduits": sous_produits_json(c.racine, c.langue),
         "options": c.prix.options,
         "composantsRetires": c.retires,
         "ajouts": c.prix.ajouts,
@@ -575,7 +582,7 @@ fn configuration_json(c: &Copie) -> Json {
         "delaiJours": c.delai,
         "texte": c.texte,
         "description": c.description,
-        "descriptionFabrication": description_fabrication(c.racine),
+        "descriptionFabrication": description_fabrication(c.racine, c.langue),
         "nomenclature": c.nomenclature,
         "dessin": c.dessin,
         "photo": c.photo,
@@ -690,6 +697,12 @@ pub fn evaluer(conn: &Connection, demande: &DemandeConfiguration) -> Resultat<Et
     let Preparation { modele, catalogue, article, contexte_prix, date, quantite, .. } = &preparation;
     let (modele, catalogue, quantite) = (modele, catalogue, *quantite);
     let racine = preparation.racine(demande.saisie.clone());
+    // Langue du document : celle demandée, sinon celle du client, sinon le français.
+    let langue = match (demande.langue, demande.client_id) {
+        (Some(l), _) => l,
+        (None, Some(c)) => conn.query_row("SELECT langue FROM clients WHERE id = ?1", [c], |r| r.get(0)).optional()?.unwrap_or_default(),
+        (None, None) => Langue::Fr,
+    };
 
     let mut erreurs = Vec::new();
     let mut anomalies = Vec::new();
@@ -734,12 +747,12 @@ pub fn evaluer(conn: &Connection, demande: &DemandeConfiguration) -> Resultat<Et
 
     let texte = match modele.texte_devis.as_deref().filter(|t| !t.trim().is_empty()) {
         None => article.designation.clone(),
-        Some(t) => texte::rendre(t, &racine).unwrap_or_else(|e| {
+        Some(t) => texte::rendre(t, &racine, langue).unwrap_or_else(|e| {
             anomalies.push(tr!("Texte du devis : {erreur}", erreur = e));
             article.designation.clone()
         }),
     };
-    let description = description(&racine);
+    let description = description(&racine, langue);
     let (dessin, dessin_absent) = match modele.dessin {
         TypeDessin::Aucun => (None, None),
         TypeDessin::Menuiserie => match dessin::menuiserie(&racine) {
@@ -810,6 +823,7 @@ pub fn evaluer(conn: &Connection, demande: &DemandeConfiguration) -> Resultat<Et
         version: preparation.version.as_ref(),
         variantes: &variantes,
         code: code.as_deref(),
+        langue,
     });
     let complet = erreurs.is_empty() && blocages.is_empty();
     Ok(EtatConfiguration {

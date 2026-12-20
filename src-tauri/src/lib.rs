@@ -83,8 +83,17 @@ pub fn run() {
             // Plusieurs sociétés (phase 14) : la dernière ouverte, sinon la principale (`anvaya.db`).
             let emplacements = societes::Emplacements { documents: dossier_documents(app, &dossier), dossier_donnees: dossier.clone() };
             let mut registre = societes::Registre::charger(&dossier);
-            // Langue de l'interface (docs/i18n.md) : avant tout message ou document.
-            i18n::definir_langue_interface(registre.langue.as_deref().and_then(i18n::Langue::depuis_code).unwrap_or_default());
+            // Langue de l'interface (docs/i18n.md) : avant tout message ou document, et avant la
+            // création de la toute première base (celle du système au premier lancement). Une base
+            // de test démarre en français, sauf langue imposée par ANVAYA_LANGUE_SYSTEME (e2e).
+            let langue_systeme = move || {
+                if base_de_test {
+                    std::env::var("ANVAYA_LANGUE_SYSTEME").ok().and_then(|code| i18n::Langue::depuis_code(&code))
+                } else {
+                    i18n::langue_systeme()
+                }
+            };
+            i18n::definir_langue_interface(societes::langue_de_demarrage(&emplacements, &mut registre, langue_systeme));
             let (entree, avertissement) = societes::societe_de_demarrage(&emplacements, &registre);
             let conn = societes::ouvrir_base(&emplacements.societe(&entree), entree.ouverte_le.is_some() || entree.id == societes::PRINCIPALE)?;
             societes::noter_ouverture(&mut registre, &entree.id, &conn);

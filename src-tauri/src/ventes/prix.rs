@@ -337,6 +337,8 @@ impl Preparation<'_> {
                 client_id: self.contexte_prix.client_id,
                 tarif_id: self.contexte_prix.tarif_id,
                 date: Some(self.date.clone()),
+                // Le oui / non de la désignation dans la langue du document.
+                langue: Some(self.langue),
                 // La version publiée en vigueur à la date du document (étape U2).
                 ..Default::default()
             },

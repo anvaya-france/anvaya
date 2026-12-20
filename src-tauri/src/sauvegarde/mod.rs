@@ -199,6 +199,10 @@ pub fn restaurer_depuis(conn: &mut Connection, chemin: &Path, dossier_securite: 
     // Déclencheurs et vues reposés tels que cette version les crée : une base modifiée ne retire
     // pas la protection des factures émises ni du journal (audit).
     db::reposer_declencheurs(conn)?;
+    // Traductions des textes standard, comme à l'ouverture d'une base.
+    if let Err(e) = crate::commun::textes_standard::mettre_en_place(conn) {
+        eprintln!("Traductions des textes standard non posées : {e}");
+    }
     for (cle, valeur) in gardees {
         match valeur {
             Some(v) => preferences::ecrire(conn, cle, &v)?,

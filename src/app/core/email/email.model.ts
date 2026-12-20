@@ -80,7 +80,10 @@ export interface ModeleEmail {
   nom: string;
   /** Vide : pour tous les documents. */
   typeDocument: TypeModele | null;
+  /** Objet français : le champ du formulaire. */
   objet: string;
+  /** Objet dans la langue de l'interface (liste des modèles) : sa traduction si elle existe. */
+  objetAffiche?: string;
   corps: string;
   parDefaut: boolean;
   actif: boolean;

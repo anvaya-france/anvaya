@@ -31,6 +31,8 @@ console.log(`Données de test : ${dossierDonnees}`);
 console.log("Démarrage de l'application…");
 
 // Clippy parle à un faux Gemini local (scénario de l'assistant) : jamais à Google pendant les tests.
+// Les scénarios tournent en français : une langue de premier lancement imposée par le shell ne doit pas s'appliquer.
+delete process.env.ANVAYA_LANGUE_SYSTEME;
 process.env.ANVAYA_CLIPPY_API_URL = await demarrerGeminiFactice();
 // La facture électronique parle à une fausse plateforme Super PDP : jamais à la vraie pendant les tests.
 process.env.ANVAYA_SUPERPDP_API_URL = await demarrerSuperPdpFactice();

@@ -9,6 +9,11 @@
 //! d'une de ses familles racines) existe déjà ; les propriétés, les lignes d'éco-contribution
 //! et les unités sont reprises par leur code. Tout passe par les fonctions d'enregistrement
 //! habituelles : un fichier invalide est refusé comme une saisie (et fait échouer les tests).
+//!
+//! Chaque fichier a sa version anglaise et espagnole (`<nom>.en-GB.json`, `<nom>.es-ES.json`) :
+//! même structure, mêmes codes, mêmes nombres, seuls les textes lus changent. Le fichier
+//! installé est celui de la langue de l'interface ; le test `variantes_de_meme_structure` les
+//! compare au français.
 
 use std::collections::HashMap;
 
@@ -29,8 +34,50 @@ use super::{ModePrix, Nature};
 use crate::commun::calcul::vers_unites;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
+use crate::i18n::{langue_interface, Langue};
 
-const DONNEES: &str = include_str!("../../donnees/catalogue-exemple.json");
+/// Un fichier de `donnees/` dans les trois langues.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct FichierTraduit {
+    fr: &'static str,
+    en_gb: &'static str,
+    es_es: &'static str,
+}
+
+impl FichierTraduit {
+    pub const fn nouveau(fr: &'static str, en_gb: &'static str, es_es: &'static str) -> Self {
+        Self { fr, en_gb, es_es }
+    }
+
+    /// Le texte du fichier dans une langue ; le français pour la pseudo-langue.
+    pub fn dans(&self, langue: Langue) -> &'static str {
+        match langue {
+            Langue::EnGb => self.en_gb,
+            Langue::EsEs => self.es_es,
+            Langue::Fr | Langue::Pseudo => self.fr,
+        }
+    }
+
+    #[cfg(test)]
+    pub fn variantes(&self) -> [(Langue, &'static str); 2] {
+        [(Langue::EnGb, self.en_gb), (Langue::EsEs, self.es_es)]
+    }
+}
+
+/// `donnees/<nom>.json` et ses traductions `<nom>.en-GB.json`, `<nom>.es-ES.json` (appelé depuis
+/// un fichier de `src/<module>/`).
+macro_rules! fichier_traduit {
+    ($nom:literal) => {
+        $crate::catalogue::exemple::FichierTraduit::nouveau(
+            include_str!(concat!("../../donnees/", $nom, ".json")),
+            include_str!(concat!("../../donnees/", $nom, ".en-GB.json")),
+            include_str!(concat!("../../donnees/", $nom, ".es-ES.json")),
+        )
+    };
+}
+pub(crate) use fichier_traduit;
+
+pub(crate) const DONNEES: FichierTraduit = fichier_traduit!("catalogue-exemple");
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,7 +108,16 @@ struct ProprieteExemple {
     #[serde(default)]
     filtrable: bool,
     #[serde(default)]
-    valeurs: Vec<String>,
+    valeurs: Vec<ValeurExemple>,
+}
+
+/// Valeur d'une liste : son libellé (le code en est construit, « Chêne » → chene), ou son code
+/// et son libellé (fichiers traduits : « Oak » garde le code chene).
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ValeurExemple {
+    Libelle(String),
+    Codee { code: String, libelle: String },
 }
 
 /// Ligne du barème d'éco-contribution (montant en euros HT par unité).
@@ -246,9 +302,14 @@ fn taux_tva(tx: &Transaction<'_>, pourcent: &str) -> Resultat<i64> {
     .ok_or_else(|| AppError::validation("tva", crate::tr!("Aucun taux de TVA actif à {pourcent} % : le catalogue d'exemple ne peut pas être installé.", pourcent = pourcent)))
 }
 
-/// Installe le catalogue d'exemple de menuiserie.
+/// Installe le catalogue d'exemple de menuiserie, dans la langue de l'interface.
 pub fn installer(conn: &mut Connection) -> Resultat<Bilan> {
-    installer_donnees(conn, &crate::tr!("Menuiserie"), DONNEES)
+    installer_en(conn, langue_interface())
+}
+
+/// Installe le catalogue d'exemple de menuiserie dans une langue (repli sur le français).
+pub fn installer_en(conn: &mut Connection, langue: Langue) -> Resultat<Bilan> {
+    installer_donnees(conn, &crate::tr!("Menuiserie"), DONNEES.dans(langue))
 }
 
 /// Codes du fichier déjà pris dans le catalogue propre : familles, articles, noms de familles
@@ -330,7 +391,16 @@ pub fn installer_donnees(conn: &mut Connection, nom: &str, json: &str) -> Result
                 filtrable: p.filtrable,
                 valeur_min: reel(&p.min)?,
                 valeur_max: reel(&p.max)?,
-                valeurs: p.valeurs.iter().map(|l| ValeurPropriete { libelle: l.clone(), ..Default::default() }).collect(),
+                valeurs: p
+                    .valeurs
+                    .iter()
+                    .map(|v| match v {
+                        ValeurExemple::Libelle(l) => ValeurPropriete { libelle: l.clone(), ..Default::default() },
+                        ValeurExemple::Codee { code, libelle } => {
+                            ValeurPropriete { code: Some(code.clone()), libelle: libelle.clone(), ..Default::default() }
+                        }
+                    })
+                    .collect(),
                 ..Default::default()
             },
         )?;
@@ -500,4 +570,211 @@ pub fn installer_donnees(conn: &mut Connection, nom: &str, json: &str) -> Result
 #[tauri::command]
 pub async fn installer_catalogue_exemple(db: State<'_, Db>) -> Resultat<Bilan> {
     installer(&mut *db.connexion()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::{BTreeSet, HashMap};
+
+    use serde_json::Value;
+
+    use super::*;
+    use crate::catalogue::depart::Depart;
+    use crate::configurateur::exemple::EXEMPLES;
+    use crate::db::ouvrir_en_memoire;
+
+    /// Textes lus par l'utilisateur ou ses clients, traduits ; tout le reste (codes, formules,
+    /// nombres, taux, références) est identique au français.
+    const TEXTES_CATALOGUE: &[&str] = &["_commentaire", "designation", "description", "nom", "libelle", "groupe"];
+    const TEXTES_CONFIGURATEUR: &[&str] =
+        &["_commentaire", "designation", "description", "nom", "libelle", "aide", "message", "texteDevis", "libelleDevis", "groupe"];
+
+    /// Les neuf fichiers de `donnees/`, nommés, et s'ils sont au format catalogue.
+    fn fichiers() -> Vec<(String, FichierTraduit, bool)> {
+        let mut l = vec![("catalogue-exemple".to_string(), DONNEES, true)];
+        for d in [Depart::Electricite, Depart::Plomberie, Depart::Chauffage, Depart::Maconnerie, Depart::PlatreriePeinture] {
+            l.push((format!("{d:?}"), d.donnees().unwrap(), true));
+        }
+        for e in EXEMPLES {
+            l.push((format!("{e:?}"), e.donnees(), false));
+        }
+        l
+    }
+
+    /// Noms entre accolades d'un gabarit (`{largeur}`, `{label(essence)}`).
+    fn gabarits(texte: &str) -> BTreeSet<&str> {
+        texte.split('{').skip(1).filter_map(|s| s.split_once('}').map(|(nom, _)| nom)).collect()
+    }
+
+    struct Comparaison<'a> {
+        textes: &'a [&'a str],
+        catalogue: bool,
+        ecarts: Vec<String>,
+        traduits: usize,
+        differents: usize,
+    }
+
+    impl Comparaison<'_> {
+        fn comparer(&mut self, chemin: &str, cle: &str, fr: &Value, tr: &Value) {
+            match (fr, tr) {
+                (Value::Object(a), Value::Object(b)) => {
+                    let (ka, kb): (BTreeSet<_>, BTreeSet<_>) = (a.keys().collect(), b.keys().collect());
+                    if ka != kb {
+                        self.ecarts.push(format!("{chemin} : clés {ka:?} ≠ {kb:?}"));
+                        return;
+                    }
+                    for (k, v) in a {
+                        self.comparer(&format!("{chemin}.{k}"), k, v, &b[k]);
+                    }
+                }
+                (Value::Array(a), Value::Array(b)) => {
+                    if a.len() != b.len() {
+                        self.ecarts.push(format!("{chemin} : {} éléments au lieu de {}", b.len(), a.len()));
+                        return;
+                    }
+                    for (i, (x, y)) in a.iter().zip(b).enumerate() {
+                        self.comparer(&format!("{chemin}[{i}]"), cle, x, y);
+                    }
+                }
+                // Valeur d'une liste : le libellé traduit garde le code construit à partir du français.
+                (Value::String(l), Value::Object(o)) if self.catalogue && cle == "valeurs" => {
+                    let code = proprietes::code_depuis(l, 30);
+                    if o.get("code").and_then(Value::as_str) != Some(code.as_str()) {
+                        self.ecarts.push(format!("{chemin} : code de « {l} » ≠ {code}"));
+                    }
+                    let libelle = o.get("libelle").and_then(Value::as_str).unwrap_or_default();
+                    self.texte(chemin, l, libelle);
+                    if o.len() != 2 {
+                        self.ecarts.push(format!("{chemin} : seuls code et libelle"));
+                    }
+                }
+                (Value::String(a), Value::String(b)) if self.textes.contains(&cle) => self.texte(chemin, a, b),
+                // Chemins des familles du format catalogue : vérifiés par leurs codes (`familles`).
+                (Value::String(_), Value::String(_)) if self.catalogue && (cle == "chemin" || cle == "famille") => {}
+                _ if fr == tr => {}
+                _ => self.ecarts.push(format!("{chemin} : {tr} au lieu de {fr}")),
+            }
+        }
+
+        fn texte(&mut self, chemin: &str, fr: &str, tr: &str) {
+            self.traduits += 1;
+            self.differents += usize::from(fr != tr);
+            if tr.trim().is_empty() != fr.trim().is_empty() {
+                self.ecarts.push(format!("{chemin} : texte vide"));
+            }
+            if gabarits(fr) != gabarits(tr) {
+                self.ecarts.push(format!("{chemin} : gabarits {:?} ≠ {:?}", gabarits(fr), gabarits(tr)));
+            }
+        }
+    }
+
+    /// Format catalogue : familles et articles désignent une famille par son chemin (traduit) ;
+    /// chaque chemin doit mener à la même famille (même code) qu'en français.
+    fn familles(fr: &Value, tr: &Value, ecarts: &mut Vec<String>) {
+        let codes = |d: &Value| -> HashMap<String, String> {
+            d["familles"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|f| (f["chemin"].as_str().unwrap().to_string(), f["code"].as_str().unwrap().to_string()))
+                .collect()
+        };
+        let (cf, ct) = (codes(fr), codes(tr));
+        if ct.len() != tr["familles"].as_array().unwrap().len() {
+            ecarts.push("deux familles traduites ont le même chemin".into());
+        }
+        let parent = |chemin: &str, codes: &HashMap<String, String>| chemin.rsplit_once('/').map(|(p, _)| codes.get(p).cloned());
+        for (f, t) in fr["familles"].as_array().unwrap().iter().zip(tr["familles"].as_array().unwrap()) {
+            let (a, b) = (f["chemin"].as_str().unwrap(), t["chemin"].as_str().unwrap());
+            if parent(a, &cf) != parent(b, &ct) || a.split('/').count() != b.split('/').count() {
+                ecarts.push(format!("famille {} : parent de « {b} »", f["code"]));
+            }
+        }
+        for (a, b) in fr["articles"].as_array().unwrap().iter().zip(tr["articles"].as_array().unwrap()) {
+            let famille = |x: &Value, codes: &HashMap<String, String>| x["famille"].as_str().map(|c| codes.get(c).cloned());
+            if famille(a, &cf) != famille(b, &ct) {
+                ecarts.push(format!("article {} : famille « {} »", a["code"], b["famille"]));
+            }
+        }
+    }
+
+    /// Les traductions des données ont exactement la forme du français : mêmes clés, mêmes
+    /// nombres, mêmes codes, mêmes formules ; seuls les textes lus diffèrent (et les gabarits
+    /// `{…}` restent).
+    #[test]
+    fn variantes_de_meme_structure() {
+        let mut ecarts = Vec::new();
+        for (nom, fichier, catalogue) in fichiers() {
+            let fr: Value = serde_json::from_str(fichier.dans(Langue::Fr)).unwrap();
+            for (langue, texte) in fichier.variantes() {
+                let tr: Value = serde_json::from_str(texte).unwrap_or_else(|e| panic!("{nom} {langue:?} : {e}"));
+                let textes = if catalogue { TEXTES_CATALOGUE } else { TEXTES_CONFIGURATEUR };
+                let mut c = Comparaison { textes, catalogue, ecarts: Vec::new(), traduits: 0, differents: 0 };
+                c.comparer("", "", &fr, &tr);
+                if catalogue {
+                    familles(&fr, &tr, &mut c.ecarts);
+                }
+                // Une copie du français non traduite casse aussi le test.
+                if c.differents * 4 < c.traduits * 3 {
+                    c.ecarts.push(format!("{} textes traduits sur {}", c.differents, c.traduits));
+                }
+                ecarts.extend(c.ecarts.into_iter().map(|e| format!("{nom} {langue:?} {e}")));
+            }
+        }
+        assert!(ecarts.is_empty(), "{}", ecarts.join("\n"));
+    }
+
+    /// Une variante qui oublie un article ou change un code est repérée.
+    #[test]
+    fn variante_fautive_reperee() {
+        let fr: Value = serde_json::from_str(DONNEES.dans(Langue::Fr)).unwrap();
+        let ecarts = |tr: &Value| {
+            let mut c = Comparaison { textes: TEXTES_CATALOGUE, catalogue: true, ecarts: Vec::new(), traduits: 0, differents: 0 };
+            c.comparer("", "", &fr, tr);
+            familles(&fr, tr, &mut c.ecarts);
+            c.ecarts
+        };
+        assert!(ecarts(&fr).is_empty());
+        let mut sans_article = fr.clone();
+        sans_article["articles"].as_array_mut().unwrap().pop();
+        assert_eq!(ecarts(&sans_article).len(), 1);
+        let mut code_change = fr.clone();
+        code_change["articles"][0]["code"] = "CHE-PLA-28".into();
+        assert_eq!(ecarts(&code_change).len(), 1);
+        let mut prix_change = fr.clone();
+        prix_change["articles"][0]["prixAchat"] = "1851".into();
+        assert_eq!(ecarts(&prix_change).len(), 1);
+        let mut famille_changee = fr.clone();
+        famille_changee["articles"][0]["famille"] = "Bois massif/Hêtre".into();
+        assert_eq!(ecarts(&famille_changee).len(), 1);
+    }
+
+    /// Le catalogue de menuiserie installé dans chaque langue : mêmes articles, coûts et prix
+    /// qu'en français, désignations traduites.
+    #[test]
+    fn menuiserie_dans_chaque_langue() {
+        let installe = |langue| {
+            let mut conn = ouvrir_en_memoire();
+            let bilan = installer_en(&mut conn, langue).unwrap();
+            let liste = repo::lister(&conn, false).unwrap();
+            let valeurs: Vec<_> = liste.iter().map(|a| (a.code.clone(), a.nature, a.cout, a.prix_vente)).collect();
+            let designation = liste.iter().find(|a| a.code == "PAR-CHE-14").unwrap().designation.clone();
+            let essence: String = conn
+                .query_row(
+                    "SELECT group_concat(code || '=' || libelle, ', ') FROM proprietes_valeurs WHERE propriete_id = (SELECT id FROM proprietes WHERE code = 'essence')",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap_or_default();
+            (bilan, valeurs, designation, essence)
+        };
+        let fr = installe(Langue::Fr);
+        for (langue, attendu) in [(Langue::EnGb, "Solid oak flooring 14 mm, rustic grade"), (Langue::EsEs, "Parquet de roble macizo 14 mm, calidad rústica")] {
+            let tr = installe(langue);
+            assert_eq!((tr.0, &tr.1), (fr.0, &fr.1), "{langue:?}");
+            assert_eq!(tr.2, attendu);
+            assert!(tr.3.contains("chene="), "{langue:?} : {}", tr.3);
+            assert!(!tr.3.contains("chene=Chêne"), "{langue:?} : {}", tr.3);
+        }
+    }
 }

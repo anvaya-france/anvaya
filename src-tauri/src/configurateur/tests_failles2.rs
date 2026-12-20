@@ -249,7 +249,7 @@ fn dans_une_liste_et_lignes_du_texte() {
     let ctx = ContexteSimple { valeurs: [("vantaux".to_string(), Valeur::Texte("2".into()))].into(), ..Default::default() };
     assert_eq!(Expression::analyser("vantaux IN (1, 2)").unwrap().evaluer(&ctx).unwrap(), Valeur::Booleen(true));
     assert_eq!(Expression::analyser("vantaux IN (1, 3)").unwrap().evaluer(&ctx).unwrap(), Valeur::Booleen(false));
-    assert_eq!(super::texte::rendre("Fenêtre  {vantaux}\nvantaux", &ctx).unwrap(), "Fenêtre 2\nvantaux");
+    assert_eq!(super::texte::rendre("Fenêtre  {vantaux}\nvantaux", &ctx, crate::i18n::Langue::Fr).unwrap(), "Fenêtre 2\nvantaux");
 }
 
 // --- Lot A : éditeurs -----------------------------------------------------------------------------

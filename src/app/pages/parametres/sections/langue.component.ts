@@ -8,8 +8,8 @@ import { NotificationService } from "../../../shared/ui/notifications";
 
 /**
  * Préférences › Langue : la langue de l'interface, commune à toutes les sociétés (docs/i18n.md).
- * La fenêtre se recharge dans la langue choisie. Visible en développement seulement jusqu'à la
- * fin de la traduction (phase 7 du chantier) ; la pseudo-langue n'existe qu'en développement.
+ * La fenêtre se recharge dans la langue choisie. Chaque langue est écrite dans sa propre langue ;
+ * la pseudo-langue n'existe qu'en développement.
  */
 @Component({
   selector: "app-param-langue",
@@ -19,7 +19,7 @@ import { NotificationService } from "../../../shared/ui/notifications";
     <app-section-formulaire
       titre="Langue de l'interface"
       i18n-titre
-      description="Les écrans, les messages et l'assistant Clippy. Les documents envoyés à vos clients sortent dans la langue de chaque client."
+      description="Les écrans, les messages et l'assistant Clippy. La fenêtre se recharge dans la langue choisie."
       i18n-description
     >
       <div class="card divide-y divide-zinc-100" role="radiogroup" aria-label="Langue de l'interface" i18n-aria-label>
@@ -38,6 +38,10 @@ import { NotificationService } from "../../../shared/ui/notifications";
           </label>
         }
       </div>
+      <p class="mt-3 text-sm text-zinc-500" data-param-langue="aide-documents" i18n>
+        La langue de l'interface ne change pas celle des documents envoyés à vos clients et fournisseurs : elle se règle sur
+        chaque fiche client ou fournisseur.
+      </p>
     </app-section-formulaire>
   `,
 })
@@ -46,12 +50,14 @@ export class LangueParamComponent {
   protected readonly courante = langueCourante();
   protected readonly langues: readonly InfoLangue[] = isDevMode() ? [...LANGUES, PSEUDO_LANGUE] : LANGUES;
   protected readonly occupe = signal(false);
+  /** Enregistre la langue et recharge la fenêtre (remplacé dans les tests). */
+  protected changer: (langue: Langue) => Promise<void> = changerLangue;
 
   protected async choisir(langue: Langue): Promise<void> {
     if (langue === this.courante) return;
     this.occupe.set(true);
     try {
-      await changerLangue(langue);
+      await this.changer(langue);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
       this.occupe.set(false);

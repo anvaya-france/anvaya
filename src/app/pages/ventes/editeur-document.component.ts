@@ -198,7 +198,7 @@ export class EditeurDocumentComponent implements AvecModificationsNonEnregistree
     return this.parametres
       .tauxTva()
       .filter((t) => t.actif || utilises.has(t.id))
-      .map((t) => ({ id: t.id, taux: t.taux, libelle: t.libelle }));
+      .map((t) => ({ id: t.id, taux: t.taux, libelle: t.libelleAffiche || t.libelle }));
   });
 
   private tvaParId(id: number | null): TvaLigne | null {

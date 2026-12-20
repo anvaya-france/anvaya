@@ -1,0 +1,431 @@
+{
+  "_commentaire": "Catálogo inicial Albañilería, obra gruesa: precios orientativos, que deben adaptarse. Importes en euros; cantidades y coeficientes escritos a la francesa (coma decimal). Mano de obra y partidas al 10 % de IVA (reforma de una vivienda de más de 2 años), que debe adaptarse a la obra.",
+  "proprietes": [],
+  "ecoContributions": [
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MAC-SAC",
+      "libelle": "Conglomerante, mortero o revoco en saco de 25 a 35 kg (orientativo)",
+      "montant": "0,05"
+    },
+    {
+      "filiere": "pmcb",
+      "code": "PMCB-MAC-BLOC",
+      "libelle": "Bloque de hormigón o ladrillo, por unidad (orientativo)",
+      "montant": "0,01"
+    }
+  ],
+  "familles": [
+    {
+      "code": "MAC",
+      "chemin": "Albañilería",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_LIANT",
+      "chemin": "Albañilería/Conglomerantes, morteros y revocos",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_BLOC",
+      "chemin": "Albañilería/Bloques y ladrillos",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_BETON",
+      "chemin": "Albañilería/Hormigón y armaduras",
+      "coefficient": "1,25",
+      "tva": "20"
+    },
+    {
+      "code": "MAC_GRAV",
+      "chemin": "Albañilería/Escombros y alquiler",
+      "tva": "10"
+    },
+    {
+      "code": "MAC_MO",
+      "chemin": "Albañilería/Mano de obra",
+      "tva": "10"
+    },
+    {
+      "code": "MAC_OUV",
+      "chemin": "Albañilería/Partidas",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "MAC-CIM-35",
+      "designation": "Cemento gris CEM II/B 32,5 R, saco de 35 kg",
+      "nature": "fourniture",
+      "famille": "Albañilería/Conglomerantes, morteros y revocos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-CHAUX-25",
+      "designation": "Cal hidráulica natural NHL 3,5, saco de 25 kg",
+      "nature": "fourniture",
+      "famille": "Albañilería/Conglomerantes, morteros y revocos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "11,9",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-MORT-35",
+      "designation": "Mortero de albañilería listo para amasar, saco de 35 kg",
+      "nature": "fourniture",
+      "famille": "Albañilería/Conglomerantes, morteros y revocos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "7,4",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-ENDUIT-MONO",
+      "designation": "Mortero monocapa de fachada coloreado, saco de 25 kg",
+      "nature": "fourniture",
+      "famille": "Albañilería/Conglomerantes, morteros y revocos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "13,8",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-SAC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-SABLE-BB",
+      "designation": "Arena lavada 0/4, big bag de aproximadamente 1 t",
+      "nature": "fourniture",
+      "famille": "Albañilería/Conglomerantes, morteros y revocos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "62",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-GRAV-BB",
+      "designation": "Gravilla 4/20 para hormigón, big bag de aproximadamente 1 t",
+      "nature": "fourniture",
+      "famille": "Albañilería/Conglomerantes, morteros y revocos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "64",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-BLOC-20",
+      "designation": "Bloque de hormigón hueco 20 × 20 × 50 cm, B40",
+      "nature": "fourniture",
+      "famille": "Albañilería/Bloques y ladrillos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1,75",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BLOC-15",
+      "designation": "Bloque de hormigón hueco 15 × 20 × 50 cm, B40",
+      "nature": "fourniture",
+      "famille": "Albañilería/Bloques y ladrillos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1,45",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BLOC-U20",
+      "designation": "Bloque en U para zuncho 20 × 20 × 50 cm",
+      "nature": "fourniture",
+      "famille": "Albañilería/Bloques y ladrillos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,9",
+      "coefficient": "1,3",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-BRIQ-20",
+      "designation": "Bloque cerámico hueco 20 × 30 × 50 cm",
+      "nature": "fourniture",
+      "famille": "Albañilería/Bloques y ladrillos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "2,8",
+      "coefficient": "1,3",
+      "perte": "5",
+      "eco": [
+        {
+          "filiere": "pmcb",
+          "code": "PMCB-MAC-BLOC"
+        }
+      ]
+    },
+    {
+      "code": "MAC-LINTEAU-140",
+      "designation": "Dintel de hormigón pretensado 20 × 9 cm, longitud 1,40 m",
+      "nature": "fourniture",
+      "famille": "Albañilería/Bloques y ladrillos",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,3"
+    },
+    {
+      "code": "MAC-BPE-C25",
+      "designation": "Hormigón preparado C25/30 servido en camión hormigonera (por m³)",
+      "nature": "fourniture",
+      "famille": "Albañilería/Hormigón y armaduras",
+      "unite": "m³",
+      "tva": "20",
+      "prixAchat": "148",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-TS-ST25",
+      "designation": "Mallazo electrosoldado ST 25 C, panel de 2,40 × 6,00 m",
+      "nature": "fourniture",
+      "famille": "Albañilería/Hormigón y armaduras",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "49",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-HA-10",
+      "designation": "Barra de acero corrugado (HA) Ø 10, longitud 6 m",
+      "nature": "fourniture",
+      "famille": "Albañilería/Hormigón y armaduras",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "5,8",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-HA-12",
+      "designation": "Barra de acero corrugado (HA) Ø 12, longitud 6 m",
+      "nature": "fourniture",
+      "famille": "Albañilería/Hormigón y armaduras",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,4",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-CHAIN-8",
+      "designation": "Armadura de zuncho 4 HA 8, estribos 15 × 15 cm, longitud 6 m",
+      "nature": "fourniture",
+      "famille": "Albañilería/Hormigón y armaduras",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "15,5",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-POLYANE",
+      "designation": "Lámina de polietileno 150 µm bajo solera (por m²)",
+      "nature": "fourniture",
+      "famille": "Albañilería/Hormigón y armaduras",
+      "unite": "m²",
+      "tva": "20",
+      "prixAchat": "0,45",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "MAC-BENNE-8",
+      "designation": "Alquiler de contenedor de escombros 8 m³ (entrega, retirada y tratamiento)",
+      "nature": "prestation",
+      "famille": "Albañilería/Escombros y alquiler",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "380",
+      "prixVente": "470"
+    },
+    {
+      "code": "MAC-EVAC-GRAV",
+      "designation": "Retirada de escombros a un centro de clasificación, carga incluida (por m³)",
+      "nature": "prestation",
+      "famille": "Albañilería/Escombros y alquiler",
+      "unite": "m³",
+      "tva": "10",
+      "prixAchat": "42",
+      "prixVente": "78"
+    },
+    {
+      "code": "MAC-LOC-BET",
+      "designation": "Alquiler de hormigonera eléctrica 160 L (por día)",
+      "nature": "prestation",
+      "famille": "Albañilería/Escombros y alquiler",
+      "unite": "j",
+      "tva": "10",
+      "prixAchat": "18",
+      "prixVente": "32"
+    },
+    {
+      "code": "MAC-MO",
+      "designation": "Mano de obra de albañil",
+      "description": "IVA al 10 %: obras en una vivienda terminada hace más de 2 años; 20 % para un local profesional o una vivienda nueva.",
+      "nature": "main_oeuvre",
+      "famille": "Albañilería/Mano de obra",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "36",
+      "prixVente": "52"
+    },
+    {
+      "code": "MAC-MO-AIDE",
+      "designation": "Mano de obra de peón de albañil",
+      "description": "IVA al 10 %: obras en una vivienda terminada hace más de 2 años; 20 % para un local profesional o una vivienda nueva.",
+      "nature": "main_oeuvre",
+      "famille": "Albañilería/Mano de obra",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "28",
+      "prixVente": "42"
+    },
+    {
+      "code": "MAC-DEP",
+      "designation": "Desplazamiento e implantación de obra",
+      "nature": "prestation",
+      "famille": "Albañilería/Mano de obra",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "30",
+      "prixVente": "65"
+    },
+    {
+      "code": "MAC-OUV-MUR20",
+      "designation": "Muro de bloques de hormigón de 20 cm",
+      "nature": "ouvrage",
+      "famille": "Albañilería/Partidas",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Suministro y colocación de bloques de hormigón huecos 20 × 20 × 50 cm con mortero, juntas de 1 cm, sobre cimentación existente. Zunchos, dinteles y revoco no incluidos.",
+      "composants": [
+        {
+          "code": "MAC-BLOC-20",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-MORT-35",
+          "quantite": "0,5"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,8"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,4"
+        }
+      ]
+    },
+    {
+      "code": "MAC-OUV-DALLE12",
+      "designation": "Solera de hormigón armado de 12 cm sobre terreno",
+      "nature": "ouvrage",
+      "famille": "Albañilería/Partidas",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Solera de hormigón C25/30 de 12 cm sobre encachado compactado existente: lámina de polietileno, mallazo electrosoldado ST 25 C, vertido y fratasado, hormigón servido en camión hormigonera. Excavación y encachado no incluidos.",
+      "composants": [
+        {
+          "code": "MAC-BPE-C25",
+          "quantite": "0,12",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-TS-ST25",
+          "quantite": "0,08",
+          "perte": "10"
+        },
+        {
+          "code": "MAC-POLYANE",
+          "quantite": "1",
+          "perte": "15"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,6"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,5"
+        }
+      ]
+    },
+    {
+      "code": "MAC-OUV-ENDUIT",
+      "designation": "Revestimiento monocapa de fachada",
+      "nature": "ouvrage",
+      "famille": "Albañilería/Partidas",
+      "unite": "m²",
+      "tva": "10",
+      "description": "Mortero monocapa coloreado aplicado en una sola pasada de unos 15 mm sobre fábrica de bloques, acabado raspado. Andamios y protecciones no incluidos.",
+      "composants": [
+        {
+          "code": "MAC-ENDUIT-MONO",
+          "quantite": "0,9",
+          "perte": "5"
+        },
+        {
+          "code": "MAC-MO",
+          "quantite": "0,45"
+        },
+        {
+          "code": "MAC-MO-AIDE",
+          "quantite": "0,35"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

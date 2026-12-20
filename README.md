@@ -3,7 +3,7 @@
 Desktop business-management app for French craftspeople and small businesses (building trades, workshops, shops, services): clients, quotes (devis), invoices, catalogue, configurable products, stock, accounting. Building-trade legal mentions follow the company's activity; the display name lives in `src-tauri/src/application.rs` (see [docs/activite.md](docs/activite.md)).
 It is a modern rebuild of the features of [OpenConcerto](https://www.openconcerto.org), as a [Tauri 2](https://tauri.app) + [Angular](https://angular.dev) application with a local SQLite database.
 
-The user interface and the domain vocabulary are in French. The roadmap is in [plan.md](plan.md).
+The user interface is available in French, English (en-GB) and Spanish (es-ES), for French-, English- and Spanish-speaking businesses working in France. Documents (quotes, invoices, reminders, statements, emails, PDFs) are issued in each client's or supplier's own language, whatever the interface language. Law and accounting stay French in every language: VAT, the PCG chart of accounts, the FEC export, Factur-X. French is the source language; how translation works is in [docs/i18n.md](docs/i18n.md). The roadmap is in [plan.md](plan.md).
 
 ## Architecture
 

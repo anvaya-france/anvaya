@@ -6,10 +6,13 @@
 //! la traduction si elle existe, sinon le français. Seuls les couples (table, champ) de [`TEXTES`]
 //! se traduisent. Une ligne supprimée emporte ses traductions (déclencheurs de la migration 0044).
 
+use std::collections::HashMap;
+
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
+use crate::commun::textes_standard::meme_texte;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
 use crate::i18n::{self, Langue};
@@ -53,8 +56,10 @@ pub fn permis(table_nom: &str, champ: &str) -> bool {
 
 /// Texte configurable dans `langue` : la traduction si elle existe et n'est pas vide, sinon le
 /// français. Le français décide de l'existence du texte : vide, il reste vide dans toutes les
-/// langues. En français, la base n'est pas lue ; en pseudo-langue, le français est encadré de
-/// `⟦…⟧` (les tests prouvent ainsi que le texte passe par ici).
+/// langues. Une traduction standard posée automatiquement (`textes_standard`) ne sert que si le
+/// français vaut toujours le texte qu'elle traduit. En français, la base n'est pas lue ; en
+/// pseudo-langue, le français est encadré de `⟦…⟧` (les tests prouvent ainsi que le texte passe
+/// par ici).
 pub fn traduit(conn: &Connection, table: &str, ligne_id: i64, champ: &str, langue: Langue, francais: &str) -> String {
     debug_assert!(permis(table, champ), "texte non traduisible : {table}.{champ}");
     if francais.trim().is_empty() {
@@ -65,14 +70,17 @@ pub fn traduit(conn: &Connection, table: &str, ligne_id: i64, champ: &str, langu
         Langue::Pseudo => i18n::pseudo(francais),
         Langue::EnGb | Langue::EsEs => conn
             .query_row(
-                "SELECT texte FROM textes_traduits WHERE table_nom = ?1 AND ligne_id = ?2 AND champ = ?3 AND langue = ?4",
+                "SELECT texte, francais_standard FROM textes_traduits
+                  WHERE table_nom = ?1 AND ligne_id = ?2 AND champ = ?3 AND langue = ?4",
                 params![table, ligne_id, champ, langue.code()],
-                |r| r.get::<_, String>(0),
+                |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
             )
             .optional()
             .ok()
             .flatten()
-            .filter(|t| !t.trim().is_empty())
+            // Une traduction standard automatique ne vaut que pour le français qu'elle traduit.
+            .filter(|(t, source)| !t.trim().is_empty() && source.as_deref().is_none_or(|s| meme_texte(s, francais)))
+            .map(|(t, _)| t)
             .unwrap_or_else(|| francais.to_string()),
     }
 }
@@ -96,15 +104,42 @@ fn table_permise(table_nom: &str) -> Resultat<(Ligne, &'static [&'static str])> 
     table(table_nom).ok_or_else(|| AppError::validation("tableNom", tr!("Ces textes n'ont pas de traduction.")))
 }
 
-/// Les traductions d'une ligne, tous champs (aucune : liste vide).
+/// Le français d'un champ de la ligne (`None` : ligne absente ou champ vide).
+fn francais(conn: &Connection, table_nom: &str, ligne: Ligne, ligne_id: i64, champ: &str) -> Resultat<Option<String>> {
+    let cle = match ligne {
+        Ligne::ParCle(cle) => cle,
+        Ligne::Unique => "id",
+    };
+    // Table, clé et champ viennent de la liste blanche.
+    Ok(conn
+        .query_row(&format!("SELECT {champ} FROM {table_nom} WHERE {cle} = ?1"), [ligne_id], |r| r.get::<_, Option<String>>(0))
+        .optional()?
+        .flatten())
+}
+
+/// Les traductions d'une ligne, tous champs (aucune : liste vide). Une traduction vidée par
+/// l'utilisateur n'est pas rendue, ni une traduction automatique dont le français a changé : le
+/// document reprend le français.
 pub fn lire(conn: &Connection, table_nom: &str, ligne_id: i64) -> Resultat<Vec<TexteTraduit>> {
-    table_permise(table_nom)?;
+    let (ligne, _) = table_permise(table_nom)?;
     let mut stmt = conn.prepare(
-        "SELECT champ, langue, texte FROM textes_traduits WHERE table_nom = ?1 AND ligne_id = ?2 ORDER BY champ, langue",
+        "SELECT champ, langue, texte, francais_standard FROM textes_traduits
+          WHERE table_nom = ?1 AND ligne_id = ?2 AND texte <> '' ORDER BY champ, langue",
     )?;
-    let textes = stmt
-        .query_map(params![table_nom, ligne_id], |r| Ok(TexteTraduit { champ: r.get(0)?, langue: r.get(1)?, texte: r.get(2)? }))?
+    let lus = stmt
+        .query_map(params![table_nom, ligne_id], |r| {
+            Ok((TexteTraduit { champ: r.get(0)?, langue: r.get(1)?, texte: r.get(2)? }, r.get::<_, Option<String>>(3)?))
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut textes = Vec::with_capacity(lus.len());
+    for (t, source) in lus {
+        if let Some(source) = source
+            && !francais(conn, table_nom, ligne, ligne_id, &t.champ)?.is_some_and(|f| meme_texte(&source, &f))
+        {
+            continue;
+        }
+        textes.push(t);
+    }
     Ok(textes)
 }
 
@@ -112,6 +147,11 @@ pub fn lire(conn: &Connection, table_nom: &str, ligne_id: i64) -> Resultat<Vec<T
 /// changent pas) : pour chacun de ces champs, une langue absente ou un texte vide supprime sa
 /// traduction. Refuse un couple hors de la liste blanche, une langue autre que l'anglais ou
 /// l'espagnol, et une ligne qui n'existe pas.
+///
+/// Traductions standard (`textes_standard`) : renvoyée telle quelle, une traduction automatique
+/// le reste ; modifiée, elle devient une traduction saisie. Une traduction vidée par l'utilisateur
+/// est gardée vide (le document reprend le français) : la traduction standard ne revient pas à
+/// l'ouverture suivante.
 pub fn enregistrer(conn: &mut Connection, table_nom: &str, ligne_id: i64, textes: Vec<TexteTraduit>) -> Resultat<()> {
     let (ligne, champs) = table_permise(table_nom)?;
     let existe = match ligne {
@@ -137,13 +177,40 @@ pub fn enregistrer(conn: &mut Connection, table_nom: &str, ligne_id: i64, textes
     let mut vus: Vec<&str> = textes.iter().map(|t| t.champ.as_str()).collect();
     vus.sort_unstable();
     vus.dedup();
+    // Les traductions en place de ces champs, telles que l'écran les a lues (`lire` : une
+    // traduction automatique dont le français a changé n'y est pas) : (champ, langue) → (texte,
+    // français standard).
+    let mut avant: HashMap<(String, String), (String, Option<String>)> = HashMap::new();
     for champ in vus {
+        let actuel = francais(&tx, table_nom, ligne, ligne_id, champ)?;
+        let mut stmt = tx.prepare(
+            "SELECT langue, texte, francais_standard FROM textes_traduits WHERE table_nom = ?1 AND ligne_id = ?2 AND champ = ?3",
+        )?;
+        for lu in stmt.query_map(params![table_nom, ligne_id, champ], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))? {
+            let (langue, texte, source): (String, String, Option<String>) = lu?;
+            if source.as_deref().is_none_or(|s| actuel.as_deref().is_some_and(|f| meme_texte(s, f))) {
+                avant.insert((champ.to_string(), langue), (texte, source));
+            }
+        }
+        drop(stmt);
         tx.execute("DELETE FROM textes_traduits WHERE table_nom = ?1 AND ligne_id = ?2 AND champ = ?3", params![table_nom, ligne_id, champ])?;
     }
-    for t in textes.iter().filter(|t| !t.texte.trim().is_empty()) {
+    for t in &textes {
+        let texte = t.texte.trim_end();
+        let precedente = avant.get(&(t.champ.clone(), t.langue.clone()));
+        let (texte, source) = if texte.trim().is_empty() {
+            // Vidée : gardée vide, comme une traduction saisie (rien à garder si elle n'existait pas).
+            if precedente.is_none_or(|(p, _)| p.is_empty()) {
+                continue;
+            }
+            ("", None)
+        } else {
+            (texte, precedente.and_then(|(p, source)| if p == texte { source.as_deref() } else { None }))
+        };
         tx.execute(
-            "INSERT OR REPLACE INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![table_nom, ligne_id, t.champ, t.langue, t.texte.trim_end()],
+            "INSERT OR REPLACE INTO textes_traduits (table_nom, ligne_id, champ, langue, texte, francais_standard)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![table_nom, ligne_id, t.champ, t.langue, texte, source],
         )?;
     }
     tx.commit()?;

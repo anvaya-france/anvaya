@@ -122,7 +122,7 @@ const FILTRES_PIECE = [{ name: $localize`:Filtre de la fenêtre de choix du fich
 
         <section class="card p-5" data-achat="saisie-rapide">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-medium text-zinc-900" i18n>Saisie rapide <span class="font-normal text-zinc-500">: un montant HT par compte et par taux</span></h2>
+            <h2 class="text-sm font-medium text-zinc-900" i18n>Saisie rapide&nbsp;: <span class="font-normal text-zinc-500">un montant HT par compte et par taux</span></h2>
             <button type="button" class="btn btn-secondary" data-achat="ajouter-montant" (click)="ajouterRapide()">
               <app-icon name="plus" class="size-4" />
               <ng-container i18n>Ajouter un montant</ng-container>
@@ -279,7 +279,7 @@ export class EditeurFactureAchatComponent implements AvecModificationsNonEnregis
     return this.parametres
       .tauxTva()
       .filter((t) => t.actif || utilises.has(t.id))
-      .map((t) => ({ id: t.id, taux: t.taux, libelle: t.libelle }));
+      .map((t) => ({ id: t.id, taux: t.taux, libelle: t.libelleAffiche || t.libelle }));
   });
   protected readonly tvaParDefaut = computed<TvaLigne>(() => {
     const d = this.parametres.tauxTva().find((t) => t.parDefaut);

@@ -1,0 +1,506 @@
+{
+  "_commentaire": "Heating, air conditioning, ventilation starter catalogue: indicative prices, to be adjusted. Amounts in euros; quantities and multipliers written French-style (decimal comma). Labour and composite items at 10% VAT (renovation of a dwelling more than 2 years old), to be adjusted to the site.",
+  "proprietes": [
+    {
+      "code": "puissance_kw",
+      "nom": "Output (kW)",
+      "groupe": "Heating",
+      "type": "nombre",
+      "min": "0",
+      "filtrable": true
+    }
+  ],
+  "ecoContributions": [
+    {
+      "filiere": "deee",
+      "code": "DEEE-CVC-PAC",
+      "libelle": "Air-to-water heat pump (indicative)",
+      "montant": "12"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-CVC-CLIM",
+      "libelle": "Split air conditioner (indicative)",
+      "montant": "6"
+    },
+    {
+      "filiere": "deee",
+      "code": "DEEE-CVC-VMC",
+      "libelle": "Mechanical ventilation unit (indicative)",
+      "montant": "0,80"
+    }
+  ],
+  "familles": [
+    {
+      "code": "CVC",
+      "chemin": "Heating, air conditioning, ventilation",
+      "coefficient": "1,3",
+      "tva": "20"
+    },
+    {
+      "code": "CVC_HYD",
+      "chemin": "Heating, air conditioning, ventilation/Wet heating",
+      "coefficient": "1,35",
+      "tva": "20",
+      "proprietes": [
+        "puissance_kw"
+      ]
+    },
+    {
+      "code": "CVC_PAC",
+      "chemin": "Heating, air conditioning, ventilation/Heat pumps and air conditioning",
+      "coefficient": "1,25",
+      "tva": "20",
+      "proprietes": [
+        "puissance_kw"
+      ]
+    },
+    {
+      "code": "CVC_VMC",
+      "chemin": "Heating, air conditioning, ventilation/Ventilation",
+      "coefficient": "1,45",
+      "tva": "20"
+    },
+    {
+      "code": "CVC_MO",
+      "chemin": "Heating, air conditioning, ventilation/Labour and services",
+      "tva": "10"
+    },
+    {
+      "code": "CVC_OUV",
+      "chemin": "Heating, air conditioning, ventilation/Composite items",
+      "tva": "10"
+    }
+  ],
+  "articles": [
+    {
+      "code": "CVC-RAD-1000",
+      "designation": "Steel radiator, type 22 panels, H 600 × W 1000 mm (about 1.6 kW)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "128",
+      "coefficient": "1,35",
+      "proprietes": {
+        "puissance_kw": "1,6"
+      }
+    },
+    {
+      "code": "CVC-RAD-600",
+      "designation": "Steel radiator, type 22 panels, H 600 × W 600 mm (about 0.95 kW)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "88",
+      "coefficient": "1,35",
+      "proprietes": {
+        "puissance_kw": "0,95"
+      }
+    },
+    {
+      "code": "CVC-ROB-THER",
+      "designation": "Angled thermostatic radiator valve 15/21 with head",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "24",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-TE-REG",
+      "designation": "Angled lockshield valve 15/21",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,5",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-TUBE-MC20",
+      "designation": "Multilayer heating pipe Ø 20 × 2 (per metre)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "2,3",
+      "coefficient": "1,35",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-CHAU-25",
+      "designation": "Wall-mounted gas condensing combi boiler 25 kW (heating and hot water)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "1680",
+      "coefficient": "1,3",
+      "proprietes": {
+        "puissance_kw": "25"
+      }
+    },
+    {
+      "code": "CVC-VENTOUSE",
+      "designation": "Horizontal balanced flue kit Ø 60/100 for condensing boiler",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "82",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-INHIB",
+      "designation": "Corrosion inhibitor for heating systems",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "l",
+      "tva": "20",
+      "prixAchat": "17",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-THERMO",
+      "designation": "Wireless programmable room thermostat",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Wet heating",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "72",
+      "coefficient": "1,35"
+    },
+    {
+      "code": "CVC-PAC-8",
+      "designation": "Monobloc air-to-water heat pump 8 kW, R32, with controls",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Heat pumps and air conditioning",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "4850",
+      "coefficient": "1,25",
+      "proprietes": {
+        "puissance_kw": "8"
+      },
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-CVC-PAC"
+        }
+      ]
+    },
+    {
+      "code": "CVC-CLIM-25",
+      "designation": "Reversible wall-mounted single-split air conditioner 2.5 kW, R32 (indoor and outdoor units)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Heat pumps and air conditioning",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "640",
+      "coefficient": "1,25",
+      "proprietes": {
+        "puissance_kw": "2,5"
+      },
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-CVC-CLIM"
+        }
+      ]
+    },
+    {
+      "code": "CVC-LIA-FRIGO",
+      "designation": "Insulated copper refrigerant line set 1/4\" – 3/8\" (per metre)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Heat pumps and air conditioning",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "9,5",
+      "coefficient": "1,25",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-SUP-UE",
+      "designation": "Wall bracket for outdoor unit, with anti-vibration mounts",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Heat pumps and air conditioning",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "34",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "CVC-POSE-SOL",
+      "designation": "Ground mounting kit for outdoor unit (stands and anti-vibration mounts)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Heat pumps and air conditioning",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "48",
+      "coefficient": "1,25"
+    },
+    {
+      "code": "CVC-VMC-HYGB",
+      "designation": "Humidity-controlled single-flow mechanical extract ventilation (VMC) unit, type B, low energy",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "235",
+      "coefficient": "1,45",
+      "eco": [
+        {
+          "filiere": "deee",
+          "code": "DEEE-CVC-VMC"
+        }
+      ]
+    },
+    {
+      "code": "CVC-BOU-HYGB",
+      "designation": "Humidity-controlled extract vent (kitchen, bathroom, WC)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "21",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "CVC-EA-HYG",
+      "designation": "Humidity-controlled trickle vent with hood",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "8,5",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "CVC-GAI-80",
+      "designation": "Insulated flexible duct Ø 80 mm (per metre)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Ventilation",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "4,9",
+      "coefficient": "1,45",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-GAI-125",
+      "designation": "Insulated flexible duct Ø 125 mm (per metre)",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Ventilation",
+      "unite": "ml",
+      "tva": "20",
+      "prixAchat": "6,4",
+      "coefficient": "1,45",
+      "perte": "5"
+    },
+    {
+      "code": "CVC-SORT-TOIT",
+      "designation": "Roof terminal for VMC Ø 125, for tiled roofs",
+      "nature": "fourniture",
+      "famille": "Heating, air conditioning, ventilation/Ventilation",
+      "unite": "u",
+      "tva": "20",
+      "prixAchat": "46",
+      "coefficient": "1,45"
+    },
+    {
+      "code": "CVC-MO",
+      "designation": "Heating engineer labour",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Heating, air conditioning, ventilation/Labour and services",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "38",
+      "prixVente": "60"
+    },
+    {
+      "code": "CVC-MO-FRIGO",
+      "designation": "Refrigeration engineer labour (refrigerant handling certificate)",
+      "description": "VAT at 10%: work on a dwelling completed more than 2 years ago; 20% for business premises or a new dwelling.",
+      "nature": "main_oeuvre",
+      "famille": "Heating, air conditioning, ventilation/Labour and services",
+      "unite": "h",
+      "tva": "10",
+      "prixAchat": "40",
+      "prixVente": "64"
+    },
+    {
+      "code": "CVC-ENT-CHAU",
+      "designation": "Annual gas boiler service, with certificate",
+      "description": "Cleaning, combustion and safety checks, service certificate given to the customer. Parts extra.",
+      "nature": "prestation",
+      "famille": "Heating, air conditioning, ventilation/Labour and services",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "48",
+      "prixVente": "115"
+    },
+    {
+      "code": "CVC-MES-PAC",
+      "designation": "Air-to-water heat pump commissioning",
+      "description": "Filling, control settings, testing and explanation to the customer. VAT at 5.5%: energy-efficiency improvement work on a dwelling completed more than 2 years ago (Article 278-0 bis A of the French General Tax Code (CGI)), provided the equipment meets the performance criteria; otherwise, VAT at 10%.",
+      "nature": "prestation",
+      "famille": "Heating, air conditioning, ventilation/Labour and services",
+      "unite": "forfait",
+      "tva": "5,5",
+      "prixAchat": "120",
+      "prixVente": "260"
+    },
+    {
+      "code": "CVC-DEP",
+      "designation": "Travel (zone 1)",
+      "nature": "prestation",
+      "famille": "Heating, air conditioning, ventilation/Labour and services",
+      "unite": "forfait",
+      "tva": "10",
+      "prixAchat": "15",
+      "prixVente": "35"
+    },
+    {
+      "code": "CVC-OUV-PAC",
+      "designation": "8 kW air-to-water heat pump installation",
+      "nature": "ouvrage",
+      "famille": "Heating, air conditioning, ventilation/Composite items",
+      "unite": "u",
+      "tva": "5,5",
+      "description": "Supply and installation of an 8 kW monobloc air-to-water heat pump on an existing radiator system: outdoor unit on anti-vibration stands, hydraulic connections, water treatment, commissioning. Removal of the old boiler and power supply from the consumer unit not included. VAT at 5.5%: energy-efficiency improvement work on a dwelling completed more than 2 years ago (Article 278-0 bis A of the French General Tax Code (CGI)), provided the equipment meets the performance criteria; otherwise, VAT at 10%.",
+      "composants": [
+        {
+          "code": "CVC-PAC-8",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-POSE-SOL",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-TUBE-MC20",
+          "quantite": "10",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-INHIB",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-MO",
+          "quantite": "16"
+        },
+        {
+          "code": "CVC-MES-PAC",
+          "quantite": "1"
+        }
+      ]
+    },
+    {
+      "code": "CVC-OUV-CLIM",
+      "designation": "Single-split air conditioner 2.5 kW, fitted",
+      "nature": "ouvrage",
+      "famille": "Heating, air conditioning, ventilation/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a 2.5 kW reversible wall-mounted single-split air conditioner: outdoor unit on a wall bracket, refrigerant lines up to 5 m, vacuum pumping and commissioning. Condensate drained by gravity; power supply not included.",
+      "composants": [
+        {
+          "code": "CVC-CLIM-25",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-LIA-FRIGO",
+          "quantite": "5",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-SUP-UE",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-MO-FRIGO",
+          "quantite": "6"
+        }
+      ]
+    },
+    {
+      "code": "CVC-OUV-VMC",
+      "designation": "Humidity-controlled single-flow VMC, type B, fitted (two-bedroom home)",
+      "nature": "ouvrage",
+      "famille": "Heating, air conditioning, ventilation/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a humidity-controlled single-flow VMC, type B: unit in the loft, 3 extract vents, 5 trickle vents, insulated ducts and roof terminal. Electrical connection to an existing circuit.",
+      "composants": [
+        {
+          "code": "CVC-VMC-HYGB",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-BOU-HYGB",
+          "quantite": "3"
+        },
+        {
+          "code": "CVC-EA-HYG",
+          "quantite": "5"
+        },
+        {
+          "code": "CVC-GAI-80",
+          "quantite": "12",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-GAI-125",
+          "quantite": "4",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-SORT-TOIT",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-MO",
+          "quantite": "7"
+        }
+      ]
+    },
+    {
+      "code": "CVC-OUV-RAD",
+      "designation": "Radiator, fitted and connected",
+      "nature": "ouvrage",
+      "famille": "Heating, air conditioning, ventilation/Composite items",
+      "unite": "u",
+      "tva": "10",
+      "description": "Supply and fitting of a 1000 mm type 22 steel radiator with thermostatic valve and lockshield valve, connected in multilayer pipe to the existing system (6 m on average), bleeding and refilling.",
+      "composants": [
+        {
+          "code": "CVC-RAD-1000",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-ROB-THER",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-TE-REG",
+          "quantite": "1"
+        },
+        {
+          "code": "CVC-TUBE-MC20",
+          "quantite": "6",
+          "perte": "5"
+        },
+        {
+          "code": "CVC-MO",
+          "quantite": "3"
+        }
+      ]
+    }
+  ],
+  "regles": []
+}

@@ -378,7 +378,7 @@ fn ajustement(r: &RegleConfiguration, ctx: &ContexteMontants, avertissements: &m
         return None;
     }
     let libelle = match renseignee(&r.message) {
-        Some(m) => super::texte::rendre(m, ctx).unwrap_or_else(|_| r.nom.clone()),
+        Some(m) => super::texte::rendre(m, ctx, crate::i18n::langue_interface()).unwrap_or_else(|_| r.nom.clone()),
         None => r.nom.clone(),
     };
     Some((libelle, montant))

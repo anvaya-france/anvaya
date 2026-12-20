@@ -239,7 +239,8 @@ export class FormulaireArticleComponent implements AvecModificationsNonEnregistr
   /** Libellé du taux de TVA de la famille, s'il y en a un. */
   protected readonly tauxHerite = computed(() => {
     const id = this.reglagesFamille().tauxTvaId;
-    return id === null ? null : (this.parametres.tauxTva().find((t) => t.id === id)?.libelle ?? null);
+    const t = id === null ? undefined : this.parametres.tauxTva().find((x) => x.id === id);
+    return t ? t.libelleAffiche || t.libelle : null;
   });
 
   protected readonly optionsFamilles = computed(() => optionsIndentees(this.catalogue.familles().filter((f) => f.actif || f.id === this.fiche()?.familleId)));

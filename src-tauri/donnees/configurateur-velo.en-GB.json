@@ -1,0 +1,139 @@
+{
+  "format": "anvaya-configurateur",
+  "version": 2,
+  "modele": "VELO",
+  "familles": [
+    { "code": "CYCLES", "nom": "Cycles", "tva": "20" },
+    { "code": "CYC_TRANS", "nom": "Drivetrains", "parent": "CYCLES", "tva": "20" },
+    { "code": "CYC_ROUES", "nom": "Wheels", "parent": "CYCLES", "tva": "20" },
+    { "code": "CYC_ACC", "nom": "Bike accessories", "parent": "CYCLES", "tva": "20" }
+  ],
+  "proprietes": [
+    { "code": "usage_velo", "nom": "Bike use", "type": "liste", "groupe": "Cycles", "valeurs": [{ "code": "route", "libelle": "Road" }, { "code": "gravel", "libelle": "Gravel" }, { "code": "ville", "libelle": "City" }] }
+  ],
+  "articles": [
+    { "code": "TRA-105", "designation": "Shimano 105 drivetrain, 2 × 12-speed", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "520", "prixVente": "690", "proprietes": { "usage_velo": "route" } },
+    { "code": "TRA-ULTEGRA", "designation": "Shimano Ultegra Di2 drivetrain, 2 × 12-speed", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "1050", "prixVente": "1390", "proprietes": { "usage_velo": "route" } },
+    { "code": "TRA-GRX", "designation": "Shimano GRX drivetrain, 1 × 11-speed", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "380", "prixVente": "510", "proprietes": { "usage_velo": "gravel" } },
+    { "code": "TRA-NEXUS", "designation": "Shimano Nexus 7 hub gear", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_TRANS", "prixAchat": "190", "prixVente": "260", "proprietes": { "usage_velo": "ville" } },
+    { "code": "ROU-ROUTE-ALU", "designation": "Aluminium road wheels", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "180", "prixVente": "240", "proprietes": { "usage_velo": "route" } },
+    { "code": "ROU-ROUTE-CARB", "designation": "Carbon road wheels", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "650", "prixVente": "890", "proprietes": { "usage_velo": "route" } },
+    { "code": "ROU-GRAVEL", "designation": "Gravel wheels, 700 × 40 tyres", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "220", "prixVente": "290", "proprietes": { "usage_velo": "gravel" } },
+    { "code": "ROU-VILLE", "designation": "Reinforced city wheels, 700 × 35 tyres", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ROUES", "prixAchat": "120", "prixVente": "160", "proprietes": { "usage_velo": "ville" } },
+    { "code": "ACC-PORTE", "designation": "Rear pannier rack", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "30", "prixVente": "45" },
+    { "code": "ACC-GARDE", "designation": "Front and rear mudguards", "nature": "fourniture", "unite": "paire", "tva": "20", "famille": "CYC_ACC", "prixAchat": "25", "prixVente": "35" },
+    { "code": "ACC-ECLAIRAGE", "designation": "Front and rear lights", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "45", "prixVente": "65" },
+    { "code": "ACC-BEQUILLE", "designation": "Kickstand", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "12", "prixVente": "19" },
+    { "code": "ACC-SACOCHE", "designation": "Frame bag", "nature": "fourniture", "unite": "u", "tva": "20", "famille": "CYC_ACC", "prixAchat": "28", "prixVente": "39" }
+  ],
+  "variables": [
+    { "code": "dessin_couleur", "type": "texte", "description": "Colour of the swatch (#RRGGBB)." }
+  ],
+  "questions": [
+    {
+      "code": "usage", "type": "choix_unique", "libelle": "Use", "obligatoire": true,
+      "aide": "The use determines which drivetrains and wheels are offered.",
+      "reponses": [
+        { "code": "route", "libelle": "Road", "description": "Speed and lightness on tarmac.", "parDefaut": true },
+        { "code": "gravel", "libelle": "Gravel", "description": "Tracks and roads, wide tyres." },
+        { "code": "ville", "libelle": "City", "description": "Everyday journeys, low maintenance." }
+      ]
+    },
+    { "code": "taille_cycliste", "type": "nombre", "libelle": "Rider height", "unite": "cm", "min": 150, "max": 200, "pas": 1, "defaut": "175", "obligatoire": true, "aide": "The frame size follows from it." },
+    {
+      "code": "taille_cadre", "type": "choix_unique", "libelle": "Frame size",
+      "reponses": [
+        { "code": "s", "libelle": "S (150 to 164 cm)" },
+        { "code": "m", "libelle": "M (165 to 177 cm)", "parDefaut": true },
+        { "code": "l", "libelle": "L (178 to 187 cm)" },
+        { "code": "xl", "libelle": "XL (188 to 200 cm)" }
+      ]
+    },
+    {
+      "code": "cadre", "type": "choix_unique", "libelle": "Frame", "obligatoire": true,
+      "reponses": [
+        { "code": "alu", "libelle": "Aluminium", "description": "Sturdy and economical." },
+        { "code": "carbone", "libelle": "Carbon", "description": "About 1 kg lighter. Takes two weeks longer.", "prix": "900", "delai": 14 }
+      ]
+    },
+    {
+      "code": "couleur", "type": "choix_unique", "libelle": "Colour", "obligatoire": true,
+      "reponses": [
+        { "code": "noir", "libelle": "Matt black", "variables": { "dessin_couleur": "#1f2124" } },
+        { "code": "blanc", "libelle": "White", "variables": { "dessin_couleur": "#f2f2ee" } },
+        { "code": "bleu", "libelle": "Midnight blue", "prix": "60", "variables": { "dessin_couleur": "#1e3a5f" } },
+        { "code": "rouge", "libelle": "Bright red", "prix": "60", "variables": { "dessin_couleur": "#b3261e" } }
+      ]
+    },
+    {
+      "code": "transmission", "type": "choix_unique", "libelle": "Drivetrain", "obligatoire": true, "famille": "CYC_TRANS",
+      "reponsesSi": "reponse.usage_velo = usage",
+      "reponses": [
+        { "code": "tra-105", "libelle": "Shimano 105 drivetrain, 2 × 12-speed", "parDefaut": true, "article": "TRA-105", "prixArticle": true },
+        { "code": "tra-ultegra", "libelle": "Shimano Ultegra Di2 drivetrain, 2 × 12-speed", "article": "TRA-ULTEGRA", "prixArticle": true },
+        { "code": "tra-grx", "libelle": "Shimano GRX drivetrain, 1 × 11-speed", "article": "TRA-GRX", "prixArticle": true },
+        { "code": "tra-nexus", "libelle": "Shimano Nexus 7 hub gear", "article": "TRA-NEXUS", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "roues", "type": "choix_unique", "libelle": "Wheels", "obligatoire": true, "famille": "CYC_ROUES",
+      "reponsesSi": "reponse.usage_velo = usage",
+      "reponses": [
+        { "code": "rou-route-alu", "libelle": "Aluminium road wheels", "parDefaut": true, "article": "ROU-ROUTE-ALU", "prixArticle": true },
+        { "code": "rou-route-carb", "libelle": "Carbon road wheels", "article": "ROU-ROUTE-CARB", "prixArticle": true },
+        { "code": "rou-gravel", "libelle": "Gravel wheels, 700 × 40 tyres", "article": "ROU-GRAVEL", "prixArticle": true },
+        { "code": "rou-ville", "libelle": "Reinforced city wheels, 700 × 35 tyres", "article": "ROU-VILLE", "prixArticle": true }
+      ]
+    },
+    {
+      "code": "accessoires", "type": "choix_multiple", "libelle": "Accessories", "famille": "CYC_ACC",
+      "reponses": [
+        { "code": "acc-porte", "libelle": "Rear pannier rack", "article": "ACC-PORTE", "prixArticle": true },
+        { "code": "acc-garde", "libelle": "Front and rear mudguards", "article": "ACC-GARDE", "prixArticle": true },
+        { "code": "acc-eclairage", "libelle": "Front and rear lights", "article": "ACC-ECLAIRAGE", "prixArticle": true },
+        { "code": "acc-bequille", "libelle": "Kickstand", "article": "ACC-BEQUILLE", "prixArticle": true },
+        { "code": "acc-sacoche", "libelle": "Frame bag", "article": "ACC-SACOCHE", "prixArticle": true }
+      ]
+    }
+  ],
+  "modeles": [
+    {
+      "code": "VELO", "nom": "Made-to-measure bike",
+      "texteDevis": "Made-to-measure bike, {label(usage)}, {label(cadre)} frame, size {label(taille_cadre)}, {label(couleur)}",
+      "etapes": [
+        { "code": "usage", "libelle": "Use", "ordre": 10, "questions": ["usage"] },
+        { "code": "taille", "libelle": "Size", "ordre": 20, "questions": ["taille_cycliste", "taille_cadre"] },
+        { "code": "cadre", "libelle": "Frame and colour", "ordre": 30, "questions": ["cadre", "couleur"] },
+        { "code": "equipement", "libelle": "Drivetrain and wheels", "ordre": 40, "questions": ["transmission", "roues"] },
+        { "code": "accessoires", "libelle": "Accessories", "ordre": 50, "facultative": true, "questions": ["accessoires"] }
+      ],
+      "regles": [
+        { "nom": "Frame size from rider height", "action": "fixer_reponse", "cible": "taille_cadre", "expression": "if(taille_cycliste < 165, 's', if(taille_cycliste < 178, 'm', if(taille_cycliste < 188, 'l', 'xl')))" },
+        { "nom": "Carbon frame: no pannier rack", "action": "bloquer", "condition": "cadre = 'carbone' AND 'acc-porte' IN accessoires", "message": "A carbon frame cannot take a pannier rack: remove it or choose aluminium." },
+        { "nom": "City bike without lights", "action": "avertir", "condition": "usage = 'ville' AND NOT ('acc-eclairage' IN accessoires)", "message": "A city bike is often ridden at night: offer the lights." }
+      ]
+    }
+  ],
+  "produits": [
+    {
+      "code": "VELO-SM",
+      "designation": "Made-to-measure bike",
+      "description": "Bike assembled and adjusted in the workshop to the rider's height.",
+      "nature": "produit",
+      "unite": "u",
+      "tva": "20",
+      "famille": "CYCLES",
+      "delaiJours": 14,
+      "modele": "VELO",
+      "prixVente": "890",
+      "prixAchat": "420",
+      "reglages": {
+        "reponses": [
+          { "question": "cadre", "reponse": "alu", "serie": true },
+          { "question": "couleur", "reponse": "noir", "serie": true },
+          { "question": "couleur", "reponse": "blanc", "serie": true }
+        ]
+      }
+    }
+  ]
+}

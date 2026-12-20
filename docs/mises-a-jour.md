@@ -13,8 +13,8 @@ redémarre.
   `latest.json`) : notée, jamais affichée. Version trouvée : notification « anvaya X est
   disponible » (« Voir ») et une ligne dans la cloche « À traiter » (`docs/menu.md`).
 - **Aide › Informations › Mises à jour** : état, « Rechercher les mises à jour », dernière
-  vérification, nouveautés (corps du `latest.json`), « Installer la vX » avec barre de
-  progression.
+  vérification, nouveautés (notes du `latest.json`, dans la langue de l'interface, sinon en
+  français : `notesDansLangue`), « Installer la vX » avec barre de progression.
 - **Installer** demande confirmation (et prévient si une saisie n'est pas enregistrée). Sous
   Windows l'installeur ferme anvaya et le relance ; ailleurs `relaunch()`.
 - **Données** : au premier démarrage de la nouvelle version, la base est copiée avant ses
@@ -38,13 +38,48 @@ redémarre.
 ## Publier une version
 
 1. Monter la version (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`).
-2. `npm run version:construire -- --notes nouveautes.md` : charge la clé, lance `tauri build`,
-   écrit `src-tauri/target/release/bundle/latest.json` (plateformes `windows-x86_64`,
+2. `npm run version:construire -- --notes nouveautes.md` : lit les notes, charge la clé,
+   contrôle les traductions (ci-dessous), lance `tauri build`, écrit `src-tauri/target/release/bundle/latest.json` (plateformes `windows-x86_64`,
    `-nsis`, `-msi`, URL `…/releases/download/vX/<fichier>`) et liste les fichiers à joindre.
 3. Créer la release GitHub `vX` (marquée « Latest ») avec l'installeur `.exe`, le `.msi`, leurs
    `.sig` et `latest.json`. L'URL lue par anvaya est
    `…/releases/latest/download/latest.json` : la release « Latest » fait foi.
 4. Mettre à jour les liens de téléchargement du site (`anvaya-website/`).
 
+**Garde des traductions.** Avant le build, le script lance
+`node scripts/i18n.mjs verifier --complet --extraire` : messages extraits du code à l'instant,
+puis contrôle en-GB et es-ES. Une seule traduction manquante ou une erreur (placeholders, ICU,
+terme interdit du glossaire) refuse la construction, avec la marche à suivre : `i18n:extraire`,
+`i18n:fusionner`, traduire les lots, `i18n:integrer`, puis
+`npm run i18n:verifier -- --complet --details` jusqu'à 0 erreur et 0 manquante
+([docs/i18n.md](i18n.md)). La garde n'écrit rien dans le dépôt : les sources extraites
+(`src/locale/messages.json`, `src-tauri/i18n/source.json`) sont remises telles qu'elles étaient ;
+si elles n'étaient pas à jour, une note le signale. `--sans-build` ne construit rien et ne
+contrôle donc pas.
+
 La v0.2.0 ne contient pas le module de mise à jour : ses utilisateurs installent la version
 suivante à la main une fois, les suivantes arrivent ensuite d'elles-mêmes.
+
+## Notes de version
+
+Le fichier passé à `--notes` est en français ; des sections anglaise et espagnole, facultatives,
+s'ouvrent chacune par un marqueur `[en-GB]` ou `[es-ES]` seul sur sa ligne (`[fr]` est permis
+pour le français). Un fichier sans marqueur est entièrement en français. Le français est
+obligatoire ; une langue en double ou un marqueur inconnu arrêtent le script avant le build.
+Format et contrôles : `scripts/notes-version.mjs`.
+
+```text
+- Les relances partent dans la langue du client.
+
+[en-GB]
+- Reminders are sent in the client's language.
+
+[es-ES]
+- Los recordatorios se envían en el idioma del cliente.
+```
+
+Dans `latest.json`, `notes` garde le français : c'est le seul champ que lit le plugin Tauri
+(chaîne, exposée en `body`), et les versions d'anvaya antérieures aux traductions l'affichent tel
+quel. Les autres langues vont dans un champ en plus, `notes_langues` (`{ "en-GB": "…",
+"es-ES": "…" }`, absent s'il n'y en a pas), que le plugin ignore et transmet à l'application
+dans `rawJson`. anvaya affiche la langue de son interface, sinon le français.
