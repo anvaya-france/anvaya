@@ -8,6 +8,7 @@ The goal is for anvaya to offer everything OpenConcerto offers, in the Tauri 2 +
 - **One computer:** local SQLite, no server and no sync. Users and rights stay local to the machine.
 - **Start fresh:** no import of the OpenConcerto H2 database. A generic CSV import comes later.
 - **Payroll and POS:** last, and optional.
+- **Version 1.0.0 (user decision 2026-12-21):** the first version covered by the editor's anti-fraud attestation ([docs/conformite.md](docs/conformite.md)), with **the current scope**. Phases 8 (stock), 9 (jobs and time), 11 (year-end closing), 13 (statistics) and the rest of 14 (rights, attachments, CSV import) come in 1.x versions, as long as they do not touch the compliance perimeter (otherwise 2.0.0 and a new attestation).
 
 **What anvaya has today:**
 - The French shell with five menus.
