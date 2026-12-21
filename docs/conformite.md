@@ -428,6 +428,35 @@ fiscaliste est conseillée avant.
 | 240, 250 | Traçabilité de l'archivage et des restaurations | `archive`, `restauration`, `pieces_ecartees`, témoin | `restauration_tracee_ecarte_trace_et_garde_la_numerotation`, `temoin_revele_une_base_remplacee_par_une_copie_plus_ancienne` |
 | 310 à 380 | Éditeur, logiciel libre, versions | Build officiel, empreinte du périmètre | `perimetre_de_la_conformite_reconnu` |
 
+## Essais de fraude (21/12/2026)
+
+Fraudes faites à la main sur des copies d'une base de démonstration (3 factures émises, 4
+règlements, une annulation : 9 enregistrements scellés), avec un outil SQLite indépendant
+d'anvaya (`scripts/essais-fraude.py`), puis vérification complète d'anvaya sur chaque copie
+(outil `verifier_une_base`, la même que « Vérifier maintenant »). Base fabriquée par l'outil
+`fabriquer_base_de_demonstration` ; la marche à suivre est en tête du script.
+
+| Fraude | Révélée par |
+|---|---|
+| Protections (déclencheurs) retirées, rien d'autre | `declencheurs` |
+| Total d'une facture émise baissé | `piece_modifiee` (et `declencheurs`) |
+| Prix d'une ligne d'une facture émise baissé | `piece_modifiee` |
+| Facture émise supprimée | `piece_disparue` |
+| Montant d'un règlement baissé | `piece_modifiee` |
+| Règlement supprimé | `piece_disparue` |
+| Enregistrement du journal réécrit | `empreinte`, `totaux`, `piece_modifiee` |
+| Fin du journal coupée, pièces gardées | `piece_non_scellee` |
+| Dernier règlement et son enregistrement retirés | `declencheurs` seulement |
+| Total d'une facture baissé, protections remises à l'identique | `piece_modifiee` |
+| Dernier règlement et son enregistrement retirés, protections remises | **rien dans la base** |
+
+La dernière fraude est la limite attendue d'un logiciel local (« Limites connues ») : retirer
+proprement la fin du journal avec ses pièces laisse une base cohérente. Elle est révélée hors de
+la base : par le témoin (coffre de Windows et fichier, à l'ouverture suivante : `regression`,
+test `temoin_revele_une_base_remplacee_par_une_copie_plus_ancienne`), par l'horodatage chez des
+tiers si l'enregistrement retiré avait été horodaté, par les archives déposées chez un tiers, par
+le trou dans la numérotation des règlements (sauf si le fraudeur remet aussi le compteur en arrière).
+
 ## Limites connues
 
 - Aucun logiciel local ne peut empêcher le propriétaire de l'ordinateur de tout réécrire, clé

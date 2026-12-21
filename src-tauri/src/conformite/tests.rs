@@ -293,6 +293,46 @@ fn base_fichier(chemin: &std::path::Path) -> (Connection, i64) {
     (conn, client)
 }
 
+/// Outil, hors suite : une base de démonstration avec des ventes, des encaissements et une
+/// annulation scellés, pour des essais de fraude faits à la main (docs/conformite.md « Essais de
+/// fraude ») : `ANVAYA_BASE_FABRIQUEE=…\demo.db cargo test --lib fabriquer_base_de_demonstration -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn fabriquer_base_de_demonstration() {
+    let chemin = std::path::PathBuf::from(std::env::var("ANVAYA_BASE_FABRIQUEE").expect("ANVAYA_BASE_FABRIQUEE"));
+    for suffixe in ["", "-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{}{suffixe}", chemin.display()));
+    }
+    let (mut conn, client) = base_fichier(&chemin);
+    let f1 = facture_emise(&mut conn, client, 1_000_00);
+    encaisser(&mut conn, &f1, 1_200_00);
+    let f2 = facture_emise(&mut conn, client, 250_00);
+    encaisser(&mut conn, &f2, 300_00);
+    let f3 = facture_emise(&mut conn, client, 80_00);
+    let double = encaisser(&mut conn, &f3, 50_00);
+    reglements::annuler(&mut conn, double, Some("Saisi deux fois".into())).unwrap();
+    encaisser(&mut conn, &f3, 96_00);
+    let r = verification::verifier(&conn, true).unwrap();
+    assert!(r.ok, "{:?}", r.anomalies);
+    conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;").unwrap();
+    println!("BASE {} : {} enregistrements, factures {}, {}, {}", chemin.display(), r.enregistrements, f1.numero.unwrap(), f2.numero.unwrap(), f3.numero.unwrap());
+}
+
+/// Outil, hors suite : la vérification complète d'anvaya (celle de « Vérifier maintenant ») sur
+/// un fichier de base, sans migration ni remise en place des protections :
+/// `ANVAYA_BASE_A_VERIFIER=…\copie.db cargo test --lib verifier_une_base -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn verifier_une_base() {
+    let chemin = std::env::var("ANVAYA_BASE_A_VERIFIER").expect("ANVAYA_BASE_A_VERIFIER");
+    let conn = crate::db::connecter(std::path::Path::new(&chemin)).unwrap();
+    let r = verification::verifier(&conn, true).unwrap();
+    println!("RESULTAT ok={} enregistrements={}", r.ok, r.enregistrements);
+    for a in &r.anomalies {
+        println!("ANOMALIE {:?} {} n°{} : {}", a.gravite, a.code, a.numero.map(|n| n.to_string()).unwrap_or_default(), a.message);
+    }
+}
+
 #[test]
 fn temoin_revele_une_base_remplacee_par_une_copie_plus_ancienne() {
     use super::temoin;
