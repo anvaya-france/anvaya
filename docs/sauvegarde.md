@@ -114,8 +114,11 @@ en route depuis le serveur, avec la phrase secrète.
     canal de données en FTPS implicite).
   - `reel_serveur_en_ecriture` : un serveur à soi, en écriture
     (`ANVAYA_TEST_DESTINATION=sftp://user:mdp@hote:22/dossier`, ou `ftps://`, `ftpsi://`) : test,
-    envois chiffrés, rotation, téléchargement et déchiffrement. Pas encore lancé : il faut un serveur
-    où écrire.
+    envois chiffrés, rotation, téléchargement et déchiffrement. Passé le 21/12/2026 en **FTPS
+    explicite** contre FileZilla Server 1.x en local (certificat auto-signé : empreinte découverte
+    puis épinglée ; dossier `<dossier>/essai-anvaya/sauvegardes/` créé, une seule sauvegarde `.age`
+    gardée après rotation, relue et déchiffrée). Reste à lancer en **SFTP** (FileZilla Server ne le
+    fait pas : OpenSSH pour Windows, fonctionnalité facultative) et en FTPS implicite.
 - Front : `dialogue-destination.spec.ts` (case des sauvegardes grisée sans phrase, empreinte à
   confirmer avant d'enregistrer).
 - e2e `90-sauvegarde` : ajout d'un serveur SFTP fictif sans test (aucun réseau), carte « empreinte à
