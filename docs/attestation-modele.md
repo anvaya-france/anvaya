@@ -145,10 +145,28 @@ attestation est passible des mêmes peines.*
 
 ## À la sortie de la 1.0.0
 
-1. Faire relire ce texte (et les écarts ci-dessus) par un expert-comptable ou un fiscaliste.
-2. Poser la date de mise sur le marché dans `conformite::impression::MISE_SUR_LE_MARCHE` : le
-   filigrane « MODÈLE » disparaît pour une version 1.x.
-3. Construire le build officiel, publier les empreintes des installeurs.
-4. Imprimer l'attestation depuis anvaya, la dater et la signer (à la main, ou par signature
-   électronique), puis la publier avec la version.
-5. Une nouvelle version majeure (racine différente de « 1 ») demande une nouvelle attestation.
+L'attestation est signée **avant** le build officiel, et intégrée à la 1.0.0 elle-même : chaque
+utilisateur l'a dans Aide › Conformité, sans rien télécharger.
+
+1. Faire relire ce texte (et les écarts ci-dessus) par un expert-comptable ou un fiscaliste ; le
+   texte devient définitif.
+2. Passer la version à 1.0.0 et poser la date de mise sur le marché dans
+   `conformite::impression::MISE_SUR_LE_MARCHE` : le filigrane « MODÈLE » disparaît. Commit : la
+   version candidate.
+3. Depuis ce commit exact, imprimer l'attestation complète (Aide › Conformité › « Attestation »).
+4. L'éditeur la date et signe son volet 1 (à la main puis scannée, ou par signature
+   électronique). Le volet 2 reste vierge.
+5. Déposer le PDF signé dans `src-tauri/attestation/attestation-signee-v1.pdf` et le commiter :
+   c'est le seul changement après la signature. **Rien ne doit changer dans le périmètre de la
+   conformité entre la signature et le build** (sinon : nouvelle signature).
+6. Construire le build officiel (`npm run version:construire`), préparer la release GitHub en
+   **brouillon**, vérifier que Aide › Conformité montre « Attestation signée » avec la bonne
+   empreinte, puis publier la release ; publier aussi le PDF signé sur le site, avec son empreinte
+   SHA-256.
+7. Une nouvelle version majeure (racine différente de « 1 ») demande une nouvelle attestation :
+   `attestation-signee-v2.pdf`.
+
+**Dans anvaya**, une fois le PDF signé intégré : « Attestation signée » ouvre le PDF de
+l'éditeur ; « Volet 2 à signer » imprime le volet 2 seul, prérempli pour la société ouverte, qui
+renvoie au volet 1 signé et cite son empreinte. Sans PDF signé, « Attestation » imprime le
+document complet (à faire signer par l'éditeur).

@@ -49,6 +49,8 @@ export interface EtatConformite {
   essai: boolean;
   /** Version majeure installée depuis la dernière attestation : une nouvelle attestation est à demander. */
   nouvelleAttestation: string | null;
+  /** Empreinte SHA-256 de l'attestation signée par l'éditeur, intégrée à cette version ; `null` : pas encore. */
+  attestationSignee: string | null;
   /** Horodatage du journal chez un tiers. */
   horodatage: EtatHorodatage;
   rapport: Rapport;

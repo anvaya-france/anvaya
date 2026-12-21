@@ -1205,6 +1205,9 @@
   "Cette variable se règle dans les champs du dessin.": {
     "texte": "Cette variable se règle dans les champs du dessin."
   },
+  "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur.": {
+    "texte": "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur."
+  },
   "Cette version est déjà en vigueur : republiez une autre version pour revenir en arrière.": {
     "texte": "Cette version est déjà en vigueur : republiez une autre version pour revenir en arrière."
   },

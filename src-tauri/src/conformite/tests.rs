@@ -633,7 +633,7 @@ fn totaux_verification_et_attestation_imprimes() {
     assert!(pdf.octets.starts_with(b"%PDF-") && pdf.nom.ends_with(".pdf"), "{}", pdf.nom);
     let r = verification::verifier(&conn, true).unwrap();
     assert!(super::impression::pdf_verification(&conn, &r).unwrap().octets.starts_with(b"%PDF-"));
-    let a = super::impression::pdf_attestation(&conn).unwrap();
+    let a = super::impression::pdf_attestation(&conn, super::impression::ContenuAttestation::Complete).unwrap();
     assert!(a.octets.starts_with(b"%PDF-"));
 }
 
@@ -641,7 +641,7 @@ fn totaux_verification_et_attestation_imprimes() {
 /// le PDF se rend sans avertissement. Échantillon : `ANVAYA_ECHANTILLONS_DIR=…`.
 #[test]
 fn attestation_conforme_au_modele_documente() {
-    use super::impression::{donnees_attestation, pdf_attestation, COUVERT, NON_COUVERT};
+    use super::impression::{donnees_attestation, pdf_attestation, ContenuAttestation, COUVERT, NON_COUVERT};
     let doc = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/attestation-modele.md")).unwrap().replace('\r', "");
     for e in COUVERT.iter().chain(NON_COUVERT) {
         assert!(doc.contains(&format!("**{}**", e.gras)), "« {} » absent du modèle documenté", e.gras);
@@ -651,7 +651,7 @@ fn attestation_conforme_au_modele_documente() {
         }
     }
     // Version 0.x : modèle de la 1.0.0, blancs, filigrane ; volet 2 prérempli.
-    let d = donnees_attestation("0.3.0", "Menuiserie Exemple", Some("02/01/2027")).to_string();
+    let d = donnees_attestation("0.3.0", "Menuiserie Exemple", Some("02/01/2027"), ContenuAttestation::Complete, None).to_string();
     for attendu in [
         "MODÈLE",
         "dans sa version n° 1.0.0",
@@ -665,12 +665,22 @@ fn attestation_conforme_au_modele_documente() {
     }
     assert!(!d.contains("numéro de licence") && !d.contains(" OU "), "choix du modèle tranchés");
 
+    // Volet 2 seul, pour l'entreprise : sans le texte de l'éditeur, il renvoie au volet 1 signé.
+    let v2 = donnees_attestation("1.0.0", "Menuiserie Exemple", Some("02/01/2027"), ContenuAttestation::Volet2, Some("ab12")).to_string();
+    assert!(v2.contains("représentant légal de Menuiserie Exemple") && v2.contains("Volet 1 : l'attestation signée par l'éditeur"), "{v2}");
+    assert!(v2.contains("empreinte SHA-256 : ab12") && !v2.contains("Je soussigné, Andrei GACHE") && !v2.contains("I. Volet 1"), "{v2}");
+
+    // Sans fichier signé dans src-tauri/attestation, rien n'est intégré.
+    assert!(super::impression::ATTESTATION_SIGNEE.is_none() && super::impression::pdf_attestation_signee().is_err());
+
     let (conn, _) = base();
-    let a = pdf_attestation(&conn).unwrap();
-    assert!(a.octets.starts_with(b"%PDF-") && a.avertissements.is_empty(), "{:?}", a.avertissements);
-    if let Ok(dossier) = std::env::var("ANVAYA_ECHANTILLONS_DIR") {
-        std::fs::create_dir_all(&dossier).unwrap();
-        std::fs::write(std::path::Path::new(&dossier).join("attestation.pdf"), &a.octets).unwrap();
+    for (contenu, nom) in [(ContenuAttestation::Complete, "attestation.pdf"), (ContenuAttestation::Volet2, "attestation-volet2.pdf")] {
+        let a = pdf_attestation(&conn, contenu).unwrap();
+        assert!(a.octets.starts_with(b"%PDF-") && a.avertissements.is_empty(), "{contenu:?} : {:?}", a.avertissements);
+        if let Ok(dossier) = std::env::var("ANVAYA_ECHANTILLONS_DIR") {
+            std::fs::create_dir_all(&dossier).unwrap();
+            std::fs::write(std::path::Path::new(&dossier).join(nom), &a.octets).unwrap();
+        }
     }
 }
 

@@ -358,6 +358,11 @@ dans un build de développement : elle n'est ni compilée ni enregistrée dans u
   Conformité et le résumé technique d'« Informations » l'indiquent. Le code étant libre, cette
   marque est déclarative : ce qui fait foi, c'est l'attestation qui nomme la version, et
   l'empreinte publiée des installeurs.
+- **Vérifié le 21/12/2026** sur un vrai build de version non marqué (`npx tauri build --no-bundle`
+  avec un autre identifiant d'application, donc son propre dossier de données) : il se déclare
+  « non officiel » sans commit, affiche le bandeau « Version non officielle », marque ses
+  enregistrements scellés « non officiel », et la page Conformité l'indique. (Un build de version
+  ignore `ANVAYA_DATA_DIR` : lancé tel quel, il ouvrirait les vraies sociétés.)
 - **Logiciel libre** (§ 315) : celui qui modifie les fonctions de conformité devient l'éditeur de
   sa version ; l'attestation de l'éditeur d'anvaya ne la couvre pas.
 - **Versions** : la première version attestée sera la 1.0.0 (décision de l'éditeur du 21/12/2026) ; les 0.x ne sont couvertes par aucune attestation. Le premier chiffre change seulement
@@ -387,6 +392,11 @@ fiscaliste est conseillée avant.
   en français, sans logo ni ligne légale de la société. Le document signé sera ce PDF. Le test
   `attestation_conforme_au_modele_documente` vérifie que attestation-modele.md reprend les deux
   listes mot pour mot.
+- **Attestation signée intégrée** : `build.rs` intègre `src-tauri/attestation/attestation-signee-v<majeure>.pdf`
+  quand il existe (`ATTESTATION_SIGNEE`, son empreinte dans `EtatConformite.attestationSignee`).
+  La page Conformité propose alors « Attestation signée » et « Volet 2 à signer » (volet 2 seul,
+  prérempli, qui renvoie au volet 1 signé) au lieu d'« Attestation ». Marche à suivre :
+  [attestation-modele.md](attestation-modele.md) « À la sortie de la 1.0.0 ».
 - **Avant la 1.0.0**, ou tant que `MISE_SUR_LE_MARCHE` n'est pas posée : filigrane « MODÈLE »,
   version 1.0.0 annoncée, dates en blanc.
 

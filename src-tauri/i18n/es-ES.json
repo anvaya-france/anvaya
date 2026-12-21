@@ -2894,5 +2894,6 @@
   "écart de prix d'une variante, en moins\u0004− {montant} HT": "− {montant} sin IVA",
   "écart de prix d'une variante, en plus\u0004+ {montant} HT": "+ {montant} sin IVA",
   "échéance (date)\u0004Échéance": "Vencimiento",
-  "écriture comptable\u0004Écritures": "Asientos"
+  "écriture comptable\u0004Écritures": "Asientos",
+  "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur.": "Esta versión de anvaya no incluye el certificado del editor firmado."
 }

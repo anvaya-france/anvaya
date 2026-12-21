@@ -36,6 +36,10 @@ export class ConformiteService {
   apercuVerification = () => appeler<Apercu>("apercu_verification");
   /** PDF de l'attestation de l'éditeur, volet 2 prérempli pour la société ouverte. */
   apercuAttestation = () => appeler<Apercu>("apercu_attestation");
+  /** L'attestation signée par l'éditeur, intégrée à cette version. */
+  apercuAttestationSignee = () => appeler<Apercu>("apercu_attestation_signee");
+  /** Le volet 2 seul, prérempli pour la société ouverte, à signer par l'entreprise. */
+  apercuVolet2 = () => appeler<Apercu>("apercu_attestation_volet2");
   /** Horodatage chez un tiers : réglage, demandes et jetons (étape F7). */
   horodatage = () => appeler<EtatHorodatage>("horodatage_etat");
   definirHorodatage = (actif: boolean, autorite: string | null) => appeler<EtatHorodatage>("definir_horodatage", { actif, autorite });

@@ -38,10 +38,21 @@ import { ParametresService } from "../../core/parametres/parametres.service";
       subtitle="Journal scellé des ventes et des encaissements (loi anti-fraude, art. 286 du CGI)."
       i18n-subtitle="Sous-titre de la page Conformité, le CGI est le Code général des impôts français"
     >
-      <button type="button" class="btn btn-secondary" data-action="apercu-attestation" (click)="apercu.set(service.apercuAttestation)">
-        <app-icon name="printer" class="size-4" />
-        <ng-container i18n="Bouton qui ouvre l'attestation de conformité de l'éditeur, préremplie pour la société">Attestation</ng-container>
-      </button>
+      @if (etat()?.attestationSignee) {
+        <button type="button" class="btn btn-secondary" data-action="apercu-attestation-signee" (click)="apercu.set(service.apercuAttestationSignee)">
+          <app-icon name="printer" class="size-4" />
+          <ng-container i18n="Bouton qui ouvre l'attestation de conformité signée par l'éditeur">Attestation signée</ng-container>
+        </button>
+        <button type="button" class="btn btn-secondary" data-action="apercu-volet2" (click)="apercu.set(service.apercuVolet2)">
+          <app-icon name="printer" class="size-4" />
+          <ng-container i18n="Bouton qui imprime le volet 2 de l'attestation, prérempli, à signer par l'entreprise">Volet 2 à signer</ng-container>
+        </button>
+      } @else {
+        <button type="button" class="btn btn-secondary" data-action="apercu-attestation" (click)="apercu.set(service.apercuAttestation)">
+          <app-icon name="printer" class="size-4" />
+          <ng-container i18n="Bouton qui ouvre l'attestation de conformité de l'éditeur, préremplie pour la société">Attestation</ng-container>
+        </button>
+      }
       <button type="button" class="btn btn-secondary" data-action="apercu-verification" (click)="apercu.set(service.apercuVerification)">
         <app-icon name="printer" class="size-4" />
         <ng-container i18n="Bouton qui imprime le rapport de vérification complète du journal scellé">Rapport de vérification</ng-container>
@@ -60,9 +71,19 @@ import { ParametresService } from "../../core/parametres/parametres.service";
         anvaya {{ version // i18n(ph="version") }} est une nouvelle version majeure : l'attestation de l'éditeur de la version précédente ne la couvre plus. Téléchargez la nouvelle attestation sur le site d'anvaya, puis signez son volet 2 (bouton « Attestation »).
       </div>
     }
-    <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-conformite="attestation" i18n="Note sur l'attestation de conformité de l'éditeur">
-      anvaya n'a pas encore d'attestation de l'éditeur : elle arrivera avec la version 1.0.0. Le journal scellé est déjà tenu.
-    </div>
+    @if (etat()?.attestationSignee; as empreinte) {
+      <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-conformite="attestation">
+        <p i18n="Note sur l'attestation de conformité signée par l'éditeur">
+          L'attestation signée de l'éditeur couvre cette version d'anvaya (« Attestation signée »). Imprimez votre « Volet 2 à signer », complétez-le et signez-le : gardez les deux ensemble, à présenter en cas de contrôle.
+        </p>
+        <!-- i18n-ignorer : sigle et empreinte -->
+        <p class="mt-1 font-mono text-xs break-all text-sky-800" data-conformite="empreinte-attestation">SHA-256 {{ empreinte }}</p>
+      </div>
+    } @else {
+      <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-conformite="attestation" i18n="Note sur l'attestation de conformité de l'éditeur">
+        anvaya n'a pas encore d'attestation de l'éditeur : elle arrivera avec la version 1.0.0. Le journal scellé est déjà tenu.
+      </div>
+    }
 
     @if (etat(); as e) {
       @let r = rapportAffiche() ?? e.rapport;

@@ -27,6 +27,9 @@ pub struct EtatConformite {
     /// Version majeure installée depuis la dernière attestation (1.x → 2.x…) : une nouvelle
     /// attestation de l'éditeur est à demander. Rien avant la 1.0.0.
     pub nouvelle_attestation: Option<String>,
+    /// Empreinte SHA-256 de l'attestation signée par l'éditeur, intégrée à cette version
+    /// (src-tauri/attestation) ; absente : pas encore d'attestation signée.
+    pub attestation_signee: Option<String>,
     /// Horodatage du journal chez un tiers (option, étape F7).
     pub horodatage: super::horodatage::EtatHorodatage,
     /// Vérification rapide : la chaîne, les signatures, les déclencheurs.
@@ -52,6 +55,7 @@ pub async fn etat_conformite(db: State<'_, Db>) -> Resultat<EtatConformite> {
         commit: scellement::commit().map(String::from),
         essai,
         nouvelle_attestation,
+        attestation_signee: super::impression::empreinte_attestation_signee(),
         horodatage,
         rapport,
     })
@@ -272,10 +276,24 @@ pub async fn apercu_verification(db: State<'_, Db>, etat: State<'_, EtatImpressi
     Ok(apercu(&etat, super::impression::pdf_verification(&conn, &rapport)?))
 }
 
-/// PDF de l'attestation de l'éditeur, volet 2 prérempli pour la société ouverte.
+/// PDF de l'attestation de l'éditeur complète (à faire signer par l'éditeur), volet 2 prérempli
+/// pour la société ouverte.
 #[tauri::command]
 pub async fn apercu_attestation(db: State<'_, Db>, etat: State<'_, EtatImpression>) -> Resultat<Apercu> {
-    Ok(apercu(&etat, super::impression::pdf_attestation(&*db.connexion()?)?))
+    Ok(apercu(&etat, super::impression::pdf_attestation(&*db.connexion()?, super::impression::ContenuAttestation::Complete)?))
+}
+
+/// PDF du volet 2 seul, prérempli pour la société ouverte, à signer par l'entreprise.
+#[tauri::command]
+pub async fn apercu_attestation_volet2(db: State<'_, Db>, etat: State<'_, EtatImpression>) -> Resultat<Apercu> {
+    Ok(apercu(&etat, super::impression::pdf_attestation(&*db.connexion()?, super::impression::ContenuAttestation::Volet2)?))
+}
+
+/// L'attestation signée par l'éditeur, intégrée à cette version.
+#[tauri::command]
+pub async fn apercu_attestation_signee(etat: State<'_, EtatImpression>) -> Resultat<Apercu> {
+    let pdf = super::impression::pdf_attestation_signee()?;
+    Ok(Apercu { jeton: etat.garder(0, pdf.octets), nom: pdf.nom, fige: true, avertissements: pdf.avertissements })
 }
 
 /// Premier chiffre d'une version (`1.4.2` → 1).

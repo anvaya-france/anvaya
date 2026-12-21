@@ -251,6 +251,8 @@ pub fn run() {
             conformite::commands::apercu_totaux_periode,
             conformite::commands::apercu_verification,
             conformite::commands::apercu_attestation,
+            conformite::commands::apercu_attestation_volet2,
+            conformite::commands::apercu_attestation_signee,
             sauvegarde::analyser_restauration,
             sauvegarde::lister_pieces_ecartees,
             reglements::commands::lister_reglements,

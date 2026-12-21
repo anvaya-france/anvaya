@@ -2894,5 +2894,6 @@
   "écart de prix d'une variante, en moins\u0004− {montant} HT": "− {montant} excl. VAT",
   "écart de prix d'une variante, en plus\u0004+ {montant} HT": "+ {montant} excl. VAT",
   "échéance (date)\u0004Échéance": "Due date",
-  "écriture comptable\u0004Écritures": "Entries"
+  "écriture comptable\u0004Écritures": "Entries",
+  "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur.": "This version of anvaya does not include the publisher's signed certificate of compliance."
 }

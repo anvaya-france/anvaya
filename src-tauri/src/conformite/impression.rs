@@ -226,8 +226,30 @@ fn texte(t: String) -> Value {
     json!({ "type": "texte", "texte": t })
 }
 
-/// Données du gabarit `attestation.typ`. `raison` et `depuis` préremplissent le volet 2.
-pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>) -> Value {
+/// Attestation de l'éditeur signée, intégrée à la compilation (build.rs,
+/// src-tauri/attestation/README.md) quand le fichier de la version majeure existe.
+#[cfg(attestation_signee)]
+pub const ATTESTATION_SIGNEE: Option<&[u8]> = Some(include_bytes!(env!("ANVAYA_ATTESTATION_SIGNEE")));
+#[cfg(not(attestation_signee))]
+pub const ATTESTATION_SIGNEE: Option<&[u8]> = None;
+
+/// Empreinte SHA-256 de l'attestation signée intégrée, s'il y en a une.
+pub fn empreinte_attestation_signee() -> Option<String> {
+    ATTESTATION_SIGNEE.map(fichiers::empreinte)
+}
+
+/// Ce que contient le document imprimé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContenuAttestation {
+    /// Les deux volets : le document que l'éditeur signe (son volet 1).
+    Complete,
+    /// Le volet 2 seul, pour l'entreprise utilisatrice, qui renvoie au volet 1 signé intégré.
+    Volet2,
+}
+
+/// Données du gabarit `attestation.typ`. `raison` et `depuis` préremplissent le volet 2 ;
+/// `volet1_signe` : l'empreinte de l'attestation signée, citée par le volet 2 seul.
+pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>, contenu: ContenuAttestation, volet1_signe: Option<&str>) -> Value {
     let attestee = version_attestee(version);
     let racine = attestee.split('.').next().unwrap_or("1");
     let marche = MISE_SUR_LE_MARCHE.unwrap_or(BLANC);
@@ -237,6 +259,10 @@ pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>) ->
     ];
     if modele {
         preambule.insert(0, format!("Modèle : anvaya {version} n'est pas encore attesté. L'attestation sera signée à la sortie de la version {attestee}.")); // i18n-ignorer : modèle officiel, en français
+    }
+    if contenu == ContenuAttestation::Volet2 {
+        let empreinte = volet1_signe.map(|e| format!(" (empreinte SHA-256 : {e})")).unwrap_or_default();
+        preambule.push(format!("Volet 1 : l'attestation signée par l'éditeur, intégrée à anvaya {attestee} (Aide › Conformité › « Attestation signée »){empreinte}. Présentez-la avec ce volet 2, complété et signé.")); // i18n-ignorer : modèle officiel, en français
     }
     let volet1 = vec![
         texte(format!(
@@ -264,26 +290,51 @@ pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>) ->
         "titre": "Attestation individuelle relative à l'utilisation d'un logiciel ou d'un système de caisse sécurisé", // i18n-ignorer : modèle officiel, en français
         "sousTitre": "Article 286, I-3° bis du code général des impôts", // i18n-ignorer : modèle officiel, en français
         "preambule": preambule,
-        "volets": [
-            { "titre": "I. Volet 1 : partie à remplir par l'éditeur du logiciel", "blocs": volet1 }, // i18n-ignorer : modèle officiel, en français
-            { "titre": "II. Volet 2 : partie à remplir par l'entreprise qui utilise le logiciel", "blocs": volet2 }, // i18n-ignorer : modèle officiel, en français
-        ],
+        "volets": match contenu {
+            ContenuAttestation::Complete => json!([
+                { "titre": "I. Volet 1 : partie à remplir par l'éditeur du logiciel", "blocs": volet1 }, // i18n-ignorer : modèle officiel, en français
+                { "titre": "II. Volet 2 : partie à remplir par l'entreprise qui utilise le logiciel", "blocs": volet2 }, // i18n-ignorer : modèle officiel, en français
+            ]),
+            ContenuAttestation::Volet2 => json!([
+                { "titre": "II. Volet 2 : partie à remplir par l'entreprise qui utilise le logiciel", "blocs": volet2 }, // i18n-ignorer : modèle officiel, en français
+            ]),
+        },
         "filigrane": modele.then_some("MODÈLE"), // i18n-ignorer : filigrane d'un document toujours en français
     })
 }
 
+/// L'attestation signée par l'éditeur, intégrée à cette version d'anvaya.
+pub fn pdf_attestation_signee() -> Resultat<PdfPiece> {
+    let octets = ATTESTATION_SIGNEE.ok_or_else(|| {
+        crate::error::AppError::validation("attestation", tr!("Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur."))
+    })?;
+    let version = super::scellement::version();
+    Ok(PdfPiece {
+        octets: octets.to_vec(),
+        nom: fichiers::nom_propre(&format!("Attestation signée de l'éditeur, anvaya {version}.pdf")), // i18n-ignorer : document toujours en français
+        fige: true,
+        avertissements: Vec::new(),
+        annee: aujourd_hui().get(..4).unwrap_or("0000").to_string(),
+    })
+}
+
 /// L'attestation individuelle de l'éditeur (modèle BOI-LETTRE-000242), volet 2 prérempli avec
-/// la société ouverte et la mise en service de son journal. Tant que la version n'est pas
-/// attestée (0.x, ou date de mise sur le marché inconnue), elle porte le filigrane « MODÈLE ».
-pub fn pdf_attestation(conn: &Connection) -> Resultat<PdfPiece> {
+/// la société ouverte et la mise en service de son journal : complète (à faire signer par
+/// l'éditeur) ou son volet 2 seul. Tant que la version n'est pas attestée (0.x, ou date de mise
+/// sur le marché inconnue), elle porte le filigrane « MODÈLE ».
+pub fn pdf_attestation(conn: &Connection, contenu: ContenuAttestation) -> Resultat<PdfPiece> {
     let langue = Langue::Fr;
     let version = super::scellement::version();
     let raison: String = conn.query_row("SELECT raison_sociale FROM societe WHERE id = 1", [], |r| r.get(0))?;
     let mise_en_service: Option<String> =
         conn.query_row("SELECT date(min(horodatage), 'localtime') FROM journal_scelle", [], |r| r.get(0)).unwrap_or(None);
     let depuis = mise_en_service.map(|d| format::date(langue, &d));
-    let mut d = donnees_attestation(version, &raison, depuis.as_deref());
-    let titre = "Attestation individuelle de l'éditeur"; // i18n-ignorer : document toujours en français
+    let signee = empreinte_attestation_signee();
+    let mut d = donnees_attestation(version, &raison, depuis.as_deref(), contenu, signee.as_deref());
+    let titre = match contenu {
+        ContenuAttestation::Complete => "Attestation individuelle de l'éditeur", // i18n-ignorer : document toujours en français
+        ContenuAttestation::Volet2 => "Attestation de l'éditeur, volet 2", // i18n-ignorer : document toujours en français
+    };
     // Ni logo, ni labels, ni texte libre, ni ligne légale de la société : le volet 1 est celui de l'éditeur.
     d["rappel"] = json!(titre);
     d["emetteur"] = json!({ "nom": "anvaya", "lignes": [], "logo": Value::Null }); // i18n-ignorer : nom du logiciel
