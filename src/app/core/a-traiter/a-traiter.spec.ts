@@ -25,6 +25,9 @@ describe("elementsATraiter", () => {
     expect(elementsATraiter({ ...RIEN, relances: 1 })[0].texte).toBe("1 client à relancer");
     expect(elementsATraiter({ ...RIEN, relances: 3 })[0].texte).toBe("3 clients à relancer");
     expect(elementsATraiter({ ...RIEN, devisExpires: 2 })[0].texte).toBe("2 devis expirés sans réponse");
+    const archive = elementsATraiter({ ...RIEN, exercicesSansArchive: 1 })[0];
+    expect(archive.texte).toBe("1 exercice terminé sans archive fiscale");
+    expect(archive.lien).toBe("/conformite");
   });
 
   it("les urgents d'abord, chacun mène à son écran", () => {

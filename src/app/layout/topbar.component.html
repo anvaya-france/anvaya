@@ -91,6 +91,19 @@
       }
     </div>
 
+    @if (operateur(); as nom) {
+      <a
+        routerLink="/conformite"
+        class="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 md:flex"
+        data-operateur
+        title="Opérateur noté dans le journal scellé (Aide › Conformité)"
+        i18n-title="Info-bulle du nom de l'opérateur dans la barre du haut"
+      >
+        <app-icon name="user" class="size-4 text-zinc-400" />
+        <span class="max-w-32 truncate">{{ nom }}</span>
+      </a>
+    }
+
     <div class="mx-1 hidden h-6 w-px bg-zinc-200 sm:block"></div>
 
     <div #bloc class="relative">

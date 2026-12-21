@@ -58,6 +58,9 @@
   <!-- 2. Identité -->
   <app-section-formulaire titre="Identité" i18n-titre [description]="info().aideIdentite">
     <div class="card grid gap-5 p-6 sm:grid-cols-2">
+      <app-champ class="sm:col-span-2 sm:max-w-sm" libelle="Pays d'établissement" i18n-libelle requis>
+        <app-choix-pays formControlName="pays" idChamp="pays" />
+      </app-champ>
       @if (type() === "particulier") {
         <div class="grid gap-5 sm:col-span-2 sm:grid-cols-[9rem_1fr_1fr]">
           <app-champ libelle="Civilité" i18n-libelle>
@@ -88,12 +91,17 @@
 
         @if (actif("formeJuridique")) {
           <app-champ [libelle]="libelleForme()">
-            <select id="formeJuridique" class="input" formControlName="formeJuridique">
-              <option value="">-</option>
-              @for (f of type() === "collectivite" ? typesCollectivite : formesJuridiques; track f) {
-                <option [value]="f">{{ libelleValeurForme(f) }}</option>
-              }
-            </select>
+            @if (france()) {
+              <select id="formeJuridique" class="input" formControlName="formeJuridique">
+                <option value="">-</option>
+                @for (f of type() === "collectivite" ? typesCollectivite : formesJuridiques; track f) {
+                  <option [value]="f">{{ libelleValeurForme(f) }}</option>
+                }
+              </select>
+            } @else {
+              <!-- Hors de France : la forme du pays, en toutes lettres (SRL, GmbH…). -->
+              <input id="formeJuridique" class="input" formControlName="formeJuridique" autocomplete="off" [placeholder]="placeholderForme()" />
+            }
           </app-champ>
         }
 
@@ -130,20 +138,34 @@
           </app-champ>
         }
 
-        <app-champ
-          libelle="SIRET"
-          [aide]="aideSiret()"
-        >
-          <input
-            id="siret"
-            class="input font-mono"
-            formControlName="siret"
-            inputmode="numeric"
-            placeholder="14 chiffres"
-            i18n-placeholder
-            autocomplete="off"
-          />
-        </app-champ>
+        @if (actif("siret")) {
+          <app-champ
+            libelle="SIRET"
+            [aide]="aideSiret()"
+          >
+            <input
+              id="siret"
+              class="input font-mono"
+              formControlName="siret"
+              inputmode="numeric"
+              placeholder="14 chiffres"
+              i18n-placeholder
+              autocomplete="off"
+            />
+          </app-champ>
+        }
+
+        @if (actif("identifiantEntreprise")) {
+          <app-champ libelle="N° d'identification de l'entreprise" i18n-libelle [aide]="aideIdentifiant()">
+            <input
+              id="identifiantEntreprise"
+              class="input font-mono"
+              formControlName="identifiantEntreprise"
+              autocomplete="off"
+              [placeholder]="placeholderIdentifiant()"
+            />
+          </app-champ>
+        }
 
         @if (actif("tvaIntracom")) {
           <app-champ
@@ -240,8 +262,8 @@
         <app-champ class="sm:col-span-2" libelle="Ville" i18n-libelle>
           <input id="ville" class="input" formControlName="ville" autocomplete="off" />
         </app-champ>
-        <app-champ class="sm:col-span-2" libelle="Pays" i18n-libelle>
-          <input id="pays" class="input" formControlName="pays" autocomplete="off" />
+        <app-champ class="sm:col-span-2" libelle="Pays" i18n-libelle aide="Pays d'établissement, choisi dans l'identité." i18n-aide>
+          <p class="input cursor-default bg-zinc-50 text-zinc-600" data-pays-adresse>{{ nomPays() }}</p>
         </app-champ>
       </ng-container>
     </div>
@@ -256,7 +278,7 @@
     i18n-description
     description="Adresse de facturation différente, adresses de livraison, d'intervention ou de chantier. Celle « par défaut » est proposée sur les devis et factures."
   >
-    <app-editeur-adresses [adresses]="form.controls.autresAdresses" [types]="typesAdresse" />
+    <app-editeur-adresses [adresses]="form.controls.autresAdresses" [types]="typesAdresse" [paysParDefaut]="pays()" />
   </app-section-formulaire>
 
   <!-- 5. Contacts (personnes morales) -->

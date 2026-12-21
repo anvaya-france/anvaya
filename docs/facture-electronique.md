@@ -21,7 +21,8 @@ Depuis l'étape 7E, les factures que les fournisseurs adressent à l'entreprise 
 ## Circuit d'une facture ou d'un avoir
 
 Le circuit se **calcule** à partir des données du client figées sur le document (type, numéro de
-TVA, pays de l'adresse de facturation, catégorie de TVA de la catégorie comptable). Il n'est pas
+TVA, pays de l'adresse de facturation, sinon pays d'établissement du client figé (`client_pays`,
+[tiers.md](tiers.md)), catégorie de TVA de la catégorie comptable). Il n'est pas
 enregistré, car une facture émise est verrouillée. Une fiche client modifiée après l'émission ne
 change donc pas le circuit d'une facture émise.
 
@@ -69,7 +70,9 @@ validateur de Super PDP (règles BR-FR du flux 2).
 - **SIREN du client** (BT-47, schéma 0002) : obligatoire à l'émission d'une facture ou d'un avoir
   `b2b`/`b2g`. Sans SIRET valide, l'émission est refusée, et le brouillon l'annonce dans ses
   avertissements. Il sert aussi d'adresse électronique de l'acheteur, `0225:SIREN` (BT-49 ;
-  BR-FR-12, BR-FR-22). Pour les autres circuits, le SIRET reste conseillé.
+  BR-FR-12, BR-FR-22). Pour les autres circuits, le SIRET reste conseillé ; un client établi hors
+  de France n'en a pas : son numéro d'identification du pays tient lieu de BT-47, sans schéma
+  ([tiers.md](tiers.md)).
 - **Adresse électronique du vendeur** (BT-34) : `0225:SIREN` de l'entreprise (BR-FR-13, BR-FR-21).
 - **Catégorie de l'opération** (BT-23) : B (biens), S (services) ou M (mixte), suivie de 1, ou de 4 pour la
   facture définitive qui déduit des acomptes. Les codes possibles sont listés par BR-FR-08.

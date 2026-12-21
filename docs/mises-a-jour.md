@@ -60,6 +60,14 @@ contrôle donc pas.
 La v0.2.0 ne contient pas le module de mise à jour : ses utilisateurs installent la version
 suivante à la main une fois, les suivantes arrivent ensuite d'elles-mêmes.
 
+## Build officiel (conformité anti-fraude)
+
+`version:construire` compile avec `ANVAYA_BUILD_OFFICIEL=1` et `ANVAYA_COMMIT` (le commit
+construit) : l'application se dit « Version officielle » et chaque enregistrement scellé note le
+build. Le script écrit aussi `anvaya_<version>_SHA256SUMS.txt` (empreintes des installeurs), à
+joindre à la release. Une version qui touche le périmètre de la conformité est une version
+majeure : voir [conformite.md](conformite.md) « Build officiel et versions ».
+
 ## Notes de version
 
 Le fichier passé à `--notes` est en français ; des sections anglaise et espagnole, facultatives,

@@ -65,17 +65,33 @@ pub fn circuit(type_client: TypeClient, tva: Option<&str>, pays: Option<&str>, c
 
 /// Circuit d'un document de vente, d'après les données du client figées sur lui.
 pub fn circuit_document(conn: &Connection, document_id: i64) -> Resultat<Circuit> {
-    let (type_client, tva, adresse, categorie_tva): (TypeClient, Option<String>, Option<String>, Option<String>) = conn
+    type Ligne = (TypeClient, Option<String>, Option<String>, Option<String>, Option<String>);
+    let (type_client, tva, adresse, categorie_tva, client_pays): Ligne = conn
         .query_row(
-            "SELECT d.client_type, d.client_tva, d.adresse_facturation_detail, cc.categorie_tva
+            "SELECT d.client_type, d.client_tva, d.adresse_facturation_detail, cc.categorie_tva, d.client_pays
                FROM documents_vente d LEFT JOIN categories_comptables cc ON cc.id = d.categorie_comptable_id
               WHERE d.id = ?1",
             [document_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?
         .ok_or_else(|| AppError::validation("document", crate::tr!("Document introuvable.")))?;
-    Ok(circuit(type_client, tva.as_deref(), pays_de(adresse.as_deref()).as_deref(), categorie_tva.as_deref()))
+    let pays = pays_document(adresse.as_deref(), client_pays.as_deref());
+    Ok(circuit(type_client, tva.as_deref(), pays.as_deref(), categorie_tva.as_deref()))
+}
+
+/// Catégorie de TVA imposée par la catégorie comptable figée sur un document (K : Union
+/// européenne, G : export, AE : autoliquidation), s'il y en a une.
+pub fn categorie_tva_document(conn: &Connection, document_id: i64) -> Resultat<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT cc.categorie_tva FROM documents_vente d JOIN categories_comptables cc ON cc.id = d.categorie_comptable_id
+              WHERE d.id = ?1",
+            [document_id],
+            |r| r.get::<_, Option<String>>(0),
+        )
+        .optional()?
+        .flatten())
 }
 
 /// Pays de l'adresse figée sur un document (`adresse_facturation_detail`, JSON).
@@ -83,6 +99,14 @@ pub fn pays_de(adresse_json: Option<&str>) -> Option<String> {
     adresse_json
         .and_then(|j| serde_json::from_str::<Value>(j).ok())
         .and_then(|v| v.get("pays").and_then(Value::as_str).map(str::to_string))
+        .filter(|p| !p.trim().is_empty())
+}
+
+/// Pays du client d'un document : celui de son adresse de facturation figée, sinon son pays
+/// d'établissement figé (`client_pays`, 0053). Sans l'un ni l'autre (document plus ancien, sans
+/// adresse) : la France, comme avant.
+pub fn pays_document(adresse_json: Option<&str>, client_pays: Option<&str>) -> Option<String> {
+    pays_de(adresse_json).or_else(|| client_pays.map(str::to_string))
 }
 
 /// Où en est une facture ou un avoir auprès de la plateforme.

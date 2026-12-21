@@ -1,4 +1,4 @@
-import { pertesChangementType } from "../../pages/clients/formulaire-client/formulaire-client.component";
+import { champsActifs, pertesChangementType } from "../../pages/clients/formulaire-client/formulaire-client.component";
 import { LIBELLES_CHAMPS_DOCUMENT } from "../../core/ventes/ventes.model";
 import { decrireEvenement } from "./historique-audit";
 
@@ -27,6 +27,20 @@ describe("historique des fiches", () => {
       decrireEvenement({ action: "modification", details: { champs: ["lignes", "dateValidite"] } }, LIBELLES_CHAMPS_DOCUMENT),
     ).toBe("Modification : Lignes, Date de validité");
   });
+
+  it("nomme le rejet, l'annulation et la correction d'un règlement", () => {
+    expect(decrireEvenement({ action: "modification", details: { action: "rejeter", motif: "Sans provision" } })).toBe("Rejet (impayé) : Sans provision");
+    expect(decrireEvenement({ action: "modification", details: { action: "annuler", motif: "Saisi deux fois" } })).toBe(
+      "Annulation (erreur de saisie) : Saisi deux fois",
+    );
+    expect(decrireEvenement({ action: "modification", details: { action: "corriger", motif: "Montant", remplacePar: "RG2026-00012" } })).toBe(
+      "Annulation, remplacé par RG2026-00012 : Montant",
+    );
+    expect(decrireEvenement({ action: "modification", details: { action: "repartir" } })).toBe("Nouvelle répartition sur les factures");
+    expect(decrireEvenement({ action: "creation", details: { numero: "RG2026-00012", remplace: "RG2026-00011" } })).toBe(
+      "Création (n° RG2026-00012, corrige RG2026-00011)",
+    );
+  });
 });
 
 describe("changement de type d'un client", () => {
@@ -36,5 +50,26 @@ describe("changement de type d'un client", () => {
     expect(pertesChangementType(entreprise, "collectivite")).toEqual([]);
     expect(pertesChangementType({ ...entreprise, contacts: [] }, "association")).toEqual(["Forme juridique"]);
     expect(pertesChangementType(entreprise, "entreprise")).toEqual([]);
+  });
+
+  it("liste ce qu'un changement de pays fait perdre", () => {
+    const francaise = { type: "association" as const, pays: "FR", contacts: [] as never[], siret: "73282932000074", rna: "W751234567" };
+    expect(pertesChangementType(francaise, "association", "RO")).toEqual(["SIRET", "N° RNA"]);
+    expect(pertesChangementType(francaise, "association", "FR")).toEqual([]);
+    const roumaine = { type: "entreprise" as const, pays: "RO", contacts: [] as never[], identifiantEntreprise: "12345678", formeJuridique: "SRL" };
+    expect(pertesChangementType(roumaine, "entreprise", "BE")).toEqual([]);
+    expect(pertesChangementType(roumaine, "entreprise", "FR")).toEqual(["N° d'identification de l'entreprise"]);
+  });
+});
+
+describe("champs d'un client selon son pays", () => {
+  it("remplace les registres français par le numéro du pays", () => {
+    expect(champsActifs("entreprise", "FR")).toContain("siret");
+    expect(champsActifs("entreprise", "FR")).not.toContain("identifiantEntreprise");
+    expect(champsActifs("entreprise", "RO")).toEqual(expect.arrayContaining(["identifiantEntreprise", "formeJuridique", "tvaIntracom"]));
+    expect(champsActifs("entreprise", "RO")).not.toContain("siret");
+    expect(champsActifs("collectivite", "DE")).not.toContain("codeService");
+    expect(champsActifs("copropriete", "BE")).not.toContain("immatriculationCopro");
+    expect(champsActifs("particulier", "RO")).not.toContain("identifiantEntreprise");
   });
 });

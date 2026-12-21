@@ -32,14 +32,24 @@ pub async fn creer_reglement(db: State<'_, Db>, saisie: SaisieReglement) -> Resu
     repo::creer(&mut *db.connexion()?, saisie)
 }
 
+/// Nouvelle répartition sur les factures (et remarque, acompte rattaché) : ce qui a été reçu ne
+/// change pas.
 #[tauri::command]
-pub async fn modifier_reglement(db: State<'_, Db>, id: i64, saisie: SaisieReglement) -> Resultat<ReglementDetail> {
-    repo::modifier(&mut *db.connexion()?, id, saisie)
+pub async fn repartir_reglement(db: State<'_, Db>, id: i64, saisie: SaisieReglement) -> Resultat<ReglementDetail> {
+    repo::repartir(&mut *db.connexion()?, id, saisie)
 }
 
+/// Annule le règlement (erreur de saisie, avec le motif) et le remplace par la saisie ; renvoie
+/// le nouveau règlement.
 #[tauri::command]
-pub async fn supprimer_reglement(db: State<'_, Db>, id: i64) -> Resultat<()> {
-    repo::supprimer(&mut *db.connexion()?, id)
+pub async fn corriger_reglement(db: State<'_, Db>, id: i64, saisie: SaisieReglement, motif: Option<String>) -> Resultat<ReglementDetail> {
+    repo::corriger(&mut *db.connexion()?, id, saisie, motif)
+}
+
+/// Annule un règlement saisi par erreur, avec un motif : il reste, ne compte plus.
+#[tauri::command]
+pub async fn annuler_reglement(db: State<'_, Db>, id: i64, motif: Option<String>) -> Resultat<ReglementDetail> {
+    repo::annuler(&mut *db.connexion()?, id, motif)
 }
 
 /// Échéances restant à payer : de tous les clients (factures non payées) ou d'un seul (saisie
@@ -141,9 +151,10 @@ pub async fn creer_remboursement(db: State<'_, Db>, saisie: SaisieRemboursement)
     remboursements::creer(&mut *db.connexion()?, saisie)
 }
 
+/// Annule un remboursement saisi par erreur, avec un motif : le crédit redevient libre.
 #[tauri::command]
-pub async fn supprimer_remboursement(db: State<'_, Db>, id: i64) -> Resultat<()> {
-    remboursements::supprimer(&mut *db.connexion()?, id)
+pub async fn annuler_remboursement(db: State<'_, Db>, id: i64, motif: Option<String>) -> Resultat<RemboursementResume> {
+    remboursements::annuler(&mut *db.connexion()?, id, motif)
 }
 
 // --- Relevés et états (étape 6D) ---------------------------------------------------------------

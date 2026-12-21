@@ -35,7 +35,8 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<RemboursementResume>> {
                     SELECT coalesce(av.numero, rg.numero) AS n FROM affectations a
                       LEFT JOIN documents_vente av ON av.id = a.avoir_id
                       LEFT JOIN reglements_clients rg ON rg.id = a.reglement_id
-                     WHERE a.remboursement_id = r.id AND a.annulee_le IS NULL ORDER BY a.id))
+                     WHERE a.remboursement_id = r.id AND (a.annulee_le IS NULL OR r.date_rejet IS NOT NULL) ORDER BY a.id)),
+                r.date_rejet IS NOT NULL, r.motif_rejet
            FROM reglements_clients r
            JOIN clients c ON c.id = r.client_id
            JOIN moyens_paiement m ON m.code = r.moyen
@@ -49,6 +50,7 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<RemboursementResume>> {
         .query_map([], |r| {
             let date: String = r.get(2)?;
             let credits: Option<String> = r.get(12)?;
+            let annule: bool = r.get(13)?;
             Ok(RemboursementResume {
                 id: r.get(0)?,
                 numero: r.get(1)?,
@@ -64,14 +66,16 @@ pub fn lister(conn: &Connection) -> Resultat<Vec<RemboursementResume>> {
                 reference: r.get(10)?,
                 remarque: r.get(11)?,
                 credits: credits.map(|c| c.split(", ").map(String::from).collect()).unwrap_or_default(),
+                annule,
+                motif_annulation: r.get(14)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    // Supprimable tant que son exercice est ouvert.
+    // Annulable tant qu'il ne l'est pas et que son exercice est ouvert.
     Ok(liste
         .into_iter()
         .map(|mut r| {
-            r.modifiable = exercices::verifier_ouvert(conn, "date", &r.date).is_ok();
+            r.modifiable = !r.annule && exercices::verifier_ouvert(conn, "date", &r.date).is_ok();
             r
         })
         .collect())
@@ -161,21 +165,40 @@ pub fn creer(conn: &mut Connection, s: SaisieRemboursement) -> Resultat<Rembours
             "credits": s.credits.iter().map(|c| json!({ "type": c.type_credit, "id": c.id, "montant": c.montant })).collect::<Vec<_>>(),
         })),
     )?;
+    crate::conformite::sceller_reglement(&tx, id)?;
     tx.commit()?;
     lister(conn)?.into_iter().find(|r| r.id == id).ok_or_else(|| AppError::base(tr!("Remboursement introuvable.")))
 }
 
-/// Supprime un remboursement (erreur de saisie) : le crédit redevient libre.
-pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
-    let ligne: Option<(String, String)> = conn
-        .query_row("SELECT numero, date FROM reglements_clients WHERE id = ?1 AND sens = 'remboursement'", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+/// Annule un remboursement saisi par erreur, avec un motif : il reste en base et ne compte plus
+/// (comme s'il n'avait jamais été fait), le crédit redevient libre, son numéro n'est jamais
+/// réattribué.
+pub fn annuler(conn: &mut Connection, id: i64, motif: Option<String>) -> Resultat<RemboursementResume> {
+    let ligne: Option<(String, String, Option<String>)> = conn
+        .query_row("SELECT numero, date, date_rejet FROM reglements_clients WHERE id = ?1 AND sens = 'remboursement'", [id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })
         .optional()?;
-    let Some((numero, date)) = ligne else { return erreur("id", tr!("Remboursement introuvable.")) };
+    let Some((numero, date, annule)) = ligne else { return erreur("id", tr!("Remboursement introuvable.")) };
+    if annule.is_some() {
+        return erreur("id", tr!("Ce remboursement est déjà annulé."));
+    }
     exercices::verifier_ouvert(conn, "date", &date)?;
+    let motif = match texte(motif) {
+        Some(m) if m.chars().count() <= 500 => m,
+        Some(_) => return erreur("motif", tr!("Le motif fait 500 caractères au plus.")),
+        None => return erreur("motif", tr!("Indiquez le motif.")),
+    };
     let tx = conn.transaction()?;
-    tx.execute("DELETE FROM affectations WHERE remboursement_id = ?1", [id])?;
-    tx.execute("DELETE FROM reglements_clients WHERE id = ?1", [id])?;
-    audit::tracer(&tx, "remboursement", id, ActionAudit::Suppression, Some(&json!({ "numero": numero, "date": date })))?;
+    super::repo::annuler_affectations(&tx, "remboursement_id = ?2", id, None)?;
+    tx.execute(
+        "UPDATE reglements_clients SET date_rejet = date, motif_rejet = ?1, nature_rejet = 'erreur',
+                rejet_enregistre_le = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), modifie_le = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+          WHERE id = ?2",
+        params![motif, id],
+    )?;
+    audit::tracer(&tx, "remboursement", id, ActionAudit::Modification, Some(&json!({ "action": "annuler", "numero": numero, "date": date, "motif": motif })))?;
+    crate::conformite::sceller_annulation(&tx, id)?;
     tx.commit()?;
-    Ok(())
+    lister(conn)?.into_iter().find(|r| r.id == id).ok_or_else(|| AppError::base(tr!("Remboursement introuvable.")))
 }

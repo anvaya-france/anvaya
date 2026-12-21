@@ -31,8 +31,8 @@ The filter field (« Filtrer le menu… ») searches group, section and entry la
 | | Échanges | Exports et imports (`/exports-comptables`, phase 10F) |
 | | États | Balance âgée (`/balance-agee`), E-reporting (`/e-reporting`, phase 12), Écritures (`/ecritures`, phase 10A), Consultation de compte (`/consultation-compte`), Grand livre (`/grand-livre`), Balance (`/balance`), Journaux (`/journaux-comptables`) (phase 10C) |
 | | Paramétrage | Plan comptable, Journaux, Catégories comptables (`/structure/...`) |
-| **Paramètres** | | Préférences (`/parametres`), Modèles d'email, Commerciaux (`/structure/...`), Sauvegarde (`/sauvegarde`), Sociétés (`/societes`, phase 14A, [societes.md](societes.md)) |
-| **Aide** | | Formules de calcul, Support, Informations |
+| **Paramètres** | | Préférences (`/parametres`), Modèles d'email, Commerciaux (`/structure/...`), Sauvegarde (`/sauvegarde`, [sauvegarde.md](sauvegarde.md)), Sociétés (`/societes`, phase 14A, [societes.md](societes.md)) |
+| **Aide** | | Formules de calcul, Support, Informations, Conformité |
 | **En test** | | Grille de lignes (development builds only) |
 
 Some screens have no menu entry because a button on another screen opens them: a new cheque slip (`/remises-cheques/nouvelle`, from « Remettre en banque », the slips list or « + Nouveau »), the credits to refund (`/remboursements/a-faire`, link « À rembourser » on Remboursements), every « nouveau » form, and every record page. The menu highlights the entry whose route is the longest prefix of the current address, so these pages light up their parent entry.

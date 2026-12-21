@@ -169,7 +169,10 @@ export interface ReglementResume {
   reference: string | null;
   documentLieNumero: string | null;
   factures: string[];
+  /** Ne compte plus : rejeté (impayé) ou annulé (erreur de saisie). */
   rejete: boolean;
+  /** Annulé pour une erreur de saisie : il n'a jamais compté. */
+  annule: boolean;
   dateRejet: string | null;
   /** Chèque : tireur, banque du chèque, date avant laquelle il ne se remet pas en banque. */
   tireur: string | null;
@@ -198,8 +201,17 @@ export interface ReglementDetail extends ReglementResume {
   documentLieId: number | null;
   remarque: string | null;
   affectations: AffectationReglement[];
+  /** Motif du rejet ou de l'annulation. */
   motifRejet: string | null;
-  /** Modifiable ou supprimable (pas rejeté, pas remis en banque, exercice ouvert). */
+  /** Quand le rejet ou l'annulation a été saisi (UTC). */
+  rejetEnregistreLe: string | null;
+  /** Règlement annulé que celui-ci corrige. */
+  remplaceId: number | null;
+  remplaceNumero: string | null;
+  /** Règlement qui corrige celui-ci (annulé). */
+  remplaceParId: number | null;
+  remplaceParNumero: string | null;
+  /** Peut encore être corrigé ou annulé (pas rejeté, pas remis en banque, exercice ouvert). */
   modifiable: boolean;
   /** Sa répartition sur les factures peut changer, même remis en banque. */
   affectable: boolean;
@@ -297,6 +309,10 @@ export interface RemboursementResume {
   reference: string | null;
   credits: string[];
   remarque: string | null;
+  /** Annulé (erreur de saisie) : le crédit est redevenu libre. */
+  annule: boolean;
+  motifAnnulation: string | null;
+  /** Peut encore être annulé. */
   modifiable: boolean;
 }
 
@@ -308,7 +324,7 @@ export const MOYENS_REMBOURSEMENT: readonly { code: string; libelle: string }[] 
 ];
 
 /** État d'un chèque reçu. */
-export type EtatCheque = "a_remettre" | "differe" | "en_preparation" | "remis" | "rejete";
+export type EtatCheque = "a_remettre" | "differe" | "en_preparation" | "remis" | "rejete" | "annule";
 
 export const INFO_CHEQUE: Record<EtatCheque, InfoEtat> = {
   a_remettre: { libelle: $localize`:accord avec « chèque »|État d'un chèque reçu, pas encore remis en banque:À remettre`, ...ambre },
@@ -316,6 +332,20 @@ export const INFO_CHEQUE: Record<EtatCheque, InfoEtat> = {
   en_preparation: { libelle: $localize`:État d'un chèque reçu:Sur un bordereau en préparation`, ...bleu },
   remis: { libelle: $localize`:accord avec « chèque »|État d'un chèque reçu:Remis en banque`, ...vert },
   rejete: { libelle: $localize`:accord avec « chèque »|État d'un chèque reçu, refusé par la banque:Rejeté`, ...rouge },
+  annule: { libelle: $localize`:accord avec « chèque »|État d'un chèque saisi par erreur, annulé:Annulé`, ...gris },
+};
+
+/** État d'un encaissement dans la liste : en vigueur, rejeté (impayé), annulé (erreur de saisie). */
+export type EtatReglement = "valable" | "rejete" | "annule";
+
+export function etatReglement(r: Pick<ReglementResume, "rejete" | "annule">): EtatReglement {
+  return r.annule ? "annule" : r.rejete ? "rejete" : "valable";
+}
+
+export const INFO_REGLEMENT: Record<EtatReglement, InfoEtat> = {
+  valable: { libelle: $localize`:accord avec « règlement »|État d'un règlement en vigueur:Enregistré`, ...vert },
+  rejete: { libelle: $localize`:accord avec « règlement »|État d'un règlement impayé:Rejeté`, ...rouge },
+  annule: { libelle: $localize`:accord avec « règlement »|État d'un règlement saisi par erreur:Annulé`, ...gris },
 };
 
 // --- États (étape 6D) : relevé, situation, balance âgée, débiteurs, à une date ----------------

@@ -452,7 +452,11 @@ pub fn modele(conn: &Connection, d: &DocumentDetail, e: &EmetteurFige) -> Result
     // Acheteur.
     let mut acheteur = Party::new(d.client_nom.clone(), adresse(cx.adresse_facturation.as_ref(), Qui::Client)?);
     let siren_client = siren(d.client_siret.as_deref());
-    acheteur.legal_registration = siren_client.clone().map(|v| Identifier::schemed(v, "0002"));
+    // SIREN (schéma 0002) en France ; ailleurs, le numéro du pays sans schéma (BT-47-1 facultatif).
+    acheteur.legal_registration = siren_client
+        .clone()
+        .map(|v| Identifier::schemed(v, "0002"))
+        .or_else(|| texte(d.client_identifiant.as_ref()).map(Identifier::new));
     acheteur.vat_identifier = texte(d.client_tva.as_ref());
     acheteur.electronic_address = match (&siren_client, texte(cx.client_email.as_ref())) {
         (Some(v), _) => Identifier::eas(v.clone(), "0225").ok(),

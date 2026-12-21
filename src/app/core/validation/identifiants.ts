@@ -1,5 +1,7 @@
 import { ValidatorFn } from "@angular/forms";
 
+import { estPaysFrance } from "../pays/pays";
+
 /*
  * Contrôle des identifiants (SIRET, TVA, RNA, APE, IBAN, BIC, ICS, email, code postal).
  * Miroir de src-tauri/src/commun/identifiants.rs, pour signaler les erreurs dès la saisie ;
@@ -32,9 +34,9 @@ export function tvaFr(siren: string): string | null {
   return `FR${String(cle).padStart(2, "0")}${siren}`;
 }
 
+/** Le pays (code « FR », nom « France » ou vide) désigne-t-il la France ? */
 export function estFrance(pays: string | null | undefined): boolean {
-  const p = (pays ?? "").trim().toLowerCase();
-  return p === "" || p === "france";
+  return estPaysFrance(pays);
 }
 
 export const siretValidator: ValidatorFn = (c) => {

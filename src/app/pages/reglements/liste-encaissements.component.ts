@@ -3,7 +3,7 @@ import { Router, RouterLink } from "@angular/router";
 
 import { euros } from "../../core/calcul/calcul";
 import { versErreurApp } from "../../core/commande";
-import { ReglementResume } from "../../core/reglements/reglements.model";
+import { INFO_REGLEMENT, ReglementResume, etatReglement } from "../../core/reglements/reglements.model";
 import { ReglementsService } from "../../core/reglements/reglements.service";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
@@ -49,6 +49,17 @@ import { PageHeaderComponent } from "../../shared/page-header.component";
       <ng-template appCellule="numero" let-r>
         <a [routerLink]="['/encaissements', r.id]" class="font-mono text-sm font-medium text-zinc-900 hover:underline" data-reglement-lien (click)="$event.stopPropagation()">{{ r.numero }}</a>
       </ng-template>
+      <ng-template appCellule="etat" let-r>
+        @let info = infoDe(r);
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset"
+          [class]="info.badge"
+          [attr.data-etat-reglement]="etat(r)"
+        >
+          <span class="size-1.5 rounded-full" [class]="info.point"></span>
+          {{ info.libelle }}
+        </span>
+      </ng-template>
       <ng-template appCellule="client" let-r>
         <p class="font-medium text-zinc-900">{{ r.clientNom }}</p>
         @if (r.documentLieNumero) {
@@ -75,6 +86,8 @@ export class ListeEncaissementsComponent {
   protected readonly chargement = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly cle = (r: ReglementResume) => r.id;
+  protected readonly etat = etatReglement;
+  protected readonly infoDe = (r: ReglementResume) => INFO_REGLEMENT[etatReglement(r)];
 
   protected readonly colonnes: ColonneListe<ReglementResume>[] = [
     { id: "date", libelle: $localize`:Colonne:Date`, type: "date", valeur: (r) => r.date, largeur: "w-28" },
@@ -86,13 +99,18 @@ export class ListeEncaissementsComponent {
     { id: "factures", libelle: $localize`:Colonne:Factures réglées`, valeur: (r) => r.factures.join(", ") },
     { id: "montant", libelle: $localize`:Colonne:Montant`, type: "montant", valeur: (r) => euros(r.montant), total: true, largeur: "w-32" },
     { id: "libre", libelle: $localize`:Colonne, part d'un règlement affectée à aucune facture:Non affecté`, type: "montant", valeur: (r) => euros(r.libre), total: true, largeur: "w-32" },
+    { id: "etat", libelle: $localize`:Colonne:État`, type: "statut", valeur: (r) => etatReglement(r), texte: (r) => this.infoDe(r).libelle, largeur: "w-32" },
   ];
 
   protected readonly filtres: FiltreRapide<ReglementResume>[] = [
-    { id: "tous", libelle: $localize`:accord avec « règlement »|Filtre qui montre tous les règlements:Tous`, filtre: () => true },
+    // Par défaut, ce qui compte : les totaux ne mêlent pas les règlements rejetés ou annulés.
+    { id: "valables", libelle: $localize`:accord avec « règlement »|Filtre, règlements ni rejetés ni annulés:En vigueur`, filtre: (r) => !r.rejete },
     { id: "non_affectes", libelle: $localize`:accord avec « règlement »|Filtre, règlements pas entièrement affectés:Non affectés`, filtre: (r) => r.libre > 0 },
     { id: "acomptes", libelle: $localize`:Filtre, règlements versés en acompte:Acomptes`, filtre: (r) => !!r.documentLieNumero },
     { id: "cheques", libelle: $localize`:Filtre, règlements par chèque:Chèques`, filtre: (r) => r.moyen === "cheque" },
+    { id: "rejetes", libelle: $localize`:accord avec « règlement »|Filtre, règlements impayés:Rejetés`, filtre: (r) => r.rejete && !r.annule },
+    { id: "annules", libelle: $localize`:accord avec « règlement »|Filtre, règlements saisis par erreur et annulés:Annulés`, filtre: (r) => r.annule },
+    { id: "tous", libelle: $localize`:accord avec « règlement »|Filtre qui montre tous les règlements:Tous`, filtre: () => true },
   ];
 
   constructor() {

@@ -1,5 +1,6 @@
 // Fournisseurs : création (adresse d'enlèvement, contact), compte de charge contrôlé,
-// SIRET partagé avec un client, fiche avec onglets, modification tracée, archivage.
+// SIRET partagé avec un client, fiche avec onglets, modification tracée, archivage ; un
+// fournisseur allemand (numéro du registre à la place du SIRET), sans l'enregistrer.
 import { pause } from "../cdp.mjs";
 
 async function enregistrer(page) {
@@ -76,4 +77,26 @@ export default async function (page, { verifier, capture }) {
     () => verifier("fournisseur restauré", true),
     (e) => verifier("fournisseur restauré", false, e.message),
   );
+
+  // Fournisseur allemand : pays tapé en entier, Handelsregisternummer à la place du SIRET.
+  await page.aller("/fournisseurs/nouveau");
+  await page.attendre(`document.querySelector('#raisonSociale')`);
+  await page.saisir("#pays", "Allemagne");
+  await pause(200);
+  const allemand = await page.js(`(() => {
+    const id = document.querySelector('#identifiantEntreprise');
+    return {
+      pays: document.querySelector('#pays').value,
+      siret: !!document.querySelector('#siret'),
+      aide: id?.closest('app-champ')?.querySelector('.champ-aide')?.textContent.trim() ?? null,
+      forme: document.querySelector('#formeJuridique')?.tagName,
+      adresse: document.querySelector('[data-pays-adresse]')?.textContent.trim(),
+    };
+  })()`);
+  verifier(
+    "Allemagne : numéro du registre à la place du SIRET",
+    allemand.pays === "Allemagne" && !allemand.siret && allemand.aide?.includes("Handelsregisternummer") && allemand.forme === "INPUT" && allemand.adresse === "Allemagne",
+    JSON.stringify(allemand),
+  );
+  await capture("fournisseur-allemand");
 }

@@ -782,7 +782,7 @@ impl<'a> Calcul<'a> {
         let cle = format!("{}:{}", nature.as_str(), p.affectation_id);
         let transmise = self.declarees.get(&cle).is_some_and(|d| d.transmise);
         if p.annulee_le.is_some() && !transmise {
-            // Rejeté avant d'être déclaré : rien à déclarer.
+            // Rejeté ou annulé avant d'être déclaré : rien à déclarer.
             return Ok(Vec::new());
         }
         // Le statut « Encaissée » suit la transmission de la facture.
@@ -835,6 +835,9 @@ impl<'a> Calcul<'a> {
         e.reglement = Some(p.reglement.clone());
         elements.push(e);
         if let Some(annule_le) = &p.annulee_le {
+            // Annulée à sa propre date (règlement annulé, répartition corrigée) : la régularisation
+            // se déclare le jour de la correction.
+            let annule_le = if annule_le.as_str() <= p.date_affectation.as_str() { p.annulation_saisie.as_ref().unwrap_or(annule_le) } else { annule_le };
             let negatifs: Vec<MontantTaux> = montants.iter().map(|m| MontantTaux { taux: m.taux, base_ht: -m.base_ht, tva: -m.tva, ttc: -m.ttc }).collect();
             let cle_annulation = format!("{cle}:annulation");
             let d = donnees(&negatifs, annule_le);
@@ -845,7 +848,7 @@ impl<'a> Calcul<'a> {
             if nature == NatureDeclaration::Encaissee {
                 r.etat = EtatDeclaration::ARegulariser;
                 r.motif = Some(crate::tr!(
-                    "Règlement {reglement} rejeté après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable.",
+                    "Règlement {reglement} rejeté ou annulé après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable.",
                     reglement = p.reglement
                 ));
             }
@@ -864,6 +867,9 @@ struct Encaissement {
     /// Date de l'encaissement ; un chèque : la date de sa remise en banque validée.
     date_paiement: Option<String>,
     annulee_le: Option<String>,
+    /// Date de l'affectation, et jour où son annulation a été saisie.
+    date_affectation: String,
+    annulation_saisie: Option<String>,
 }
 
 /// Identifiant Super PDP de la facture transmise dans cet environnement.
@@ -901,7 +907,11 @@ pub fn elements(conn: &Connection, environnement: &str, portee: Portee<'_>) -> R
     }
     let (filtre_documents, filtre_paiements) = match portee {
         // i18n-ignorer : SQL
-        Portee::Periode(..) => ("d.date BETWEEN ?1 AND ?2", "(coalesce(CASE WHEN r.moyen = 'cheque' THEN rc.date END, r.date) BETWEEN ?1 AND ?2 OR a.annulee_le BETWEEN ?1 AND ?2)"),
+        Portee::Periode(..) => (
+            "d.date BETWEEN ?1 AND ?2",
+            "(coalesce(CASE WHEN r.moyen = 'cheque' THEN rc.date END, r.date) BETWEEN ?1 AND ?2 OR a.annulee_le BETWEEN ?1 AND ?2
+              OR date(a.annulation_enregistree_le, 'localtime') BETWEEN ?1 AND ?2)",
+        ),
         Portee::Document(_) => ("d.id = ?1", "e.document_id = ?1"),
         Portee::DocumentAchat(_) => return Ok(elements),
     };
@@ -921,7 +931,7 @@ pub fn elements(conn: &Connection, environnement: &str, portee: Portee<'_>) -> R
     let mut stmt = conn.prepare(&format!(
         "SELECT a.id, e.document_id, r.numero, r.date,
                 CASE WHEN r.moyen <> 'cheque' THEN r.date WHEN rc.etat = 'validee' THEN rc.date END,
-                a.annulee_le
+                a.annulee_le, a.date, date(a.annulation_enregistree_le, 'localtime')
            FROM affectations a
            JOIN echeances_clients e ON e.id = a.echeance_id
            JOIN reglements_clients r ON r.id = a.reglement_id
@@ -939,6 +949,8 @@ pub fn elements(conn: &Connection, environnement: &str, portee: Portee<'_>) -> R
                 date_reglement: r.get(3)?,
                 date_paiement: r.get(4)?,
                 annulee_le: r.get(5)?,
+                date_affectation: r.get(6)?,
+                annulation_saisie: r.get(7)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;

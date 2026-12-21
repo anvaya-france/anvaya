@@ -2,6 +2,7 @@
 
 use rusqlite::{named_params, params, Connection};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use tauri::State;
 
 use super::comptes::verifier_compte;
@@ -155,6 +156,11 @@ pub fn enregistrer(conn: &Connection, saisie: SaisieTaux) -> Resultat<i64> {
                     ":categorie": categorie, ":motif": motif,
                 },
             )?;
+            crate::conformite::sceller_reglage(
+                conn,
+                "taux_tva",
+                json!({ "id": id, "libelle": libelle, "taux": saisie.taux, "ancienTaux": ancien, "actif": saisie.actif, "categorie": categorie }),
+            )?;
             Ok(id)
         }
         None => {
@@ -168,7 +174,9 @@ pub fn enregistrer(conn: &Connection, saisie: SaisieTaux) -> Resultat<i64> {
                     ":categorie": categorie, ":motif": motif,
                 },
             )?;
-            Ok(conn.last_insert_rowid())
+            let id = conn.last_insert_rowid();
+            crate::conformite::sceller_reglage(conn, "taux_tva", json!({ "id": id, "libelle": libelle, "taux": saisie.taux, "actif": saisie.actif, "categorie": categorie }))?;
+            Ok(id)
         }
     }
 }
@@ -199,6 +207,7 @@ pub fn supprimer(conn: &Connection, id: i64) -> Resultat<()> {
         return erreur("id", tr!("Ce taux est utilisé (clients, catégories comptables, catalogue ou documents) : désactivez-le plutôt."));
     }
     conn.execute("DELETE FROM taux_tva WHERE id = ?1", params![id])?;
+    crate::conformite::sceller_reglage(conn, "taux_tva", json!({ "id": id, "supprime": true, "libelle": taux.libelle, "taux": taux.taux }))?;
     Ok(())
 }
 

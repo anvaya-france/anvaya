@@ -372,6 +372,7 @@ pub fn mentions_manquantes(s: &Societe) -> Vec<MentionManquante> {
 pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Societe, configuree: Option<bool>) -> Resultat<()> {
     let s = nettoyer(saisie);
     valider(&s)?;
+    let avant = serde_json::to_value(lire(tx)?).ok();
     tx.execute(
         "UPDATE societe SET
             forme_juridique = :forme_juridique, raison_sociale = :raison_sociale,
@@ -427,7 +428,18 @@ pub(crate) fn enregistrer_dans(tx: &Transaction<'_>, saisie: Societe, configuree
             rusqlite::params![ordre as i64, q.nom, q.numero, q.domaine, q.valide_jusqu_au],
         )?;
     }
-    audit::tracer(tx, "societe", 1, ActionAudit::Modification, Some(&json!({ "nom": s.raison_sociale })))
+    audit::tracer(tx, "societe", 1, ActionAudit::Modification, Some(&json!({ "nom": s.raison_sociale })))?;
+    // L'identité de la société figure sur chaque facture : un changement est scellé.
+    let apres = serde_json::to_value(lire(tx)?).ok();
+    if avant != apres {
+        let empreinte = apres.as_ref().map(|v| crate::impression::fichiers::empreinte(crate::conformite::scellement::canonique(v).as_bytes()));
+        crate::conformite::sceller_reglage(
+            tx,
+            "societe",
+            json!({ "raisonSociale": s.raison_sociale, "siret": s.siret, "tvaIntracom": s.tva_intracom, "regimeTva": s.regime_tva, "empreinte": empreinte }),
+        )?;
+    }
+    Ok(())
 }
 
 pub fn enregistrer(conn: &mut Connection, saisie: Societe) -> Resultat<Societe> {

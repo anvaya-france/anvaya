@@ -91,6 +91,9 @@ pub enum CoteAdresse {
     #[default]
     Droite,
     Gauche,
+    /// Fenêtre à droite, l'entreprise en face, à gauche sur la même ligne (intitulés
+    /// « Émetteur » et « Client » au-dessus des deux blocs).
+    Face,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -449,6 +452,8 @@ pub struct StyleImprime {
     pub nom_emetteur: bool,
     pub titre_accent: bool,
     pub adresse_gauche: bool,
+    /// Entreprise et destinataire face à face, sur la même ligne.
+    pub entete_face: bool,
     pub entete_tableau: EnteteTableau,
     pub zebre: bool,
     pub quadrillage: Quadrillage,
@@ -504,6 +509,7 @@ pub fn style(r: &ReglagesModele, charte: &SaisieCharte, labels: Vec<String>) -> 
         nom_emetteur: r.nom_emetteur,
         titre_accent: r.titre_couleur,
         adresse_gauche: r.adresse == CoteAdresse::Gauche,
+        entete_face: r.adresse == CoteAdresse::Face,
         entete_tableau: r.entete_tableau,
         zebre: r.zebre,
         quadrillage: r.quadrillage,

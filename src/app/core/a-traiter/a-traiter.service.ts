@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from "@angular/core";
 
 import { AchatsService } from "../achats/achats.service";
 import { baseDisponible } from "../commande";
+import { ConformiteService } from "../conformite/conformite.service";
 import { MiseAJourService } from "../mise-a-jour/mise-a-jour.service";
 import { ParametresService } from "../parametres/parametres.service";
 import { PdpService } from "../pdp/pdp.service";
@@ -18,6 +19,7 @@ const VIDE: Comptes = {
   aTransmettre: null,
   refusPlateforme: null,
   devisExpires: null,
+  exercicesSansArchive: null,
 };
 
 /** Relu au plus toutes les 30 s en naviguant ; toujours à l'ouverture du panneau. */
@@ -31,6 +33,7 @@ export class ATraiterService {
   private readonly pdp = inject(PdpService);
   private readonly ventes = inject(VentesService);
   private readonly parametres = inject(ParametresService);
+  private readonly conformite = inject(ConformiteService);
 
   private readonly comptes = signal<Comptes>(VIDE);
   private derniere = 0;
@@ -59,12 +62,13 @@ export class ATraiterService {
 
   private async lire(): Promise<void> {
     // Une source illisible (module pas encore configuré, erreur) est simplement ignorée.
-    const [relances, echeances, recues, suivi, tableau] = await Promise.allSettled([
+    const [relances, echeances, recues, suivi, tableau, archives] = await Promise.allSettled([
       this.relances.aFaire(),
       this.achats.echeancesOuvertes(),
       this.pdp.listerRecues(),
       this.pdp.listerATransmettre(),
       this.ventes.tableauDeBord(),
+      this.conformite.exercicesSansArchive(),
     ]);
     const lu = <T, R>(r: PromiseSettledResult<T>, f: (v: T) => R): R | null => (r.status === "fulfilled" ? f(r.value) : null);
     this.comptes.set({
@@ -74,6 +78,7 @@ export class ATraiterService {
       aTransmettre: lu(suivi, (s) => s.factures.filter((f) => f.etat === "non_transmise" && f.obligatoire && !f.annulee).length),
       refusPlateforme: lu(suivi, (s) => s.factures.filter((f) => (f.etat === "refusee" || f.etat === "rejetee") && !f.annulee).length),
       devisExpires: lu(tableau, (t) => t.devisExpires),
+      exercicesSansArchive: lu(archives, (a) => a.length),
     });
   }
 }

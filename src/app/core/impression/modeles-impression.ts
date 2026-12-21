@@ -6,7 +6,8 @@ import { Apercu } from "./impression.service";
 /** Réglages d'un modèle d'impression (`src-tauri/src/impression/modeles.rs`). */
 export type PositionLogo = "dessus" | "cote";
 export type TailleLogo = "petit" | "moyen" | "grand";
-export type CoteAdresse = "droite" | "gauche";
+/** Fenêtre de l'enveloppe ; « face » : fenêtre à droite, l'entreprise en face sur la même ligne. */
+export type CoteAdresse = "droite" | "gauche" | "face";
 export type EnteteTableau = "plein" | "clair" | "filet";
 export type Quadrillage = "lignes" | "complet" | "aucun";
 export type TailleTexte = "petite" | "normale" | "grande";

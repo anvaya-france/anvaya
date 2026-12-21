@@ -11,6 +11,14 @@
 
   <div class="flex min-w-0 flex-1 flex-col">
     <app-topbar (menuToggle)="sidebarOpen.set(true)" />
+    @if (alerteConformite(); as alerte) {
+      <div class="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800" role="alert" data-conformite="bandeau">
+        <span>{{ alerte }}</span>
+        <a routerLink="/conformite" class="font-medium underline" i18n="Lien du bandeau d'alerte vers la page Conformité">Voir la conformité</a>
+      </div>
+    } @else if (noteConformite(); as note) {
+      <div class="border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-xs text-amber-900" role="note" data-conformite="note">{{ note }}</div>
+    }
 
     <main #main class="relative flex-1 overflow-y-auto">
       <!-- Pages « plein écran » (route data `pleinEcran`) : toute la largeur, sans marge, la page gère sa hauteur. -->

@@ -6,9 +6,9 @@
 use super::model::{SaisieClient, TypeClient};
 use crate::tr;
 use crate::commun::identifiants::{bic_valide, email_valide, iban_valide, rna_valide, siret_valide, verifier_tva};
-use crate::commun::saisie::{compact, email, texte};
+use crate::commun::saisie::{compact, email, est_france, texte};
 use crate::error::{AppError, Resultat};
-use crate::tiers::{adresses, contacts, TypeTiers};
+use crate::tiers::{adresses, contacts, identite, TypeTiers};
 
 /// Nettoie la saisie, retire les champs étrangers au type de client, puis valide.
 pub fn preparer(client: SaisieClient) -> Resultat<SaisieClient> {
@@ -42,13 +42,27 @@ fn nettoyer(mut c: SaisieClient) -> SaisieClient {
     c.immatriculation_copro = garder(t == Copropriete, compact(c.immatriculation_copro));
     c.syndic = garder(t == Copropriete, texte(c.syndic));
 
+    // Pays : hors de France, ni SIRET ni registres français, mais le numéro du pays. Absent :
+    // celui de l'adresse principale, sinon la France.
+    let pays = identite::nettoyer_pays(c.pays.or_else(|| c.adresse.as_ref().and_then(|a| a.pays.clone())));
+    let france = est_france(Some(&pays));
+    if !france {
+        c.siret = None;
+        c.rna = None;
+        c.immatriculation_copro = None;
+        c.code_service = None;
+    }
+    c.identifiant_entreprise = garder(!france && t != Particulier, identite::nettoyer_identifiant(c.identifiant_entreprise));
+
     // Coordonnées
     c.email = email(c.email);
     c.telephone = texte(c.telephone);
     c.mobile = texte(c.mobile);
     c.site_web = texte(c.site_web);
-    c.adresse = adresses::nettoyer_principale(c.adresse);
+    // L'adresse principale est dans le pays d'établissement.
+    c.adresse = adresses::nettoyer_principale(c.adresse).map(|a| adresses::Adresse { pays: Some(pays.clone()), ..a });
     c.autres_adresses = adresses::nettoyer_autres(c.autres_adresses);
+    c.pays = Some(pays);
     // Les contacts sont réservés aux personnes morales.
     c.contacts = if t == Particulier { Vec::new() } else { contacts::nettoyer(c.contacts) };
 
@@ -87,6 +101,8 @@ fn valider(c: &SaisieClient) -> Resultat<()> {
         }
         _ => {}
     }
+
+    identite::valider(TypeTiers::Client, c.pays.as_deref().unwrap_or("FR"), c.identifiant_entreprise.as_deref())?;
 
     if let Some(siret) = &c.siret {
         if siret.len() != 14 || !siret.bytes().all(|b| b.is_ascii_digit()) {
@@ -229,6 +245,52 @@ mod tests {
     }
 
     #[test]
+    fn identite_selon_le_pays() {
+        // Une SRL roumaine : forme en texte libre, CUI à la place du SIRET.
+        let mut srl = entreprise();
+        srl.pays = s("Roumanie");
+        srl.forme_juridique = s(" SRL ");
+        srl.siret = s("73282932000074");
+        srl.identifiant_entreprise = s(" RO   12345678 ");
+        srl.tva_intracom = s("ro12345678");
+        let c = preparer(srl).unwrap();
+        assert_eq!(c.pays.as_deref(), Some("RO"));
+        assert_eq!(c.forme_juridique.as_deref(), Some("SRL"));
+        assert_eq!(c.identifiant_entreprise.as_deref(), Some("RO 12345678"));
+        assert_eq!(c.tva_intracom.as_deref(), Some("RO12345678"));
+        assert!(c.siret.is_none(), "pas de SIRET hors de France");
+
+        // Hors de France, les registres français disparaissent.
+        let mut asso = entreprise();
+        asso.type_client = TypeClient::Association;
+        asso.pays = s("BE");
+        asso.rna = s("W751234567");
+        asso.identifiant_entreprise = s("0123.456.789");
+        let c = preparer(asso).unwrap();
+        assert!(c.rna.is_none());
+        assert_eq!(c.identifiant_entreprise.as_deref(), Some("0123.456.789"));
+
+        // En France, pas d'identifiant étranger ; sans pays : la France.
+        let mut francaise = entreprise();
+        francaise.identifiant_entreprise = s("J40/1234/2020");
+        let c = preparer(francaise).unwrap();
+        assert_eq!(c.pays.as_deref(), Some("FR"));
+        assert!(c.identifiant_entreprise.is_none());
+
+        // Un particulier à l'étranger n'a pas d'identifiant d'entreprise.
+        let particulier = SaisieClient { nom: s("Popescu"), pays: s("RO"), identifiant_entreprise: s("123"), ..Default::default() };
+        assert!(preparer(particulier).unwrap().identifiant_entreprise.is_none());
+
+        let mut inconnu = entreprise();
+        inconnu.pays = s("Atlantide");
+        assert_eq!(champ_en_erreur(preparer(inconnu)), "pays");
+        let mut mauvais = entreprise();
+        mauvais.pays = s("RO");
+        mauvais.identifiant_entreprise = s("RO#1");
+        assert_eq!(champ_en_erreur(preparer(mauvais)), "identifiantEntreprise");
+    }
+
+    #[test]
     fn contacts_nettoyes_avec_un_seul_principal() {
         let mut c = entreprise();
         c.contacts = vec![
@@ -251,9 +313,13 @@ mod tests {
         cp.adresse = Some(Adresse { code_postal: s("6900"), ..Default::default() });
         assert_eq!(champ_en_erreur(preparer(cp)), "adresse.codePostal");
 
+        // L'adresse principale prend le pays du client : un code postal belge est libre.
         let mut etranger = entreprise();
-        etranger.adresse = Some(Adresse { pays: s("Belgique"), code_postal: s("1000"), ..Default::default() });
-        assert!(preparer(etranger).is_ok());
+        etranger.pays = s("Belgique");
+        etranger.adresse = Some(Adresse { pays: s("France"), code_postal: s("1000"), ville: s("Bruxelles"), ..Default::default() });
+        let c = preparer(etranger).unwrap();
+        assert_eq!(c.pays.as_deref(), Some("BE"));
+        assert_eq!(c.adresse.unwrap().pays.as_deref(), Some("BE"));
 
         let mut mail = entreprise();
         mail.email = s("contact@exemple");

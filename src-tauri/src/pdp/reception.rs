@@ -933,7 +933,8 @@ pub fn fournisseur_propose(conn: &Connection, id: i64) -> Resultat<FournisseurPr
             ligne2: texte(&a["address_line2"]),
             code_postal: texte(&a["post_code"]),
             ville: texte(&a["city"]),
-            pays: pays::nom(&texte(&a["country_code"]).unwrap_or_else(|| "FR".into())),
+            // Code ISO, comme les pays des fiches (docs/tiers.md).
+            pays: texte(&a["country_code"]).map(|c| c.to_uppercase()).unwrap_or_else(|| "FR".into()),
         },
         iban: iban.filter(|i| iban_valide(i)),
         bic: bic.filter(|b| bic_valide(b)),

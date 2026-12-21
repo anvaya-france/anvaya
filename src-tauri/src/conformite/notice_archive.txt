@@ -1,0 +1,93 @@
+ARCHIVE FISCALE ANVAYA - NOTICE
+==============================
+
+Cette archive contient les ventes et les encaissements d'une période, tels que le logiciel
+anvaya les a enregistrés, ainsi que les preuves de leur inaltérabilité (article 286-I-3° bis du
+Code général des impôts ; BOI-TVA-DECLA-30-10-30, § 220 à § 250). Tous les fichiers sont dans
+des formats ouverts, en UTF-8 ; les montants sont en centimes d'euro, les taux de TVA en
+centièmes de pour cent (2000 = 20 %), les quantités en millièmes, les prix unitaires en
+dix-millièmes d'euro.
+
+Fichiers
+--------
+- manifeste.json : la société, la période (du, au), la date de génération, la version
+  d'anvaya, la clé publique qui signe, le premier et le dernier enregistrement du journal de la
+  période, et pour chaque fichier son nom, sa taille et son empreinte SHA-256.
+- manifeste.sig : la signature Ed25519, en hexadécimal, de l'empreinte SHA-256 du fichier
+  manifeste.json (les 64 caractères hexadécimaux, en minuscules, pris comme texte ASCII).
+- journal.jsonl : le journal scellé de la période, un enregistrement par ligne (JSON).
+- cles.csv : les clés publiques Ed25519 (hexadécimal) qui ont signé le journal.
+- ventes.csv : les factures et avoirs émis dans la période, avec leur contenu scellé.
+- reglements.csv : les règlements reçus et les remboursements de la période, avec leur rejet ou
+  leur annulation éventuels, et leur contenu scellé.
+- pdf/ : le PDF émis de chaque facture et avoir de la période (Factur-X).
+- totaux.json : les totaux de la période (chiffre d'affaires par taux de TVA, encaissements par
+  moyen de paiement), selon la date des pièces et selon la date d'enregistrement, et les totaux
+  perpétuels à la fin de la période.
+
+Le journal scellé
+-----------------
+Chaque ligne de journal.jsonl est un objet JSON avec : numero (1, 2, 3… sans trou), horodatage
+(UTC), type (facture, avoir, encaissement, remboursement, annulation, rejet, repartition,
+imputation, reglage, cloture, archive, restauration…), entite et entiteId (la pièce), contenu
+(ce qui est scellé), operateur, compte (Windows), poste (ordinateur), version et build
+d'anvaya, essai, totalVentes, totalVentesAbsolu, totalEncaissements, totalEncaissementsAbsolu
+(totaux perpétuels après l'enregistrement), precedente (empreinte de l'enregistrement
+précédent), empreinte, cle (clé publique) et signature.
+
+Vérifier un enregistrement :
+1. retirer les champs « empreinte » et « signature » de l'objet ;
+2. écrire le reste en JSON canonique : clés triées par ordre des octets UTF-8, à tous les niveaux,
+   sans aucun espace, chaînes échappées comme en JSON standard ;
+3. calculer le SHA-256 de ce texte (UTF-8) : il doit être égal au champ « empreinte »
+   (hexadécimal, minuscules) ;
+4. vérifier la signature Ed25519 (champ « signature », hexadécimal) du texte de l'empreinte
+   (64 caractères ASCII) avec la clé publique du champ « cle » ;
+5. vérifier que le champ « precedente » est l'empreinte de la ligne précédente (pour la première
+   ligne de l'archive : celle donnée par manifeste.json, « journal.premier.precedente », qui est
+   l'empreinte du dernier enregistrement de l'archive précédente, ou 64 zéros au tout début).
+
+Vérifier l'archive :
+1. calculer le SHA-256 de manifeste.json et vérifier la signature de manifeste.sig avec la clé
+   « cle » du manifeste ;
+2. pour chaque fichier listé dans le manifeste, recalculer son SHA-256 ;
+3. vérifier chaque enregistrement du journal comme ci-dessus.
+
+Outils
+------
+- Dans anvaya : Aide › Conformité › Archives fiscales › Vérifier une archive.
+- Sans anvaya : le script scripts/verifier-archive.mjs du code source d'anvaya (Node.js, sans
+  dépendance) fait ces contrôles : node verifier-archive.mjs <archive.zip>.
+- Ou tout outil standard : sha256sum, et une bibliothèque Ed25519 (OpenSSL 3, libsodium…).
+
+Une clé publique Ed25519 brute (32 octets) se convertit pour OpenSSL au format SubjectPublicKeyInfo
+en la préfixant des octets 302a300506032b6570032100.
+
+Horodatages chez des tiers (facultatif)
+---------------------------------------
+Si l'horodatage chez un tiers est activé (réglage de la société, Aide › Conformité), l'archive
+contient aussi :
+- horodatages.json : pour chaque jeton, le fichier, le numéro de l'enregistrement du journal
+  horodaté, son empreinte, le service (rfc3161 ou opentimestamps), l'adresse du service, l'état
+  (provisoire ou confirme) et la date attestée par le tiers ;
+- horodatages/<numero>-<id>-rfc3161.tsr : la réponse d'une autorité d'horodatage RFC 3161
+  (TimeStampResp, DER), par défaut FreeTSA (https://freetsa.org) ;
+- horodatages/<numero>-<id>.ots : une preuve OpenTimestamps (blockchain Bitcoin).
+
+Chaque jeton porte sur l'empreinte (champ « empreinte ») de l'enregistrement « numero » du
+journal ; il est lui-même scellé dans un enregistrement de type « horodatage » (champ
+« sha256Jeton » : le SHA-256 du fichier du jeton). Si le journal avait été réécrit, l'empreinte
+horodatée par le tiers ne serait plus celle de l'enregistrement.
+
+Vérifier un jeton RFC 3161 (OpenSSL) :
+1. lire la date et l'empreinte : openssl ts -reply -in <fichier>.tsr -text
+2. vérifier la signature de l'autorité, avec son certificat racine (pour FreeTSA :
+   https://freetsa.org/files/cacert.pem) :
+   openssl ts -verify -digest <empreinte> -sha256 -in <fichier>.tsr -CAfile cacert.pem
+
+Vérifier une preuve OpenTimestamps (client officiel, https://opentimestamps.org) :
+   ots info <fichier>.ots          (le détail de la preuve)
+   ots verify -d <empreinte> <fichier>.ots
+La preuve mène à la racine de Merkle d'un bloc Bitcoin ; sa hauteur figure dans la preuve, et
+l'heure du bloc date l'enregistrement. Une preuve « provisoire » attendait encore son bloc au
+moment de l'archive : sa version confirmée est dans l'archive suivante.

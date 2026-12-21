@@ -53,6 +53,8 @@ pub(crate) fn colonne(titre: impl Into<String>, largeur: Option<f64>, droite: bo
 pub(crate) fn rendre(conn: &rusqlite::Connection, modele: &str, donnees: Value, ident: &str, date: &str, langue: Langue) -> Resultat<(Vec<u8>, Vec<String>)> {
     let principal = format!("#import \"/modeles/{modele}.typ\": {modele}\n#{modele}(json(\"/donnees.json\"))\n");
     let mut donnees = donnees;
+    // Société d'essai : « FACTICE » sur ses états, lettres, bordereaux et documents d'achat.
+    crate::conformite::impression::marquer_essai(conn, langue, &mut donnees)?;
     if donnees.get("style").is_none_or(Value::is_null) {
         let habillage = crate::impression::modeles::habillage_charte(conn, langue)?;
         donnees["style"] = serde_json::to_value(&habillage.style).map_err(|e| AppError::base(e.to_string()))?;
@@ -194,7 +196,12 @@ pub fn bordereau(conn: &rusqlite::Connection, id: i64) -> Resultat<PdfPiece> {
         "sansNumero": tr!("Numéro attribué à la validation"),
         "date": format::date(langue, &d.resume.date),
         "references": references,
-        "destinataire": { "nom": banque, "lignes": domiciliation.as_deref().map(lignes).unwrap_or_default(), "attention": Value::Null },
+        "destinataire": {
+            "nom": banque,
+            "lignes": domiciliation.as_deref().map(lignes).unwrap_or_default(),
+            "attention": Value::Null,
+            "intitule": tr!(langue, sens = "intitulé du bloc d'adresse de la banque sur un bordereau imprimé"; "Banque"),
+        },
         "tableau": tableau,
         "signature": { "textes": d.remarque.as_deref().map(lignes).unwrap_or_default(), "cadre": tr!("Date et signature du remettant") },
     });

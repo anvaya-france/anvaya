@@ -8,13 +8,17 @@ import { choisirDossier, choisirFichierAEnregistrer, choisirFichierAOuvrir, nomF
 import { afficherDansLeDossier } from "../../core/externe";
 import { PreferencesService } from "../../core/preferences.service";
 import {
+  AnalyseRestauration,
+  EtatDestination,
   EtatGoogleDrive,
   InfoSauvegarde,
   InfosBase,
+  SauvegardeDistante,
   SauvegardeDrive,
   SauvegardeService,
   tailleLisible,
 } from "../../core/sauvegarde.service";
+import { DialogueDestinationComponent } from "../../shared/sauvegarde/dialogue-destination";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
 import { ActionsLigneDirective, CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
@@ -25,6 +29,7 @@ import { SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
 import { NotificationService } from "../../shared/ui/notifications";
 import { localeCourante } from "../../core/i18n/langue";
 import { DateAppPipe, formaterDate } from "../../core/i18n/dates";
+import { selonNombre } from "../../core/i18n/pluriel";
 
 const FILTRE_SAUVEGARDE = { name: $localize`Sauvegarde ${NOM_APPLICATION}:application:`, extensions: ["sqlite"] };
 const CLE_RESTAURATION = "anvaya.restauration";
@@ -52,6 +57,7 @@ const LIBELLES_ORIGINE: Record<string, string> = {
     CelluleDirective,
     ActionsLigneDirective,
     ListeVideDirective,
+    DialogueDestinationComponent,
   ],
   templateUrl: "./sauvegarde.component.html",
 })
@@ -85,6 +91,12 @@ export class SauvegardeComponent {
   protected readonly restaurationChiffree = signal<SauvegardeDrive | null>(null);
   protected readonly phraseRestaurationSaisie = signal("");
   protected readonly erreurRestaurationChiffree = signal<string | null>(null);
+
+  // --- Destinations hors site (FTPS, SFTP) ---
+  protected readonly destinations = signal<EtatDestination[]>([]);
+  protected readonly dialogueDestination = signal<{ existante: EtatDestination | null } | null>(null);
+  protected readonly distantes = signal<{ id: string; liste: SauvegardeDistante[] } | null>(null);
+  protected readonly destinationOccupee = signal(false);
 
   protected readonly cle = (s: InfoSauvegarde) => s.chemin;
   protected readonly colonnes: ColonneListe<InfoSauvegarde>[] = [
@@ -120,6 +132,7 @@ export class SauvegardeComponent {
       this.infos.set(infos);
       this.automatiques.set(automatiques);
       this.gdrive.set(etatDrive);
+      void this.chargerDestinations();
       if (etatDrive.connecte) {
         void this.chargerListeDrive();
       } else {
@@ -196,7 +209,124 @@ export class SauvegardeComponent {
     return this.executer(async () => {
       const chemin = await this.service.sauvegarderMaintenant();
       this.notifications.succes($localize`Sauvegarde automatique créée : ${nomFichier(chemin)}:fichier:`);
+      // Vers les serveurs FTPS ou SFTP, en arrière-plan (la copie attend s'ils ne répondent pas).
+      void this.service
+        .envoyerDestinationsEnAttente()
+        .then(() => this.chargerDestinations())
+        .catch((e) => console.error(e));
     });
+  }
+
+  // --- Destinations hors site ---
+
+  protected async chargerDestinations(): Promise<void> {
+    try {
+      this.destinations.set(await this.service.listerDestinations());
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected ouvrirDestination(existante: EtatDestination | null): void {
+    this.dialogueDestination.set({ existante });
+  }
+
+  protected async supprimerDestination(d: EtatDestination): Promise<void> {
+    const ok = await this.confirmation.confirmer({
+      titre: $localize`:Titre de la confirmation:Retirer « ${d.nom}:nom: » ?`,
+      message: $localize`:Avant de retirer une destination hors site:Plus rien ne partira vers ce serveur ; son mot de passe est retiré du coffre Windows. Les fichiers déjà envoyés y restent.`,
+      libelleConfirmer: $localize`:Bouton qui retire une destination:Retirer`,
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await this.service.supprimerDestination(d.id);
+      if (this.distantes()?.id === d.id) this.distantes.set(null);
+      await this.chargerDestinations();
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    }
+  }
+
+  protected async envoyerDestination(d: EtatDestination): Promise<void> {
+    this.destinationOccupee.set(true);
+    try {
+      const b = await this.service.envoyerDestination(d.id);
+      if (b.erreurs.length) this.notifications.erreur(b.erreurs.join(" "));
+      else this.notifications.succes($localize`:Envoi vers une destination hors site réussi:Envoyé vers « ${d.nom}:nom: ».`);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    } finally {
+      this.destinationOccupee.set(false);
+      await this.chargerDestinations();
+    }
+  }
+
+  protected async listerDistantes(d: EtatDestination): Promise<void> {
+    if (this.distantes()?.id === d.id) {
+      this.distantes.set(null);
+      return;
+    }
+    this.destinationOccupee.set(true);
+    try {
+      this.distantes.set({ id: d.id, liste: await this.service.listerDistantes(d.id) });
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+    } finally {
+      this.destinationOccupee.set(false);
+    }
+  }
+
+  /**
+   * Restaure une sauvegarde d'un serveur : comme pour Google Drive, la phrase secrète est demandée
+   * si le coffre de ce poste ne l'a pas, et un motif si des ventes ou des règlements seraient écartés.
+   */
+  protected async restaurerDepuisDestination(d: EtatDestination, nom: string): Promise<void> {
+    const ok = await this.confirmation.confirmer({
+      titre: $localize`:Titre de la confirmation:Restaurer cette sauvegarde ?`,
+      message: $localize`:Avant de restaurer une sauvegarde d'un serveur:Toutes les données actuelles seront remplacées par la sauvegarde « ${nom}:fichier: », téléchargée depuis « ${d.nom}:destination: ». Une copie de sécurité locale de la base actuelle est faite juste avant.`,
+      libelleConfirmer: $localize`Restaurer`,
+      danger: true,
+    });
+    if (!ok) return;
+    let phrase: string | null = null;
+    let motif: string | null = null;
+    this.destinationOccupee.set(true);
+    try {
+      for (;;) {
+        try {
+          const securite = await this.service.restaurerDepuisDestination(d.id, nom, phrase, motif);
+          sessionStorage.setItem(CLE_RESTAURATION, securite);
+          location.reload();
+          return;
+        } catch (e) {
+          const err = versErreurApp(e);
+          if (err.champ === "chiffrement" && phrase === null) {
+            phrase = await this.confirmation.demanderMotif({
+              titre: $localize`:Titre de la demande de phrase secrète:Sauvegarde chiffrée`,
+              message: err.message,
+              libelleConfirmer: $localize`:Bouton qui déchiffre et restaure:Déchiffrer et restaurer`,
+              motif: { libelle: $localize`:Champ, phrase secrète d'une sauvegarde:Phrase secrète ou clé de récupération` },
+            });
+            if (phrase === null) return;
+          } else if (err.champ === "motif" && motif === null) {
+            motif = await this.confirmation.demanderMotif({
+              titre: $localize`:Titre de la confirmation:Restaurer cette sauvegarde ?`,
+              message: err.message,
+              libelleConfirmer: $localize`Restaurer`,
+              danger: true,
+              motif: { libelle: $localize`:Champ, motif d'une restauration qui écarte des ventes:Motif de la restauration`, placeholder: $localize`:Exemple de motif de restauration:ex. Base abîmée après une panne` },
+            });
+            if (motif === null) return;
+          } else {
+            this.notifications.erreur(err.message);
+            return;
+          }
+        }
+      }
+    } finally {
+      this.destinationOccupee.set(false);
+    }
   }
 
   protected async restaurerFichier(): Promise<void> {
@@ -220,19 +350,54 @@ export class SauvegardeComponent {
     }
   }
 
-  protected async restaurer(chemin: string): Promise<void> {
-    const compta = await this.avertissementCompta(chemin, null);
-    const ok = await this.confirmation.confirmer({
-      titre: $localize`Restaurer cette sauvegarde ?`,
-      message:
-        $localize`Toutes les données actuelles seront remplacées par celles de « ${nomFichier(chemin)}:fichier: ». Une copie de sécurité de la base actuelle est faite juste avant.` +
-        compta,
+  /**
+   * Confirmation d'une restauration (conformité anti-fraude) : si des ventes ou des règlements
+   * seraient écartés, ils sont cités et un motif est demandé. `null` : on renonce ; sinon le motif
+   * (vide s'il n'en faut pas).
+   */
+  private async confirmerRestauration(titre: string, message: string, ecartees: string[] | null): Promise<string | null> {
+    if (!ecartees?.length) {
+      const ok = await this.confirmation.confirmer({ titre, message, libelleConfirmer: $localize`Restaurer`, danger: true });
+      return ok ? "" : null;
+    }
+    const liste = ecartees.slice(0, 10).join(", ") + (ecartees.length > 10 ? " …" : "");
+    const n = ecartees.length;
+    const ecart = selonNombre(n, {
+      one: $localize`:Avant une restauration qui écarte une pièce:${n}:nombre: vente ou règlement enregistré depuis sera écarté (${liste}:liste:) : il reste consultable dans Aide › Conformité, son numéro n'est pas réattribué, et la restauration est scellée.`,
+      other: $localize`:Avant une restauration qui écarte des pièces:${n}:nombre: ventes ou règlements enregistrés depuis seront écartés (${liste}:liste:) : ils restent consultables dans Aide › Conformité, leurs numéros ne sont pas réattribués, et la restauration est scellée.`,
+    });
+    return this.confirmation.demanderMotif({
+      titre,
+      message: `${message} ${ecart}`,
       libelleConfirmer: $localize`Restaurer`,
       danger: true,
+      motif: { libelle: $localize`:Champ, motif d'une restauration qui écarte des ventes:Motif de la restauration`, placeholder: $localize`:Exemple de motif de restauration:ex. Base abîmée après une panne` },
     });
-    if (!ok) return;
+  }
+
+  protected async restaurer(chemin: string): Promise<void> {
+    let analyse: AnalyseRestauration;
+    try {
+      analyse = await this.service.analyserRestauration(chemin);
+    } catch (e) {
+      this.notifications.erreur(versErreurApp(e).message);
+      return;
+    }
+    if (!analyse.memeSociete) {
+      this.notifications.erreur(
+        $localize`Cette sauvegarde est celle d'une autre société (SIREN ${analyse.sirenSauvegarde ?? ""}:siren:) : ajoutez-la plutôt comme une nouvelle société (Paramètres › Sociétés).`,
+      );
+      return;
+    }
+    const compta = await this.avertissementCompta(chemin, null);
+    const motif = await this.confirmerRestauration(
+      $localize`Restaurer cette sauvegarde ?`,
+      $localize`Toutes les données actuelles seront remplacées par celles de « ${nomFichier(chemin)}:fichier: ». Une copie de sécurité de la base actuelle est faite juste avant.` + compta,
+      analyse.ecartees.map((p) => p.numero),
+    );
+    if (motif === null) return;
     await this.executer(async () => {
-      const securite = await this.service.restaurer(chemin);
+      const securite = await this.service.restaurer(chemin, motif || null);
       // Toutes les données ont changé : l'application est rechargée.
       sessionStorage.setItem(CLE_RESTAURATION, securite);
       location.reload();
@@ -377,7 +542,8 @@ export class SauvegardeComponent {
 
     this.gdriveOccupe.set(true);
     try {
-      const securite = await this.service.restaurerDepuisGoogleDrive(s.id);
+      const securite = await this.restaurerDriveAvecMotif(s);
+      if (securite === null) return;
       sessionStorage.setItem(CLE_RESTAURATION, securite);
       location.reload();
     } catch (e) {
@@ -416,7 +582,8 @@ export class SauvegardeComponent {
     this.erreurRestaurationChiffree.set(null);
     this.gdriveOccupe.set(true);
     try {
-      const securite = await this.service.restaurerDepuisGoogleDrive(s.id, phrase);
+      const securite = await this.restaurerDriveAvecMotif(s, phrase);
+      if (securite === null) return;
       this.restaurationChiffree.set(null);
       this.phraseRestaurationSaisie.set("");
       sessionStorage.setItem(CLE_RESTAURATION, securite);
@@ -430,6 +597,29 @@ export class SauvegardeComponent {
       }
     } finally {
       this.gdriveOccupe.set(false);
+    }
+  }
+
+  /**
+   * Restaure une sauvegarde Google Drive. Elle n'est analysée qu'une fois téléchargée : si elle
+   * écarterait des ventes ou des règlements, anvaya le dit (erreur sur `motif`) ; le motif est
+   * alors demandé et la restauration relancée. `null` : on renonce.
+   */
+  private async restaurerDriveAvecMotif(s: SauvegardeDrive, phrase?: string): Promise<string | null> {
+    try {
+      return await this.service.restaurerDepuisGoogleDrive(s.id, phrase);
+    } catch (e) {
+      const err = versErreurApp(e);
+      if (err.champ !== "motif") throw e;
+      const motif = await this.confirmation.demanderMotif({
+        titre: $localize`Restaurer cette sauvegarde Google Drive ?`,
+        message: err.message,
+        libelleConfirmer: $localize`Restaurer`,
+        danger: true,
+        motif: { libelle: $localize`:Champ, motif d'une restauration qui écarte des ventes:Motif de la restauration`, placeholder: $localize`:Exemple de motif de restauration:ex. Base abîmée après une panne` },
+      });
+      if (motif === null) return null;
+      return this.service.restaurerDepuisGoogleDrive(s.id, phrase, motif);
     }
   }
 

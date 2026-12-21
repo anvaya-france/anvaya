@@ -132,6 +132,7 @@ Une écriture automatique ne se modifie pas à la main : on corrige sa pièce, o
 | Règlement reçu | Journal de sa banque (sinon BQ) ; CA en espèces | Banque ; 5112 pour un chèque jusqu'à sa remise ; 53 en espèces | 411 ; 4117 pour ce qui solde une retenue |
 | Remise de chèques validée | Journal de sa banque | Banque (le total) | 5112, chèque par chèque |
 | Règlement rejeté (à sa date) | Comme le règlement | 411 / 4117 | La banque de la remise si le chèque était remis, sinon 5112 ; la banque pour un virement ou un prélèvement |
+| Règlement ou remboursement annulé (erreur de saisie, migration 0047) | Aucune écriture : celle du règlement disparaît, ou est contre-passée si elle était validée | | |
 | Remboursement au client | Journal de sa banque ; CA en espèces | 411 | Banque (un chèque émis sort de la banque), 53 |
 | Écart de règlement abandonné | OD | 658 | 411 (4117 pour une retenue) |
 | Trop-perçu gardé | OD | 411 | 758 |
@@ -217,6 +218,8 @@ La contrepartie est le compte de bilan d'ouverture (890), comme pour les autres 
   centime près.
 - Un règlement rejeté remet sa TVA en attente, à la date du rejet ; un avoir remboursé libère la
   sienne en sens inverse.
+- Une affectation annulée à sa propre date (règlement annulé pour une erreur de saisie,
+  répartition corrigée) n'a jamais été en vigueur : elle ne compte dans aucun mois.
 - Un avoir imputé sur une facture ne fait rien passer : sa TVA en attente (au débit de 44574)
   compense celle de la facture qui ne sera pas encaissée.
 - Une facture émise avant le début de la comptabilité dans anvaya n'est pas suivie ; un écart de
@@ -400,7 +403,7 @@ pointages (les écritures restent).
 
 Un pointage relie des opérations du relevé et des lignes du compte de la banque (son compte, sinon
 le compte par défaut des banques) : même total, de part et d'autre. Un pointage dont une ligne
-change (écriture refaite après la modification d'un règlement, supprimée) est défait à la lecture
+change (écriture refaite après la correction ou l'annulation d'un règlement, supprimée) est défait à la lecture
 suivante.
 - **Automatique** (après l'import, et « Pointer automatiquement ») : une opération et une ligne de
   même montant dont l'une cite une référence de l'autre (n° de pièce ; selon l'écriture, n° du

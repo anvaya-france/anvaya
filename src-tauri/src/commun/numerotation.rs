@@ -194,10 +194,25 @@ pub fn modifier_sequence(conn: &Connection, cle: &str, format: &str, remise: &st
             tr!("Le prochain numéro ne peut pas être inférieur à {numero} : la numérotation doit rester continue.", numero = actuel),
         ));
     }
+    let (ancien_format, ancienne_remise): (String, String) =
+        conn.query_row("SELECT format, remise_a_zero FROM sequences WHERE cle = ?1", [cle], |r| Ok((r.get(0)?, r.get(1)?)))?;
     conn.execute(
         "UPDATE sequences SET format = ?1, remise_a_zero = ?2, prochain = ?3 WHERE cle = ?4",
         params![format, remise.as_str(), prochain, cle],
     )?;
+    // Numérotation des ventes et des règlements (conformité anti-fraude) : tout changement est scellé.
+    if ["facture", "avoir", "reglement_client", "remboursement_client"].contains(&cle)
+        && (ancien_format.as_str(), ancienne_remise.as_str(), actuel) != (format, remise.as_str(), prochain)
+    {
+        crate::conformite::sceller_reglage(
+            conn,
+            "numerotation",
+            serde_json::json!({
+                "sequence": cle, "format": format, "remiseAZero": remise.as_str(), "prochain": prochain,
+                "ancienFormat": ancien_format, "ancienneRemise": ancienne_remise, "ancienProchain": actuel,
+            }),
+        )?;
+    }
     Ok(())
 }
 

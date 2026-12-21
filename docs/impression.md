@@ -98,6 +98,13 @@ aperçus : « Enregistrer le PDF… » écrit le PDF affiché (`enregistrer_aper
     titre en couleur ;
   - fenêtre de l'enveloppe à droite (110 mm du bord) ou à gauche (20 mm), toujours à 45 mm du
     haut de la feuille, quelles que soient les marges ;
+  - **entreprise en face** (fenêtre à droite) : le logo en haut à gauche et le titre en haut à
+    droite, puis, sur la même ligne, l'entreprise tout à gauche et le destinataire dans la
+    fenêtre à droite, chacun sous un petit intitulé gris dans la langue du document
+    (« Émetteur » ; « Client », « Fournisseur » sur un document d'achat, « Banque » sur un
+    bordereau) ; les références dessous. Les deux blocs sont dans une grille : si l'un est plus
+    haut, la ligne s'allonge sans rien chevaucher. Les lettres (relances, reçus) gardent leur
+    mise en page ;
   - couleur propre au modèle, en-tête du tableau (plein, clair, filet), zébrage, traits ;
   - colonnes Code, Unité, PU HT, Remise, TVA et titres de toutes les colonnes ;
   - texte 8 / 8,5 / 9,5 pt (les largeurs de colonnes suivent), marges 12 / 15 / 20 mm ;
@@ -134,6 +141,15 @@ aperçus : « Enregistrer le PDF… » écrit le PDF affiché (`enregistrer_aper
   copie), même si l'entreprise change ensuite de nom, de logo ou de banque.
 - Aucun fichier ne se modifie ; ceux d'un document émis ne se suppriment pas.
 - L'émetteur figé (`documents_vente.emetteur`) contient aussi la banque imprimée.
+- Conformité anti-fraude ([conformite.md](conformite.md)) : une facture ou un avoir émis porte en
+  pied le repère du journal scellé (« Journal scellé » et 12 caractères d'empreinte, champ
+  `repere`) ; tous les PDF d'une société d'essai portent le filigrane « FACTICE » (sauf brouillon,
+  projet, aperçu ou exemple, déjà marqués). Modèles en version `2026.12-4`.
+- Le SHA-256 du PDF d'émission fait partie
+  du contenu scellé de la facture ou de l'avoir ; les PDF d'émission sont repris dans l'archive
+  fiscale. Les états de la page Aide › Conformité (totaux d'une période, rapport de vérification,
+  attestation de l'éditeur avec le volet 2 prérempli) sont des PDF d'état (`etat.typ`), jamais
+  archivés dans la base.
 
 ## Dossier des documents
 

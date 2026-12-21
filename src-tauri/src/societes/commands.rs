@@ -68,6 +68,10 @@ pub struct InfoSociete {
     pub derniere_sauvegarde: Option<String>,
     /// Logo de la fiche entreprise (URL `data:`), pour le menu des sociétés.
     pub logo: Option<String>,
+    /// Ajout depuis une sauvegarde : la société de la liste qui a déjà ce SIREN (deux bases pour
+    /// une même société, conformité anti-fraude).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meme_siren_que: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -108,6 +112,7 @@ pub(super) fn info(emplacements: &Emplacements, entree: &EntreeSociete, ouverte:
         derniere_sauvegarde: lister_sauvegardes(&dossier).into_iter().find_map(|s| s.date),
         dossier_sauvegardes: dossier.to_string_lossy().into_owned(),
         logo,
+        meme_siren_que: None,
     }
 }
 
@@ -217,6 +222,8 @@ pub async fn creer_societe(
     etat: State<'_, EtatSocietes>,
     nom: String,
     catalogue: bool,
+    essai: Option<bool>,
+    horodatage: Option<bool>,
 ) -> Resultat<SocieteCreee> {
     let _verrou = etat.verrouiller();
     let mut registre = etat.registre();
@@ -228,6 +235,19 @@ pub async fn creer_societe(
     } else {
         creer(&etat.emplacements, &mut registre, &nom, None)?
     };
+    {
+        let conn = crate::db::connecter(&etat.emplacements.chemin_base(&entree))?;
+        if essai == Some(true) {
+            // Société d'essai dès la création (« mode école ») : définitif ; la mise en service, à
+            // la première ouverture, en porte déjà la marque.
+            conn.execute("UPDATE societe SET essai = 1 WHERE id = 1", [])?;
+        }
+        // Horodatage chez un tiers, coché par défaut ; jamais pour une société d'essai. Scellé à la
+        // première ouverture.
+        if let Some(h) = horodatage {
+            crate::conformite::horodatage::noter_a_la_creation(&conn, h && essai != Some(true))?;
+        }
+    }
     etat.enregistrer(&registre)?;
     Ok(SocieteCreee { societe: info(&etat.emplacements, &entree, None), copie })
 }
@@ -239,7 +259,12 @@ pub async fn ajouter_societe_sauvegarde(etat: State<'_, EtatSocietes>, chemin: S
     let mut registre = etat.registre();
     let entree = ajouter_depuis_sauvegarde(&etat.emplacements, &mut registre, Path::new(&chemin))?;
     etat.enregistrer(&registre)?;
-    Ok(info(&etat.emplacements, &entree, None))
+    let mut ajoutee = info(&etat.emplacements, &entree, None);
+    ajoutee.meme_siren_que = entree
+        .siren
+        .as_deref()
+        .and_then(|s| registre.societes.iter().find(|e| e.id != entree.id && e.siren.as_deref() == Some(s)).map(|e| e.nom.clone()));
+    Ok(ajoutee)
 }
 
 /// Retire une société de la liste (son dossier est mis de côté, rien n'est supprimé) : renvoie

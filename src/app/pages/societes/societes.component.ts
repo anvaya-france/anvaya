@@ -10,6 +10,7 @@ import { tailleLisible } from "../../core/sauvegarde.service";
 import { InfoSociete, SocietesService } from "../../core/societes/societes.service";
 import { texteCopie } from "../../core/societes/texte-copie";
 import { initiales } from "../../core/utils";
+import { CaseHorodatageComponent } from "../../shared/conformite/case-horodatage";
 import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
@@ -23,7 +24,7 @@ import { DateAppPipe } from "../../core/i18n/dates";
 @Component({
   selector: "app-societes",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateAppPipe, FormsModule, IconComponent, PageHeaderComponent],
+  imports: [DateAppPipe, FormsModule, IconComponent, PageHeaderComponent, CaseHorodatageComponent],
   template: `
     <app-page-header
       title="Sociétés"
@@ -175,6 +176,16 @@ import { DateAppPipe } from "../../core/i18n/dates";
               </label>
             </div>
           </fieldset>
+          <label class="flex items-start gap-2 text-sm text-zinc-700">
+            <input type="checkbox" name="essai" class="mt-0.5" data-societes="essai" [ngModel]="essai()" (ngModelChange)="essai.set($event)" />
+            <span>
+              <span class="block font-medium text-zinc-900" i18n="Case de la création d'une société">Société d'essai</span>
+              <span class="block text-zinc-500" i18n="Aide de la case société d'essai">Pour vous former : ses pièces sont marquées comme des essais et rien ne part vers la plateforme de facturation électronique. Ce choix est définitif.</span>
+            </span>
+          </label>
+          @if (!essai()) {
+            <app-case-horodatage [actif]="horodatage()" (actifChange)="horodatage.set($event)" />
+          }
           <label class="flex items-center gap-2 text-sm text-zinc-700">
             <input type="checkbox" name="ouvrir" [ngModel]="ouvrirApres()" (ngModelChange)="ouvrirApres.set($event)" />
             <ng-container i18n>Ouvrir maintenant</ng-container>
@@ -207,6 +218,10 @@ export class SocietesComponent {
   protected readonly creation = signal(false);
   protected readonly nomSaisi = signal("");
   protected readonly ouvrirApres = signal(true);
+  /** Société d'essai (« mode école », conformité anti-fraude) : définitif. */
+  protected readonly essai = signal(false);
+  /** Horodatage du journal chez un tiers : coché par défaut, jamais pour une société d'essai. */
+  protected readonly horodatage = signal(true);
   /** Partir d'une société vide, ou du catalogue et des réglages de la société ouverte (étape 14B). */
   protected readonly depart = signal<"vide" | "catalogue">("vide");
   protected readonly erreur = signal<string | null>(null);
@@ -249,6 +264,8 @@ export class SocietesComponent {
     this.erreur.set(null);
     this.ouvrirApres.set(true);
     this.depart.set("vide");
+    this.essai.set(false);
+    this.horodatage.set(true);
     this.creation.set(true);
   }
 
@@ -260,7 +277,7 @@ export class SocietesComponent {
     if (this.occupe()) return;
     this.occupe.set(true);
     try {
-      const { societe, copie } = await this.societes.creer(this.nomSaisi(), this.depart() === "catalogue");
+      const { societe, copie } = await this.societes.creer(this.nomSaisi(), this.depart() === "catalogue", this.essai(), !this.essai() && this.horodatage());
       const complement = copie ? texteCopie(copie) : "";
       // Ouverte aussitôt : l'application se recharge ; sinon (ou si l'on reste sur l'écran), ajoutée à la liste.
       if (this.ouvrirApres() && (await this.societes.changer(societe.id, complement))) return;
@@ -303,6 +320,12 @@ export class SocietesComponent {
         libelle: $localize`Ouvrir`,
         executer: () => void this.ouvrir(ajoutee),
       });
+      // Deux bases pour une même société : la conformité anti-fraude le note ; l'utilisateur le sait.
+      if (ajoutee.memeSirenQue) {
+        this.notifications.info(
+          $localize`:accord avec « société »|Avertissement après l'ajout d'une sauvegarde:« ${ajoutee.nom}:nom: » a le même SIREN que « ${ajoutee.memeSirenQue}:autre: » : deux bases pour une même société. N'enregistrez des ventes et des règlements que dans l'une des deux.`,
+        );
+      }
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
     } finally {

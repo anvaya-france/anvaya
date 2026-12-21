@@ -12,7 +12,7 @@ use super::oauth;
 use crate::db::Db;
 use crate::error::{AppError, Resultat};
 use crate::sauvegarde::chiffrement;
-use crate::sauvegarde::{EtatSauvegarde, dossier_sauvegardes, horodatage, restaurer_depuis, sauvegarder_vers};
+use crate::sauvegarde::{EtatSauvegarde, dossier_sauvegardes, horodatage, restaurer_trace, sauvegarder_vers};
 
 fn fichier_temp(dossier_donnees: &Path, etiquette: &str) -> PathBuf {
     let ts = oauth::maintenant_unix();
@@ -368,6 +368,7 @@ pub async fn gdrive_restaurer(
     etat: State<'_, EtatSauvegarde>,
     file_id: String,
     phrase_secrete: Option<String>,
+    motif: Option<String>,
 ) -> Resultat<String> {
     let _operation = db.operation();
     let (pref, secrets) = {
@@ -443,7 +444,7 @@ pub async fn gdrive_restaurer(
     let resultat = {
         let mut conn = db.connexion()?;
         let dossier = dossier_sauvegardes(&conn, &etat.sauvegardes_defaut());
-        restaurer_depuis(&mut conn, &chemin_a_restaurer, &dossier)
+        restaurer_trace(&mut conn, &chemin_a_restaurer, &dossier, motif.as_deref(), Some(&etat.chemin_base()))
     };
     let _ = fs::remove_file(&tmp);
     if let Some(plain) = tmp_dechiffre {

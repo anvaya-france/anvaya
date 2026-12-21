@@ -5,7 +5,7 @@ import { Router, RouterLink } from "@angular/router";
 import { ClientResume, INFO_TYPE, TYPES_CLIENT } from "../../core/clients/client.model";
 import { ClientsService } from "../../core/clients/clients.service";
 import { versErreurApp } from "../../core/commande";
-import { euros } from "../../core/tiers/tiers.model";
+import { euros, villeEtPays } from "../../core/tiers/tiers.model";
 import { initiales } from "../../core/utils";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
@@ -57,7 +57,8 @@ export class ClientsComponent {
     { id: "contact", libelle: $localize`:Colonne:Contact principal`, valeur: (c) => c.contactPrincipal, visible: false },
     { id: "email", libelle: $localize`:Colonne:Email`, valeur: (c) => c.email },
     { id: "telephone", libelle: $localize`:Colonne:Téléphone`, valeur: (c) => c.telephone },
-    { id: "ville", libelle: $localize`:Colonne:Ville`, valeur: (c) => c.ville },
+    // Hors de France, le pays suit la ville (« București, Roumanie »).
+    { id: "ville", libelle: $localize`:Colonne:Ville`, valeur: (c) => villeEtPays(c.ville, c.pays) },
     { id: "categorie", libelle: $localize`:Colonne:Catégorie comptable`, valeur: (c) => c.categorie, visible: false },
     { id: "commercial", libelle: $localize`:commercial (personne)|Colonne:Commercial`, valeur: (c) => c.commercial, visible: false },
     { id: "encoursMax", libelle: $localize`:Colonne:Plafond d'encours`, valeur: (c) => (c.encoursMax === null ? null : euros(c.encoursMax)), visible: false },

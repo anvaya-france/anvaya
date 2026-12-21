@@ -7,6 +7,7 @@ mod clippy;
 mod commun;
 mod compta;
 mod configurateur;
+mod conformite;
 mod db;
 mod email;
 mod error;
@@ -83,6 +84,10 @@ pub fn run() {
             // Plusieurs sociétés (phase 14) : la dernière ouverte, sinon la principale (`anvaya.db`).
             let emplacements = societes::Emplacements { documents: dossier_documents(app, &dossier), dossier_donnees: dossier.clone() };
             let mut registre = societes::Registre::charger(&dossier);
+            // Conformité anti-fraude : la clé qui signe le journal scellé (une par poste) et
+            // l'opérateur, avant l'ouverture de toute base.
+            conformite::cles::charger(&dossier);
+            conformite::operateur::definir(registre.operateur.as_deref());
             // Langue de l'interface (docs/i18n.md) : avant tout message ou document, et avant la
             // création de la toute première base (celle du système au premier lancement). Une base
             // de test démarre en français, sauf langue imposée par ANVAYA_LANGUE_SYSTEME (e2e).
@@ -228,11 +233,32 @@ pub fn run() {
             ventes::commands::enregistrer_echeancier,
             ventes::commands::generer_factures_previsionnelles,
             ventes::commands::lister_echeances_facturation,
+            conformite::commands::etat_conformite,
+            conformite::commands::verifier_conformite,
+            conformite::commands::lister_journal_scelle,
+            conformite::commands::definir_operateur,
+            conformite::commands::totaux_periode,
+            conformite::commands::generer_archive_fiscale,
+            conformite::commands::lister_archives_fiscales,
+            conformite::commands::verifier_archive_fiscale,
+            conformite::commands::lister_exercices_sans_archive,
+            conformite::commands::horodatage_etat,
+            conformite::commands::definir_horodatage,
+            conformite::commands::horodater_en_attente,
+            conformite::commands::horodater_maintenant,
+            conformite::commands::marquer_horodatage_informe,
+            conformite::commands::declarer_societe_essai,
+            conformite::commands::apercu_totaux_periode,
+            conformite::commands::apercu_verification,
+            conformite::commands::apercu_attestation,
+            sauvegarde::analyser_restauration,
+            sauvegarde::lister_pieces_ecartees,
             reglements::commands::lister_reglements,
             reglements::commands::lire_reglement,
             reglements::commands::creer_reglement,
-            reglements::commands::modifier_reglement,
-            reglements::commands::supprimer_reglement,
+            reglements::commands::repartir_reglement,
+            reglements::commands::corriger_reglement,
+            reglements::commands::annuler_reglement,
             reglements::commands::lister_echeances_ouvertes,
             reglements::commands::situation_client,
             reglements::commands::imputer_avoir,
@@ -249,7 +275,7 @@ pub fn run() {
             reglements::commands::lister_credits_clients,
             reglements::commands::lister_remboursements,
             reglements::commands::creer_remboursement,
-            reglements::commands::supprimer_remboursement,
+            reglements::commands::annuler_remboursement,
             reglements::commands::releve_client,
             reglements::commands::situation_compte,
             reglements::commands::apercu_releve,
@@ -259,6 +285,7 @@ pub fn run() {
             reglements::commands::apercu_balance_agee,
             reglements::commands::lister_debiteurs,
             reglements::commands::apercu_debiteurs,
+            #[cfg(debug_assertions)]
             ventes::repo::definir_date_du_jour_de_test,
             relances::commands::variables_relances,
             relances::commands::lire_reglages_relances,
@@ -426,6 +453,14 @@ pub fn run() {
             sauvegarde::gdrive::commands::gdrive_restaurer,
             sauvegarde::gdrive::commands::gdrive_supprimer,
             sauvegarde::gdrive::commands::gdrive_generer_cle_chiffrement,
+            sauvegarde::destinations::commands::destinations_lister,
+            sauvegarde::destinations::commands::destination_enregistrer,
+            sauvegarde::destinations::commands::destination_supprimer,
+            sauvegarde::destinations::commands::destination_tester,
+            sauvegarde::destinations::commands::destinations_envoyer_en_attente,
+            sauvegarde::destinations::commands::destination_envoyer,
+            sauvegarde::destinations::commands::destination_lister_distantes,
+            sauvegarde::destinations::commands::destination_restaurer,
             pdp::commands::lire_parametres_pdp,
             pdp::commands::enregistrer_parametres_pdp,
             pdp::commands::effacer_secret_pdp,

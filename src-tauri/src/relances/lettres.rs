@@ -349,6 +349,8 @@ pub fn imprimer(conn: &Connection, ids: &[i64]) -> Resultat<Vec<u8>> {
         "sansPagination": true,
         "style": habillage.style,
     });
+    let mut page = page;
+    crate::conformite::impression::marquer_essai(conn, langue, &mut page)?;
     let principal = "#import \"/modeles/lettres.typ\": lettres\n#lettres(json(\"/donnees.json\"))\n";
     let date = crate::ventes::repo::aujourd_hui();
     // Le logo en tête de chaque lettre, comme sur la lettre archivée ; sans lui s'il est illisible.

@@ -172,6 +172,11 @@ pub(crate) const TABLES: &[(&str, Regle)] = &[
     ("factures_recues_pdp", Non(ACTIVITE)),
     ("factures_recues_fichiers", Non(ACTIVITE)),
     ("journal_audit", Non("journal de la société ouverte ; la nouvelle note sa création")), // i18n-ignorer : documentation interne
+    ("journal_scelle", Non("journal scellé de la société ouverte ; la nouvelle a sa mise en service")), // i18n-ignorer : documentation interne
+    ("cles_scellement", Non("clés qui ont signé le journal de la société ouverte")), // i18n-ignorer : documentation interne
+    ("pieces_ecartees", Non(ACTIVITE)),
+    ("archives_fiscales", Non("archives de la société ouverte")), // i18n-ignorer : documentation interne
+    ("horodatages", Non("horodatages du journal de la société ouverte")), // i18n-ignorer : documentation interne
     // Comptabilité.
     ("ecritures", Non(COMPTA)),
     ("ecritures_lignes", Non(COMPTA)),

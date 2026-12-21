@@ -773,6 +773,57 @@ fn cheque_declare_a_sa_remise_transmis_une_fois_puis_regularise() {
 }
 
 #[test]
+fn paiement_declare_puis_annule_regularise_le_jour_de_la_correction() {
+    let mut conn = db::ouvrir_en_memoire();
+    crate::ventes::tests::societe_complete(&conn);
+    let client = crate::ventes::tests::particulier(&mut conn, "Durand", None);
+    let t20 = crate::ventes::tests::taux(&conn, 2000);
+    let jour = |n: i64| crate::relances::propositions::plus_jours(&aujourd_hui(), n);
+    let f = crate::ventes::repo::creer(
+        &mut conn,
+        crate::ventes::tests::facture(client, vec![SaisieLigne { unite: Some("h".into()), ..SaisieLigne::libre("Pose", 10_000, 500_000, t20) }]),
+    )
+    .unwrap();
+    let f = crate::ventes::emission::emettre(&mut conn, f.id, Some(jour(-10))).unwrap();
+    let echeance = f.paiement.as_ref().unwrap().echeances[0].clone();
+    let s = SaisieReglement {
+        client_id: Some(client),
+        date: jour(-5),
+        moyen: "virement".into(),
+        montant: echeance.montant,
+        affectations: vec![SaisieAffectation { echeance_id: echeance.id, montant: echeance.montant }],
+        ..Default::default()
+    };
+    let reglement = crate::reglements::repo::creer(&mut conn, s).unwrap().resume.id;
+    let paiements = |conn: &Connection| {
+        ereporting::elements(conn, "sandbox", Portee::Document(f.id)).unwrap().into_iter().filter(|x| x.nature == NatureDeclaration::B2cPaiement).collect::<Vec<_>>()
+    };
+    let p = paiements(&conn);
+    assert_eq!((p.len(), p[0].date.clone()), (1, jour(-5)));
+    let envoi = ereporting::a_envoyer(&conn, "sandbox", &[p[0].cle.clone()]).unwrap().remove(0);
+    assert!(ereporting::enregistrer(&conn, "sandbox", &envoi, &Ok("77".into())).unwrap().ok);
+
+    // Annulé (erreur de saisie) après sa déclaration : le paiement négatif est daté du jour de la
+    // correction, pas de celui du règlement, et entre dans la période en cours.
+    crate::reglements::repo::annuler(&mut conn, reglement, Some("Virement d'un autre client".into())).unwrap();
+    let p = paiements(&conn);
+    let regul = p.iter().find(|x| x.regularisation).unwrap();
+    assert_eq!((regul.date.as_str(), regul.total_ttc, regul.etat), (aujourd_hui().as_str(), -60_000, EtatDeclaration::ATransmettre));
+    let t = ereporting::tableau(&conn, "sandbox", &aujourd_hui(), &aujourd_hui()).unwrap();
+    assert!(t.elements.iter().any(|x| x.cle == regul.cle));
+    // Annulé avant toute déclaration : rien à déclarer.
+    let g = crate::ventes::repo::creer(
+        &mut conn,
+        crate::ventes::tests::facture(client, vec![SaisieLigne { unite: Some("h".into()), ..SaisieLigne::libre("Pose", 10_000, 500_000, t20) }]),
+    )
+    .unwrap();
+    let g = crate::ventes::tests::emettre(&mut conn, g.id).unwrap();
+    let r = encaisser(&mut conn, &g, "virement");
+    crate::reglements::repo::annuler(&mut conn, r, Some("Doublon".into())).unwrap();
+    assert!(ereporting::elements(&conn, "sandbox", Portee::Document(g.id)).unwrap().iter().all(|x| x.nature != NatureDeclaration::B2cPaiement));
+}
+
+#[test]
 fn encaissee_d_une_facture_a_une_entreprise() {
     let mut conn = db::ouvrir_en_memoire();
     crate::ventes::tests::societe_complete(&conn);
@@ -1067,7 +1118,7 @@ fn factures_recues_synchronisees_reconnues_enregistrees_et_repondues() {
     assert!(reception::enregistrer_facture_achat(&mut conn, inconnue).is_err(), "fournisseur à créer d'abord");
     let p = reception::fournisseur_propose(&conn, inconnue).unwrap();
     assert_eq!((p.raison_sociale.as_str(), p.siret.as_deref(), p.tva_intracom.as_deref()), ("Quincaillerie Martin", Some("51234567910008"), Some("FR75512345679")));
-    assert_eq!((p.iban.as_deref(), p.adresse.ville.as_deref(), p.adresse.pays.as_str()), (Some("FR7630006000011234567890189"), Some("Lons-le-Saunier"), "France"));
+    assert_eq!((p.iban.as_deref(), p.adresse.ville.as_deref(), p.adresse.pays.as_str()), (Some("FR7630006000011234567890189"), Some("Lons-le-Saunier"), "FR"));
     let martin = crate::fournisseurs::repo::creer(
         &mut conn,
         SaisieFournisseur {

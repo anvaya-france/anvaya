@@ -50,8 +50,8 @@ pub fn tracer(
     details: Option<&Value>,
 ) -> Resultat<()> {
     tx.execute(
-        "INSERT INTO journal_audit (entite, entite_id, action, details) VALUES (?1, ?2, ?3, ?4)",
-        params![entite, entite_id, action.as_str(), details.map(Value::to_string)],
+        "INSERT INTO journal_audit (entite, entite_id, action, details, operateur) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![entite, entite_id, action.as_str(), details.map(Value::to_string), crate::conformite::operateur::actuel().nom],
     )?;
     Ok(())
 }

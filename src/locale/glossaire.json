@@ -231,7 +231,18 @@
     { "domaine": "interface", "fr": "activité", "sens": "activité de la société (travaux, fabrication, services)", "en-GB": "business activity", "es-ES": "actividad" },
     { "domaine": "interface", "fr": "métier", "sens": "métier du bâtiment (plomberie, électricité…)", "en-GB": "trade", "es-ES": "oficio" },
     { "domaine": "interface", "fr": "garantie décennale", "en-GB": "ten-year building warranty", "es-ES": "seguro decenal", "note": "Première mention : « ten-year building warranty (garantie décennale) »." },
-    { "domaine": "interface", "fr": "RC Pro", "en-GB": "professional liability insurance", "es-ES": "seguro de responsabilidad civil profesional" }
+    { "domaine": "interface", "fr": "RC Pro", "en-GB": "professional liability insurance", "es-ES": "seguro de responsabilidad civil profesional" },
+    { "domaine": "conformite", "fr": "journal scellé", "en-GB": "sealed log", "es-ES": "registro sellado" },
+    { "domaine": "conformite", "fr": "société d'essai", "en-GB": "practice company", "es-ES": "empresa de prueba" },
+    { "domaine": "conformite", "fr": "attestation de l'éditeur", "en-GB": "publisher's certificate of compliance", "es-ES": "certificado del editor" },
+    { "domaine": "conformite", "fr": "archive fiscale", "en-GB": "tax archive", "es-ES": "archivo fiscal" },
+    { "domaine": "conformite", "fr": "opérateur", "sens": "personne qui enregistre les ventes", "en-GB": "operator", "es-ES": "operador" },
+    { "domaine": "conformite", "fr": "horodatage", "en-GB": "timestamping", "es-ES": "sellado de tiempo" },
+    { "domaine": "conformite", "fr": "autorité d'horodatage", "en-GB": "timestamp authority", "es-ES": "autoridad de sellado de tiempo" },
+    { "domaine": "sauvegarde", "fr": "destination hors site", "en-GB": "off-site destination", "es-ES": "destino externo" },
+    { "domaine": "sauvegarde", "fr": "empreinte du serveur", "en-GB": "server fingerprint", "es-ES": "huella del servidor" },
+    { "domaine": "tiers", "fr": "pays d'établissement", "en-GB": "country of establishment", "es-ES": "país de establecimiento" },
+    { "domaine": "tiers", "fr": "numéro d'identification de l'entreprise", "en-GB": "business identification number", "es-ES": "número de identificación de la empresa" }
   ],
   "conserves": [
     { "terme": "SIRET", "en-GB": "French business establishment number", "es-ES": "número de establecimiento francés" },

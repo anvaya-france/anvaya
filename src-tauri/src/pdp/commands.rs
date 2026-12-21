@@ -173,6 +173,7 @@ pub async fn envoyer_document_pdp(
     let _operation = db.operation();
     let (client_id, client_secret, numero, type_doc, fichier, octets, env_connu, precontrole_off) = {
         let conn = db.connexion()?;
+        refuser_si_essai(&conn)?;
         let (id, secret) = parametres::identifiants(&conn, &etat.chemin_base())?;
         let pref = parametres::lire_pref(&conn)?;
         let existantes = envois::lister(&conn, document_id)?;
@@ -300,6 +301,7 @@ pub async fn transmettre_ereporting_pdp(db: State<'_, Db>, etat: State<'_, EtatP
     let _operation = db.operation();
     let (client_id, client_secret, environnement, envois) = {
         let conn = db.connexion()?;
+        refuser_si_essai(&conn)?;
         let (id, secret) = parametres::identifiants(&conn, &etat.chemin_base())?;
         let environnement = environnement(&conn)?;
         let envois = ereporting::a_envoyer(&conn, &environnement, &cles)?;
@@ -544,4 +546,15 @@ pub async fn repondre_facture_recue_pdp(db: State<'_, Db>, etat: State<'_, EtatP
     reception::memoriser_reponse(&mut conn, id, &saisie, evenement)?;
     let environnement = environnement(&conn)?;
     reception::lire(&conn, id, &environnement)
+}
+
+/// Une société d'essai (conformité, « mode école ») n'envoie rien à la plateforme.
+fn refuser_si_essai(conn: &rusqlite::Connection) -> Resultat<()> {
+    if crate::conformite::scellement::essai(conn)? {
+        return Err(crate::error::AppError::validation(
+            "essai",
+            crate::tr!("Société d'essai : rien n'est envoyé à la plateforme de facturation électronique."),
+        ));
+    }
+    Ok(())
 }

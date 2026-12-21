@@ -25,6 +25,7 @@ import { ChoixModeleImpressionComponent } from "../../shared/impression/choix-mo
 import { DateAppPipe } from "../../core/i18n/dates";
 import { infoLangue, Langue } from "../../core/i18n/langue";
 import { libelleFormeJuridique } from "../../core/clients/client.model";
+import { nomPays } from "../../core/pays/pays";
 
 /** Fiche d'un fournisseur (`/fournisseurs/:id`). */
 @Component({
@@ -117,9 +118,15 @@ import { libelleFormeJuridique } from "../../core/clients/client.model";
             <section class="card p-6">
               <h2 class="mb-4 text-base font-semibold text-zinc-900" i18n>Identité et coordonnées</h2>
               <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
+                <dt class="text-zinc-500" i18n>Pays d'établissement</dt>
+                <dd class="text-zinc-900" data-fiche="pays">{{ nomPays(f.pays) }}</dd>
                 @if (f.siret) {
                   <dt class="text-zinc-500" i18n>SIRET</dt>
                   <dd class="font-mono text-zinc-900">{{ f.siret }}</dd>
+                }
+                @if (f.identifiantEntreprise) {
+                  <dt class="text-zinc-500" i18n>N° d'identification</dt>
+                  <dd class="font-mono text-zinc-900" data-fiche="identifiant">{{ f.identifiantEntreprise }}</dd>
                 }
                 @if (f.tvaIntracom) {
                   <dt class="text-zinc-500" i18n>N° de TVA</dt>
@@ -275,6 +282,7 @@ export class FicheFournisseurComponent {
   protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => Number(p.get("id")))), { requireSync: true });
   protected readonly fiche = signal<FournisseurDetail | null>(null);
   protected readonly nomLangue = (code: Langue) => infoLangue(code).nom;
+  protected readonly nomPays = nomPays;
   protected readonly erreur = signal<string | null>(null);
   protected readonly onglet = signal("informations");
   protected readonly version = signal(0);

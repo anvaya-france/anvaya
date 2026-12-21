@@ -83,6 +83,9 @@
   "Activité inconnue.": {
     "texte": "Activité inconnue."
   },
+  "Adresse d'autorité d'horodatage invalide : saisissez une URL qui commence par https:// ou http://.": {
+    "texte": "Adresse d'autorité d'horodatage invalide : saisissez une URL qui commence par https:// ou http://."
+  },
   "Adresse d'expédition invalide.": {
     "texte": "Adresse d'expédition invalide."
   },
@@ -94,6 +97,9 @@
   },
   "Adresse du chantier non précisée.": {
     "texte": "Adresse du chantier non précisée."
+  },
+  "Adresse du serveur invalide (ex. sftp.cabinet-comptable.fr).": {
+    "texte": "Adresse du serveur invalide (ex. sftp.cabinet-comptable.fr)."
   },
   "Adresse du siège": {
     "texte": "Adresse du siège"
@@ -142,6 +148,9 @@
   },
   "Après {racine}[…], indiquez le code voulu, ex. {racine}[1].ouverture.": {
     "texte": "Après {racine}[…], indiquez le code voulu, ex. {racine}[1].ouverture."
+  },
+  "Archive introuvable.": {
+    "texte": "Archive introuvable."
   },
   "Article ajouté par la configuration de la ligne {ligne}": {
     "texte": "Article ajouté par la configuration de la ligne {ligne}"
@@ -305,6 +314,9 @@
   "Avec un jour du mois, le délai est de 30 jours au plus (60 jours au total).": {
     "texte": "Avec un jour du mois, le délai est de 30 jours au plus (60 jours au total)."
   },
+  "Avertissement": {
+    "texte": "Avertissement"
+  },
   "Avoir fournisseur introuvable.": {
     "texte": "Avoir fournisseur introuvable."
   },
@@ -467,8 +479,8 @@
   "Ce catalogue fournisseur n'existe pas.": {
     "texte": "Ce catalogue fournisseur n'existe pas."
   },
-  "Ce chèque est remis en banque (bordereau {bordereau}) : il ne se supprime pas.": {
-    "texte": "Ce chèque est remis en banque (bordereau {bordereau}) : il ne se supprime pas."
+  "Ce chèque est remis en banque (bordereau {bordereau}) : il ne s'annule pas. Impayé, rejetez-le ; sa répartition peut toujours changer.": {
+    "texte": "Ce chèque est remis en banque (bordereau {bordereau}) : il ne s'annule pas. Impayé, rejetez-le ; sa répartition peut toujours changer."
   },
   "Ce chèque est remis en banque (bordereau {bordereau}) : seule sa répartition sur les factures peut changer.": {
     "texte": "Ce chèque est remis en banque (bordereau {bordereau}) : seule sa répartition sur les factures peut changer."
@@ -656,6 +668,12 @@
   "Ce fichier n'est pas un modèle du configurateur {application}.": {
     "texte": "Ce fichier n'est pas un modèle du configurateur {application}."
   },
+  "Ce fichier n'est pas une archive fiscale lisible.": {
+    "texte": "Ce fichier n'est pas une archive fiscale lisible."
+  },
+  "Ce fichier n'est pas une sauvegarde lisible.": {
+    "texte": "Ce fichier n'est pas une sauvegarde lisible."
+  },
   "Ce fichier n'est pas une sauvegarde {application} valide.": {
     "texte": "Ce fichier n'est pas une sauvegarde {application} valide."
   },
@@ -767,6 +785,9 @@
   "Ce prix fait double emploi avec une autre ligne.": {
     "texte": "Ce prix fait double emploi avec une autre ligne."
   },
+  "Ce qui a été reçu ne se modifie pas : « Corriger… » annule le règlement et le remplace par un nouveau.": {
+    "texte": "Ce qui a été reçu ne se modifie pas : « Corriger… » annule le règlement et le remplace par un nouveau."
+  },
   "Ce relevé est celui de la banque « {nom} », pas de « {nom_banque} ».": {
     "texte": "Ce relevé est celui de la banque « {nom} », pas de « {nom_banque} »."
   },
@@ -776,11 +797,17 @@
   "Ce relevé ne contient aucune opération.": {
     "texte": "Ce relevé ne contient aucune opération."
   },
+  "Ce remboursement est déjà annulé.": {
+    "texte": "Ce remboursement est déjà annulé."
+  },
   "Ce règlement a été rejeté : il n'a pas de reçu.": {
     "texte": "Ce règlement a été rejeté : il n'a pas de reçu."
   },
   "Ce règlement a été rejeté : il ne se modifie plus.": {
     "texte": "Ce règlement a été rejeté : il ne se modifie plus."
+  },
+  "Ce règlement est annulé : il ne change plus.": {
+    "texte": "Ce règlement est annulé : il ne change plus."
   },
   "Ce règlement n'est pas un encaissement.": {
     "texte": "Ce règlement n'est pas un encaissement."
@@ -1145,11 +1172,20 @@
   "Cette sauvegarde date d'avant la dernière validation comptable (le {date}) : les {nombre} écritures validées depuis seront perdues, et la comptabilité déjà remise au comptable ne correspondra plus.": {
     "texte": "Cette sauvegarde date d'avant la dernière validation comptable (le {date}) : les {nombre} écritures validées depuis seront perdues, et la comptabilité déjà remise au comptable ne correspondra plus."
   },
+  "Cette sauvegarde est celle d'une autre société (SIREN {siren}) : ajoutez-la plutôt comme une nouvelle société (Paramètres › Sociétés).": {
+    "texte": "Cette sauvegarde est celle d'une autre société (SIREN {siren}) : ajoutez-la plutôt comme une nouvelle société (Paramètres › Sociétés)."
+  },
   "Cette sauvegarde est chiffrée : saisissez votre phrase secrète ou clé de récupération pour la restaurer.": {
     "texte": "Cette sauvegarde est chiffrée : saisissez votre phrase secrète ou clé de récupération pour la restaurer."
   },
   "Cette sauvegarde provient d'une version plus récente de {application} : mettez l'application à jour avant de la restaurer.": {
     "texte": "Cette sauvegarde provient d'une version plus récente de {application} : mettez l'application à jour avant de la restaurer."
+  },
+  "Cette sauvegarde écarterait des ventes ou des règlements enregistrés depuis ({nombre}) : indiquez le motif de la restauration.": {
+    "texte": "Cette sauvegarde écarterait des ventes ou des règlements enregistrés depuis ({nombre}) : indiquez le motif de la restauration."
+  },
+  "Cette société a déjà des ventes ou des règlements scellés : elle ne devient pas une société d'essai.": {
+    "texte": "Cette société a déjà des ventes ou des règlements scellés : elle ne devient pas une société d'essai."
   },
   "Cette tentative n'a pas d'identifiant Super PDP (échec avant dépôt) et ne peut pas être actualisée.": {
     "texte": "Cette tentative n'a pas d'identifiant Super PDP (échec avant dépôt) et ne peut pas être actualisée."
@@ -1234,6 +1270,9 @@
   },
   "Choisissez au plus {nombre} réponses.": {
     "texte": "Choisissez au plus {nombre} réponses."
+  },
+  "Choisissez ce qui part vers cette destination : les sauvegardes, les archives fiscales, ou les deux.": {
+    "texte": "Choisissez ce qui part vers cette destination : les sauvegardes, les archives fiscales, ou les deux."
   },
   "Choisissez d'abord un autre taux par défaut avant de désactiver celui-ci.": {
     "texte": "Choisissez d'abord un autre taux par défaut avant de désactiver celui-ci."
@@ -1484,6 +1523,12 @@
   "Clé de préférence invalide.": {
     "texte": "Clé de préférence invalide."
   },
+  "Clé de scellement illisible.": {
+    "texte": "Clé de scellement illisible."
+  },
+  "Clé privée illisible (phrase de la clé incorrecte, ou format non OpenSSH) : {erreur}": {
+    "texte": "Clé privée illisible (phrase de la clé incorrecte, ou format non OpenSSH) : {erreur}"
+  },
   "Cochez au moins un prix à mettre à jour.": {
     "texte": "Cochez au moins un prix à mettre à jour."
   },
@@ -1661,8 +1706,14 @@
   "Connexion à {service} réussie": {
     "texte": "Connexion à {service} réussie"
   },
+  "Constat": {
+    "texte": "Constat"
+  },
   "Contrat conclu hors établissement : vous disposez d'un délai de rétractation de 14 jours à compter de la signature (art. L221-18 du Code de la consommation), et aucun paiement ne peut être exigé avant l'expiration d'un délai de 7 jours (art. L221-10).": {
     "texte": "Contrat conclu hors établissement : vous disposez d'un délai de rétractation de 14 jours à compter de la signature (art. L221-18 du Code de la consommation), et aucun paiement ne peut être exigé avant l'expiration d'un délai de 7 jours (art. L221-10)."
+  },
+  "Contrôle rapide : chaîne, empreintes, signatures, totaux perpétuels, protections de la base, horloge.": {
+    "texte": "Contrôle rapide : chaîne, empreintes, signatures, totaux perpétuels, protections de la base, horloge."
   },
   "Copie de la table {table} non prévue.": {
     "texte": "Copie de la table {table} non prévue."
@@ -1880,6 +1931,9 @@
   "Dessin inconnu.": {
     "texte": "Dessin inconnu."
   },
+  "Destination introuvable.": {
+    "texte": "Destination introuvable."
+  },
   "Deux emplacements portent ce code.": {
     "texte": "Deux emplacements portent ce code."
   },
@@ -1924,6 +1978,9 @@
   },
   "Donnez un nom au modèle.": {
     "texte": "Donnez un nom au modèle."
+  },
+  "Donnez un nom à cette destination (60 caractères au plus).": {
+    "texte": "Donnez un nom à cette destination (60 caractères au plus)."
   },
   "Donnez un nom à l'opération (ex. Hausse menuiseries 2027).": {
     "texte": "Donnez un nom à l'opération (ex. Hausse menuiseries 2027)."
@@ -2006,6 +2063,9 @@
   "Email de l'entreprise": {
     "texte": "Email de l'entreprise"
   },
+  "Empreinte du dernier enregistrement : {empreinte}": {
+    "texte": "Empreinte du dernier enregistrement : {empreinte}"
+  },
   "En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {nom} ({site}).": {
     "texte": "En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {nom} ({site})."
   },
@@ -2027,8 +2087,17 @@
   "En « somme des composants », l'éco-contribution vient des composants : retirez ces lignes.": {
     "texte": "En « somme des composants », l'éco-contribution vient des composants : retirez ces lignes."
   },
+  "Encaissements nets": {
+    "texte": "Encaissements nets"
+  },
+  "Encaissé net : {moyen}": {
+    "texte": "Encaissé net : {moyen}"
+  },
   "Encours du client après cette facture : {encours} pour un plafond de {plafond}.": {
     "texte": "Encours du client après cette facture : {encours} pour un plafond de {plafond}."
+  },
+  "Enregistrement": {
+    "texte": "Enregistrement"
   },
   "Enregistrement impossible : {erreur}": {
     "texte": "Enregistrement impossible : {erreur}"
@@ -2039,6 +2108,45 @@
   "Enregistrement impossible : {e}": {
     "texte": "Enregistrement impossible : {e}"
   },
+  "Enregistrement {attendu} manquant : la chaîne passe directement à l'enregistrement {numero}.": {
+    "texte": "Enregistrement {attendu} manquant : la chaîne passe directement à l'enregistrement {numero}."
+  },
+  "Enregistrement {numero} : des protections de la base avaient été retirées ou modifiées ; elles ont été remises.": {
+    "texte": "Enregistrement {numero} : des protections de la base avaient été retirées ou modifiées ; elles ont été remises."
+  },
+  "Enregistrement {numero} : il n'est plus celui qu'un tiers a horodaté ; le journal a été réécrit.": {
+    "texte": "Enregistrement {numero} : il n'est plus celui qu'un tiers a horodaté ; le journal a été réécrit."
+  },
+  "Enregistrement {numero} : il n'est plus celui qu'un tiers a horodaté.": {
+    "texte": "Enregistrement {numero} : il n'est plus celui qu'un tiers a horodaté."
+  },
+  "Enregistrement {numero} : il ne suit pas l'enregistrement précédent.": {
+    "texte": "Enregistrement {numero} : il ne suit pas l'enregistrement précédent."
+  },
+  "Enregistrement {numero} : l'horloge de l'ordinateur était revenue en arrière.": {
+    "texte": "Enregistrement {numero} : l'horloge de l'ordinateur était revenue en arrière."
+  },
+  "Enregistrement {numero} : la base était en retard sur son témoin (remplacée par une copie plus ancienne, ou la fin du journal retirée).": {
+    "texte": "Enregistrement {numero} : la base était en retard sur son témoin (remplacée par une copie plus ancienne, ou la fin du journal retirée)."
+  },
+  "Enregistrement {numero} : les totaux perpétuels ne suivent pas les pièces.": {
+    "texte": "Enregistrement {numero} : les totaux perpétuels ne suivent pas les pièces."
+  },
+  "Enregistrement {numero} : signature invalide.": {
+    "texte": "Enregistrement {numero} : signature invalide."
+  },
+  "Enregistrement {numero} : son contenu a été modifié après son scellement.": {
+    "texte": "Enregistrement {numero} : son contenu a été modifié après son scellement."
+  },
+  "Enregistrement {numero} : son contenu ne correspond plus à son empreinte.": {
+    "texte": "Enregistrement {numero} : son contenu ne correspond plus à son empreinte."
+  },
+  "Enregistrement {numero} : une sauvegarde plus ancienne a été restaurée ; les pièces écartées sont gardées à part.": {
+    "texte": "Enregistrement {numero} : une sauvegarde plus ancienne a été restaurée ; les pièces écartées sont gardées à part."
+  },
+  "Enregistrements : {nombre} ; clés de signature : {cles}.": {
+    "texte": "Enregistrements : {nombre} ; clés de signature : {cles}."
+  },
   "Entre -90 et 1000 %.": {
     "texte": "Entre -90 et 1000 %."
   },
@@ -2047,6 +2155,9 @@
   },
   "Envoi final du message Outlook impossible : {e}": {
     "texte": "Envoi final du message Outlook impossible : {e}"
+  },
+  "Erreur": {
+    "texte": "Erreur"
   },
   "Erreur de base de données : {detail}": {
     "texte": "Erreur de base de données : {detail}"
@@ -2086,6 +2197,9 @@
   },
   "Export": {
     "texte": "Export"
+  },
+  "FTPS : {erreur}": {
+    "texte": "FTPS : {erreur}"
   },
   "Fabrication et vente de produits": {
     "texte": "Fabrication et vente de produits"
@@ -2201,6 +2315,9 @@
   "Factures": {
     "texte": "Factures"
   },
+  "Factures : {factures} ; avoirs : {avoirs} ; annulations de règlements saisis par erreur : {annulations}.": {
+    "texte": "Factures : {factures} ; avoirs : {avoirs} ; annulations de règlements saisis par erreur : {annulations}."
+  },
   "Factures {numeros}": {
     "texte": "Factures {numeros}"
   },
@@ -2243,6 +2360,9 @@
   "Fichier OFX sans relevé (STMTRS).": {
     "texte": "Fichier OFX sans relevé (STMTRS)."
   },
+  "Fichier de clé privée introuvable : {chemin}": {
+    "texte": "Fichier de clé privée introuvable : {chemin}"
+  },
   "Fichier de virement refusé : {erreur}.": {
     "texte": "Fichier de virement refusé : {erreur}."
   },
@@ -2272,6 +2392,9 @@
   },
   "Fichier trop volumineux (plus de 200 Mo).": {
     "texte": "Fichier trop volumineux (plus de 200 Mo)."
+  },
+  "Fichier {chemin} : {erreur}": {
+    "texte": "Fichier {chemin} : {erreur}"
   },
   "Fin de validité (devis)": {
     "texte": "Fin de validité (devis)"
@@ -2390,11 +2513,29 @@
   "Gravats et déchets inertes (béton, briques, parpaings) triés sur le chantier et évacués vers une installation de stockage de déchets inertes agréée ; coût d'enlèvement compris dans le devis.": {
     "texte": "Gravats et déchets inertes (béton, briques, parpaings) triés sur le chantier et évacués vers une installation de stockage de déchets inertes agréée ; coût d'enlèvement compris dans le devis."
   },
+  "Gravité": {
+    "texte": "Gravité"
+  },
   "Génération aléatoire OAuth impossible : {erreur}": {
     "texte": "Génération aléatoire OAuth impossible : {erreur}"
   },
   "Génération aléatoire impossible : {erreur}": {
     "texte": "Génération aléatoire impossible : {erreur}"
+  },
+  "HT": {
+    "texte": "HT"
+  },
+  "Horodatage de l'enregistrement {numero} : la preuve ne correspond pas au bloc Bitcoin {hauteur}.": {
+    "texte": "Horodatage de l'enregistrement {numero} : la preuve ne correspond pas au bloc Bitcoin {hauteur}."
+  },
+  "Horodatage de l'enregistrement {numero} : le jeton ne correspond plus à celui qui a été scellé.": {
+    "texte": "Horodatage de l'enregistrement {numero} : le jeton ne correspond plus à celui qui a été scellé."
+  },
+  "Horodatage de l'enregistrement {numero} : le jeton ne porte pas sur l'empreinte demandée.": {
+    "texte": "Horodatage de l'enregistrement {numero} : le jeton ne porte pas sur l'empreinte demandée."
+  },
+  "Horodatages en attente depuis plus de sept jours : {nombre}. Vérifiez la connexion à Internet, puis « Horodater maintenant ».": {
+    "texte": "Horodatages en attente depuis plus de sept jours : {nombre}. Vérifiez la connexion à Internet, puis « Horodater maintenant »."
   },
   "IBAN de votre banque par défaut": {
     "texte": "IBAN de votre banque par défaut"
@@ -2404,6 +2545,12 @@
   },
   "Identifiant de brouillon Microsoft Graph absent.": {
     "texte": "Identifiant de brouillon Microsoft Graph absent."
+  },
+  "Identifiant ou mot de passe refusé par le serveur.": {
+    "texte": "Identifiant ou mot de passe refusé par le serveur."
+  },
+  "Identifiant, mot de passe ou clé refusés par le serveur.": {
+    "texte": "Identifiant, mot de passe ou clé refusés par le serveur."
   },
   "Identifiants OAuth Google invalides ou session expirée. Vérifiez votre Client ID / Secret ou reconnectez Google Drive.": {
     "texte": "Identifiants OAuth Google invalides ou session expirée. Vérifiez votre Client ID / Secret ou reconnectez Google Drive."
@@ -2504,6 +2651,9 @@
   "Indiquez l'adresse de livraison.": {
     "texte": "Indiquez l'adresse de livraison."
   },
+  "Indiquez l'identifiant de connexion.": {
+    "texte": "Indiquez l'identifiant de connexion."
+  },
   "Indiquez l'identifiant qui accompagne ce mot de passe.": {
     "texte": "Indiquez l'identifiant qui accompagne ce mot de passe."
   },
@@ -2552,6 +2702,12 @@
   "Indiquez le montant à ajouter, en euros (ex. montant.base * 0.10).": {
     "texte": "Indiquez le montant à ajouter, en euros (ex. montant.base * 0.10)."
   },
+  "Indiquez le mot de passe, ou une clé privée (SFTP).": {
+    "texte": "Indiquez le mot de passe, ou une clé privée (SFTP)."
+  },
+  "Indiquez le motif.": {
+    "texte": "Indiquez le motif."
+  },
   "Indiquez le nom du serveur seul (ex. smtp.gmail.com).": {
     "texte": "Indiquez le nom du serveur seul (ex. smtp.gmail.com)."
   },
@@ -2593,6 +2749,9 @@
   },
   "Indiquez un nombre de sauvegardes Google Drive entre 1 et 50.": {
     "texte": "Indiquez un nombre de sauvegardes Google Drive entre 1 et 50."
+  },
+  "Indiquez un nombre de sauvegardes gardées entre 1 et 50.": {
+    "texte": "Indiquez un nombre de sauvegardes gardées entre 1 et 50."
   },
   "Indiquez un prix ou une remise.": {
     "texte": "Indiquez un prix ou une remise."
@@ -2666,6 +2825,9 @@
   "L'acompte va de 0,01 à 100 %.": {
     "texte": "L'acompte va de 0,01 à 100 %."
   },
+  "L'annulation d'une affectation a une date de saisie.": {
+    "texte": "L'annulation d'une affectation a une date de saisie."
+  },
   "L'article obligatoire « {designation} » est archivé : il n'est pas ajouté.": {
     "texte": "L'article obligatoire « {designation} » est archivé : il n'est pas ajouté."
   },
@@ -2687,6 +2849,9 @@
   "L'autorisation {service} n'a pas abouti. Vous pouvez fermer cet onglet.": {
     "texte": "L'autorisation {service} n'a pas abouti. Vous pouvez fermer cet onglet."
   },
+  "L'autorité d'horodatage {url} a changé de certificat à l'enregistrement {numero} : vérifiez-le avec OpenSSL.": {
+    "texte": "L'autorité d'horodatage {url} a changé de certificat à l'enregistrement {numero} : vérifiez-le avec OpenSSL."
+  },
   "L'envoi d'emails n'est pas réglé : Préférences › Email.": {
     "texte": "L'envoi d'emails n'est pas réglé : Préférences › Email."
   },
@@ -2704,6 +2869,9 @@
   },
   "L'intervalle va de 0 à 365 jours.": {
     "texte": "L'intervalle va de 0 à 365 jours."
+  },
+  "L'objet d'un horodatage ne change pas.": {
+    "texte": "L'objet d'un horodatage ne change pas."
   },
   "L'objet est obligatoire.": {
     "texte": "L'objet est obligatoire."
@@ -2749,6 +2917,9 @@
   },
   "La clé de ce numéro de TVA est incorrecte.": {
     "texte": "La clé de ce numéro de TVA est incorrecte."
+  },
+  "La clé de scellement est indisponible ({erreur}) : les ventes et les encaissements ne peuvent pas être enregistrés. Vérifiez le gestionnaire d'identifiants de Windows, puis redémarrez l'application.": {
+    "texte": "La clé de scellement est indisponible ({erreur}) : les ventes et les encaissements ne peuvent pas être enregistrés. Vérifiez le gestionnaire d'identifiants de Windows, puis redémarrez l'application."
   },
   "La colonne « {nom} » n'est plus dans le fichier : vérifiez la correspondance.": {
     "texte": "La colonne « {nom} » n'est plus dans le fichier : vérifiez la correspondance."
@@ -2984,6 +3155,12 @@
   "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer est impossible tant qu'elles l'utilisent.": {
     "texte": "La variable « {variable} » est utilisée par {nombre} formule(s) : la supprimer est impossible tant qu'elles l'utilisent."
   },
+  "La ventilation de TVA d'une affectation ne se modifie pas.": {
+    "texte": "La ventilation de TVA d'une affectation ne se modifie pas."
+  },
+  "La ventilation de TVA d'une affectation ne se supprime pas.": {
+    "texte": "La ventilation de TVA d'une affectation ne se supprime pas."
+  },
   "La version {numero} de ce modèle est illisible : publiez-le de nouveau.": {
     "texte": "La version {numero} de ce modèle est illisible : publiez-le de nouveau."
   },
@@ -3161,6 +3338,9 @@
   "Le crédit et la dette doivent être du même fournisseur.": {
     "texte": "Le crédit et la dette doivent être du même fournisseur."
   },
+  "Le dernier enregistrement est daté après l'heure de l'ordinateur : l'horloge a reculé.": {
+    "texte": "Le dernier enregistrement est daté après l'heure de l'ordinateur : l'horloge a reculé."
+  },
   "Le devis ne peut pas être enregistré ainsi : {raisons}": {
     "texte": "Le devis ne peut pas être enregistré ainsi : {raisons}"
   },
@@ -3175,6 +3355,9 @@
   },
   "Le devis {numero} doit être finalisé (en attente) ou accepté pour devenir une commande.": {
     "texte": "Le devis {numero} doit être finalisé (en attente) ou accepté pour devenir une commande."
+  },
+  "Le dossier distant doit être un chemin absolu, ex. /anvaya.": {
+    "texte": "Le dossier distant doit être un chemin absolu, ex. /anvaya."
   },
   "Le début de la comptabilité ne peut pas précéder le premier exercice ({date}).": {
     "texte": "Le début de la comptabilité ne peut pas précéder le premier exercice ({date})."
@@ -3269,6 +3452,9 @@
   "Le logo ne doit pas dépasser 1 Mo.": {
     "texte": "Le logo ne doit pas dépasser 1 Mo."
   },
+  "Le manifeste n'est pas signé par la clé qu'il déclare : l'archive a été modifiée.": {
+    "texte": "Le manifeste n'est pas signé par la clé qu'il déclare : l'archive a été modifiée."
+  },
   "Le maximum doit être supérieur ou égal au minimum.": {
     "texte": "Le maximum doit être supérieur ou égal au minimum."
   },
@@ -3356,6 +3542,9 @@
   "Le montant va de 0 au reste à payer de la facture.": {
     "texte": "Le montant va de 0 au reste à payer de la facture."
   },
+  "Le motif fait 500 caractères au plus.": {
+    "texte": "Le motif fait 500 caractères au plus."
+  },
   "Le média n'a pas pu être ouvert : {e}": {
     "texte": "Le média n'a pas pu être ouvert : {e}"
   },
@@ -3409,6 +3598,9 @@
   },
   "Le numéro RNA commence par W suivi de 9 caractères (ex. W751234567).": {
     "texte": "Le numéro RNA commence par W suivi de 9 caractères (ex. W751234567)."
+  },
+  "Le numéro d'identification comporte au plus 40 caractères : lettres, chiffres, espaces et / - . _": {
+    "texte": "Le numéro d'identification comporte au plus 40 caractères : lettres, chiffres, espaces et / - . _"
   },
   "Le numéro d'un sous-produit est un entier à partir de 1.": {
     "texte": "Le numéro d'un sous-produit est un entier à partir de 1."
@@ -3485,6 +3677,9 @@
   "Le serveur a refusé l'envoi ({code}).": {
     "texte": "Le serveur a refusé l'envoi ({code})."
   },
+  "Le serveur ne présente plus la même empreinte ({vue} au lieu de {attendue}) : rien n'a été envoyé. Si votre comptable ou hébergeur confirme ce changement, testez de nouveau la connexion pour l'accepter.": {
+    "texte": "Le serveur ne présente plus la même empreinte ({vue} au lieu de {attendue}) : rien n'a été envoyé. Si votre comptable ou hébergeur confirme ce changement, testez de nouveau la connexion pour l'accepter."
+  },
   "Le serveur ne répond pas : vérifiez le port et le chiffrement (465 avec SSL, 587 avec STARTTLS).": {
     "texte": "Le serveur ne répond pas : vérifiez le port et le chiffrement (465 avec SSL, 587 avec STARTTLS)."
   },
@@ -3532,6 +3727,12 @@
   },
   "Le trop-perçu passé en écart est ce qui reste du règlement après les affectations.": {
     "texte": "Le trop-perçu passé en écart est ce qui reste du règlement après les affectations."
+  },
+  "Le {date} : anomalies constatées.": {
+    "texte": "Le {date} : anomalies constatées."
+  },
+  "Le {date} : journal intact, aucune erreur.": {
+    "texte": "Le {date} : journal intact, aucune erreur."
   },
   "Lecture de Google Drive interrompue : {erreur}": {
     "texte": "Lecture de Google Drive interrompue : {erreur}"
@@ -3620,8 +3821,14 @@
   "Les plus-values des réponses se changent pour un modèle de configuration : choisissez-le.": {
     "texte": "Les plus-values des réponses se changent pour un modèle de configuration : choisissez-le."
   },
+  "Les preuves Bitcoin n'ont pas pu être revérifiées en ligne (pas de connexion) : seule leur forme a été contrôlée.": {
+    "texte": "Les preuves Bitcoin n'ont pas pu être revérifiées en ligne (pas de connexion) : seule leur forme a été contrôlée."
+  },
   "Les prix se mettent à jour depuis une facture fournisseur enregistrée.": {
     "texte": "Les prix se mettent à jour depuis une facture fournisseur enregistrée."
+  },
+  "Les protections de la base ont été modifiées ({ecarts}) : redémarrez l'application pour les remettre.": {
+    "texte": "Les protections de la base ont été modifiées ({ecarts}) : redémarrez l'application pour les remettre."
   },
   "Les pénalités de retard doivent figurer sur les factures.": {
     "texte": "Les pénalités de retard doivent figurer sur les factures."
@@ -3640,6 +3847,9 @@
   },
   "Les règles de configuration se contredisent : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question ».": {
     "texte": "Les règles de configuration se contredisent : vérifiez les règles « Fixer la réponse » et « Afficher / masquer une question »."
+  },
+  "Les sauvegardes partent toujours chiffrées : créez d'abord la phrase secrète des sauvegardes hors site.": {
+    "texte": "Les sauvegardes partent toujours chiffrées : créez d'abord la phrase secrète des sauvegardes hors site."
   },
   "Les soldes du fichier ne s'équilibrent pas.": {
     "texte": "Les soldes du fichier ne s'équilibrent pas."
@@ -4082,6 +4292,9 @@
   "Nom de l'entreprise": {
     "texte": "Nom de l'entreprise"
   },
+  "Nom de sauvegarde invalide.": {
+    "texte": "Nom de sauvegarde invalide."
+  },
   "Nom de votre entreprise": {
     "texte": "Nom de votre entreprise"
   },
@@ -4192,6 +4405,15 @@
   },
   "Numérotation interrompue : n° {numero} à la place de {attendu}.": {
     "texte": "Numérotation interrompue : n° {numero} à la place de {attendu}."
+  },
+  "N° d'identification du client : {numero}.": {
+    "texte": "N° d'identification du client : {numero}."
+  },
+  "N° de TVA du client : {numero}.": {
+    "texte": "N° de TVA du client : {numero}."
+  },
+  "N° de TVA du client non renseigné : il est obligatoire sur une facture en autoliquidation ou pour une livraison intracommunautaire.": {
+    "texte": "N° de TVA du client non renseigné : il est obligatoire sur une facture en autoliquidation ou pour une livraison intracommunautaire."
   },
   "N° du chèque": {
     "texte": "N° du chèque"
@@ -4319,6 +4541,15 @@
   "Pas d'escompte pour paiement anticipé.": {
     "texte": "Pas d'escompte pour paiement anticipé."
   },
+  "Pays du client non reconnu : « {pays} ». Choisissez-le dans la liste.": {
+    "texte": "Pays du client non reconnu : « {pays} ». Choisissez-le dans la liste."
+  },
+  "Pays du fournisseur non reconnu : « {pays} ». Choisissez-le dans la liste.": {
+    "texte": "Pays du fournisseur non reconnu : « {pays} ». Choisissez-le dans la liste."
+  },
+  "Pays non reconnu : « {pays} ». Choisissez-le dans la liste.": {
+    "texte": "Pays non reconnu : « {pays} ». Choisissez-le dans la liste."
+  },
   "Pays non reconnu pour l'adresse du chantier : « {pays} ». Indiquez-le en toutes lettres (France, Belgique…) ou par son code (FR, BE…).": {
     "texte": "Pays non reconnu pour l'adresse du chantier : « {pays} ». Indiquez-le en toutes lettres (France, Belgique…) ou par son code (FR, BE…)."
   },
@@ -4336,6 +4567,9 @@
   },
   "Peinture, vitrerie": {
     "texte": "Peinture, vitrerie"
+  },
+  "Phrase secrète des sauvegardes hors site absente : la sauvegarde n'est pas envoyée.": {
+    "texte": "Phrase secrète des sauvegardes hors site absente : la sauvegarde n'est pas envoyée."
   },
   "Phrase secrète incorrecte : impossible de déchiffrer cette sauvegarde.": {
     "texte": "Phrase secrète incorrecte : impossible de déchiffrer cette sauvegarde."
@@ -4381,6 +4615,9 @@
   },
   "Pointage introuvable.": {
     "texte": "Pointage introuvable."
+  },
+  "Port invalide.": {
+    "texte": "Port invalide."
   },
   "Pots, solvants et restes de peinture (déchets dangereux) déposés en déchetterie professionnelle ; emballages vides et protections triés ; coût d'enlèvement compris dans le devis.": {
     "texte": "Pots, solvants et restes de peinture (déchets dangereux) déposés en déchetterie professionnelle ; emballages vides et protections triés ; coût d'enlèvement compris dans le devis."
@@ -4538,6 +4775,9 @@
   "Registre des sociétés : {erreur}": {
     "texte": "Registre des sociétés : {erreur}"
   },
+  "Rejets (impayés)": {
+    "texte": "Rejets (impayés)"
+  },
   "Relance (aperçu)": {
     "texte": "Relance (aperçu)"
   },
@@ -4600,6 +4840,9 @@
   },
   "Remboursement {numero}": {
     "texte": "Remboursement {numero}"
+  },
+  "Remboursements": {
+    "texte": "Remboursements"
   },
   "Remise client sur l'article": {
     "texte": "Remise client sur l'article"
@@ -4682,6 +4925,9 @@
   "Reçu par le client : date, nom et signature": {
     "texte": "Reçu par le client : date, nom et signature"
   },
+  "Rien n'a changé : modifiez le règlement avant d'enregistrer la correction.": {
+    "texte": "Rien n'a changé : modifiez le règlement avant d'enregistrer la correction."
+  },
   "Rien n'a été importé : {conflits}.": {
     "texte": "Rien n'a été importé : {conflits}."
   },
@@ -4739,6 +4985,9 @@
   "Rien à réceptionner : la commande doit être envoyée et avoir un reste à recevoir hors réceptions en brouillon.": {
     "texte": "Rien à réceptionner : la commande doit être envoyée et avoir un reste à recevoir hors réceptions en brouillon."
   },
+  "Rubrique": {
+    "texte": "Rubrique"
+  },
   "Règle de validation non satisfaite.": {
     "texte": "Règle de validation non satisfaite."
   },
@@ -4793,8 +5042,11 @@
   "Règlement par virement : {banque}": {
     "texte": "Règlement par virement : {banque}"
   },
-  "Règlement {reglement} rejeté après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable.": {
-    "texte": "Règlement {reglement} rejeté après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable."
+  "Règlement {reglement} rejeté ou annulé après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable.": {
+    "texte": "Règlement {reglement} rejeté ou annulé après le statut « Encaissée » : un statut ne se retire pas. Prévenez votre client et votre comptable."
+  },
+  "Règlements reçus": {
+    "texte": "Règlements reçus"
   },
   "Règles {noms}": {
     "texte": "Règles {noms}"
@@ -4862,6 +5114,12 @@
   "Rôle inconnu.": {
     "texte": "Rôle inconnu."
   },
+  "SFTP : le serveur ne répond pas (délai dépassé).": {
+    "texte": "SFTP : le serveur ne répond pas (délai dépassé)."
+  },
+  "SFTP : {erreur}": {
+    "texte": "SFTP : {erreur}"
+  },
   "SIREN du client : {siren}.": {
     "texte": "SIREN du client : {siren}."
   },
@@ -4897,6 +5155,12 @@
   },
   "Scannez avec l'application de votre banque pour payer.": {
     "texte": "Scannez avec l'application de votre banque pour payer."
+  },
+  "Selon la date d'enregistrement au journal scellé": {
+    "texte": "Selon la date d'enregistrement au journal scellé"
+  },
+  "Selon la date des pièces": {
+    "texte": "Selon la date des pièces"
   },
   "Serrurerie, métallerie": {
     "texte": "Serrurerie, métallerie"
@@ -4946,6 +5210,9 @@
   "Seul un ouvrage a une composition.": {
     "texte": "Seul un ouvrage a une composition."
   },
+  "Seul un règlement rejeté ou annulé a une nature et un motif de rejet.": {
+    "texte": "Seul un règlement rejeté ou annulé a une nature et un motif de rejet."
+  },
   "Seule une demande de prix envoyée peut être acceptée.": {
     "texte": "Seule une demande de prix envoyée peut être acceptée."
   },
@@ -4987,6 +5254,9 @@
   },
   "Situation de travaux n° {numero}": {
     "texte": "Situation de travaux n° {numero}"
+  },
+  "Société d'essai : rien n'est envoyé à la plateforme de facturation électronique.": {
+    "texte": "Société d'essai : rien n'est envoyé à la plateforme de facturation électronique."
   },
   "Solde créditeur": {
     "texte": "Solde créditeur"
@@ -5066,6 +5336,12 @@
   "Sérialisation des événements PDP : {e}": {
     "texte": "Sérialisation des événements PDP : {e}"
   },
+  "TTC": {
+    "texte": "TTC"
+  },
+  "TVA": {
+    "texte": "TVA"
+  },
   "TVA non applicable": {
     "texte": "TVA non applicable"
   },
@@ -5120,6 +5396,9 @@
   "Terres et matériaux excavés réemployés sur place autant que possible, l'excédent évacué vers une installation de stockage de déchets inertes agréée ; coût d'évacuation compris dans le devis.": {
     "texte": "Terres et matériaux excavés réemployés sur place autant que possible, l'excédent évacué vers une installation de stockage de déchets inertes agréée ; coût d'évacuation compris dans le devis."
   },
+  "Testez d'abord la connexion pour confirmer l'empreinte du serveur.": {
+    "texte": "Testez d'abord la connexion pour confirmer l'empreinte du serveur."
+  },
   "Texte du devis : {erreur}": {
     "texte": "Texte du devis : {erreur}"
   },
@@ -5134,6 +5413,9 @@
   },
   "Tirage d'un identifiant : {erreur}": {
     "texte": "Tirage d'un identifiant : {erreur}"
+  },
+  "Tirage d'une clé de scellement : {erreur}": {
+    "texte": "Tirage d'une clé de scellement : {erreur}"
   },
   "Total": {
     "texte": "Total"
@@ -5174,6 +5456,9 @@
   "Total des débits": {
     "texte": "Total des débits"
   },
+  "Total des ventes": {
+    "texte": "Total des ventes"
+  },
   "Total dû": {
     "texte": "Total dû"
   },
@@ -5194,6 +5479,15 @@
   },
   "Total {journal}": {
     "texte": "Total {journal}"
+  },
+  "Totaux du {du} au {au}": {
+    "texte": "Totaux du {du} au {au}"
+  },
+  "Totaux perpétuels : ventes {ventes}, encaissements {encaissements}.": {
+    "texte": "Totaux perpétuels : ventes {ventes}, encaissements {encaissements}."
+  },
+  "Totaux perpétuels du journal scellé au {au} : ventes {ventes} (valeur absolue {ventes_absolu}), encaissements {encaissements} (valeur absolue {encaissements_absolu}).": {
+    "texte": "Totaux perpétuels du journal scellé au {au} : ventes {ventes} (valeur absolue {ventes_absolu}), encaissements {encaissements} (valeur absolue {encaissements_absolu})."
   },
   "Tous corps d'état, multi-services": {
     "texte": "Tous corps d'état, multi-services"
@@ -5288,6 +5582,9 @@
   "URL d'envoi de pièce jointe Microsoft Graph absente.": {
     "texte": "URL d'envoi de pièce jointe Microsoft Graph absente."
   },
+  "Un acompte a été reçu sur ce document (règlement {numero}) : il ne se supprime pas.": {
+    "texte": "Un acompte a été reçu sur ce document (règlement {numero}) : il ne se supprime pas."
+  },
   "Un acompte se rattache à un devis ou une commande de ce client.": {
     "texte": "Un acompte se rattache à un devis ou une commande de ce client."
   },
@@ -5357,6 +5654,15 @@
   "Un document émis ne peut pas être modifié : établissez un avoir.": {
     "texte": "Un document émis ne peut pas être modifié : établissez un avoir."
   },
+  "Un enregistrement scellé ne se modifie pas.": {
+    "texte": "Un enregistrement scellé ne se modifie pas."
+  },
+  "Un enregistrement scellé ne se supprime pas.": {
+    "texte": "Un enregistrement scellé ne se supprime pas."
+  },
+  "Un enregistrement scellé suit le dernier, sans trou.": {
+    "texte": "Un enregistrement scellé suit le dernier, sans trou."
+  },
   "Un envoi sans chiffrement n'est possible que vers un serveur de ce poste : choisissez SSL ou STARTTLS.": {
     "texte": "Un envoi sans chiffrement n'est possible que vers un serveur de ce poste : choisissez SSL ou STARTTLS."
   },
@@ -5395,6 +5701,15 @@
   },
   "Un fichier sans extension ne s'ouvre pas depuis anvaya (il pourrait lancer un programme) : utilisez « Enregistrer sous… » et ouvrez-le en connaissance de cause.": {
     "texte": "Un fichier sans extension ne s'ouvre pas depuis anvaya (il pourrait lancer un programme) : utilisez « Enregistrer sous… » et ouvrez-le en connaissance de cause."
+  },
+  "Un horodatage confirmé ne change plus.": {
+    "texte": "Un horodatage confirmé ne change plus."
+  },
+  "Un horodatage ne se supprime pas.": {
+    "texte": "Un horodatage ne se supprime pas."
+  },
+  "Un jeton d'horodatage ne se remplace que par sa version confirmée.": {
+    "texte": "Un jeton d'horodatage ne se remplace que par sa version confirmée."
   },
   "Un label doit être une image PNG, JPEG ou WebP.": {
     "texte": "Un label doit être une image PNG, JPEG ou WebP."
@@ -5456,11 +5771,23 @@
   "Un rejet ne peut pas être daté d'un jour à venir.": {
     "texte": "Un rejet ne peut pas être daté d'un jour à venir."
   },
+  "Un rejet ou une annulation a une nature, une date de saisie et un motif.": {
+    "texte": "Un rejet ou une annulation a une nature, une date de saisie et un motif."
+  },
   "Un remboursement ne peut pas être daté d'un jour à venir.": {
     "texte": "Un remboursement ne peut pas être daté d'un jour à venir."
   },
+  "Un remboursement ne se rejette pas : il s'annule.": {
+    "texte": "Un remboursement ne se rejette pas : il s'annule."
+  },
   "Un remboursement se fait par chèque, virement ou espèces.": {
     "texte": "Un remboursement se fait par chèque, virement ou espèces."
+  },
+  "Un règlement annulé pour erreur ne compte plus dès sa propre date.": {
+    "texte": "Un règlement annulé pour erreur ne compte plus dès sa propre date."
+  },
+  "Un règlement enregistré ne se modifie pas : annulez-le et saisissez-le de nouveau.": {
+    "texte": "Un règlement enregistré ne se modifie pas : annulez-le et saisissez-le de nouveau."
   },
   "Un règlement ne peut pas être daté d'un jour à venir.": {
     "texte": "Un règlement ne peut pas être daté d'un jour à venir."
@@ -5468,8 +5795,14 @@
   "Un règlement ne peut pas être rejeté avant d'avoir été reçu.": {
     "texte": "Un règlement ne peut pas être rejeté avant d'avoir été reçu."
   },
+  "Un règlement ne se supprime pas : annulez-le.": {
+    "texte": "Un règlement ne se supprime pas : annulez-le."
+  },
   "Un règlement rejeté le reste.": {
     "texte": "Un règlement rejeté le reste."
+  },
+  "Un règlement rejeté ou annulé le reste.": {
+    "texte": "Un règlement rejeté ou annulé le reste."
   },
   "Un tarif porte déjà ce nom.": {
     "texte": "Un tarif porte déjà ce nom."
@@ -5513,17 +5846,38 @@
   "Un échéancier se prépare sur un devis ou une commande en cours.": {
     "texte": "Un échéancier se prépare sur un devis ou une commande en cours."
   },
+  "Une affectation annulée le reste.": {
+    "texte": "Une affectation annulée le reste."
+  },
   "Une affectation ne se modifie pas : supprimez le paiement et refaites-le.": {
     "texte": "Une affectation ne se modifie pas : supprimez le paiement et refaites-le."
   },
   "Une affectation ne se modifie pas : supprimez-la et refaites-la.": {
     "texte": "Une affectation ne se modifie pas : supprimez-la et refaites-la."
   },
+  "Une affectation ne se supprime pas : elle s'annule.": {
+    "texte": "Une affectation ne se supprime pas : elle s'annule."
+  },
+  "Une archive fiscale générée ne se modifie pas.": {
+    "texte": "Une archive fiscale générée ne se modifie pas."
+  },
+  "Une archive fiscale générée ne se retire pas de la liste.": {
+    "texte": "Une archive fiscale générée ne se retire pas de la liste."
+  },
   "Une autre règle du catalogue porte déjà ce nom.": {
     "texte": "Une autre règle du catalogue porte déjà ce nom."
   },
   "Une catégorie porte déjà ce nom.": {
     "texte": "Une catégorie porte déjà ce nom."
+  },
+  "Une clé de scellement ne se modifie pas.": {
+    "texte": "Une clé de scellement ne se modifie pas."
+  },
+  "Une clé de scellement ne se supprime pas.": {
+    "texte": "Une clé de scellement ne se supprime pas."
+  },
+  "Une clé privée ne sert qu'en SFTP.": {
+    "texte": "Une clé privée ne sert qu'en SFTP."
   },
   "Une condition vaut vrai ou faux ; ici {type_obtenu}.": {
     "texte": "Une condition vaut vrai ou faux ; ici {type_obtenu}."
@@ -5609,11 +5963,17 @@
   "Une opération ne s'applique pas dans le passé : aujourd'hui ou plus tard.": {
     "texte": "Une opération ne s'applique pas dans le passé : aujourd'hui ou plus tard."
   },
-  "Une partie de ce règlement a été remboursée au client : supprimez d'abord le remboursement.": {
-    "texte": "Une partie de ce règlement a été remboursée au client : supprimez d'abord le remboursement."
+  "Une partie de ce règlement a été remboursée au client : annulez d'abord le remboursement.": {
+    "texte": "Une partie de ce règlement a été remboursée au client : annulez d'abord le remboursement."
   },
   "Une pièce se joint à une facture ou à un avoir fournisseur.": {
     "texte": "Une pièce se joint à une facture ou à un avoir fournisseur."
+  },
+  "Une pièce écartée par une restauration ne se modifie pas.": {
+    "texte": "Une pièce écartée par une restauration ne se modifie pas."
+  },
+  "Une pièce écartée par une restauration ne se supprime pas.": {
+    "texte": "Une pièce écartée par une restauration ne se supprime pas."
   },
   "Une propriété porte déjà ce code.": {
     "texte": "Une propriété porte déjà ce code."
@@ -5674,6 +6034,12 @@
   },
   "Une seule réponse par défaut pour une question à choix unique.": {
     "texte": "Une seule réponse par défaut pour une question à choix unique."
+  },
+  "Une société d'essai le reste.": {
+    "texte": "Une société d'essai le reste."
+  },
+  "Une société d'essai n'est pas horodatée chez un tiers.": {
+    "texte": "Une société d'essai n'est pas horodatée chez un tiers."
   },
   "Une unité porte déjà ce code.": {
     "texte": "Une unité porte déjà ce code."
@@ -5840,6 +6206,9 @@
   "Variante « {nom} », {ecart} (non comprise dans le total)": {
     "texte": "Variante « {nom} », {ecart} (non comprise dans le total)"
   },
+  "Ventes à {taux}": {
+    "texte": "Ventes à {taux}"
+  },
   "Virement SEPA {numero}": {
     "texte": "Virement SEPA {numero}"
   },
@@ -5882,11 +6251,17 @@
   "Vélo sur mesure": {
     "texte": "Vélo sur mesure"
   },
+  "Vérification complète : chaîne, empreintes, signatures, totaux perpétuels, chaque pièce face à son contenu scellé, protections de la base, horloge.": {
+    "texte": "Vérification complète : chaîne, empreintes, signatures, totaux perpétuels, chaque pièce face à son contenu scellé, protections de la base, horloge."
+  },
   "Vérification de sécurité OAuth (state) invalide.": {
     "texte": "Vérification de sécurité OAuth (state) invalide."
   },
   "Vérification de sécurité échouée": {
     "texte": "Vérification de sécurité échouée"
+  },
+  "Vérification du journal scellé": {
+    "texte": "Vérification du journal scellé"
   },
   "abréviation d'unité imprimée\u0004boîte": {
     "texte": "boîte",
@@ -6128,6 +6503,9 @@
   },
   "changé entre l'aperçu et l'écriture": {
     "texte": "changé entre l'aperçu et l'écriture"
+  },
+  "clé de scellement du coffre illisible": {
+    "texte": "clé de scellement du coffre illisible"
   },
   "coalesce(valeur, valeur si vide…)": {
     "texte": "coalesce(valeur, valeur si vide…)"
@@ -6571,6 +6949,10 @@
     "texte": "BROUILLON",
     "sens": "filigrane d'un document en brouillon"
   },
+  "filigrane des documents d'une société d'essai\u0004FACTICE": {
+    "texte": "FACTICE",
+    "sens": "filigrane des documents d'une société d'essai"
+  },
   "fin de validité d'une qualification\u0004valable jusqu'au {date}": {
     "texte": "valable jusqu'au {date}",
     "sens": "fin de validité d'une qualification"
@@ -6598,6 +6980,22 @@
   },
   "if(condition, si vrai, si faux)": {
     "texte": "if(condition, si vrai, si faux)"
+  },
+  "intitulé du bloc d'adresse de la banque sur un bordereau imprimé\u0004Banque": {
+    "texte": "Banque",
+    "sens": "intitulé du bloc d'adresse de la banque sur un bordereau imprimé"
+  },
+  "intitulé du bloc d'adresse du client sur un document imprimé\u0004Client": {
+    "texte": "Client",
+    "sens": "intitulé du bloc d'adresse du client sur un document imprimé"
+  },
+  "intitulé du bloc d'adresse du fournisseur sur un document imprimé\u0004Fournisseur": {
+    "texte": "Fournisseur",
+    "sens": "intitulé du bloc d'adresse du fournisseur sur un document imprimé"
+  },
+  "intitulé du bloc de l'entreprise sur un document imprimé\u0004Émetteur": {
+    "texte": "Émetteur",
+    "sens": "intitulé du bloc de l'entreprise sur un document imprimé"
   },
   "is_null(valeur)": {
     "texte": "is_null(valeur)"
@@ -7030,153 +7428,12 @@
   "partagé avec des articles hors de la sélection": {
     "texte": "partagé avec des articles hors de la sélection"
   },
-  "pays\u0004Algérie": {
-    "texte": "Algérie",
-    "sens": "pays"
+  "pas encore chargée": {
+    "texte": "pas encore chargée"
   },
-  "pays\u0004Allemagne": {
-    "texte": "Allemagne",
-    "sens": "pays"
-  },
-  "pays\u0004Andorre": {
-    "texte": "Andorre",
-    "sens": "pays"
-  },
-  "pays\u0004Autriche": {
-    "texte": "Autriche",
-    "sens": "pays"
-  },
-  "pays\u0004Belgique": {
-    "texte": "Belgique",
-    "sens": "pays"
-  },
-  "pays\u0004Bulgarie": {
-    "texte": "Bulgarie",
-    "sens": "pays"
-  },
-  "pays\u0004Canada": {
-    "texte": "Canada",
-    "sens": "pays"
-  },
-  "pays\u0004Chypre": {
-    "texte": "Chypre",
-    "sens": "pays"
-  },
-  "pays\u0004Croatie": {
-    "texte": "Croatie",
-    "sens": "pays"
-  },
-  "pays\u0004Danemark": {
-    "texte": "Danemark",
-    "sens": "pays"
-  },
-  "pays\u0004Espagne": {
-    "texte": "Espagne",
-    "sens": "pays"
-  },
-  "pays\u0004Estonie": {
-    "texte": "Estonie",
-    "sens": "pays"
-  },
-  "pays\u0004Finlande": {
-    "texte": "Finlande",
-    "sens": "pays"
-  },
-  "pays\u0004France": {
-    "texte": "France",
-    "sens": "pays"
-  },
-  "pays\u0004Grèce": {
-    "texte": "Grèce",
-    "sens": "pays"
-  },
-  "pays\u0004Hongrie": {
-    "texte": "Hongrie",
-    "sens": "pays"
-  },
-  "pays\u0004Irlande": {
-    "texte": "Irlande",
-    "sens": "pays"
-  },
-  "pays\u0004Italie": {
-    "texte": "Italie",
-    "sens": "pays"
-  },
-  "pays\u0004Lettonie": {
-    "texte": "Lettonie",
-    "sens": "pays"
-  },
-  "pays\u0004Lituanie": {
-    "texte": "Lituanie",
-    "sens": "pays"
-  },
-  "pays\u0004Luxembourg": {
-    "texte": "Luxembourg",
-    "sens": "pays"
-  },
-  "pays\u0004Malte": {
-    "texte": "Malte",
-    "sens": "pays"
-  },
-  "pays\u0004Maroc": {
-    "texte": "Maroc",
-    "sens": "pays"
-  },
-  "pays\u0004Monaco": {
-    "texte": "Monaco",
-    "sens": "pays"
-  },
-  "pays\u0004Norvège": {
-    "texte": "Norvège",
-    "sens": "pays"
-  },
-  "pays\u0004Pays-Bas": {
-    "texte": "Pays-Bas",
-    "sens": "pays"
-  },
-  "pays\u0004Pologne": {
-    "texte": "Pologne",
-    "sens": "pays"
-  },
-  "pays\u0004Portugal": {
-    "texte": "Portugal",
-    "sens": "pays"
-  },
-  "pays\u0004Roumanie": {
-    "texte": "Roumanie",
-    "sens": "pays"
-  },
-  "pays\u0004Royaume-Uni": {
-    "texte": "Royaume-Uni",
-    "sens": "pays"
-  },
-  "pays\u0004Slovaquie": {
-    "texte": "Slovaquie",
-    "sens": "pays"
-  },
-  "pays\u0004Slovénie": {
-    "texte": "Slovénie",
-    "sens": "pays"
-  },
-  "pays\u0004Suisse": {
-    "texte": "Suisse",
-    "sens": "pays"
-  },
-  "pays\u0004Suède": {
-    "texte": "Suède",
-    "sens": "pays"
-  },
-  "pays\u0004Tchéquie": {
-    "texte": "Tchéquie",
-    "sens": "pays"
-  },
-  "pays\u0004Tunisie": {
-    "texte": "Tunisie",
-    "sens": "pays"
-  },
-  "pays\u0004États-Unis": {
-    "texte": "États-Unis",
-    "sens": "pays"
+  "pied d'une facture imprimée, suivi des premiers caractères d'une empreinte\u0004Journal scellé {repere}": {
+    "texte": "Journal scellé {repere}",
+    "sens": "pied d'une facture imprimée, suivi des premiers caractères d'une empreinte"
   },
   "pied de page d'un PDF, suivi de « 1 / 2 »\u0004Page": {
     "texte": "Page",
@@ -8027,6 +8284,15 @@
   "{emplacement}[{rang}] : « {emplacement} » a au plus {maximum} sous-produit(s).": {
     "texte": "{emplacement}[{rang}] : « {emplacement} » a au plus {maximum} sous-produit(s)."
   },
+  "{fichier} : le jeton d'horodatage ne porte pas sur l'empreinte annoncée.": {
+    "texte": "{fichier} : le jeton d'horodatage ne porte pas sur l'empreinte annoncée."
+  },
+  "{fichier} : manquant.": {
+    "texte": "{fichier} : manquant."
+  },
+  "{fichier} : modifié depuis la génération de l'archive.": {
+    "texte": "{fichier} : modifié depuis la génération de l'archive."
+  },
   "{fichier} n'a pas pu être reversé dans la base": {
     "texte": "{fichier} n'a pas pu être reversé dans la base"
   },
@@ -8206,6 +8472,15 @@
   },
   "{partie} : {message}": {
     "texte": "{partie} : {message}"
+  },
+  "{piece} : aucun enregistrement scellé.": {
+    "texte": "{piece} : aucun enregistrement scellé."
+  },
+  "{piece} : la pièce ne correspond plus à son enregistrement scellé {numero}.": {
+    "texte": "{piece} : la pièce ne correspond plus à son enregistrement scellé {numero}."
+  },
+  "{piece} : la pièce scellée a disparu ou a changé d'état.": {
+    "texte": "{piece} : la pièce scellée a disparu ou a changé d'état."
   },
   "{premiere} ; ou {seconde}": {
     "texte": "{premiere} ; ou {seconde}"

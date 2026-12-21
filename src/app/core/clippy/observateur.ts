@@ -70,9 +70,27 @@ const ACTIONS_MUTATION = new Set([
   "livrer",
   "partiel",
   "annulation",
-  // Règlements (phase 6B) : bordereau validé, rejet d'un règlement.
+  // Règlements (phase 6B) : bordereau validé, rejet d'un règlement ; correction (le règlement est
+  // annulé et remplacé, conformité anti-fraude).
   "valider-remise",
   "confirmer-rejet",
+  "enregistrer-correction",
+  // Conformité : une vérification qui trouve une anomalie la scelle ; le nom de l'opérateur.
+  "verifier-conformite",
+  "enregistrer-operateur",
+  // Archives fiscales : une archive générée est scellée ; vérifier ouvre le choix d'un fichier.
+  "generer-archive",
+  // Destinations hors site (FTPS, SFTP) : envoi, test, enregistrement, restauration, retrait.
+  "envoyer-destination",
+  "tester-destination",
+  "enregistrer-destination",
+  "restaurer-destination",
+  "supprimer-destination",
+  // Horodatage chez un tiers : envoi réseau et réglage scellé.
+  "horodater-maintenant",
+  "basculer-horodatage",
+  "enregistrer-autorite",
+  "verifier-archive",
   // Relances (phase 6C) : faire et envoyer les relances, suspendre celles d'un client.
   "generer-relances",
   "renvoyer-relance",
@@ -138,6 +156,10 @@ const ACTIONS_MUTATION = new Set([
 
 /** Boutons qui ouvrent un panneau ou une boîte de dialogue : rien n'est écrit avant sa confirmation. */
 const ACTIONS_OUVERTURE_SURE = new Set([
+  // Ouvrent le dialogue d'une destination hors site, ou la liste de ses sauvegardes.
+  "ajouter-destination",
+  "modifier-destination",
+  "lister-destination",
   "facturer_acompte",
   // Ouvre le formulaire d'acompte prérempli : rien n'est écrit avant « Créer la facture ».
   "facturer_acompte_recu",
@@ -152,6 +174,14 @@ const ACTIONS_OUVERTURE_SURE = new Set([
   "imputer",
   "rejeter",
   "rembourser",
+  // Règlements : « Corriger… » ouvre la correction, « Annuler… » demande le motif ; rien n'est
+  // écrit avant « Enregistrer la correction » ou la confirmation.
+  "corriger",
+  "abandonner-correction",
+  "annuler-reglement",
+  "annuler-remboursement",
+  // Conformité : ouvre la confirmation, rien n'est écrit avant elle.
+  "declarer-essai",
   // Ouvre « Commander aux fournisseurs » : rien n'est créé avant « Créer les commandes » (phase 7A).
   "commander_fournisseurs",
   // Paiements fournisseurs (phase 7D) : ouvrent un formulaire ou un panneau, rien n'est écrit.

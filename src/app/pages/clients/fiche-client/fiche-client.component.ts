@@ -23,6 +23,7 @@ import { ChoixModeleImpressionComponent } from "../../../shared/impression/choix
 import { formaterNombre } from "../../../core/i18n/nombres";
 import { DateAppPipe } from "../../../core/i18n/dates";
 import { infoLangue, Langue } from "../../../core/i18n/langue";
+import { nomPays } from "../../../core/pays/pays";
 
 /** Fiche d'un client (`/clients/:id`) : en-tête, onglets Informations, Adresses, Contacts, Historique. */
 @Component({
@@ -82,6 +83,7 @@ export class FicheClientComponent {
   protected readonly autres = computed(() => this.fiche()?.autresAdresses.filter((a) => a.type === "autre") ?? []);
 
   protected readonly euros = euros;
+  protected readonly nomPays = nomPays;
   protected readonly nomLangue = (code: Langue) => infoLangue(code).nom;
   /** Remise en centièmes de % → « 12,5 % ». */
   protected readonly pct = (r: number) => formaterNombre(r / 10000, { style: "percent", maximumFractionDigits: 2 });

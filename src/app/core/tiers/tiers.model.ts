@@ -1,4 +1,5 @@
 import { localeCourante } from "../i18n/langue";
+import { estPaysFrance, nomPays } from "../pays/pays";
 /** Miroir des types Rust communs aux clients et fournisseurs (src-tauri/src/tiers). */
 
 export type Civilite = "M." | "Mme" | "M. et Mme";
@@ -147,7 +148,9 @@ export const LIBELLES_CHAMPS: Record<string, string> = {
   prenom: $localize`Prénom`,
   raisonSociale: $localize`Raison sociale`,
   formeJuridique: $localize`Forme juridique`,
+  pays: $localize`Pays d'établissement`,
   siret: "SIRET",
+  identifiantEntreprise: $localize`N° d'identification de l'entreprise`,
   tvaIntracom: $localize`N° de TVA`,
   rna: $localize`N° RNA`,
   codeService: $localize`Code service`,
@@ -187,7 +190,7 @@ export function libellesChamps(champs: readonly string[]): string {
 /** Lignes d'une adresse prête à imprimer (pays omis pour la France). */
 export function lignesAdresse(a: Adresse | null): string[] {
   if (!a) return [];
-  const pays = a.pays && a.pays.toLowerCase() !== "france" ? a.pays : null;
+  const pays = estPaysFrance(a.pays) ? null : nomPays(a.pays);
   return [
     a.destinataire,
     a.ligne1,
@@ -195,6 +198,12 @@ export function lignesAdresse(a: Adresse | null): string[] {
     [a.codePostal, a.ville].filter(Boolean).join(" ") || null,
     pays,
   ].filter((l): l is string => !!l);
+}
+
+/** Ville d'une liste, suivie du pays hors de France. */
+export function villeEtPays(ville: string | null, pays: string | null | undefined): string | null {
+  if (estPaysFrance(pays)) return ville;
+  return [ville, nomPays(pays)].filter(Boolean).join(", ") || null;
 }
 
 /** Montant en centimes → euros affichés (« 5 000 € »). */

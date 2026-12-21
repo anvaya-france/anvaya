@@ -58,12 +58,13 @@ describe("pastille du paiement", () => {
 });
 
 describe("état d'un chèque", () => {
-  const cheque = { rejete: false, remiseId: null, remiseValidee: false, deposerApresLe: null };
+  const cheque = { rejete: false, annule: false, remiseId: null, remiseValidee: false, deposerApresLe: null };
   it("suit sa remise en banque", () => {
     expect(etatCheque(cheque, "2026-12-13")).toBe("a_remettre");
     expect(etatCheque({ ...cheque, remiseId: 4 }, "2026-12-13")).toBe("en_preparation");
     expect(etatCheque({ ...cheque, remiseId: 4, remiseValidee: true }, "2026-12-13")).toBe("remis");
     expect(etatCheque({ ...cheque, remiseId: 4, remiseValidee: true, rejete: true }, "2026-12-13")).toBe("rejete");
+    expect(etatCheque({ ...cheque, rejete: true, annule: true }, "2026-12-13")).toBe("annule");
   });
 
   it("attend la date d'un chèque à encaissement différé", () => {

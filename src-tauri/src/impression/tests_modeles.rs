@@ -126,6 +126,43 @@ fn adresse_dans_la_fenetre_quelles_que_soient_les_marges() {
     }
 }
 
+/// En-tête face à face : l'entreprise à gauche et le client dans la fenêtre à droite, sur la même
+/// ligne, sous leurs intitulés ; les références dessous ; quelles que soient les marges.
+#[test]
+fn entreprise_et_client_face_a_face() {
+    let (mut conn, client) = base();
+    let l = lignes(&conn);
+    let d = repo::creer(&mut conn, devis(client, l)).unwrap();
+    let e = emetteur::du_document(&conn, d.id).unwrap();
+    for marges in [Marges::Normales, Marges::Etroites, Marges::Larges] {
+        let h = habillage(&conn, &ReglagesModele { adresse: CoteAdresse::Face, marges, ..Default::default() }, None, Langue::Fr).unwrap();
+        let r = rendre_document_habille(&conn, &d, &e, &h).unwrap();
+        assert!(r.avertissements.is_empty(), "{marges:?} : {:?}", r.avertissements);
+        let textes = textes_page(&r.document, 0);
+        let trouver = |f: &dyn Fn(&str) -> bool, quoi: &str| textes.iter().find(|(_, _, t)| f(t)).cloned().unwrap_or_else(|| panic!("{quoi} absent"));
+        let (xc, yc, _) = trouver(&|t| t.contains("Jean Dupont") || t.contains("Dupont Jean"), "nom du client");
+        let (xe, ye, _) = trouver(&|t| t.contains("Atelier du Chêne"), "nom de l'entreprise");
+        assert!((110.0..125.0).contains(&xc) && (45.0..62.0).contains(&yc), "{marges:?} : client en ({xc:.1} ; {yc:.1}) mm, dans la fenêtre");
+        assert!(xe < 90.0, "{marges:?} : entreprise à gauche, x = {xe:.1} mm");
+        assert!((yc - ye).abs() < 1.0, "{marges:?} : même ligne, client y = {yc:.1}, entreprise y = {ye:.1}");
+        let (_, yi, _) = trouver(&|t| t == "ÉMETTEUR", "intitulé « Émetteur »");
+        let (xi, yi2, _) = trouver(&|t| t == "CLIENT", "intitulé « Client »");
+        assert!(yi < ye && (yi - yi2).abs() < 1.0 && xi > 105.0, "intitulés au-dessus des deux blocs");
+        // Les références (code client, validité) passent sous les deux blocs.
+        let (_, yr, _) = trouver(&|t| t == "Client", "référence « Client »");
+        assert!(yr > yc + 5.0, "{marges:?} : références en y = {yr:.1}, sous le client ({yc:.1})");
+    }
+    // Les autres documents qui passent par l'en-tête : aperçu sans avertissement.
+    let charte = SaisieCharte::default();
+    for t in TYPES {
+        let exemple = ExempleApercu { type_document: t.into(), document_id: None };
+        let r = ReglagesModele { adresse: CoteAdresse::Face, ..Default::default() };
+        let (pdf, _, avertissements) = exemples::apercu(&conn, r, &charte, &exemple).unwrap();
+        assert!(pdf.starts_with(b"%PDF-") && avertissements.is_empty(), "{t} : {avertissements:?}");
+    }
+    assert_eq!(crate::achats::impression::intitule_fournisseur(Langue::Fr), "Fournisseur");
+}
+
 #[test]
 fn colonnes_masquees_sauf_les_mentions_obligatoires_des_factures() {
     let (mut conn, client) = base();
@@ -476,6 +513,8 @@ fn echantillons_modeles() {
         ("standard", ReglagesModele::default()),
         ("logo-cote-grand", ReglagesModele { logo_position: PositionLogo::Cote, logo_taille: TailleLogo::Grand, ..Default::default() }),
         ("fenetre-gauche", ReglagesModele { adresse: CoteAdresse::Gauche, ..Default::default() }),
+        ("face-a-face", ReglagesModele { adresse: CoteAdresse::Face, ..Default::default() }),
+        ("face-a-face-logo-grand", ReglagesModele { adresse: CoteAdresse::Face, logo_taille: TailleLogo::Grand, marges: Marges::Larges, ..Default::default() }),
         ("entete-clair-zebre", ReglagesModele { entete_tableau: EnteteTableau::Clair, zebre: true, ..Default::default() }),
         ("entete-filet-complet", ReglagesModele { entete_tableau: EnteteTableau::Filet, quadrillage: Quadrillage::Complet, titre_couleur: false, ..Default::default() }),
         ("paiement-encadre-qr", paiement(StylePaiement::Encadre, true, true)),

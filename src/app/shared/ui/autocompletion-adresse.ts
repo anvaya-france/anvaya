@@ -296,8 +296,8 @@ export class AutocompletionAdresseDirective {
       cVille.markAsDirty();
     }
     if (cPays && !String(cPays.value ?? "").trim()) {
-      // Valeur enregistrée (lue par src-tauri/src/commun/pays.rs), pas un texte affiché.
-      cPays.setValue("France"); // i18n-ignorer
+      // Code ISO enregistré (src-tauri/src/commun/pays.rs), pas un texte affiché.
+      cPays.setValue("FR");
       cPays.markAsDirty();
     }
 

@@ -13,6 +13,13 @@ use crate::ventes::repo::{self as ventes, aujourd_hui};
 use crate::ventes::tests::{devis_tilleuls, emettre, entreprise, facture, particulier, societe_complete, taux};
 use crate::ventes::{transferts, Action, NatureAvoir, NatureFacture};
 
+fn champ(e: AppError) -> String {
+    match e {
+        AppError::Validation { champ, .. } => champ,
+        autre => panic!("erreur de validation attendue : {autre:?}"),
+    }
+}
+
 fn message(e: AppError) -> String {
     match e {
         AppError::Validation { message, .. } | AppError::Doublon { message, .. } | AppError::Base { message } => message,
@@ -105,11 +112,21 @@ fn encaissement_partiel_puis_solde() {
     assert!(!f.actions.contains(&Action::Encaisser), "rien à encaisser");
     assert_eq!(f.paiement.as_ref().unwrap().affectations.len(), 2);
 
-    // Supprimer le premier règlement : la facture est de nouveau partiellement payée.
-    repo::supprimer(&mut conn, r1.resume.id).unwrap();
+    // Annuler le premier règlement (erreur de saisie, avec un motif) : la facture est de nouveau
+    // partiellement payée ; le règlement reste, il ne compte plus.
+    assert!(message(repo::annuler(&mut conn, r1.resume.id, None).unwrap_err()).contains("motif"));
+    let annule = repo::annuler(&mut conn, r1.resume.id, Some("Saisi deux fois".into())).unwrap();
+    assert!(annule.resume.rejete && annule.resume.annule && !annule.modifiable && !annule.affectable);
+    assert_eq!((annule.resume.date_rejet.as_deref(), annule.motif_rejet.as_deref()), (Some(r1.resume.date.as_str()), Some("Saisi deux fois")));
+    assert!(annule.rejet_enregistre_le.is_some());
     assert_eq!(etat(&conn, f.id), (EtatPaiement::Partielle, 700_00, 500_00));
+    assert!(repo::annuler(&mut conn, r1.resume.id, Some("Encore".into())).is_err(), "annulé une seule fois");
     let audit = crate::commun::audit::historique(&conn, "reglement", r1.resume.id).unwrap();
-    assert_eq!(audit.iter().map(|a| a.action.as_str()).collect::<Vec<_>>(), ["creation", "suppression"]);
+    assert_eq!(audit.iter().map(|a| a.action.as_str()).collect::<Vec<_>>(), ["creation", "modification"]);
+    // Rien ne se supprime, même en SQL.
+    assert!(conn.execute("DELETE FROM reglements_clients WHERE id = ?1", [r1.resume.id]).is_err());
+    assert!(conn.execute("DELETE FROM affectations", []).is_err());
+    assert!(conn.execute("DELETE FROM affectations_tva", []).is_err());
 }
 
 #[test]
@@ -136,11 +153,16 @@ fn un_virement_pour_deux_factures_et_credit_libre() {
     assert_eq!(s.credits[0].type_credit, "reglement");
     assert_eq!(statut::encours(&conn, client).unwrap(), -40_00);
 
-    // Le montant ne descend pas sous ce qui est affecté ; l'affectation se refait en modifiant.
-    let moins = repo::modifier(&mut conn, r.resume.id, reglement(client, 300_00, vec![(e1, 120_00), (e2, 240_00)])).unwrap_err();
+    // Le montant reçu ne se modifie pas : une correction annule le règlement et le remplace.
+    assert_eq!(champ(repo::repartir(&mut conn, r.resume.id, reglement(client, 300_00, vec![(e1, 120_00), (e2, 180_00)])).unwrap_err()), "montant");
+    let corriger = |conn: &mut Connection, s: SaisieReglement| repo::corriger(conn, r.resume.id, s, Some("Montant mal saisi".into()));
+    let moins = corriger(&mut conn, reglement(client, 300_00, vec![(e1, 120_00), (e2, 240_00)])).unwrap_err();
     assert!(message(moins).contains("dépassent le montant"));
-    let r = repo::modifier(&mut conn, r.resume.id, reglement(client, 300_00, vec![(e1, 120_00), (e2, 180_00)])).unwrap();
+    let ancien = r.resume.id;
+    let r = corriger(&mut conn, reglement(client, 300_00, vec![(e1, 120_00), (e2, 180_00)])).unwrap();
     assert_eq!(r.resume.libre, 0);
+    assert_ne!(r.resume.id, ancien);
+    assert_eq!(r.remplace_id, Some(ancien));
     assert_eq!(etat(&conn, f2.id), (EtatPaiement::Partielle, 180_00, 60_00));
     // La liste des échéances ouvertes, et celle vue depuis ce règlement (sa part comptée comme libre).
     let ouvertes = statut::echeances_ouvertes(&conn, Some(client), None).unwrap();
@@ -219,8 +241,8 @@ fn ecarts_de_reglement() {
     let r = repo::creer(&mut conn, s).unwrap();
     assert_eq!(etat(&conn, f.id).0, EtatPaiement::Payee);
     assert!(r.affectations.iter().any(|a| a.ecart && a.montant == 50));
-    repo::supprimer(&mut conn, r.resume.id).unwrap();
-    assert_eq!(etat(&conn, f.id).1, 0, "l'écart part avec son règlement");
+    repo::annuler(&mut conn, r.resume.id, Some("Mauvais client".into())).unwrap();
+    assert_eq!(etat(&conn, f.id).1, 0, "l'écart s'annule avec son règlement");
 
     // Au-delà de l'écart toléré (1 €) : refusé.
     let mut s = reglement(client, 118_00, vec![(e, 118_00)]);
@@ -270,6 +292,13 @@ fn acompte_recu_puis_facture_d_acompte() {
         .unwrap();
     assert_eq!((ttc, ht, tva), (39_060, 32_550, 6_510));
 
+    // Un devis en cours qui a reçu un acompte (même annulé depuis) ne se supprime pas.
+    let t20 = taux(&conn, 2000);
+    let encours = ventes::creer(&mut conn, crate::ventes::tests::devis(d.client_id, vec![SaisieLigne::libre("Escalier", 1_000, 1_000_000, t20)])).unwrap();
+    let acompte = repo::creer(&mut conn, SaisieReglement { document_lie_id: Some(encours.id), ..reglement(d.client_id, 10_00, vec![]) }).unwrap();
+    repo::annuler(&mut conn, acompte.resume.id, Some("Mauvais devis".into())).unwrap();
+    assert!(message(ventes::supprimer(&mut conn, encours.id).unwrap_err()).contains("acompte"));
+
     // Un acompte se rattache à un devis ou une commande de ce client.
     let autre = particulier(&mut conn, "Martin", None);
     assert!(repo::creer(&mut conn, SaisieReglement { document_lie_id: Some(d.id), ..reglement(autre, 10_00, vec![]) }).is_err());
@@ -295,7 +324,7 @@ fn verrous_et_controles() {
     // Exercice clôturé : plus de modification, ni de nouveau règlement à cette date.
     conn.execute("UPDATE exercices SET cloture = 1 WHERE ?1 BETWEEN date_debut AND date_fin", [aujourd_hui()]).unwrap();
     assert!(!repo::lire(&conn, r.resume.id).unwrap().modifiable);
-    assert!(message(repo::supprimer(&mut conn, r.resume.id).unwrap_err()).contains("exercice clôturé"));
+    assert!(message(repo::annuler(&mut conn, r.resume.id, Some("Erreur".into())).unwrap_err()).contains("exercice clôturé"));
     assert!(repo::creer(&mut conn, reglement(client, 1_00, vec![])).is_err());
 
     // Les déclencheurs refusent ce que le code ne laisserait jamais passer.
@@ -393,11 +422,12 @@ fn remise_de_cheques_en_banque() {
     assert!(conn.execute("DELETE FROM remises_cheques", []).is_err());
     assert!(conn.execute("UPDATE reglements_clients SET montant = 1 WHERE id = ?1", [c1.resume.id]).is_err());
     assert!(conn.execute("DELETE FROM fichiers_pieces", []).is_err());
-    assert!(message(repo::supprimer(&mut conn, c1.resume.id).unwrap_err()).contains("remis en banque"));
+    assert!(message(repo::annuler(&mut conn, c1.resume.id, Some("Erreur".into())).unwrap_err()).contains("remis en banque"));
+    assert!(message(repo::corriger(&mut conn, c1.resume.id, cheque(client, 100_00, "1234567", vec![]), Some("Erreur".into())).unwrap_err()).contains("remis en banque"));
     // Le montant ne change plus ; la répartition, si.
-    let refus = repo::modifier(&mut conn, c1.resume.id, cheque(client, 100_00, "1234567", vec![(echeance_nette(&f), 100_00)])).unwrap_err();
+    let refus = repo::repartir(&mut conn, c1.resume.id, cheque(client, 100_00, "1234567", vec![(echeance_nette(&f), 100_00)])).unwrap_err();
     assert!(message(refus).contains("seule sa répartition"));
-    let c1 = repo::modifier(&mut conn, c1.resume.id, cheque(client, 120_00, "1234567", vec![(echeance_nette(&f), 100_00)])).unwrap();
+    let c1 = repo::repartir(&mut conn, c1.resume.id, cheque(client, 120_00, "1234567", vec![(echeance_nette(&f), 100_00)])).unwrap();
     assert_eq!(c1.resume.libre, 20_00);
 }
 
@@ -415,8 +445,9 @@ fn cheque_rejete_apres_sa_remise() {
 
     assert!(repo::rejeter(&mut conn, c.resume.id, "2000-01-01", None).is_err(), "pas avant la réception du chèque");
     assert!(repo::rejeter(&mut conn, c.resume.id, &demain(), None).is_err(), "pas un jour à venir");
+    assert!(message(repo::rejeter(&mut conn, c.resume.id, &aujourd_hui(), Some("  ".into())).unwrap_err()).contains("motif"));
     let rejete = repo::rejeter(&mut conn, c.resume.id, &aujourd_hui(), Some("Sans provision".into())).unwrap();
-    assert!(rejete.resume.rejete && !rejete.modifiable && !rejete.affectable);
+    assert!(rejete.resume.rejete && !rejete.resume.annule && !rejete.modifiable && !rejete.affectable);
     assert_eq!(rejete.motif_rejet.as_deref(), Some("Sans provision"));
     assert_eq!(etat(&conn, f.id), (EtatPaiement::NonPayee, 0, 120_00), "la facture est de nouveau due");
     assert_eq!(statut::encours(&conn, client).unwrap(), 120_00);
@@ -467,8 +498,13 @@ fn remboursements_des_credits() {
     // Plus de crédit libre : l'avoir ne s'impute plus.
     let h = facture_emise(&mut conn, client, 10_00);
     assert!(repo::imputer_avoir(&mut conn, partiel.id, vec![SaisieAffectation { echeance_id: echeance_nette(&h), montant: 1_00 }]).is_err());
-    remboursements::supprimer(&mut conn, rb.id).unwrap();
+    assert!(message(remboursements::annuler(&mut conn, rb.id, None).unwrap_err()).contains("motif"));
+    let rb = remboursements::annuler(&mut conn, rb.id, Some("Chèque perdu par la poste".into())).unwrap();
+    assert!(rb.annule && !rb.modifiable);
+    assert_eq!((rb.motif_annulation.as_deref(), rb.credits.clone()), (Some("Chèque perdu par la poste"), vec![partiel.numero.clone().unwrap()]));
     assert_eq!(lire(&conn, partiel.id).credit.unwrap().libre, 60_00, "le crédit redevient libre");
+    assert!(remboursements::annuler(&mut conn, rb.id, Some("Encore".into())).is_err(), "annulé une seule fois");
+    assert!(conn.execute("DELETE FROM reglements_clients WHERE id = ?1", [rb.id]).is_err());
 
     // Trop-perçu sur un règlement : 30 € remboursés ; le règlement ne se supprime ni ne se rejette plus.
     let k = facture_emise(&mut conn, client, 100_00);
@@ -476,13 +512,143 @@ fn remboursements_des_credits() {
     remboursements::creer(&mut conn, rembourser("reglement", r.resume.id, 30_00, 30_00)).unwrap();
     let r = repo::lire(&conn, r.resume.id).unwrap();
     assert_eq!((r.resume.libre, r.rembourse), (0, 30_00));
-    assert!(message(repo::supprimer(&mut conn, r.resume.id).unwrap_err()).contains("remboursée"));
-    assert!(repo::rejeter(&mut conn, r.resume.id, &aujourd_hui(), None).is_err());
+    assert!(message(repo::annuler(&mut conn, r.resume.id, Some("Erreur".into())).unwrap_err()).contains("remboursée"));
+    assert!(repo::rejeter(&mut conn, r.resume.id, &aujourd_hui(), Some("Impayé".into())).is_err());
     // La répartition change toujours, dans la limite de ce qui n'est pas remboursé.
-    assert!(repo::modifier(&mut conn, r.resume.id, reglement(client, 150_00, vec![(echeance_nette(&k), 120_00), (echeance_nette(&h), 12_00)])).is_err());
-    let r = repo::modifier(&mut conn, r.resume.id, reglement(client, 150_00, vec![(echeance_nette(&k), 110_00)])).unwrap();
+    assert!(repo::repartir(&mut conn, r.resume.id, reglement(client, 150_00, vec![(echeance_nette(&k), 120_00), (echeance_nette(&h), 12_00)])).is_err());
+    let r = repo::repartir(&mut conn, r.resume.id, reglement(client, 150_00, vec![(echeance_nette(&k), 110_00)])).unwrap();
     assert_eq!((r.resume.libre, r.rembourse), (10_00, 30_00));
-    assert_eq!(remboursements::lister(&conn).unwrap().len(), 1);
+    // Le remboursement annulé reste dans la liste.
+    let liste = remboursements::lister(&conn).unwrap();
+    assert_eq!(liste.iter().map(|r| r.annule).collect::<Vec<_>>(), [false, true]);
+}
+
+// ---------------------------------------------------------------------------
+// Encaissements inaltérables (conformité anti-fraude, migration 0047)
+// ---------------------------------------------------------------------------
+
+/// Affectations d'un règlement : (id, échéance, montant, annulée le, annulation saisie).
+fn affectations_de(conn: &Connection, reglement: i64) -> Vec<(i64, Option<i64>, i64, Option<String>, bool)> {
+    conn.prepare("SELECT id, echeance_id, montant, annulee_le, annulation_enregistree_le IS NOT NULL FROM affectations WHERE reglement_id = ?1 ORDER BY id")
+        .unwrap()
+        .query_map([reglement], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap()
+}
+
+#[test]
+fn repartir_sans_toucher_a_ce_qui_a_ete_recu() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let client = entreprise(&mut conn, "Hôtel du Lac", None);
+    let f1 = facture_emise(&mut conn, client, 100_00);
+    let f2 = facture_emise(&mut conn, client, 200_00);
+    let (e1, e2) = (echeance_nette(&f1), echeance_nette(&f2));
+    let r = repo::creer(&mut conn, reglement(client, 300_00, vec![(e1, 120_00), (e2, 100_00)])).unwrap();
+    let avant = affectations_de(&conn, r.resume.id);
+
+    // Même répartition : rien ne s'écrit, pas même au journal.
+    repo::repartir(&mut conn, r.resume.id, reglement(client, 300_00, vec![(e1, 120_00), (e2, 100_00)])).unwrap();
+    assert_eq!(affectations_de(&conn, r.resume.id), avant);
+    assert_eq!(crate::commun::audit::historique(&conn, "reglement", r.resume.id).unwrap().len(), 1);
+
+    // F2 réglée de 180 € : la part sur F1 garde son affectation, celle sur F2 est annulée à sa
+    // propre date (jamais en vigueur) et remplacée.
+    let r = repo::repartir(&mut conn, r.resume.id, SaisieReglement { remarque: Some("Virement groupé".into()), ..reglement(client, 300_00, vec![(e1, 120_00), (e2, 180_00)]) }).unwrap();
+    assert_eq!((r.resume.libre, r.remarque.as_deref()), (0, Some("Virement groupé")));
+    let apres = affectations_de(&conn, r.resume.id);
+    assert_eq!(apres.len(), 3);
+    assert_eq!(apres[0], avant[0], "part inchangée gardée");
+    let (_, _, _, annulee, saisie) = &apres[1];
+    assert_eq!((annulee.as_deref(), *saisie), (Some(aujourd_hui().as_str()), true), "annulée à sa propre date");
+    assert_eq!((apres[2].1, apres[2].2, apres[2].3.as_deref()), (Some(e2), 180_00, None));
+    assert_eq!(etat(&conn, f2.id), (EtatPaiement::Partielle, 180_00, 60_00));
+
+    // Ce qui a été reçu ne change pas : chaque champ est refusé, avec le renvoi vers « Corriger ».
+    let base = || reglement(client, 300_00, vec![(e1, 120_00), (e2, 180_00)]);
+    let autre = particulier(&mut conn, "Martin", None);
+    let refus = [
+        (SaisieReglement { client_id: Some(autre), ..base() }, "clientId"),
+        (SaisieReglement { date: jour(-1), ..base() }, "date"),
+        (SaisieReglement { moyen: "carte".into(), ..base() }, "moyen"),
+        (SaisieReglement { montant: 301_00, ..base() }, "montant"),
+        (SaisieReglement { reference: Some("VIR-42".into()), ..base() }, "reference"),
+    ];
+    for (s, attendu) in refus {
+        let AppError::Validation { champ, message } = repo::repartir(&mut conn, r.resume.id, s).unwrap_err() else { panic!("validation") };
+        assert_eq!(champ, attendu);
+        assert!(message.contains("Corriger"), "{message}");
+    }
+    // Les déclencheurs refusent ce que le code ne laisserait jamais passer.
+    let id = r.resume.id;
+    for sql in [
+        "UPDATE reglements_clients SET montant = 1 WHERE id = ?1",
+        "UPDATE reglements_clients SET date = '2000-01-01' WHERE id = ?1",
+        "UPDATE reglements_clients SET moyen = 'especes', banque_id = NULL WHERE id = ?1",
+        "UPDATE reglements_clients SET numero = 'X' WHERE id = ?1",
+        "UPDATE reglements_clients SET date_rejet = date, nature_rejet = 'erreur', rejet_enregistre_le = 'x' WHERE id = ?1",
+        "UPDATE affectations SET annulee_le = NULL WHERE reglement_id = ?1",
+        "UPDATE affectations SET annulee_le = '2000-01-01' WHERE reglement_id = ?1 AND annulee_le IS NULL",
+        "DELETE FROM affectations WHERE reglement_id = ?1",
+        "DELETE FROM reglements_clients WHERE id = ?1",
+    ] {
+        assert!(conn.execute(sql, [id]).is_err(), "{sql}");
+    }
+    assert!(conn.execute("UPDATE reglements_clients SET remarque = 'Note' WHERE id = ?1", [id]).is_ok(), "la remarque change");
+}
+
+#[test]
+fn corriger_un_reglement_l_annule_et_le_remplace() {
+    use super::etats;
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let client = entreprise(&mut conn, "Hôtel du Lac", None);
+    let f = facture_du(&mut conn, client, 1_000_00, &jour(-10));
+    let e = echeance_nette(&f);
+    // 1 020 € saisis au lieu de 1 200 €.
+    let r = repo::creer(&mut conn, reglement_du(client, &jour(-5), 1_020_00, vec![(e, 1_020_00)])).unwrap();
+    let corriger = |conn: &mut Connection, s: SaisieReglement, motif: Option<&str>| repo::corriger(conn, r.resume.id, s, motif.map(String::from));
+
+    assert!(message(corriger(&mut conn, reglement_du(client, &jour(-5), 1_200_00, vec![(e, 1_200_00)]), None).unwrap_err()).contains("motif"));
+    let meme = corriger(&mut conn, reglement_du(client, &jour(-5), 1_020_00, vec![(e, 1_020_00)]), Some("Rien")).unwrap_err();
+    assert!(message(meme).contains("Rien n'a changé"));
+    let n = corriger(&mut conn, reglement_du(client, &jour(-5), 1_200_00, vec![(e, 1_200_00)]), Some("Montant mal saisi")).unwrap();
+
+    // Le nouveau : son numéro, la référence à l'ancien ; la facture payée.
+    assert_ne!(n.resume.numero, r.resume.numero);
+    assert_eq!((n.remplace_id, n.remplace_numero.as_deref()), (Some(r.resume.id), Some(r.resume.numero.as_str())));
+    assert!(n.modifiable && !n.resume.rejete);
+    assert_eq!(etat(&conn, f.id).0, EtatPaiement::Payee);
+    // L'ancien : annulé à sa propre date, avec le motif et le lien vers le nouveau.
+    let a = repo::lire(&conn, r.resume.id).unwrap();
+    assert!(a.resume.annule && a.resume.rejete && !a.modifiable);
+    assert_eq!((a.motif_rejet.as_deref(), a.remplace_par_id, a.remplace_par_numero.as_deref()), (Some("Montant mal saisi"), Some(n.resume.id), Some(n.resume.numero.as_str())));
+    assert!(affectations_de(&conn, r.resume.id).iter().all(|x| x.3.as_deref() == Some(jour(-5).as_str()) && x.4));
+    assert!(repo::corriger(&mut conn, r.resume.id, reglement_du(client, &jour(-5), 1_200_00, vec![]), Some("Encore".into())).is_err(), "un règlement annulé ne se corrige plus");
+    // Une seule correction par règlement annulé, même en SQL.
+    assert!(conn
+        .execute("INSERT INTO reglements_clients (numero, client_id, date, moyen, montant, remplace_id) VALUES ('X1', ?1, ?2, 'virement', 1, ?3)", rusqlite::params![client, jour(-5), r.resume.id])
+        .is_err());
+
+    // L'annulé ne compte à aucune date : ni au relevé, ni à la situation, qui concordent.
+    for n in [-10, -6, -5, -1, 0] {
+        let releve = etats::releve(&conn, client, &jour(-30), &jour(n)).unwrap();
+        let situation = etats::situation(&conn, client, &jour(n)).unwrap();
+        assert_eq!(releve.solde_final, situation.solde, "au jour {n}");
+    }
+    let releve = etats::releve(&conn, client, &jour(-30), &aujourd_hui()).unwrap();
+    assert_eq!(releve.mouvements.iter().map(|m| (m.nature, m.numero.clone())).collect::<Vec<_>>(), [("facture", f.numero.clone()), ("reglement", Some(n.resume.numero.clone()))]);
+    assert_eq!(releve.solde_final, 0);
+    // La liste garde les deux.
+    let liste = repo::lister(&conn, Some(client), None).unwrap();
+    assert_eq!(liste.iter().map(|x| (x.numero.clone(), x.annule)).collect::<Vec<_>>(), [(n.resume.numero.clone(), false), (r.resume.numero.clone(), true)]);
+    // Journal : l'annulation de l'ancien (motif, remplaçant), la création du nouveau (remplacé).
+    let audit = crate::commun::audit::historique(&conn, "reglement", r.resume.id).unwrap();
+    let correction = audit.iter().find(|x| x.details.as_ref().is_some_and(|d| d["action"] == "corriger")).unwrap();
+    assert_eq!(correction.details.as_ref().unwrap()["remplacePar"], n.resume.numero.as_str());
+    let audit = crate::commun::audit::historique(&conn, "reglement", n.resume.id).unwrap();
+    assert_eq!(audit[0].details.as_ref().unwrap()["remplace"], r.resume.numero.as_str());
 }
 
 #[test]

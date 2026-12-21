@@ -305,16 +305,22 @@ fn file_lignes_gardees_contrepassation_et_reglages() {
     assert_eq!(bilan.contrepassations, 0, "un réglage ne contre-passe jamais : {bilan:?}");
     assert_eq!(ecritures(&mut conn, &source).len(), 1);
 
-    // Le règlement change (montant) : contre-passation et nouvelle écriture.
+    // Le règlement est corrigé (montant) : l'annulé est contre-passé, le nouveau a son écriture.
     let mut s = reglement(client, &jour, "virement", 10_000, vec![(net(&f), 10_000)]);
     s.date = jour.clone();
-    reglements::modifier(&mut conn, r.resume.id, s).unwrap();
+    let n = reglements::corriger(&mut conn, r.resume.id, s, Some("Montant".into())).unwrap();
     let e = ecritures(&mut conn, &format!("reglement:{}", r.resume.id));
-    assert_eq!(e.len(), 3, "{:?}", e.iter().map(|x| x.resume.libelle.clone()).collect::<Vec<_>>());
+    assert_eq!(e.len(), 2, "{:?}", e.iter().map(|x| x.resume.libelle.clone()).collect::<Vec<_>>());
     assert_eq!(e.iter().filter(|x| x.resume.role == "contrepassation").count(), 1);
     let contre = e.iter().find(|x| x.resume.role == "contrepassation").unwrap();
     assert_eq!(lignes(contre), [("411".into(), 12_000, 0), ("512".into(), 0, 12_000)]);
+    let e = ecritures(&mut conn, &format!("reglement:{}", n.resume.id));
     assert!(e.iter().any(|x| !x.resume.validee && x.resume.role == "normale" && x.resume.total == 10_000));
+    // Un règlement annulé avant sa validation n'a plus d'écriture du tout.
+    let autre = reglements::creer(&mut conn, reglement(client, &jour, "virement", 2_000, vec![(net(&f), 2_000)])).unwrap();
+    assert_eq!(ecritures(&mut conn, &format!("reglement:{}", autre.resume.id)).len(), 1);
+    reglements::annuler(&mut conn, autre.resume.id, Some("Doublon".into())).unwrap();
+    assert!(ecritures(&mut conn, &format!("reglement:{}", autre.resume.id)).is_empty());
     assert!(equilibrees(&conn));
 }
 
@@ -607,7 +613,7 @@ fn a_nouveaux_au_debut_de_la_comptabilite() {
 
     // Après le début : le reste de la facture payé, l'acompte affecté ; 411 revient à zéro.
     reglements::creer(&mut conn, reglement(client, &jour, "virement", 60_000, vec![(net(&f), 60_000)])).unwrap();
-    reglements::modifier(&mut conn, acompte.resume.id, reglement(client, &avant, "virement", 10_000, vec![(net(&f), 10_000)])).unwrap();
+    reglements::repartir(&mut conn, acompte.resume.id, reglement(client, &avant, "virement", 10_000, vec![(net(&f), 10_000)])).unwrap();
     let s = soldes(&mut conn);
     assert_eq!(s["411"], 0, "{s:?}");
     assert!(equilibrees(&conn));
@@ -881,7 +887,7 @@ fn lettrage_automatique_des_clients_et_des_fournisseurs() {
     assert_eq!(codes(&mut conn, &format!("vente:{}", f3.id), "411"), [None]);
     let cheque = reglements::creer(&mut conn, reglement(client, &jour, "cheque", 120_000, vec![(net(&f3), 120_000)])).unwrap();
     assert!(codes(&mut conn, &format!("vente:{}", f3.id), "411")[0].is_some());
-    reglements::rejeter(&mut conn, cheque.resume.id, &jour, None).unwrap();
+    reglements::rejeter(&mut conn, cheque.resume.id, &jour, Some("Sans provision".into())).unwrap();
     assert_eq!(codes(&mut conn, &format!("vente:{}", f3.id), "411"), [None], "le rejet rend la facture due");
     let rejet = codes(&mut conn, &format!("reglement:{}", cheque.resume.id), "411");
     assert!(rejet.len() == 2 && rejet[0].is_some() && rejet[0] == rejet[1], "{rejet:?}");
@@ -1239,7 +1245,7 @@ fn rapprochement_automatique_manuel_et_etat() {
     // Un règlement modifié : son écriture change, le pointage ne tient plus.
     let virement_600 = operation(&conn, "VIR SEPA RECU RAPPROCHE");
     assert!(pointee(&conn, virement_600));
-    reglements::modifier(&mut conn, r2.resume.id, reglement(client, &jour, "virement", 55_000, vec![(net(&f2), 55_000)])).unwrap();
+    reglements::corriger(&mut conn, r2.resume.id, reglement(client, &jour, "virement", 55_000, vec![(net(&f2), 55_000)]), Some("Montant".into())).unwrap();
     let t = rapprochement::tableau(&mut conn, b, false).unwrap();
     assert!(!pointee(&conn, virement_600) && t.releve.iter().any(|l| l.id == virement_600));
 

@@ -4,6 +4,8 @@
 // compte du client ; liste des encaissements.
 // Étape 6B : chèque remis en banque sur un bordereau validé (PDF), puis rejeté (la facture
 // redevient due) ; reçu de paiement ; remboursement d'un trop-perçu.
+// Conformité anti-fraude (migration 0047) : un règlement mal saisi corrigé (annulé et remplacé),
+// puis annulé avec un motif ; un remboursement annulé ; rien ne se supprime.
 import { pause } from "../cdp.mjs";
 
 const sansEspaces = (t) => (t ?? "").replace(/\s/g, "").replace(/−/g, "-");
@@ -251,6 +253,72 @@ export default async function (page, { verifier, capture }) {
     await page.cliquer('[data-apercu="fermer"]');
   }
 
+  // --- Corriger puis annuler un règlement (conformité anti-fraude) -------------------------
+  const pourCorriger = (await ouvertes(page)).find((x) => x.nature === "net" && x.reste >= 300);
+  verifier("une échéance pour la correction", !!pourCorriger);
+  if (pourCorriger) {
+    const faux = (await invoquer(page, "creer_reglement", {
+      saisie: {
+        clientId: pourCorriger.clientId, date: iso(), moyen: "virement", montant: 100, banqueId: null, reference: "ERREUR-SAISIE", tireur: null,
+        banqueEmettrice: null, deposerApresLe: null, documentLieId: null, remarque: null,
+        affectations: [{ echeanceId: pourCorriger.id, montant: 100 }], ecarts: [], ecartExcedent: 0,
+      },
+    })).ok;
+    verifier("règlement mal saisi enregistré", !!faux);
+    verifier("un règlement ne se supprime plus", !!(await invoquer(page, "supprimer_reglement", { id: faux.id })).erreur);
+    await page.aller(`/encaissements/${faux.id}`);
+    await page.attendre(`document.querySelector('[data-action="corriger"]')`, { delai: 8000 });
+    verifier("ce qui a été reçu est figé", await page.js(`document.querySelector('#reglement-montant').disabled && !!document.querySelector('[data-reglement="fige"]')`));
+    await page.cliquer('[data-action="corriger"]');
+    await page.attendre(`document.querySelector('[data-transition="corriger"]') && !document.querySelector('#reglement-montant').disabled`);
+    await page.saisir("#reglement-montant", saisie(200));
+    await page.saisir(`[data-affecter="${pourCorriger.numero}-net"]`, saisie(200));
+    await pause(200);
+    await viderNotifications(page);
+    await page.cliquer('[data-action="enregistrer-correction"]');
+    await page.attendre(`document.querySelector('app-notifications [data-type="erreur"]')`, { delai: 8000 });
+    verifier("correction sans motif refusée", (await page.js(`location.pathname`)) === `/encaissements/${faux.id}`);
+    await page.saisir('[data-transition="corriger"] input[name="motifCorrection"]', "Montant mal saisi");
+    await viderNotifications(page);
+    await page.cliquer('[data-action="enregistrer-correction"]');
+    await page.attendre(`location.pathname !== '/encaissements/${faux.id}' && document.querySelector('[data-reglement="corrige"]')`, { delai: 8000 }).then(
+      () => verifier("corrigé : un nouveau règlement cite l'ancien", true),
+      (err) => verifier("corrigé : un nouveau règlement cite l'ancien", false, err.message),
+    );
+    await capture("reglement-corrige");
+    const nouveauId = Number((await page.js(`location.pathname`)).split("/").pop());
+    const ancien = (await invoquer(page, "lire_reglement", { id: faux.id })).ok;
+    verifier(
+      "l'ancien est annulé, avec son motif et son remplaçant",
+      ancien?.annule && ancien.motifRejet === "Montant mal saisi" && ancien.remplaceParId === nouveauId,
+      JSON.stringify(ancien)?.slice(0, 200),
+    );
+    const nouveau = (await invoquer(page, "lire_reglement", { id: nouveauId })).ok;
+    verifier("le nouveau a son numéro et le bon montant", nouveau?.montant === 200 && nouveau.numero !== faux.numero && nouveau.remplaceId === faux.id);
+
+    // Annulé (saisi deux fois) : le motif est demandé, la facture redevient due.
+    await page.cliquer('[data-action="annuler-reglement"]');
+    await page.attendre(`document.querySelector('dialog[open] [data-confirmation="motif"]')`);
+    verifier("l'annulation attend son motif", await page.js(`document.querySelector('dialog[open] [data-confirmation="confirmer"]').disabled`));
+    await page.saisir('dialog[open] [data-confirmation="motif"]', "Saisi deux fois");
+    await viderNotifications(page);
+    await page.cliquer('dialog[open] [data-confirmation="confirmer"]');
+    await page.attendre(`document.querySelector('[data-reglement="annule"]')`, { delai: 8000 }).then(
+      () => verifier("règlement annulé, avec son bandeau", true),
+      (err) => verifier("règlement annulé, avec son bandeau", false, err.message),
+    );
+    const due = (await ouvertes(page)).find((x) => x.id === pourCorriger.id);
+    verifier("la facture est de nouveau due", due?.reste === pourCorriger.reste, JSON.stringify(due));
+    // La liste garde les deux, sous « Annulés ».
+    await page.aller("/encaissements");
+    await page.attendre(`document.querySelector('[data-onglet="annules"]')`, { delai: 8000 });
+    await page.cliquer('[data-onglet="annules"]');
+    await page.attendre(`document.querySelectorAll('app-liste tbody [data-etat-reglement="annule"]').length >= 2`, { delai: 8000 }).then(
+      () => verifier("les deux règlements annulés restent dans la liste", true),
+      (err) => verifier("les deux règlements annulés restent dans la liste", false, err.message),
+    );
+  }
+
   // --- Remboursement d'un trop-perçu ---------------------------------------------------
   const clientTrop = (await invoquer(page, "lister_documents_vente", { typeDocument: "facture" })).ok.find((f) => f.etat === "emis")?.clientId;
   const trop = (await invoquer(page, "creer_reglement", {
@@ -275,6 +343,23 @@ export default async function (page, { verifier, capture }) {
       () => verifier("remboursement listé", true),
       (err) => verifier("remboursement listé", false, err.message),
     );
+
+    // Annulé (fait par erreur) : il reste dans la liste, le trop-perçu redevient un crédit libre.
+    await page.js(`[...document.querySelectorAll('app-liste tbody tr')]
+      .find((tr) => tr.textContent.includes(${JSON.stringify(trop.numero)}))
+      .querySelector('button[aria-label^="Actions pour"]').click()`);
+    await page.attendre(`document.querySelector('[data-action="annuler-remboursement"]')`);
+    await page.cliquer('[data-action="annuler-remboursement"]');
+    await page.attendre(`document.querySelector('dialog[open] [data-confirmation="motif"]')`);
+    await page.saisir('dialog[open] [data-confirmation="motif"]', "Virement jamais parti");
+    await viderNotifications(page);
+    await page.cliquer('dialog[open] [data-confirmation="confirmer"]');
+    await page.attendre(`!document.querySelector('app-liste tbody')?.textContent.includes(${JSON.stringify(trop.numero)})`, { delai: 8000 }).then(
+      () => verifier("remboursement annulé, hors de « En vigueur »", true),
+      (err) => verifier("remboursement annulé, hors de « En vigueur »", false, err.message),
+    );
+    const credits = (await invoquer(page, "lister_credits_clients", { clientId: clientTrop })).ok;
+    verifier("le trop-perçu est de nouveau libre", credits.some((c) => c.numero === trop.numero && c.libre === 2_500), JSON.stringify(credits).slice(0, 200));
   }
 
   // --- Liste des encaissements --------------------------------------------------------

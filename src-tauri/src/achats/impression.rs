@@ -33,6 +33,11 @@ fn lignes_option(texte: Option<&str>) -> Option<Vec<String>> {
 }
 
 /// « Commande fournisseur CF2026-0001 - Scierie du Jura.pdf », le type dans la langue du document.
+/// Intitulé du bloc du fournisseur dans un en-tête face à face.
+pub fn intitule_fournisseur(langue: Langue) -> String {
+    tr!(langue, sens = "intitulé du bloc d'adresse du fournisseur sur un document imprimé"; "Fournisseur")
+}
+
 pub fn nom_fichier(d: &DocumentAchat) -> String {
     let nom: String = d.fournisseur_nom.chars().map(|c| if r#"\/:*?"<>|"#.contains(c) { '-' } else { c }).collect();
     format!("{} {} - {}.pdf", d.type_document.libelle(d.langue), d.numero.clone().unwrap_or_default(), nom.trim())
@@ -130,12 +135,14 @@ pub fn donnees(conn: &Connection, d: &DocumentAchat) -> Resultat<DonneesImpressi
         numero: d.numero.clone(),
         date: date(&d.date),
         filigrane: None,
+        repere: None,
         references,
         emetteur: emetteur_imprime(langue, &e, None),
         destinataire: Destinataire {
             nom: d.fournisseur_nom.clone(),
             lignes: adresse,
             attention: d.contact.as_ref().map(|c| tr!(langue; "À l'attention de {contact}", contact = c)),
+            intitule: Some(intitule_fournisseur(langue)),
         },
         chantier: d.adresse_livraison.as_deref().map(lignes),
         libelle_lieu: tr!(langue; "Adresse de livraison"),

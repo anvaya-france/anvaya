@@ -4,6 +4,10 @@
 //! - les règlements reçus à D ou avant, sauf ceux rejetés à D ou avant ;
 //! - les affectations datées de D ou d'avant, sauf celles annulées à D ou avant (rejet).
 //!
+//! Un règlement annulé pour une erreur de saisie (rejeté à sa propre date) et une affectation
+//! annulée à sa propre date (répartition corrigée) ne comptent donc à aucune date : le relevé ne
+//! les montre pas.
+//!
 //! Le solde du relevé à une date est donc celui de la situation à la même date (test
 //! `releve_et_situation_concordent`). Règles : docs/reglements.md.
 
@@ -304,11 +308,11 @@ fn mouvements(conn: &Connection, client_id: i64, au: &str, langue: Langue) -> Re
         liste.push(mouvement(date, "avoir", Some(id), numero, libelle, 0, montant));
     }
 
-    // Règlements reçus, rejets, remboursements.
+    // Règlements reçus, rejets, remboursements (pas ceux annulés pour une erreur de saisie).
     let mut stmt = conn.prepare(
         "SELECT r.id, r.numero, r.sens, r.date, r.moyen, r.montant, r.reference, r.banque_emettrice, r.date_rejet, r.motif_rejet
            FROM reglements_clients r
-          WHERE r.client_id = ?2 AND r.date <= ?1",
+          WHERE r.client_id = ?2 AND r.date <= ?1 AND r.nature_rejet IS NOT 'erreur'",
     )?;
     let lignes = stmt.query_map(params![au, client_id], |r| {
         Ok((
@@ -349,7 +353,7 @@ fn mouvements(conn: &Connection, client_id: i64, au: &str, langue: Langue) -> Re
            LEFT JOIN echeances_clients e ON e.id = a.echeance_id
            LEFT JOIN documents_vente d ON d.id = e.document_id
            LEFT JOIN reglements_clients r ON r.id = a.reglement_id
-          WHERE a.date <= ?1
+          WHERE a.date <= ?1 AND (a.annulee_le IS NULL OR a.annulee_le > a.date)
             AND ((a.credit_type = 'ecart' AND e.client_id = ?2) OR (a.debit_type = 'ecart' AND r.client_id = ?2))",
     )?;
     let lignes = stmt.query_map(params![au, client_id], |r| {

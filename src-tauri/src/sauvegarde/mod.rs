@@ -7,6 +7,7 @@
 //!   démarrage si la dernière date de plus de 7 jours ; seules les N dernières sont gardées.
 
 pub mod chiffrement;
+pub mod destinations;
 pub mod gdrive;
 
 use std::fs;
@@ -215,6 +216,26 @@ pub fn restaurer_depuis(conn: &mut Connection, chemin: &Path, dossier_securite: 
     Ok(securite)
 }
 
+/// Restauration tracée (conformité anti-fraude, `conformite::restauration`) : une sauvegarde d'une
+/// autre société est refusée ; si des ventes ou des règlements seraient écartés, un motif est
+/// exigé ; puis restauration, mise en service du journal si la sauvegarde n'en avait pas, pièces
+/// écartées recopiées, compteurs gardés, restauration scellée, témoin à jour.
+pub fn restaurer_trace(
+    conn: &mut Connection,
+    chemin: &Path,
+    dossier_securite: &Path,
+    motif: Option<&str>,
+    chemin_base: Option<&Path>,
+) -> Resultat<PathBuf> {
+    verifier_sauvegarde(chemin)?;
+    let analyse = crate::conformite::restauration::analyser(conn, chemin)?;
+    crate::conformite::restauration::autoriser(&analyse, motif)?;
+    let securite = restaurer_depuis(conn, chemin, dossier_securite)?;
+    crate::conformite::a_l_ouverture(conn)?;
+    crate::conformite::restauration::apres(conn, &analyse, chemin, &securite, motif, chemin_base)?;
+    Ok(securite)
+}
+
 /// Dossier des sauvegardes automatiques : préférence `sauvegarde.dossier`, sinon `defaut` (celui de
 /// la société, `Sauvegardes` à côté de sa base).
 pub fn dossier_sauvegardes(conn: &Connection, defaut: &Path) -> PathBuf {
@@ -419,7 +440,12 @@ pub fn sauvegarde_de_fermeture(conn: &Connexion<'_>, societe: &SocieteOuverte) {
     if conn.modifiee() {
         match sauvegarde_automatique(conn, &societe.dossier_sauvegardes) {
             Ok(chemin) => {
-                gdrive::commands::synchroniser_auto_si_active(conn, &societe.chemin_base, &chemin, 8, &societe.nom_dossier_drive)
+                gdrive::commands::synchroniser_auto_si_active(conn, &societe.chemin_base, &chemin, 8, &societe.nom_dossier_drive);
+                // Destinations hors site (FTPS, SFTP) : la sauvegarde, chiffrée, et ce qui attendait.
+                if destinations::mettre_en_attente(conn, &societe.chemin_base, &chemin).is_ok() {
+                    let tmp = chemin.parent().map(Path::to_path_buf).unwrap_or_else(std::env::temp_dir);
+                    destinations::envoyer_a_la_fermeture(conn, &societe.chemin_base, &societe.nom, &tmp);
+                }
             }
             Err(e) => eprintln!("Sauvegarde automatique impossible : {e}"),
         }
@@ -465,6 +491,10 @@ pub async fn sauvegarder_maintenant(db: State<'_, Db>, etat: State<'_, EtatSauve
     let (chemin, pref_opt, secrets_opt) = {
         let conn = db.connexion()?;
         let chemin = sauvegarde_automatique(&conn, &etat.sauvegardes_defaut())?;
+        // Destinations hors site : la copie attend ; l'écran l'envoie ensuite (hors du verrou).
+        if let Err(e) = destinations::mettre_en_attente(&conn, &etat.chemin_base(), &chemin) {
+            eprintln!("Destinations hors site : {e}");
+        }
         let pref = gdrive::coffre::lire_pref(&conn).ok();
         let secrets = gdrive::coffre::lire_secrets(&etat.chemin_base()).ok();
         (chemin, pref, secrets)
@@ -507,11 +537,24 @@ pub async fn sauvegarder_maintenant(db: State<'_, Db>, etat: State<'_, EtatSauve
 }
 
 #[tauri::command]
-pub async fn restaurer(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>, chemin: String) -> Resultat<String> {
+pub async fn restaurer(db: State<'_, Db>, etat: State<'_, EtatSauvegarde>, chemin: String, motif: Option<String>) -> Resultat<String> {
     let mut conn = db.connexion()?;
     let dossier = dossier_sauvegardes(&conn, &etat.sauvegardes_defaut());
-    let securite = restaurer_depuis(&mut conn, Path::new(&chemin), &dossier)?;
+    let securite = restaurer_trace(&mut conn, Path::new(&chemin), &dossier, motif.as_deref(), Some(&etat.chemin_base()))?;
     Ok(securite.to_string_lossy().into_owned())
+}
+
+/// Ce que restaurer ce fichier changerait : même société ? ventes et règlements écartés ?
+#[tauri::command]
+pub async fn analyser_restauration(db: State<'_, Db>, chemin: String) -> Resultat<crate::conformite::restauration::AnalyseRestauration> {
+    verifier_sauvegarde(Path::new(&chemin))?;
+    crate::conformite::restauration::analyser(&*db.connexion()?, Path::new(&chemin))
+}
+
+/// Ventes et règlements écartés par des restaurations.
+#[tauri::command]
+pub async fn lister_pieces_ecartees(db: State<'_, Db>) -> Resultat<Vec<crate::conformite::restauration::LignePieceEcartee>> {
+    crate::conformite::restauration::lister(&*db.connexion()?)
 }
 
 #[tauri::command]

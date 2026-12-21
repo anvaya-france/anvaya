@@ -1,4 +1,4 @@
-import { FormControl, FormGroup } from "@angular/forms";
+import { FormControl, FormGroup, Validators } from "@angular/forms";
 
 import { codePostalValidator, contactValidator, emailValidator } from "../../core/clients/validators";
 import { Adresse, Contact, TypeAdresse } from "../../core/tiers/tiers.model";
@@ -28,7 +28,8 @@ export function creerAdressePrincipale(a: Adresse | null = null): AdressePrincip
     ligne2: champ(a?.ligne2 ?? ""),
     codePostal: new FormControl(a?.codePostal ?? "", { nonNullable: true, validators: [codePostalValidator] }),
     ville: champ(a?.ville ?? ""),
-    pays: champ(a?.pays ?? "France"), // i18n-ignorer
+    // Pays d'établissement du tiers (code ISO), tenu à jour par le formulaire de la fiche.
+    pays: champ(a?.pays ?? "FR"),
   });
 }
 
@@ -42,7 +43,7 @@ export function versAdressePrincipale(v: AdressePrincipaleForm["value"]): Adress
     ligne2: texte(v.ligne2 ?? ""),
     codePostal: texte(v.codePostal ?? ""),
     ville: texte(v.ville ?? ""),
-    pays: texte(v.pays ?? "") ?? "France", // i18n-ignorer
+    pays: texte(v.pays ?? "") ?? "FR",
     parDefaut: false,
   };
   return a.ligne1 || a.ligne2 || a.codePostal || a.ville ? a : null;
@@ -80,7 +81,7 @@ export function creerAdresse(a: Partial<Adresse> = {}): AdresseForm {
     ligne2: champ(a.ligne2 ?? ""),
     codePostal: new FormControl(a.codePostal ?? "", { nonNullable: true, validators: [codePostalValidator] }),
     ville: champ(a.ville ?? ""),
-    pays: champ(a.pays ?? "France"), // i18n-ignorer
+    pays: new FormControl(a.pays ?? "FR", { nonNullable: true, validators: [Validators.required] }),
     parDefaut: new FormControl(a.parDefaut ?? false, { nonNullable: true }),
   });
   groupe.addValidators(() => adresseValidator(groupe));
@@ -106,7 +107,7 @@ export function versAutresAdresses(valeurs: AdresseForm["value"][]): { adresses:
       ligne2: texte(v.ligne2 ?? ""),
       codePostal: texte(v.codePostal ?? ""),
       ville: texte(v.ville ?? ""),
-      pays: texte(v.pays ?? "") ?? "France", // i18n-ignorer
+      pays: texte(v.pays ?? "") ?? "FR",
       parDefaut: v.parDefaut ?? false,
     })),
   };

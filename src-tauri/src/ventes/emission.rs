@@ -336,6 +336,8 @@ pub fn emettre(conn: &mut Connection, id: i64, date_choisie: Option<String>) -> 
         ActionAudit::Validation,
         Some(&json!({ "action": "emettre", "de": Etat::Brouillon, "vers": Etat::Emis, "numero": numero })),
     )?;
+    // Journal scellé (conformité anti-fraude) : sans scellement, pas d'émission.
+    crate::conformite::sceller_vente(&tx, id)?;
     // Ce qui est dû (échéances), ou ce qu'un avoir solde : dans la même transaction (phase 6).
     match d.type_document {
         TypeDocument::Facture => crate::reglements::echeances::creer_pour_facture(&tx, id)?,

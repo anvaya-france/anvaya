@@ -63,6 +63,17 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
     (e) => verifier("un nom est demandé", false, e.message),
   );
   await page.saisir("#nouvelle-societe-nom", "Société Deux");
+  // Horodatage chez un tiers : coché par défaut, caché pour une société d'essai (conformité, F7).
+  await page.attendre(`document.querySelector('[data-societes="dialogue"] [data-societes="horodatage"]')?.checked === true`).then(
+    () => verifier("« Horodater le journal chez un tiers » est coché par défaut", true),
+    (e) => verifier("« Horodater le journal chez un tiers » est coché par défaut", false, e.message),
+  );
+  await page.cliquer('[data-societes="essai"]');
+  await page.attendre(`!document.querySelector('[data-societes="dialogue"] [data-societes="horodatage"]')`).then(
+    () => verifier("la case d'horodatage disparaît pour une société d'essai", true),
+    (e) => verifier("la case d'horodatage disparaît pour une société d'essai", false, e.message),
+  );
+  await page.cliquer('[data-societes="essai"]');
   await page.cliquer('[data-depart-societe="catalogue"]');
   await capture("nouvelle-societe");
   await page.cliquer('[data-societes="valider"]');

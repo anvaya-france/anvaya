@@ -17,6 +17,7 @@
 // ~/.tauri/anvaya-updater.key et ~/.tauri/anvaya-updater.password. Ne jamais la committer :
 // la perdre empêche toute mise à jour des installations existantes.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -108,6 +109,11 @@ if (!args.includes("--sans-build")) {
   cle();
   traductions();
   console.log(`Construction d'anvaya ${version} (installeurs signés)…`);
+  // Build officiel (conformité anti-fraude, docs/conformite.md) : marqué à la compilation, avec
+  // le commit d'où il vient ; seul un tel build est couvert par l'attestation de l'éditeur.
+  process.env.ANVAYA_BUILD_OFFICIEL = "1";
+  const commit = spawnSync("git", ["rev-parse", "--short=12", "HEAD"], { cwd: racine, encoding: "utf8" });
+  if (commit.status === 0) process.env.ANVAYA_COMMIT = commit.stdout.trim();
   const r = spawnSync("npx", ["tauri", "build"], { cwd: racine, stdio: "inherit", shell: true, env: process.env });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
@@ -149,7 +155,17 @@ const manifeste = {
 const sortie = join(bundle, "latest.json");
 writeFileSync(sortie, `${JSON.stringify(manifeste, null, 2)}\n`);
 
-const aJoindre = [nsis.chemin, `${nsis.chemin}.sig`, ...(msi ? [msi.chemin, `${msi.chemin}.sig`] : []), sortie];
+// Empreintes SHA-256 des installeurs officiels, publiées avec la version : un installeur modifié
+// ne les a pas (conformité anti-fraude, docs/conformite.md « Build officiel »).
+const empreintes = [nsis, msi]
+  .filter(Boolean)
+  .map((i) => `${createHash("sha256").update(readFileSync(i.chemin)).digest("hex")}  ${i.nom}`)
+  .join("\n");
+const fichierEmpreintes = join(bundle, `anvaya_${version}_SHA256SUMS.txt`);
+writeFileSync(fichierEmpreintes, `${empreintes}\n`);
+console.log(`Empreintes SHA-256 des installeurs : ${fichierEmpreintes}`);
+
+const aJoindre = [nsis.chemin, `${nsis.chemin}.sig`, ...(msi ? [msi.chemin, `${msi.chemin}.sig`] : []), sortie, fichierEmpreintes];
 console.log(`\nlatest.json écrit : ${sortie}\n`);
 console.log(`À joindre à la release GitHub v${version} (marquée « Latest ») :`);
 for (const f of aJoindre) console.log(`  ${f}`);

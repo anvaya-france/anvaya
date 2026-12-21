@@ -5,6 +5,7 @@ import { filter } from "rxjs";
 
 import { ATraiterService } from "../core/a-traiter/a-traiter.service";
 import { versErreurApp } from "../core/commande";
+import { ConformiteService } from "../core/conformite/conformite.service";
 import { selonNombre } from "../core/i18n/pluriel";
 import { ParametresService } from "../core/parametres/parametres.service";
 import { InfoSociete, SocietesService } from "../core/societes/societes.service";
@@ -26,6 +27,9 @@ export class TopbarComponent {
   private readonly parametres = inject(ParametresService);
   private readonly societes = inject(SocietesService);
   private readonly notifications = inject(NotificationService);
+  /** L'opérateur noté dans le journal scellé (Aide › Conformité). */
+  private readonly conformite = inject(ConformiteService);
+  protected readonly operateur = computed(() => this.conformite.etatCourant()?.operateur.nom ?? null);
 
   /** Le nom légal ; tant que l'assistant n'est pas passé, le nom donné à la création de la société. */
   protected readonly nomEntreprise = computed(() => {

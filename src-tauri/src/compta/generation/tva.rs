@@ -109,6 +109,10 @@ pub fn encaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
             .collect::<rusqlite::Result<_>>()?;
         let mut evenements: Vec<(String, (i64, i64), i64)> = Vec::new();
         for (affectation, date, annulee_le, montant) in affectations {
+            // Annulée à sa propre date (répartition corrigée, règlement annulé) : jamais en vigueur.
+            if annulee_le.as_deref().is_some_and(|a| a <= date.as_str()) {
+                continue;
+            }
             if let Some(annule) = annulee_le {
                 evenements.push((annule, (affectation, 1), -montant));
             }
@@ -142,6 +146,9 @@ pub fn encaissements(conn: &Connection, ctx: &Contexte, mois: &str) -> Sortie {
             .collect::<rusqlite::Result<_>>()?;
         let mut evenements: Vec<(String, (i64, i64), i64)> = Vec::new();
         for (affectation, date, annulee_le, montant) in remboursements {
+            if annulee_le.as_deref().is_some_and(|a| a <= date.as_str()) {
+                continue;
+            }
             if let Some(annule) = annulee_le {
                 evenements.push((annule, (affectation, 1), -montant));
             }

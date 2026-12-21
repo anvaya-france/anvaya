@@ -1,5 +1,5 @@
 import { CurrencyPipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, effect, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -71,16 +71,22 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
             <ng-container i18n="Bouton qui ouvre l'aperçu du reçu de paiement">Reçu de paiement</ng-container>
           </button>
         }
+        @if (r.modifiable && !r.rembourse && !correction()) {
+          <button type="button" class="btn btn-secondary" data-action="corriger" (click)="ouvrirCorrection()">
+            <app-icon name="pencil" class="size-4" />
+            <ng-container i18n="règlement client|Bouton qui ouvre la correction d'un règlement (annulé et remplacé)">Corriger…</ng-container>
+          </button>
+        }
         @if (r.affectable && !r.rembourse) {
           <button type="button" class="btn btn-secondary text-rose-700" data-action="rejeter" (click)="ouvrirRejet()">
             <app-icon name="rotate-ccw" class="size-4" />
             <ng-container i18n="règlement client|Bouton qui ouvre le formulaire de rejet d'un règlement impayé">Rejeter (impayé)…</ng-container>
           </button>
         }
-        @if (r.modifiable) {
-          <button type="button" class="btn btn-secondary text-rose-700" data-action="supprimer" (click)="supprimer(r)">
-            <app-icon name="trash" class="size-4" />
-            <ng-container i18n="Bouton qui supprime le règlement">Supprimer</ng-container>
+        @if (r.modifiable && !r.rembourse) {
+          <button type="button" class="btn btn-secondary text-rose-700" data-action="annuler-reglement" (click)="annuler(r)">
+            <app-icon name="x" class="size-4" />
+            <ng-container i18n="règlement client|Bouton qui annule un règlement saisi par erreur">Annuler…</ng-container>
           </button>
         }
       }
@@ -96,16 +102,44 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
           <input type="date" class="input" name="dateRejet" [max]="aujourdHui" [value]="rj.date" (input)="rj.date = $any($event.target).value" />
         </label>
         <label class="block min-w-64 flex-1">
-          <span class="label" i18n="Champ, motif du rejet">Motif</span>
-          <input class="input" name="motifRejet" placeholder="ex. Chèque sans provision" i18n-placeholder="Exemple de motif de rejet" [value]="rj.motif" (input)="rj.motif = $any($event.target).value" />
+          <span class="label"><ng-container i18n="Champ, motif du rejet">Motif</ng-container> <span class="text-rose-600" aria-hidden="true">*</span></span>
+          <input class="input" name="motifRejet" required maxlength="500" placeholder="ex. Chèque sans provision" i18n-placeholder="Exemple de motif de rejet" [value]="rj.motif" (input)="rj.motif = $any($event.target).value; motifRejetSaisi.set(rj.motif)" />
         </label>
-        <button type="submit" class="btn btn-primary bg-rose-600 hover:bg-rose-500" data-action="confirmer-rejet" [disabled]="envoi()" i18n="règlement client|Bouton qui confirme le rejet">Rejeter le règlement</button>
+        <button type="submit" class="btn btn-primary bg-rose-600 hover:bg-rose-500" data-action="confirmer-rejet" [disabled]="envoi() || !motifRejetSaisi().trim()" i18n="règlement client|Bouton qui confirme le rejet">Rejeter le règlement</button>
         <button type="button" class="btn btn-secondary" (click)="rejet.set(null)" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</button>
         <p class="w-full text-xs text-zinc-500" i18n="règlement client|Aide du formulaire de rejet d'un règlement">Les factures qu'il réglait redeviennent dues. Un rejet est définitif.</p>
       </form>
     }
+    @if (correction() && existant(); as r) {
+      <div class="card mb-6 space-y-3 border-amber-200 bg-amber-50 p-4" data-transition="corriger">
+        <p class="text-sm text-amber-900" i18n="règlement client|Bandeau de la correction d'un règlement">
+          Correction du règlement {{ r.numero // i18n(ph="numero") }} : il sera annulé et remplacé par le règlement corrigé, qui prendra un nouveau numéro. Les deux restent dans la liste des encaissements.
+        </p>
+        <label class="block">
+          <span class="label"><ng-container i18n="Champ, motif de la correction d'un règlement">Motif de la correction</ng-container> <span class="text-rose-600" aria-hidden="true">*</span></span>
+          <input class="input" name="motifCorrection" required maxlength="500" placeholder="ex. Montant mal saisi" i18n-placeholder="Exemple de motif de correction" [value]="motifCorrection()" (input)="motifCorrection.set($any($event.target).value)" />
+        </label>
+        <button type="button" class="btn btn-secondary" data-action="abandonner-correction" (click)="fermerCorrection()" i18n="Bouton qui abandonne la correction d'un règlement">Abandonner la correction</button>
+      </div>
+    }
     @if (existant(); as r) {
-      @if (r.dateRejet) {
+      @if (r.remplaceId) {
+        <div class="mb-4 flex gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-reglement="corrige">
+          <app-icon name="info" class="size-5 text-sky-600" />
+          <p i18n="règlement client|Bandeau d'un règlement qui en corrige un autre, annulé">Ce règlement corrige le règlement <a [routerLink]="['/encaissements', r.remplaceId]" class="font-mono font-medium underline">{{ r.remplaceNumero // i18n(ph="numero") }}</a>, annulé.</p>
+        </div>
+      }
+      @if (r.annule) {
+        <div class="mb-4 flex gap-3 rounded-lg border border-zinc-300 bg-zinc-100 p-4 text-sm text-zinc-800" role="note" data-reglement="annule">
+          <app-icon name="x" class="size-5 text-zinc-500" />
+          <div>
+            <p i18n="règlement client|Bandeau d'un règlement annulé pour une erreur de saisie, avec le motif">Règlement annulé le {{ r.rejetEnregistreLe | dateApp: "longue" // i18n(ph="date") }} (erreur de saisie) : {{ r.motifRejet // i18n(ph="motif") }}. Il ne compte plus nulle part ; son numéro n'est pas réattribué.</p>
+            @if (r.remplaceParId) {
+              <p class="mt-1" i18n="règlement client|Lien vers le règlement qui corrige un règlement annulé">Remplacé par le règlement <a [routerLink]="['/encaissements', r.remplaceParId]" class="font-mono font-medium underline" data-reglement="remplace-par">{{ r.remplaceParNumero // i18n(ph="numero") }}</a>.</p>
+            }
+          </div>
+        </div>
+      } @else if (r.dateRejet) {
         <div class="mb-4 flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="note" data-reglement="rejete">
           <app-icon name="x" class="size-5 text-rose-600" />
           <p>
@@ -126,7 +160,7 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
           <app-icon name="landmark" class="size-5 text-sky-600" />
           <p i18n="remise bancaire|Bandeau d'un chèque sur un bordereau en préparation">Ce chèque est sur un <a [routerLink]="['/remises-cheques', r.remiseId]" class="font-medium underline">bordereau de remise en préparation</a>.</p>
         </div>
-      } @else if (!r.modifiable) {
+      } @else if (!r.affectable) {
         <div class="mb-4 flex gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700" role="note" data-reglement="verrouille">
           <app-icon name="lock" class="size-5 text-zinc-500" />
           <p i18n="clôture de l'exercice|Bandeau d'un règlement verrouillé">Ce règlement est daté dans un exercice clôturé : il ne se modifie plus.</p>
@@ -211,7 +245,7 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
                   }
                 }
               </span>
-              @if (!verrouille()) {
+              @if (!grilleVerrouillee()) {
                 <button type="button" class="text-xs font-medium underline" (click)="documentLie.set(null)" i18n="Bouton qui détache l'acompte du document">Retirer</button>
               }
             </div>
@@ -219,6 +253,11 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
           <app-champ class="sm:col-span-6" libelle="Remarque" i18n-libelle="Champ">
             <input id="reglement-remarque" class="input" formControlName="remarque" />
           </app-champ>
+          @if (existant()?.modifiable && !correction()) {
+            <p class="text-xs text-zinc-500 sm:col-span-6" data-reglement="fige" i18n="règlement client|Aide d'un règlement enregistré ; « Corriger… » est le bouton du haut de la page">
+              Ce qui a été reçu ne se modifie plus : une erreur se corrige avec « Corriger… » (le règlement est annulé et remplacé), sa répartition sur les factures se change ci-dessous.
+            </p>
+          }
         </div>
       </app-section-formulaire>
 
@@ -329,12 +368,24 @@ const centimes = (texte: string): number | null => (texte.trim() ? versUnites(te
         </app-section-formulaire>
       }
 
-      @if (!grilleVerrouillee()) {
+      @if (correction()) {
+        <app-barre-actions>
+          <button type="button" class="btn btn-secondary" (click)="fermerCorrection()" i18n="Bouton qui abandonne la correction d'un règlement">Abandonner la correction</button>
+          <button type="submit" class="btn btn-primary" data-action="enregistrer-correction" [disabled]="envoi()">
+            <app-icon name="check" class="size-4" />
+            <ng-container i18n="règlement client|Bouton qui annule le règlement et enregistre le règlement corrigé">Enregistrer la correction</ng-container>
+          </button>
+        </app-barre-actions>
+      } @else if (!grilleVerrouillee()) {
         <app-barre-actions>
           <a [routerLink]="retour()" class="btn btn-secondary" i18n="bouton annuler|Bouton qui ferme un dialogue sans rien faire">Annuler</a>
           <button type="submit" class="btn btn-primary" data-action="enregistrer" [disabled]="envoi()">
             <app-icon name="check" class="size-4" />
-            <ng-container i18n="règlement client|Bouton">Enregistrer le règlement</ng-container>
+            @if (existant()) {
+              <ng-container i18n="règlement client|Bouton qui enregistre la répartition d'un règlement sur les factures">Enregistrer la répartition</ng-container>
+            } @else {
+              <ng-container i18n="règlement client|Bouton">Enregistrer le règlement</ng-container>
+            }
           </button>
         </app-barre-actions>
       }
@@ -381,16 +432,18 @@ export class EditeurEncaissementComponent {
   protected readonly excedent = signal(false);
   private readonly ecartMax = signal(100);
   protected ouvrirRejet(): void {
+    this.fermerCorrection();
     this.rejet.set({ date: aujourdHui(), motif: "" });
+    this.motifRejetSaisi.set("");
   }
 
   protected async rejeter(): Promise<void> {
     const r = this.existant();
     const rj = this.rejet();
-    if (!r || !rj) return;
+    if (!r || !rj || !rj.motif.trim()) return;
     this.envoi.set(true);
     try {
-      await this.service.rejeter(r.id, rj.date, rj.motif.trim() || null);
+      await this.service.rejeter(r.id, rj.date, rj.motif.trim());
       this.notifications.succes($localize`:règlement client|Règlement rejeté:Règlement ${r.numero}:numero: rejeté : les factures qu'il réglait sont de nouveau dues.`);
       this.rejet.set(null);
       this.version.update((v) => v + 1);
@@ -429,10 +482,13 @@ export class EditeurEncaissementComponent {
   private readonly valeurs = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });
   protected readonly moyen = computed(() => this.valeurs().moyen);
   protected readonly montant = computed(() => versUnites(this.valeurs().montant ?? "", DECIMALES.montant));
-  /** Le règlement lui-même ne change plus (rejeté, remis en banque, exercice clos). */
-  protected readonly verrouille = computed(() => !!this.existant() && !this.existant()!.modifiable);
-  /** Sa répartition non plus (rejeté, exercice clos). */
-  protected readonly grilleVerrouillee = computed(() => !!this.existant() && !this.existant()!.affectable);
+  /** Correction en cours : le règlement sera annulé et remplacé par la saisie. */
+  protected readonly correction = signal(false);
+  protected readonly motifCorrection = signal("");
+  /** Motif du rejet saisi (le bouton attend qu'il soit rempli). */
+  protected readonly motifRejetSaisi = signal("");
+  /** Sa répartition ne change plus (rejeté, annulé, exercice clos) ; en correction, tout se saisit. */
+  protected readonly grilleVerrouillee = computed(() => !!this.existant() && !this.existant()!.affectable && !this.correction());
   /** Aperçu du reçu de paiement. */
   protected readonly recu = signal(false);
   /** Formulaire de rejet ouvert. */
@@ -594,8 +650,8 @@ export class EditeurEncaissementComponent {
       this.saisies.set(saisies);
       this.ecarts.set(ecarts);
       this.excedent.set(r.affectations.some((a) => a.ecart && a.echeanceId === null));
-      if (r.modifiable) this.form.enable({ emitEvent: false });
-      else this.form.disable({ emitEvent: false });
+      this.correction.set(false);
+      this.appliquerVerrous(r);
       // Moyen et montant affichés : le groupe seul émet (le client ne recharge pas ses échéances).
       this.form.updateValueAndValidity();
       this.erreur.set(null);
@@ -689,10 +745,22 @@ export class EditeurEncaissementComponent {
       this.notifications.erreur($localize`Les montants affectés dépassent le montant reçu.`);
       return;
     }
+    const existant = this.existant();
+    const motif = this.motifCorrection().trim();
+    if (existant && this.correction() && !motif) {
+      this.notifications.erreur($localize`:règlement client|:Indiquez le motif de la correction.`);
+      this.champMotifCorrection()?.focus();
+      return;
+    }
     this.envoi.set(true);
     try {
-      const existant = this.existant();
-      const r = existant ? await this.service.modifier(existant.id, saisie) : await this.service.creer(saisie);
+      if (existant && this.correction()) {
+        const n = await this.service.corriger(existant.id, saisie, motif);
+        this.notifications.succes($localize`:règlement client|Règlement corrigé:Règlement ${existant.numero}:ancien: annulé et remplacé par ${n.numero}:nouveau:.`);
+        await this.router.navigate(["/encaissements", n.id], { replaceUrl: true });
+        return;
+      }
+      const r = existant ? await this.service.repartir(existant.id, saisie) : await this.service.creer(saisie);
       this.notifications.succes($localize`:règlement client|Règlement enregistré:Règlement ${r.numero}:numero: enregistré.`);
       if (!existant && this.releveOrigine) {
         await this.router.navigate(["/rapprochement"], { queryParams: { banque: this.form.controls.banqueId.value, pointer: this.releveOrigine } });
@@ -712,20 +780,59 @@ export class EditeurEncaissementComponent {
     }
   }
 
-  protected async supprimer(r: ReglementDetail): Promise<void> {
-    const ok = await this.confirmation.confirmer({
-      titre: $localize`:règlement client|Titre de la confirmation:Supprimer le règlement ${r.numero}:numero: ?`,
-      message: $localize`:règlement client|Après la suppression d'un règlement:Les factures qu'il réglait redeviennent dues. Son numéro ne sera pas réattribué.`,
-      libelleConfirmer: $localize`:Bouton qui confirme une suppression:Supprimer`,
+  /** Champs modifiables : tous pour un nouveau règlement ou une correction ; sinon la remarque et la date de remise d'un chèque pas encore remis. */
+  private appliquerVerrous(r: ReglementDetail | null): void {
+    if (!r || this.correction()) {
+      this.form.enable({ emitEvent: false });
+      return;
+    }
+    this.form.disable({ emitEvent: false });
+    if (r.affectable) {
+      this.form.controls.remarque.enable({ emitEvent: false });
+      if (r.moyen === "cheque" && !r.depose) this.form.controls.deposerApresLe.enable({ emitEvent: false });
+    }
+  }
+
+  private champMotifCorrection(): HTMLInputElement | null {
+    return (this.hote.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[name="motifCorrection"]');
+  }
+
+  protected ouvrirCorrection(): void {
+    this.rejet.set(null);
+    this.motifCorrection.set("");
+    this.correction.set(true);
+    this.appliquerVerrous(this.existant());
+    afterNextRender(() => this.champMotifCorrection()?.focus(), { injector: this.injector });
+  }
+
+  /** Abandonne la correction : le règlement enregistré est relu tel quel. */
+  protected fermerCorrection(): void {
+    if (!this.correction()) return;
+    this.correction.set(false);
+    const r = this.existant();
+    if (r) void this.chargerExistant(r.id);
+  }
+
+  protected async annuler(r: ReglementDetail): Promise<void> {
+    const motif = await this.confirmation.demanderMotif({
+      titre: $localize`:règlement client|Titre de la confirmation:Annuler le règlement ${r.numero}:numero: ?`,
+      message: $localize`:règlement client|Avant l'annulation d'un règlement saisi par erreur:Pour un règlement saisi par erreur : il reste dans la liste des encaissements, ne compte plus nulle part, et son numéro n'est pas réattribué. Les factures qu'il réglait redeviennent dues. Pour un impayé, utilisez plutôt « Rejeter (impayé)… ».`,
+      libelleConfirmer: $localize`:règlement client|Bouton qui confirme l'annulation d'un règlement:Annuler le règlement`,
+      libelleAnnuler: $localize`:Bouton qui renonce à une annulation:Garder`,
       danger: true,
+      motif: { libelle: $localize`:Champ, motif de l'annulation:Motif`, placeholder: $localize`:Exemple de motif d'annulation d'un règlement:ex. Saisi deux fois` },
     });
-    if (!ok) return;
+    if (motif === null) return;
+    this.envoi.set(true);
     try {
-      await this.service.supprimer(r.id);
-      this.notifications.succes($localize`:règlement client|Règlement supprimé:Règlement ${r.numero}:numero: supprimé.`);
-      await this.router.navigateByUrl("/encaissements");
+      await this.service.annuler(r.id, motif);
+      this.notifications.succes($localize`:règlement client|Règlement annulé:Règlement ${r.numero}:numero: annulé : les factures qu'il réglait sont de nouveau dues.`);
+      this.version.update((v) => v + 1);
+      await this.chargerExistant(r.id);
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
+    } finally {
+      this.envoi.set(false);
     }
   }
 }

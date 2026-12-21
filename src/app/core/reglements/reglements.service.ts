@@ -32,8 +32,12 @@ export class ReglementsService {
   lister = (clientId: number | null = null, moyen: string | null = null) => appeler<ReglementResume[]>("lister_reglements", { clientId, moyen });
   lire = (id: number) => appeler<ReglementDetail>("lire_reglement", { id });
   creer = (saisie: SaisieReglement) => appeler<ReglementDetail>("creer_reglement", { saisie });
-  modifier = (id: number, saisie: SaisieReglement) => appeler<ReglementDetail>("modifier_reglement", { id, saisie });
-  supprimer = (id: number) => appeler<void>("supprimer_reglement", { id });
+  /** Nouvelle répartition sur les factures (et remarque, acompte rattaché) : ce qui a été reçu ne change pas. */
+  repartir = (id: number, saisie: SaisieReglement) => appeler<ReglementDetail>("repartir_reglement", { id, saisie });
+  /** Annule le règlement (erreur de saisie, avec le motif) et le remplace par la saisie : renvoie le nouveau. */
+  corriger = (id: number, saisie: SaisieReglement, motif: string) => appeler<ReglementDetail>("corriger_reglement", { id, saisie, motif });
+  /** Annule un règlement saisi par erreur : il reste, ne compte plus. */
+  annuler = (id: number, motif: string) => appeler<ReglementDetail>("annuler_reglement", { id, motif });
 
   /** Échéances restant à payer : de tous les clients, ou d'un seul (`saufReglement` : ce qu'il affecte déjà compte comme dû). */
   echeancesOuvertes = (clientId: number | null = null, saufReglement: number | null = null) =>
@@ -43,7 +47,7 @@ export class ReglementsService {
   imputerAvoir = (avoirId: number, imputations: SaisieAffectation[]) => appeler<void>("imputer_avoir", { avoirId, imputations });
 
   /** Règlement rejeté (chèque impayé…) : les factures qu'il réglait redeviennent dues. */
-  rejeter = (id: number, date: string, motif: string | null) => appeler<ReglementDetail>("rejeter_reglement", { id, date, motif });
+  rejeter = (id: number, date: string, motif: string) => appeler<ReglementDetail>("rejeter_reglement", { id, date, motif });
 
   // --- Remises de chèques ----------------------------------------------------------------
   chequesARemettre = (remise: number | null = null) => appeler<ReglementResume[]>("lister_cheques_a_remettre", { remise });
@@ -58,7 +62,8 @@ export class ReglementsService {
   creditsClients = (clientId: number | null = null) => appeler<CreditLibre[]>("lister_credits_clients", { clientId });
   listerRemboursements = () => appeler<RemboursementResume[]>("lister_remboursements");
   creerRemboursement = (saisie: SaisieRemboursement) => appeler<RemboursementResume>("creer_remboursement", { saisie });
-  supprimerRemboursement = (id: number) => appeler<void>("supprimer_remboursement", { id });
+  /** Annule un remboursement saisi par erreur : le crédit redevient libre. */
+  annulerRemboursement = (id: number, motif: string) => appeler<RemboursementResume>("annuler_remboursement", { id, motif });
 
   // --- Relevés et états (à une date) ---------------------------------------------------------
   releve = (clientId: number, du: string, au: string) => appeler<ReleveClient>("releve_client", { clientId, du, au });

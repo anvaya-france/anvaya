@@ -34,13 +34,14 @@ const COLONNES: &str = "d.id, d.type, d.numero, d.date, d.etat, d.fournisseur_id
     d.reference_fournisseur, d.date_livraison, d.lieu_livraison, d.adresse_livraison, d.categorie_comptable_id,
     d.condition_paiement_id, d.condition_paiement, d.document_vente_id, d.motif, d.introduction, d.notes, d.notes_internes,
     d.total_ht, d.total_tva, d.total_ttc, d.envoye_le, d.cree_le, d.modifie_le, d.numero_fournisseur, d.date_reception,
-    d.date_echeance, d.enregistre_le, d.langue";
+    d.date_echeance, d.enregistre_le, d.langue, d.fournisseur_identifiant";
 
 /// Le fournisseur tel qu'il est copié sur le document.
 struct Instantane {
     code: String,
     nom: String,
     siret: Option<String>,
+    identifiant: Option<String>,
     tva: Option<String>,
     adresse: Option<String>,
     pays: Option<String>,
@@ -78,9 +79,10 @@ fn instantane(conn: &Connection, fournisseur_id: i64, contact_id: Option<i64>) -
         code: f.code,
         nom: f.raison_sociale,
         siret: f.siret,
+        identifiant: f.identifiant_entreprise,
         tva: f.tva_intracom,
-        adresse: f.adresse.as_ref().map(crate::tiers::adresses::en_texte),
-        pays: f.adresse.as_ref().and_then(|a| a.pays.clone()),
+        adresse: f.adresse.as_ref().map(|a| crate::tiers::adresses::en_texte(a, f.langue)),
+        pays: Some(f.pays),
         notre_numero_client: f.notre_numero_client,
         categorie_comptable_id: f.categorie_comptable_id,
         condition_paiement_id,
@@ -370,13 +372,13 @@ pub(crate) fn inserer(tx: &Transaction<'_>, s: SaisieAchat, source: Option<RefDo
                 fournisseur_tva, fournisseur_adresse, fournisseur_pays, notre_numero_client, contact_id, contact, objet,
                 reference_fournisseur, date_livraison, lieu_livraison, adresse_livraison, categorie_comptable_id,
                 condition_paiement_id, condition_paiement, document_vente_id, introduction, notes, notes_internes,
-                numero_fournisseur, date_reception, date_echeance, langue)
+                numero_fournisseur, date_reception, date_echeance, langue, fournisseur_identifiant)
          VALUES (:type, :numero, :date, 'brouillon', :fournisseur, :code, :nom, :siret, :tva, :adresse, :pays, :client, :contact_id,
                 :contact, :objet, :reference, :livraison, :lieu, :adresse_livraison, :categorie, :condition_id, :condition, :vente,
-                :introduction, :notes, :internes, :numero_fournisseur, :date_reception, :date_echeance, :langue)",
+                :introduction, :notes, :internes, :numero_fournisseur, :date_reception, :date_echeance, :langue, :identifiant)",
         named_params! {
             ":type": s.type_document, ":numero": numero, ":date": e.date, ":fournisseur": fournisseur_id, ":code": f.code,
-            ":nom": f.nom, ":siret": f.siret, ":tva": f.tva, ":adresse": f.adresse, ":pays": f.pays, ":client": f.notre_numero_client,
+            ":nom": f.nom, ":siret": f.siret, ":identifiant": f.identifiant, ":tva": f.tva, ":adresse": f.adresse, ":pays": f.pays, ":client": f.notre_numero_client,
             ":contact_id": f.contact_id, ":contact": f.contact, ":objet": texte(s.objet), ":reference": texte(s.reference_fournisseur),
             ":livraison": e.date_livraison, ":lieu": s.lieu_livraison, ":adresse_livraison": e.adresse_livraison,
             ":categorie": f.categorie_comptable_id, ":condition_id": f.condition_paiement_id, ":condition": condition,
@@ -433,7 +435,8 @@ pub fn modifier(conn: &mut Connection, id: i64, s: SaisieAchat) -> Resultat<Docu
     let p = preparer(&tx, s.lignes.clone())?;
     tx.execute(
         "UPDATE documents_achat SET date = :date, fournisseur_id = :fournisseur, fournisseur_code = :code, fournisseur_nom = :nom,
-                fournisseur_siret = :siret, fournisseur_tva = :tva, fournisseur_adresse = :adresse, fournisseur_pays = :pays,
+                fournisseur_siret = :siret, fournisseur_identifiant = :identifiant, fournisseur_tva = :tva,
+                fournisseur_adresse = :adresse, fournisseur_pays = :pays,
                 notre_numero_client = :client, contact_id = :contact_id, contact = :contact, objet = :objet,
                 reference_fournisseur = :reference, date_livraison = :livraison, lieu_livraison = :lieu,
                 adresse_livraison = :adresse_livraison, categorie_comptable_id = :categorie, condition_paiement_id = :condition_id,
@@ -442,7 +445,7 @@ pub fn modifier(conn: &mut Connection, id: i64, s: SaisieAchat) -> Resultat<Docu
                 langue = :langue
           WHERE id = :id",
         named_params! {
-            ":id": id, ":date": e.date, ":fournisseur": fournisseur_id, ":code": f.code, ":nom": f.nom, ":siret": f.siret,
+            ":id": id, ":date": e.date, ":fournisseur": fournisseur_id, ":code": f.code, ":nom": f.nom, ":siret": f.siret, ":identifiant": f.identifiant,
             ":tva": f.tva, ":adresse": f.adresse, ":pays": f.pays, ":client": f.notre_numero_client, ":contact_id": f.contact_id,
             ":contact": f.contact, ":objet": texte(s.objet), ":reference": texte(s.reference_fournisseur),
             ":livraison": e.date_livraison, ":lieu": s.lieu_livraison, ":adresse_livraison": e.adresse_livraison,
@@ -558,6 +561,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentAchat> {
                 notes: r.get(25)?,
                 notes_internes: r.get(26)?,
                 langue: r.get(37)?,
+                fournisseur_identifiant: r.get(38)?,
                 total_ht: r.get(27)?,
                 total_tva: r.get(28)?,
                 total_ttc: r.get(29)?,

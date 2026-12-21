@@ -204,6 +204,8 @@ export interface DocumentAchat {
   fournisseurCode: string;
   fournisseurNom: string;
   fournisseurSiret: string | null;
+  /** Numéro d'identification d'un fournisseur établi hors de France. */
+  fournisseurIdentifiant: string | null;
   fournisseurTva: string | null;
   fournisseurAdresse: string | null;
   notreNumeroClient: string | null;

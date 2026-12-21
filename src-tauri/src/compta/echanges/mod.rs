@@ -107,8 +107,8 @@ pub(crate) fn tracer(
     )?;
     let id = conn.last_insert_rowid();
     conn.execute(
-        "INSERT INTO journal_audit (entite, entite_id, action, details) VALUES ('echange_comptable', ?1, 'creation', ?2)",
-        params![id, json!({ "sens": sens, "format": format, "fichier": fichier, "ecritures": ecritures }).to_string()],
+        "INSERT INTO journal_audit (entite, entite_id, action, details, operateur) VALUES ('echange_comptable', ?1, 'creation', ?2, ?3)",
+        params![id, json!({ "sens": sens, "format": format, "fichier": fichier, "ecritures": ecritures }).to_string(), crate::conformite::operateur::actuel().nom],
     )?;
     Ok(id)
 }

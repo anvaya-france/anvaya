@@ -3,6 +3,7 @@
 
 pub mod adresses;
 pub mod contacts;
+pub mod identite;
 
 use rusqlite::{Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};

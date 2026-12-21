@@ -158,20 +158,6 @@ fn nom_mois(langue: Langue, mois: usize) -> &'static str {
     }
 }
 
-/// « 2026-12-18 » → « 18 décembre 2026 », « 18 December 2026 », « 18 de diciembre de 2026 ».
-pub fn date_longue(langue: Langue, iso: &str) -> String {
-    let (Some(a), Some(m), Some(j)) = (iso.get(0..4), iso.get(5..7).and_then(|m| m.parse::<usize>().ok()), iso.get(8..10).and_then(|j| j.parse::<u32>().ok())) else {
-        return iso.to_string();
-    };
-    if iso.len() != 10 || !(1..=12).contains(&m) {
-        return iso.to_string();
-    }
-    match langue {
-        Langue::EsEs => format!("{j} de {} de {a}", nom_mois(langue, m)),
-        _ => format!("{j} {} {a}", nom_mois(langue, m)),
-    }
-}
-
 /// « 2026-11 » → « novembre 2026 », « November 2026 », « noviembre de 2026 ».
 pub fn mois(langue: Langue, aaaa_mm: &str) -> String {
     match (aaaa_mm.get(..4), aaaa_mm.get(5..7).and_then(|m| m.parse::<usize>().ok())) {
@@ -203,7 +189,6 @@ mod tests {
         assert_eq!(quantite(fr, 3000), "3");
         assert_eq!(date(fr, "2026-12-31"), "31/12/2026");
         assert_eq!(date(fr, "pas une date"), "pas une date");
-        assert_eq!(date_longue(fr, "2026-12-01"), "1 décembre 2026");
         assert_eq!(mois(fr, "2026-08"), "août 2026");
         assert_eq!(montant_nu(fr, 123_456), "1\u{202f}234,56");
         assert_eq!(montant_nu(fr, -5), "-0,05");
@@ -233,7 +218,6 @@ mod tests {
         assert_eq!(pourcent(en, 550), "5.5%");
         assert_eq!(quantite(en, 2500), "2.5");
         assert_eq!(date(en, "2026-12-31"), "31/12/2026");
-        assert_eq!(date_longue(en, "2026-12-18"), "18 December 2026");
         assert_eq!(mois(en, "2026-11"), "November 2026");
     }
 
@@ -245,7 +229,6 @@ mod tests {
         assert_eq!(euros_imprime(es, 1_234_567), "12.345,67\u{a0}€");
         assert_eq!(pourcent(es, 2100), "21 %");
         assert_eq!(quantite(es, 2500), "2,5");
-        assert_eq!(date_longue(es, "2026-12-18"), "18 de diciembre de 2026");
         assert_eq!(mois(es, "2026-11"), "noviembre de 2026");
     }
 }

@@ -294,6 +294,8 @@ pub struct DocumentAchat {
     pub fournisseur_code: String,
     pub fournisseur_nom: String,
     pub fournisseur_siret: Option<String>,
+    /// Numéro d'identification d'un fournisseur établi hors de France (CUI, numéro BCE…).
+    pub fournisseur_identifiant: Option<String>,
     pub fournisseur_tva: Option<String>,
     pub fournisseur_adresse: Option<String>,
     pub notre_numero_client: Option<String>,

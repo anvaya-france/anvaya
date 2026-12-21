@@ -61,6 +61,13 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0044_textes_traduits.sql"),
     include_str!("../migrations/0045_textes_standard.sql"),
     include_str!("../migrations/0046_bon_pour_accord.sql"),
+    include_str!("../migrations/0047_encaissements_inalterables.sql"),
+    include_str!("../migrations/0048_journal_scelle.sql"),
+    include_str!("../migrations/0049_restaurations.sql"),
+    include_str!("../migrations/0050_archives_fiscales.sql"),
+    include_str!("../migrations/0051_societe_essai.sql"),
+    include_str!("../migrations/0052_horodatages.sql"),
+    include_str!("../migrations/0053_pays_des_tiers.sql"),
 ];
 
 /// Base de la société ouverte, partagée entre les commandes Tauri (phase 14 : une base par
@@ -82,6 +89,19 @@ struct Ouverte {
     conn: Connection,
     /// Nombre de modifications à l'ouverture : s'il a augmenté, on sauvegarde à la fermeture.
     changements_initiaux: u64,
+    /// Base de la société, et ce que son témoin hors de la base a déjà noté (conformité :
+    /// `conformite::temoin`) : nombre de modifications vu, tête du journal scellé.
+    chemin_base: std::path::PathBuf,
+    changements_temoin: u64,
+    tete_temoin: i64,
+}
+
+impl Ouverte {
+    fn nouvelle(conn: Connection, chemin_base: std::path::PathBuf) -> Self {
+        let changements = conn.total_changes();
+        let tete = crate::conformite::temoin::tete(&conn).ok().flatten().map_or(0, |t| t.numero);
+        Self { conn, changements_initiaux: changements, chemin_base, changements_temoin: changements, tete_temoin: tete }
+    }
 }
 
 /// La connexion de la société ouverte, sous verrou.
@@ -97,6 +117,26 @@ impl Deref for Connexion<'_> {
 impl DerefMut for Connexion<'_> {
     fn deref_mut(&mut self) -> &mut Connection {
         &mut self.0.conn
+    }
+}
+
+/// Après chaque commande : si le journal scellé a avancé, son témoin hors de la base le note.
+impl Drop for Connexion<'_> {
+    fn drop(&mut self) {
+        let o = &mut *self.0;
+        let changements = o.conn.total_changes();
+        if changements == o.changements_temoin || !o.conn.is_autocommit() {
+            return;
+        }
+        o.changements_temoin = changements;
+        match crate::conformite::temoin::tete(&o.conn) {
+            Ok(Some(t)) if t.numero != o.tete_temoin => match crate::conformite::temoin::noter(&o.conn, &o.chemin_base) {
+                Ok(_) => o.tete_temoin = t.numero,
+                Err(e) => eprintln!("Témoin du journal scellé : {e}"),
+            },
+            Ok(_) => {}
+            Err(e) => eprintln!("Témoin du journal scellé : {e}"),
+        }
     }
 }
 
@@ -118,8 +158,8 @@ impl Drop for Operation<'_> {
 
 impl Db {
     pub fn new(conn: Connection, courante: Courante) -> Self {
-        let changements_initiaux = conn.total_changes();
-        Self { ouverte: Mutex::new(Ouverte { conn, changements_initiaux }), courante, operations: AtomicUsize::new(0) }
+        let chemin_base = courante.lire().chemin_base.clone();
+        Self { ouverte: Mutex::new(Ouverte::nouvelle(conn, chemin_base)), courante, operations: AtomicUsize::new(0) }
     }
 
     pub fn connexion(&self) -> Resultat<Connexion<'_>> {
@@ -163,9 +203,8 @@ impl Db {
         }
         let conn = ouvrir(&societe)?;
         fermer(&garde, &self.societe());
-        let changements_initiaux = conn.total_changes();
         // L'ancienne connexion est fermée ici (le journal WAL est reporté dans la base).
-        drop(std::mem::replace(&mut *garde.0, Ouverte { conn, changements_initiaux }));
+        drop(std::mem::replace(&mut *garde.0, Ouverte::nouvelle(conn, societe.chemin_base.clone())));
         self.courante.remplacer(societe);
         Ok(())
     }
@@ -201,12 +240,7 @@ pub fn ouvrir_en_memoire() -> Connection {
 /// ceux d'une base venue d'ailleurs (restaurée) sont retirés (audit : une base modifiée pouvait
 /// retirer la protection des factures émises, ou en ajouter un qui réécrit les montants).
 pub fn reposer_declencheurs(conn: &mut Connection) -> rusqlite::Result<()> {
-    let mut neuve = Connection::open_in_memory()?;
-    migrer(&mut neuve)?;
-    let attendus: Vec<String> = neuve
-        .prepare("SELECT sql FROM sqlite_master WHERE type IN ('view', 'trigger') AND sql IS NOT NULL ORDER BY type = 'trigger', rowid")?
-        .query_map([], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
+    let attendus: Vec<String> = declencheurs_attendus()?.iter().map(|(_, _, sql)| sql.clone()).collect();
     let presents: Vec<(String, String)> = conn
         .prepare("SELECT type, name FROM sqlite_master WHERE type IN ('view', 'trigger') ORDER BY type = 'view'")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -222,6 +256,46 @@ pub fn reposer_declencheurs(conn: &mut Connection) -> rusqlite::Result<()> {
     tx.commit()
 }
 
+/// Déclencheurs et vues tels que les migrations de cette version les créent : (type, nom, SQL),
+/// les vues d'abord. Calculés une fois par lancement, sur une base neuve en mémoire.
+fn declencheurs_attendus() -> rusqlite::Result<&'static Vec<(String, String, String)>> {
+    static ATTENDUS: std::sync::OnceLock<Vec<(String, String, String)>> = std::sync::OnceLock::new();
+    if let Some(a) = ATTENDUS.get() {
+        return Ok(a);
+    }
+    let mut neuve = Connection::open_in_memory()?;
+    migrer(&mut neuve)?;
+    let liste: Vec<(String, String, String)> = neuve
+        .prepare("SELECT type, name, sql FROM sqlite_master WHERE type IN ('view', 'trigger') AND sql IS NOT NULL ORDER BY type = 'trigger', rowid")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(ATTENDUS.get_or_init(|| liste))
+}
+
+/// Déclencheurs et vues qui diffèrent de ceux de cette version (conformité anti-fraude : un
+/// déclencheur retiré ôterait une protection) : `manquant:<nom>`, `modifie:<nom>`, `ajoute:<nom>`.
+pub fn ecarts_declencheurs(conn: &Connection) -> rusqlite::Result<Vec<String>> {
+    let attendus = declencheurs_attendus()?;
+    let presents: Vec<(String, String)> = conn
+        .prepare("SELECT name, coalesce(sql, '') FROM sqlite_master WHERE type IN ('view', 'trigger')")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut ecarts = Vec::new();
+    for (_, nom, sql) in attendus {
+        match presents.iter().find(|(n, _)| n == nom) {
+            None => ecarts.push(format!("manquant:{nom}")),
+            Some((_, s)) if s != sql => ecarts.push(format!("modifie:{nom}")),
+            Some(_) => {}
+        }
+    }
+    for (nom, _) in &presents {
+        if !attendus.iter().any(|(_, n, _)| n == nom) {
+            ecarts.push(format!("ajoute:{nom}"));
+        }
+    }
+    Ok(ecarts)
+}
+
 /// Version du schéma attendue par cette version de l'application.
 pub fn version_schema() -> i64 {
     MIGRATIONS.len() as i64
@@ -231,6 +305,16 @@ pub fn version_schema() -> i64 {
 pub fn migration_en_attente(conn: &Connection) -> rusqlite::Result<bool> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     Ok(version < version_schema())
+}
+
+/// Fonctions Rust appelées par les migrations : `anvaya_pays_iso(texte)` donne le code ISO d'un
+/// pays saisi (`commun::pays::code_iso`), ou NULL s'il n'est pas reconnu (0053).
+fn declarer_fonctions(conn: &Connection) -> rusqlite::Result<()> {
+    use rusqlite::functions::FunctionFlags;
+    conn.create_scalar_function("anvaya_pays_iso", 1, FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC, |ctx| {
+        let texte: Option<String> = ctx.get(0)?;
+        Ok(texte.filter(|t| !t.trim().is_empty()).and_then(|t| crate::commun::pays::code_iso(Some(&t))))
+    })
 }
 
 /// Applique les migrations manquantes (aussi après la restauration d'une ancienne sauvegarde).
@@ -243,6 +327,7 @@ pub fn migrer(conn: &mut Connection) -> rusqlite::Result<()> {
     if version as usize >= MIGRATIONS.len() {
         return Ok(());
     }
+    declarer_fonctions(conn)?;
     conn.pragma_update(None, "foreign_keys", "OFF")?;
     let resultat = (|| {
         let tx = conn.transaction()?;
@@ -770,6 +855,36 @@ mod tests {
         conn.execute("INSERT INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Your invoice')", []).unwrap();
         assert!(conn.execute("INSERT INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES ('modeles_email', 1, 'objet', 'fr', 'Votre facture')", []).is_err());
         assert!(conn.execute("INSERT INTO textes_traduits (table_nom, ligne_id, champ, langue, texte) VALUES ('modeles_email', 1, 'objet', 'en-GB', 'Invoice')", []).is_err());
+    }
+
+    #[test]
+    fn pays_des_tiers_en_codes() {
+        // Base en version 52 : pays des adresses en toutes lettres, une facture émise.
+        let mut conn = base_en_version(52);
+        conn.execute_batch(
+            "INSERT INTO clients (id, code, type, raison_sociale, nom, compte_collectif) VALUES
+                 (1, 'CLI00001', 'entreprise', 'Brasserie', NULL, '411'), (2, 'CLI00002', 'entreprise', 'Tehnic SRL', NULL, '411'),
+                 (3, 'CLI00003', 'entreprise', 'Atlantis', NULL, '411'), (4, 'CLI00004', 'particulier', NULL, 'Martin', '411');
+             INSERT INTO fournisseurs (id, code, raison_sociale, compte_collectif) VALUES (1, 'FOU00001', 'Bois du Nord', '401');
+             INSERT INTO adresses (client_id, type, ville, pays) VALUES (1, 'principale', 'Bruxelles', 'Belgique'),
+                 (2, 'principale', 'București', 'România'), (3, 'principale', 'Poséidonia', 'Atlantide'),
+                 (2, 'livraison', 'Lyon', 'france');
+             INSERT INTO adresses (fournisseur_id, type, ville, pays) VALUES (1, 'principale', 'Hambourg', 'Allemagne');
+             INSERT INTO documents_vente (id, type, numero, date, etat, client_id, client_code, client_nom, client_type,
+                                          adresse_facturation, total_ht, total_tva, total_ttc, net_a_payer, emis_le)
+             VALUES (50, 'facture', 'F2026-00001', '2026-12-10', 'emis', 1, 'CLI00001', 'Brasserie', 'entreprise',
+                     'Bruxelles', 10000, 2000, 12000, 12000, '2026-12-10T10:00:00Z');",
+        )
+        .unwrap();
+        migrer(&mut conn).unwrap();
+        let pays = |sql: &str| -> String { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+        assert_eq!(pays("SELECT pays FROM adresses WHERE ville = 'Bruxelles'"), "BE");
+        assert_eq!(pays("SELECT pays FROM adresses WHERE ville = 'Lyon'"), "FR");
+        assert_eq!(pays("SELECT pays FROM adresses WHERE ville = 'Poséidonia'"), "Atlantide", "nom inconnu gardé");
+        assert_eq!(pays("SELECT group_concat(pays, ',') FROM (SELECT pays FROM clients ORDER BY id)"), "BE,RO,Atlantide,FR");
+        assert_eq!(pays("SELECT pays FROM fournisseurs WHERE id = 1"), "DE");
+        // La facture émise n'est pas touchée : ses nouvelles colonnes restent vides.
+        assert_eq!(compter(&conn, "SELECT count(*) FROM documents_vente WHERE id = 50 AND client_pays IS NULL AND client_identifiant IS NULL"), 1);
     }
 
     #[test]

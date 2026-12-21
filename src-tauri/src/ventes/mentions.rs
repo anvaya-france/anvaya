@@ -132,6 +132,11 @@ pub struct ContexteFacture {
     pub date_echeance: Option<String>,
     pub date_livraison: Option<String>,
     pub client_siret: Option<String>,
+    /// Numéro de TVA du client (obligatoire pour une autoliquidation ou une livraison
+    /// intracommunautaire, art. 242 nonies A de l'annexe II du CGI).
+    pub client_tva: Option<String>,
+    /// Numéro d'identification d'un client établi hors de France.
+    pub client_identifiant: Option<String>,
     pub adresse_facturation: Option<String>,
     pub adresse_livraison: Option<String>,
     /// biens, services ou mixte.
@@ -362,6 +367,12 @@ pub fn calculer_facture(c: &Contexte<'_>, f: &ContexteFacture) -> MentionsCalcul
     }
     if let Some(siret) = non_vide(f.client_siret.as_deref()) {
         entete.push(("siren_client", tr!(langue; "SIREN du client : {siren}.", siren = &siret[..siret.len().min(9)])));
+    }
+    if let Some(identifiant) = non_vide(f.client_identifiant.as_deref()) {
+        entete.push(("identifiant_client", tr!(langue; "N° d'identification du client : {numero}.", numero = identifiant)));
+    }
+    if let Some(tva) = non_vide(f.client_tva.as_deref()) {
+        entete.push(("tva_client", tr!(langue; "N° de TVA du client : {numero}.", numero = tva)));
     }
     m.mentions.extend(entete.into_iter().map(|(code, texte)| Mention { code: code.into(), zone: Zone::Entete, texte }));
 

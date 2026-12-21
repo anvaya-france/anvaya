@@ -73,6 +73,9 @@ pub struct Libelles {
     pub total: String,
     /// Entre un libellé et sa valeur (« Lieu de livraison : … ») : espace avant en français.
     pub deux_points: String,
+    /// Intitulés des deux blocs d'un en-tête face à face.
+    pub emetteur: String,
+    pub client: String,
 }
 
 pub fn libelles(langue: Langue) -> Libelles {
@@ -102,6 +105,8 @@ pub fn libelles(langue: Langue) -> Libelles {
         remise: tr!(langue, sens = "colonne d'un document imprimé, remise de prix abrégée"; "Rem."),
         total: tr!(langue, sens = "colonne d'un document imprimé"; "Total HT"),
         deux_points: tr!(langue, sens = "séparateur entre un libellé et sa valeur, espace avant en français"; " : "),
+        emetteur: tr!(langue, sens = "intitulé du bloc de l'entreprise sur un document imprimé"; "Émetteur"),
+        client: tr!(langue, sens = "intitulé du bloc d'adresse du client sur un document imprimé"; "Client"),
     }
 }
 

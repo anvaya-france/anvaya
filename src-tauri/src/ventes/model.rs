@@ -329,6 +329,10 @@ pub struct DocumentDetail {
     pub client_type: TypeClient,
     pub client_siret: Option<String>,
     pub client_tva: Option<String>,
+    /// Pays d'établissement du client (code ISO), figé ; absent sur les documents d'avant 0053.
+    pub client_pays: Option<String>,
+    /// Numéro d'identification d'un client établi hors de France (CUI, numéro BCE…).
+    pub client_identifiant: Option<String>,
     pub adresse_facturation_id: Option<i64>,
     pub adresse_facturation: Option<String>,
     pub adresse_chantier_id: Option<i64>,

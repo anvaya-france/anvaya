@@ -93,6 +93,8 @@ export class ParametresService {
     dateDebutExercice: string;
     dateFinExercice: string;
     banque: Banque | null;
+    /** Horodatage du journal chez un tiers (case de l'assistant). */
+    horodatage?: boolean;
   }): Promise<void> {
     this.etat.set(await appeler<EtatConfiguration>("terminer_assistant", { saisie }));
   }

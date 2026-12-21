@@ -8,6 +8,10 @@
 //! - écarts de règlement (journal des OD) : 658 / 411 pour un reste abandonné, 411 / 758 pour un
 //!   trop-perçu gardé ; annulés avec leur règlement rejeté.
 //!
+//! Un règlement annulé pour une erreur de saisie, ou une affectation annulée à sa propre date
+//! (répartition corrigée), n'a jamais compté : aucune écriture (une écriture déjà validée est
+//! contre-passée, `compta::repo`).
+//!
 //! Une traite ou LCR reçue va directement en banque : anvaya ne la remet pas à l'encaissement.
 
 use rusqlite::{params, Connection, OptionalExtension};
@@ -29,6 +33,8 @@ struct Reglement {
     banque_id: Option<i64>,
     date_rejet: Option<String>,
     remise_id: Option<i64>,
+    /// Annulé pour une erreur de saisie.
+    annule: bool,
 }
 
 macro_rules! ou_message {
@@ -57,7 +63,7 @@ pub fn reglement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
         .query_row(
             &format!(
                 "SELECT r.numero, r.sens = 'remboursement', r.client_id, {nom}, c.compte_collectif, r.date, r.moyen, r.montant,
-                        r.banque_id, r.date_rejet, r.remise_id
+                        r.banque_id, r.date_rejet, r.remise_id, r.nature_rejet IS 'erreur'
                    FROM reglements_clients r JOIN clients c ON c.id = r.client_id WHERE r.id = ?1",
                 nom = nom_client_sql("c")
             ),
@@ -75,11 +81,12 @@ pub fn reglement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
                     banque_id: r.get(8)?,
                     date_rejet: r.get(9)?,
                     remise_id: r.get(10)?,
+                    annule: r.get(11)?,
                 })
             },
         )
         .optional()?;
-    let Some(r) = r else { return Ok(Ok(Vec::new())) };
+    let Some(r) = r.filter(|r| !r.annule) else { return Ok(Ok(Vec::new())) };
     let client = Tiers::client(r.client_id);
     let mut ecritures = Vec::new();
     let (compte, journal) = ou_message!(tresorerie(ctx, &r.moyen, r.banque_id, r.remboursement));
@@ -98,7 +105,8 @@ pub fn reglement(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     // Part affectée à des retenues de garantie : au crédit de 4117.
     let retenue: i64 = conn.query_row(
         "SELECT coalesce(sum(a.montant), 0) FROM affectations a JOIN echeances_clients e ON e.id = a.echeance_id
-          WHERE a.reglement_id = ?1 AND a.credit_type = 'reglement' AND e.nature = 'retenue'",
+          WHERE a.reglement_id = ?1 AND a.credit_type = 'reglement' AND e.nature = 'retenue'
+            AND (a.annulee_le IS NULL OR a.annulee_le > a.date)",
         [id],
         |x| x.get(0),
     )?;
@@ -209,6 +217,10 @@ pub fn ecart(conn: &Connection, ctx: &Contexte, id: i64) -> Sortie {
     let Some((credit_type, _, montant, date, annulee_le, nature, Some(client_id), Some(compte_client), piece)) = a else {
         return Ok(Ok(Vec::new()));
     };
+    if annulee_le.as_deref().is_some_and(|a| a <= date.as_str()) {
+        // Annulé à sa propre date : il n'a jamais été passé.
+        return Ok(Ok(Vec::new()));
+    }
     let client = Tiers::client(client_id);
     let piece = piece.unwrap_or_default();
     let perte = credit_type == "ecart";

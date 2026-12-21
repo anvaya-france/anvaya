@@ -261,7 +261,10 @@ pub struct ReglementResume {
     pub document_lie_numero: Option<String>,
     /// Numéros des factures réglées.
     pub factures: Vec<String>,
+    /// Ne compte plus : rejeté (impayé) ou annulé (erreur de saisie).
     pub rejete: bool,
+    /// Annulé pour une erreur de saisie : il n'a jamais compté.
+    pub annule: bool,
     pub date_rejet: Option<String>,
     /// Chèque : tireur, banque du chèque, date avant laquelle il ne se remet pas en banque.
     pub tireur: Option<String>,
@@ -300,8 +303,17 @@ pub struct ReglementDetail {
     pub document_lie_id: Option<i64>,
     pub remarque: Option<String>,
     pub affectations: Vec<AffectationReglement>,
+    /// Motif du rejet ou de l'annulation.
     pub motif_rejet: Option<String>,
-    /// Peut encore être modifié ou supprimé (pas rejeté, pas remis en banque, exercice ouvert).
+    /// Quand le rejet ou l'annulation a été saisi (UTC).
+    pub rejet_enregistre_le: Option<String>,
+    /// Règlement annulé que celui-ci corrige.
+    pub remplace_id: Option<i64>,
+    pub remplace_numero: Option<String>,
+    /// Règlement qui corrige celui-ci (annulé).
+    pub remplace_par_id: Option<i64>,
+    pub remplace_par_numero: Option<String>,
+    /// Peut encore être corrigé ou annulé (pas rejeté, pas remis en banque, exercice ouvert).
     pub modifiable: bool,
     /// Sa répartition sur les factures peut changer (pas rejeté, exercice ouvert), même remis en banque.
     pub affectable: bool,
@@ -406,7 +418,10 @@ pub struct RemboursementResume {
     /// Numéros des avoirs et règlements remboursés.
     pub credits: Vec<String>,
     pub remarque: Option<String>,
-    /// Supprimable (exercice ouvert).
+    /// Annulé (erreur de saisie) : le crédit est redevenu libre.
+    pub annule: bool,
+    pub motif_annulation: Option<String>,
+    /// Peut encore être annulé (pas déjà annulé, exercice ouvert).
     pub modifiable: bool,
 }
 

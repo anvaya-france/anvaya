@@ -44,6 +44,7 @@ import {
 } from "../../../core/clients/validators";
 import { versErreurApp } from "../../../core/commande";
 import { LANGUES, LangueDocument } from "../../../core/i18n/langue";
+import { estPaysFrance, nomPays } from "../../../core/pays/pays";
 import { ParametresService } from "../../../core/parametres/parametres.service";
 import { CatalogueService } from "../../../core/catalogue/catalogue.service";
 import { ReferentielsService } from "../../../core/tiers/referentiels.service";
@@ -53,6 +54,12 @@ import { PageHeaderComponent } from "../../../shared/page-header.component";
 import { EditeurRemisesComponent, RemiseForm, creerRemise, traduireRemise, versRemises } from "../../../shared/catalogue/editeur-remises";
 import { EditeurAdressesComponent } from "../../../shared/tiers/editeur-adresses";
 import { EditeurContactsComponent } from "../../../shared/tiers/editeur-contacts";
+import {
+  EXEMPLE_FORME_ETRANGERE,
+  aideIdentifiantNational,
+  avertissementTvaAutrePays,
+  exempleIdentifiantNational,
+} from "../../../shared/tiers/identite-pays";
 import {
   AdresseForm,
   ContactForm,
@@ -67,6 +74,7 @@ import {
 } from "../../../shared/tiers/saisie-tiers";
 import { AutocompletionAdresseDirective } from "../../../shared/ui/autocompletion-adresse";
 import { ChampComponent } from "../../../shared/ui/champ";
+import { ChoixPaysComponent } from "../../../shared/ui/choix-pays";
 import { ChoixCompteComponent } from "../../../shared/ui/choix-compte";
 import { ConfirmationService } from "../../../shared/ui/confirmation";
 import { allerALaPremiereErreur, appliquerErreurServeur, effacerErreursServeur } from "../../../shared/ui/erreurs";
@@ -82,6 +90,7 @@ type ChampVariable =
   | "raisonSociale"
   | "formeJuridique"
   | "siret"
+  | "identifiantEntreprise"
   | "tvaIntracom"
   | "rna"
   | "codeService"
@@ -90,7 +99,7 @@ type ChampVariable =
   | "contacts"
   | "contactPrincipal";
 
-const PERSONNE_MORALE: readonly ChampVariable[] = ["raisonSociale", "siret", "contacts", "contactPrincipal"];
+const PERSONNE_MORALE: readonly ChampVariable[] = ["raisonSociale", "siret", "identifiantEntreprise", "contacts", "contactPrincipal"];
 
 const CHAMPS_PAR_TYPE: Record<TypeClient, readonly ChampVariable[]> = {
   particulier: ["civilite", "nom", "prenom"],
@@ -102,17 +111,28 @@ const CHAMPS_PAR_TYPE: Record<TypeClient, readonly ChampVariable[]> = {
 
 const CHAMPS_VARIABLES = [...new Set(Object.values(CHAMPS_PAR_TYPE).flat())];
 
+/** Registres français : hors de France, le numéro d'identification du pays les remplace. */
+const FRANCE_SEULEMENT: ReadonlySet<ChampVariable> = new Set(["siret", "rna", "codeService", "immatriculationCopro"]);
+
+/** Champs d'un client selon son type et son pays d'établissement (docs/tiers.md). */
+export function champsActifs(type: TypeClient, pays: string | null | undefined): ChampVariable[] {
+  const france = estPaysFrance(pays);
+  return CHAMPS_PAR_TYPE[type].filter((c) => (france ? c !== "identifiantEntreprise" : !FRANCE_SEULEMENT.has(c)));
+}
+
 /**
- * Ce qu'un changement de type ferait perdre à une fiche enregistrée : ses contacts et
- * les informations propres à l'ancien type (supprimées par le serveur).
+ * Ce qu'un changement de type ou de pays ferait perdre à une fiche enregistrée : ses contacts
+ * et les informations propres à l'ancien type ou pays (supprimées par le serveur).
  */
 export function pertesChangementType(
-  avant: Pick<ClientDetail, "type" | "contacts"> & Partial<Record<ChampVariable, unknown>>,
+  avant: Pick<ClientDetail, "type" | "contacts"> & { pays?: string } & Partial<Record<ChampVariable, unknown>>,
   nouveau: TypeClient,
+  nouveauPays: string = avant.pays ?? "FR",
 ): string[] {
-  if (avant.type === nouveau) return [];
-  const gardes = new Set(CHAMPS_PAR_TYPE[nouveau]);
-  const pertes = CHAMPS_PAR_TYPE[avant.type]
+  const paysAvant = avant.pays ?? "FR";
+  if (avant.type === nouveau && estPaysFrance(paysAvant) === estPaysFrance(nouveauPays)) return [];
+  const gardes = new Set(champsActifs(nouveau, nouveauPays));
+  const pertes = champsActifs(avant.type, paysAvant)
     .filter((c) => !gardes.has(c) && c !== "contacts" && c !== "contactPrincipal" && c !== "nom" && c !== "raisonSociale")
     .filter((c) => avant[c] !== null && avant[c] !== undefined && avant[c] !== "")
     .map((c) => LIBELLES_CHAMPS[c] ?? c);
@@ -130,6 +150,7 @@ export function pertesChangementType(
     IconComponent,
     PageHeaderComponent,
     ChampComponent,
+    ChoixPaysComponent,
     AutocompletionAdresseDirective,
     ChoixCompteComponent,
     SectionFormulaireComponent,
@@ -168,6 +189,8 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
 
   protected readonly form = this.fb.group({
     type: this.fb.control<TypeClient>("particulier"),
+    /** Pays d'établissement (code ISO) : il décide des champs d'identité. */
+    pays: this.fb.control("FR", Validators.required),
 
     civilite: this.fb.control<Civilite | "">(""),
     nom: ["", Validators.required],
@@ -176,6 +199,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     raisonSociale: ["", Validators.required],
     formeJuridique: [""],
     siret: ["", siretValidator],
+    identifiantEntreprise: [""],
     tvaIntracom: ["", tvaValidator],
     rna: ["", rnaValidator],
     codeService: [""],
@@ -217,7 +241,10 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     initialValue: this.form.controls.type.value,
   });
   protected readonly info = computed(() => INFO_TYPE[this.type()]);
-  private readonly actifs = computed(() => new Set(CHAMPS_PAR_TYPE[this.type()]));
+  protected readonly pays = toSignal(this.form.controls.pays.valueChanges, { initialValue: this.form.controls.pays.value });
+  protected readonly france = computed(() => estPaysFrance(this.pays()));
+  protected readonly nomPays = computed(() => nomPays(this.pays()));
+  private readonly actifs = computed(() => new Set(champsActifs(this.type(), this.pays())));
 
   private readonly siret = toSignal(this.form.controls.siret.valueChanges, { initialValue: "" });
   private readonly tva = toSignal(this.form.controls.tvaIntracom.valueChanges, { initialValue: "" });
@@ -291,18 +318,24 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
         return "";
     }
   });
-  protected readonly libelleForme = computed(() =>
-    this.type() === "collectivite" ? $localize`Type de collectivité` : $localize`Forme juridique`,
-  );
+  protected readonly libelleForme = computed(() => {
+    if (this.type() !== "collectivite") return $localize`Forme juridique`;
+    return this.france() ? $localize`Type de collectivité` : $localize`Type d'organisme public`;
+  });
   protected readonly libelleValeurForme = (valeur: string) => libelleFormeJuridique(valeur, this.type() === "collectivite");
   protected readonly aideSiret = computed(() => {
     const t = this.type();
     if (t === "collectivite") return $localize`Nécessaire pour facturer via Chorus Pro.`;
     return t !== "entreprise" ? $localize`Facultatif.` : null;
   });
-  protected readonly aideTvaIntracom = computed(() =>
-    !this.suggestionTva() && this.type() === "association" ? $localize`Seulement si l'association est assujettie à la TVA.` : null,
-  );
+  protected readonly aideTvaIntracom = computed(() => {
+    const autre = avertissementTvaAutrePays(this.pays(), this.tva());
+    if (autre) return autre;
+    return !this.suggestionTva() && this.type() === "association" ? $localize`Seulement si l'association est assujettie à la TVA.` : null;
+  });
+  protected readonly aideIdentifiant = computed(() => aideIdentifiantNational(this.pays()));
+  protected readonly placeholderIdentifiant = computed(() => exempleIdentifiantNational(this.pays()));
+  protected readonly placeholderForme = computed(() => (this.type() === "collectivite" ? "" : EXEMPLE_FORME_ETRANGERE));
   protected readonly aideTauxTva = computed(() => {
     const categorie = this.categorieImposante();
     if (categorie) return $localize`:accord avec « taux de TVA »|:Imposé par la catégorie « ${categorie.nom}:categorie: ».`;
@@ -316,6 +349,11 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     const c = this.form.controls;
     this.appliquerType(c.type.value);
     c.type.valueChanges.pipe(takeUntilDestroyed()).subscribe((t) => this.appliquerType(t));
+    // Le pays d'établissement est celui de l'adresse principale, et décide des champs d'identité.
+    c.pays.valueChanges.pipe(takeUntilDestroyed()).subscribe((p) => {
+      c.adresse.controls.pays.setValue(p || "FR");
+      this.appliquerPays();
+    });
     // Validations croisées : TVA ↔ SIRET.
     c.siret.valueChanges
       .pipe(takeUntilDestroyed())
@@ -355,6 +393,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     this.typePrecedent = d.type;
     const c = this.form.controls;
     c.type.setValue(d.type);
+    c.pays.setValue(d.pays);
     c.contacts.clear({ emitEvent: false });
     for (const ct of d.contacts) c.contacts.push(creerContact(ct), { emitEvent: false });
     if (this.actif("contacts") && c.contacts.length === 0) c.contacts.push(creerContact(), { emitEvent: false });
@@ -370,6 +409,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
       raisonSociale: t(d.raisonSociale),
       formeJuridique: t(d.formeJuridique),
       siret: t(d.siret),
+      identifiantEntreprise: t(d.identifiantEntreprise),
       tvaIntracom: t(d.tvaIntracom),
       rna: t(d.rna),
       codeService: t(d.codeService),
@@ -384,7 +424,7 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
         ligne2: t(d.adresse?.ligne2 ?? null),
         codePostal: t(d.adresse?.codePostal ?? null),
         ville: t(d.adresse?.ville ?? null),
-        pays: d.adresse?.pays ?? "France", // i18n-ignorer
+        pays: d.pays,
       },
       contactPrincipal: indexPrincipal(d.contacts),
       tauxTvaId: d.tauxTvaId,
@@ -413,14 +453,29 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     return this.form.controls.contacts;
   }
 
-  /** Active les champs du type choisi ; les autres ne sont ni validés ni envoyés. */
-  private appliquerType(t: TypeClient): void {
-    const actifs = new Set(CHAMPS_PAR_TYPE[t]);
+  /** Active les champs du type et du pays choisis ; les autres ne sont ni validés ni envoyés. */
+  private activerChamps(): void {
+    const actifs = new Set(champsActifs(this.form.controls.type.value, this.form.controls.pays.value));
     for (const champ of CHAMPS_VARIABLES) {
       const control = this.form.get(champ)!;
       if (actifs.has(champ)) control.enable({ emitEvent: false });
       else control.disable({ emitEvent: false });
     }
+  }
+
+  /** En France, la forme juridique se choisit dans une liste : une forme étrangère n'y figure pas. */
+  private appliquerPays(): void {
+    this.activerChamps();
+    const c = this.form.controls;
+    const liste: readonly string[] = c.type.value === "collectivite" ? TYPES_COLLECTIVITE : FORMES_JURIDIQUES;
+    if (estPaysFrance(c.pays.value) && c.formeJuridique.value && !liste.includes(c.formeJuridique.value)) c.formeJuridique.setValue("");
+    this.erreurGlobale.set(null);
+  }
+
+  /** Active les champs du type choisi ; les autres ne sont ni validés ni envoyés. */
+  private appliquerType(t: TypeClient): void {
+    const actifs = new Set(champsActifs(t, this.form.controls.pays.value));
+    this.activerChamps();
     const c = this.form.controls;
     // Les choix de forme juridique diffèrent entre entreprise et collectivité.
     if (this.typePrecedent && this.typePrecedent !== t) c.formeJuridique.setValue("");
@@ -478,14 +533,24 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
     }
     const fiche = this.fiche();
     if (fiche) {
-      const pertes = pertesChangementType(fiche, this.form.controls.type.value);
+      const { type, pays } = this.form.controls;
+      const pertes = pertesChangementType(fiche, type.value, pays.value);
       if (pertes.length) {
-        const ok = await this.confirmation.confirmer({
-          titre: $localize`Changer le type de ce client ?`,
-          message: $localize`Ces informations ne concernent pas un client « ${INFO_TYPE[this.form.controls.type.value].label}:type: » et seront supprimées : ${pertes.join(", ")}:champs:.`,
-          libelleConfirmer: $localize`Changer le type`,
-          danger: true,
-        });
+        const ok = await this.confirmation.confirmer(
+          fiche.type !== type.value
+            ? {
+                titre: $localize`Changer le type de ce client ?`,
+                message: $localize`Ces informations ne concernent pas un client « ${INFO_TYPE[type.value].label}:type: » et seront supprimées : ${pertes.join(", ")}:champs:.`,
+                libelleConfirmer: $localize`Changer le type`,
+                danger: true,
+              }
+            : {
+                titre: $localize`Changer le pays de ce client ?`,
+                message: $localize`Ces informations ne s'appliquent pas à un client établi dans ce pays (${nomPays(pays.value)}:pays:) et seront supprimées : ${pertes.join(", ")}:champs:.`,
+                libelleConfirmer: $localize`Changer le pays`,
+                danger: true,
+              },
+        );
         if (!ok) return;
       }
     }
@@ -532,12 +597,14 @@ export class FormulaireClientComponent implements AvecModificationsNonEnregistre
       index: { contacts: contacts.index, autresAdresses: autres.index, remises: remises.index },
       client: {
         type: v.type,
+        pays: v.pays,
         civilite: this.actif("civilite") ? v.civilite || null : null,
         nom: si("nom", v.nom),
         prenom: si("prenom", v.prenom),
         raisonSociale: si("raisonSociale", v.raisonSociale),
         formeJuridique: si("formeJuridique", v.formeJuridique),
         siret: si("siret", v.siret),
+        identifiantEntreprise: si("identifiantEntreprise", v.identifiantEntreprise),
         tvaIntracom: si("tvaIntracom", v.tvaIntracom),
         rna: si("rna", v.rna),
         codeService: si("codeService", v.codeService),

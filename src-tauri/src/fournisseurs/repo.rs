@@ -19,7 +19,8 @@ const SELECT_RESUME: &str = "
               FROM contacts ct
              WHERE ct.fournisseur_id = f.id
              ORDER BY ct.principal DESC, ct.id
-             LIMIT 1)
+             LIMIT 1),
+           f.pays
       FROM fournisseurs f
       LEFT JOIN adresses a ON a.fournisseur_id = f.id AND a.type = 'principale'
       LEFT JOIN categories_comptables k ON k.id = f.categorie_comptable_id";
@@ -36,6 +37,7 @@ fn ligne_resume(r: &Row<'_>) -> rusqlite::Result<FournisseurResume> {
         cree_le: r.get(7)?,
         archive: r.get(8)?,
         contact_principal: r.get(9)?,
+        pays: r.get(10)?,
     })
 }
 
@@ -72,6 +74,8 @@ macro_rules! valeurs {
             ":notre_numero_client": $f.notre_numero_client,
             ":notes": $f.notes,
             ":langue": $f.langue,
+            ":pays": $f.pays,
+            ":identifiant_entreprise": $f.identifiant_entreprise,
             $($extra)*
         }
     };
@@ -92,11 +96,11 @@ pub fn creer(conn: &mut Connection, saisie: SaisieFournisseur) -> Resultat<Fourn
         "INSERT INTO fournisseurs (
             code, raison_sociale, forme_juridique, siret, tva_intracom, email, telephone, mobile, site_web,
             iban, bic, tva_sur_debits, condition_paiement_id, compte_collectif, compte_charge, categorie_comptable_id,
-            conditions_port, notre_numero_client, notes, langue
+            conditions_port, notre_numero_client, notes, langue, pays, identifiant_entreprise
         ) VALUES (
             :code, :raison_sociale, :forme_juridique, :siret, :tva_intracom, :email, :telephone, :mobile, :site_web,
             :iban, :bic, :tva_sur_debits, :condition_paiement_id, :compte_collectif, :compte_charge, :categorie_comptable_id,
-            :conditions_port, :notre_numero_client, :notes, :langue
+            :conditions_port, :notre_numero_client, :notes, :langue, :pays, :identifiant_entreprise
         )",
         valeurs!(f, ":code": code),
     )?;
@@ -124,7 +128,8 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieFournisseur) -> Re
             site_web = :site_web, iban = :iban, bic = :bic, tva_sur_debits = :tva_sur_debits, condition_paiement_id = :condition_paiement_id,
             compte_collectif = :compte_collectif, compte_charge = :compte_charge,
             categorie_comptable_id = :categorie_comptable_id, conditions_port = :conditions_port,
-            notre_numero_client = :notre_numero_client, notes = :notes, langue = :langue
+            notre_numero_client = :notre_numero_client, notes = :notes, langue = :langue,
+            pays = :pays, identifiant_entreprise = :identifiant_entreprise
           WHERE id = :id",
         valeurs!(f, ":id": id),
     )?;
@@ -192,7 +197,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FournisseurDetail> {
                     f.telephone, f.mobile, f.site_web, f.condition_paiement_id, f.categorie_comptable_id,
                     f.compte_collectif, f.compte_charge, f.iban, f.bic, f.conditions_port, f.notre_numero_client,
                     f.notes, f.archive, f.cree_le, f.modifie_le,
-                    cp.libelle, k.nom, cc.libelle, ch.libelle, f.tva_sur_debits, f.langue
+                    cp.libelle, k.nom, cc.libelle, ch.libelle, f.tva_sur_debits, f.langue,
+                    f.pays, f.identifiant_entreprise
                FROM fournisseurs f
                LEFT JOIN conditions_paiement cp ON cp.id = f.condition_paiement_id
                LEFT JOIN categories_comptables k ON k.id = f.categorie_comptable_id
@@ -205,6 +211,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<FournisseurDetail> {
                     id: r.get(0)?,
                     code: r.get(1)?,
                     raison_sociale: r.get(2)?,
+                    pays: r.get(28)?,
+                    identifiant_entreprise: r.get(29)?,
                     forme_juridique: r.get(3)?,
                     siret: r.get(4)?,
                     tva_intracom: r.get(5)?,

@@ -17,6 +17,7 @@ pub mod liens;
 pub mod numerotation;
 pub mod oauth;
 pub mod pays;
+mod pays_noms;
 pub mod preferences;
 pub mod saisie;
 pub mod textes;

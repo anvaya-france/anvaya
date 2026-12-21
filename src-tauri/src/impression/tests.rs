@@ -131,6 +131,43 @@ fn bon_de_livraison_sans_prix_et_facture_emise_figee() {
 }
 
 #[test]
+fn repere_du_journal_scelle_et_filigrane_factice() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    crate::conformite::scellement::a_l_ouverture(&mut conn).unwrap();
+    let t20 = taux(&conn, 2000);
+    let client = particulier(&mut conn, "Martin", None);
+    let f = repo::creer(&mut conn, facture(client, vec![SaisieLigne::libre("Table", 1_000, 2_000_000, t20)])).unwrap();
+    // Brouillon : ni repère ni « FACTICE ».
+    let t = texte(&rendu(&conn, &f).document);
+    assert!(!t.contains("Journal scellé") && !t.contains("FACTICE"), "{t}");
+    // Émise : le repère est l'empreinte du dernier enregistrement avant l'émission, le même si
+    // le PDF est rendu de nouveau après le scellement de la facture.
+    let tete: String = conn.query_row("SELECT empreinte FROM journal_scelle ORDER BY numero DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+    let f = emettre(&mut conn, f.id).unwrap();
+    let precedente: String = conn
+        .query_row("SELECT precedente FROM journal_scelle WHERE type = 'facture' AND entite_id = ?1", [f.id], |r| r.get(0))
+        .unwrap();
+    assert_eq!(precedente, tete);
+    let t = texte(&rendu(&conn, &f).document);
+    contient(&t, &[&format!("Journal scellé {}", &tete[..12])]);
+    assert!(!t.contains("FACTICE"), "une vraie société n'a pas de filigrane « FACTICE »");
+
+    // Société d'essai : « FACTICE » sur la facture émise ; un brouillon garde « BROUILLON ».
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    conn.execute("UPDATE societe SET essai = 1 WHERE id = 1", []).unwrap();
+    crate::conformite::scellement::a_l_ouverture(&mut conn).unwrap();
+    let t20 = taux(&conn, 2000);
+    let client = particulier(&mut conn, "Martin", None);
+    let f = repo::creer(&mut conn, facture(client, vec![SaisieLigne::libre("Table", 1_000, 2_000_000, t20)])).unwrap();
+    let t = texte(&rendu(&conn, &f).document);
+    assert!(t.contains("BROUILLON") && !t.contains("FACTICE"), "{t}");
+    let f = emettre(&mut conn, f.id).unwrap();
+    contient(&texte(&rendu(&conn, &f).document), &["FACTICE", "Journal scellé"]);
+}
+
+#[test]
 fn echec_du_pdf_annule_l_emission_sans_trou() {
     let mut conn = ouvrir_en_memoire();
     societe_complete(&conn);
@@ -340,16 +377,78 @@ fn facturx_refus_en_francais_sans_numero_consomme() {
     let g = repo::creer(&mut conn, facture(sans_tva, vec![SaisieLigne::libre("Pose", 1_000, 2_000_000, exonere)])).unwrap();
     let brouillon = repo::lire(&conn, g.id).unwrap();
     assert!(brouillon.avertissements.iter().any(|a| a.starts_with("Facture électronique")), "{:?}", brouillon.avertissements);
+    assert!(brouillon.avertissements.iter().any(|a| a.starts_with("N° de TVA du client non renseigné")), "{:?}", brouillon.avertissements);
+    assert!(!brouillon.avertissements.iter().any(|a| a.starts_with("SIRET du client")), "client belge : pas de SIRET attendu");
     let e = emettre(&mut conn, g.id).unwrap_err();
     assert!(e.to_string().contains("Facture électronique incomplète"), "{e}");
-    // Pays inconnu : refus explicite.
-    let loin = client_pro(&mut conn, "Client lointain", None, Some("Atlantide"), None);
+    // Pays inconnu (adresse saisie avant les codes, qu'une fiche n'accepte plus) : refus explicite.
+    let loin = client_pro(&mut conn, "Client lointain", None, Some("Belgique"), None);
+    conn.execute("UPDATE adresses SET pays = 'Atlantide' WHERE client_id = ?1", [loin]).unwrap();
+    conn.execute("UPDATE clients SET pays = 'Atlantide' WHERE id = ?1", [loin]).unwrap();
     let h = repo::creer(&mut conn, facture(loin, vec![SaisieLigne::libre("Table", 1_000, 2_000_000, t20)])).unwrap();
     let e = emettre(&mut conn, h.id).unwrap_err();
     assert!(e.to_string().contains("Pays non reconnu"), "{e}");
     // Aucun numéro consommé par les refus.
     let f = emettre(&mut conn, f.id).unwrap();
     assert!(f.numero.as_deref().is_some_and(|n| n.ends_with("00001")), "{:?}", f.numero);
+}
+
+/// Client établi hors de France (docs/tiers.md) : ni SIRET ni avertissement SIRET, circuit
+/// international même sans adresse, son numéro d'identification et son numéro de TVA en mentions,
+/// BT-47 sans schéma, pays et identifiant dans la pièce scellée.
+#[test]
+fn client_etranger_identifie_par_le_numero_de_son_pays() {
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    let ue: i64 = conn.query_row("SELECT id FROM categories_comptables WHERE nom LIKE 'Union européenne%'", [], |r| r.get(0)).unwrap();
+    let srl = |conn: &mut Connection, adresse: Option<Adresse>| {
+        crate::clients::repo::creer(
+            conn,
+            SaisieClient {
+                type_client: TypeClient::Entreprise,
+                pays: Some("Roumanie".into()),
+                raison_sociale: Some("Exemple Tehnic SRL".into()),
+                forme_juridique: Some("SRL".into()),
+                identifiant_entreprise: Some("J40/1234/2020".into()),
+                tva_intracom: Some("RO12345678".into()),
+                adresse,
+                categorie_comptable_id: Some(ue),
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .id
+    };
+    // Sans adresse : le pays d'établissement figé décide du circuit.
+    let sans_adresse = srl(&mut conn, None);
+    let t = taux_du_client(&conn, sans_adresse, taux(&conn, 2000));
+    let brouillon = repo::creer(&mut conn, facture(sans_adresse, vec![SaisieLigne::libre("Escalier", 1_000, 1_000_000, t)])).unwrap();
+    assert_eq!(brouillon.client_pays.as_deref(), Some("RO"));
+    assert_eq!(crate::pdp::circuit::circuit_document(&conn, brouillon.id).unwrap(), crate::pdp::circuit::Circuit::International);
+
+    let client = srl(
+        &mut conn,
+        Some(Adresse { ligne1: Some("Strada Exemplu 1".into()), code_postal: Some("010011".into()), ville: Some("București".into()), ..Default::default() }),
+    );
+    let f = repo::creer(&mut conn, facture(client, vec![SaisieLigne::libre("Escalier", 1_000, 1_000_000, t)])).unwrap();
+    let avertissements = repo::lire(&conn, f.id).unwrap().avertissements;
+    assert!(!avertissements.iter().any(|a| a.contains("SIRET")), "{avertissements:?}");
+    let (f, xml) = emise_et_xml(&mut conn, facture(client, vec![SaisieLigne::libre("Escalier", 1_000, 1_000_000, t)]));
+    assert!(f.adresse_facturation.as_deref().is_some_and(|a| a.ends_with("Roumanie")), "{:?}", f.adresse_facturation);
+    let texte = |code: &str| f.mentions.iter().find(|m| m.code == code).map(|m| m.texte.clone());
+    assert_eq!(texte("identifiant_client").as_deref(), Some("N° d'identification du client : J40/1234/2020."));
+    assert_eq!(texte("tva_client").as_deref(), Some("N° de TVA du client : RO12345678."));
+    assert!(texte("siren_client").is_none());
+    contient(&xml, &["<ram:ID>J40/1234/2020</ram:ID>", "<ram:ID schemeID=\"VA\">RO12345678</ram:ID>", "<ram:CountryID>RO</ram:CountryID>"]);
+    assert!(!xml.contains("schemeID=\"0002\">J40"), "pas de schéma SIREN pour un acheteur étranger");
+
+    // L'identifiant est scellé avec la pièce : réécrit en SQL, protections retirées, il est révélé.
+    let avant = crate::conformite::contenus::vente(&conn, f.id).unwrap().unwrap().1["piece"].clone();
+    conn.execute_batch("DROP TRIGGER documents_vente_emis_maj").unwrap();
+    conn.execute("UPDATE documents_vente SET client_identifiant = 'J40/9999/2020' WHERE id = ?1", [f.id]).unwrap();
+    assert_ne!(crate::conformite::contenus::vente(&conn, f.id).unwrap().unwrap().1["piece"], avant);
+    conn.execute("UPDATE documents_vente SET client_identifiant = 'J40/1234/2020', client_pays = 'BG' WHERE id = ?1", [f.id]).unwrap();
+    assert_ne!(crate::conformite::contenus::vente(&conn, f.id).unwrap().unwrap().1["piece"], avant, "le pays aussi");
 }
 
 /// Échantillons pour relecture et validation externe (veraPDF, Mustang) :

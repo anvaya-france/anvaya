@@ -69,7 +69,7 @@ pub fn a_transmettre(conn: &Connection) -> Resultat<SuiviPlateforme> {
                 d.client_type, d.client_tva, d.adresse_facturation_detail, cc.categorie_tva,
                 d.type = 'facture' AND NOT {non_annulee},
                 CAST(julianday(?1) - julianday(d.date) AS INTEGER),
-                t.statut_code, t.erreur
+                t.statut_code, t.erreur, d.client_pays
            FROM documents_vente d
            LEFT JOIN categories_comptables cc ON cc.id = d.categorie_comptable_id
            LEFT JOIN transmissions_pdp t ON t.id = (
@@ -83,7 +83,8 @@ pub fn a_transmettre(conn: &Connection) -> Resultat<SuiviPlateforme> {
     let lignes = stmt
         .query_map([&aujourd_hui], |r| {
             let (tva, adresse, categorie): (Option<String>, Option<String>, Option<String>) = (r.get(8)?, r.get(9)?, r.get(10)?);
-            let pays = circuit::pays_de(adresse.as_deref());
+            let client_pays: Option<String> = r.get(15)?;
+            let pays = circuit::pays_document(adresse.as_deref(), client_pays.as_deref());
             let id: i64 = r.get(0)?;
             let date: String = r.get(3)?;
             let c = circuit::circuit(r.get(7)?, tva.as_deref(), pays.as_deref(), categorie.as_deref());

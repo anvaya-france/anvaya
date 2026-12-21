@@ -89,7 +89,7 @@ fn nettoyer(mut a: Adresse) -> Adresse {
     a.ligne1 = texte(a.ligne1);
     a.ligne2 = texte(a.ligne2);
     a.ville = texte(a.ville);
-    a.pays = Some(texte(a.pays).unwrap_or_else(|| "France".to_string())); // i18n-ignorer : donnée
+    a.pays = Some(super::identite::nettoyer_pays(a.pays));
     a.code_postal = texte(a.code_postal);
     if est_france(a.pays.as_deref()) {
         a.code_postal = a.code_postal.map(|cp| cp.replace(' ', ""));
@@ -161,6 +161,13 @@ pub fn valider(tiers: TypeTiers, principale: Option<&Adresse>, autres: &[Adresse
         if a.ville.is_none() {
             return Err(AppError::validation(format!("autresAdresses.{i}.ville"), tr!("La ville est obligatoire.")));
         }
+        let pays = a.pays.as_deref().unwrap_or("FR");
+        if !crate::commun::pays::connu(pays) {
+            return Err(AppError::validation(
+                format!("autresAdresses.{i}.pays"),
+                tr!("Pays non reconnu : « {pays} ». Choisissez-le dans la liste.", pays = pays),
+            ));
+        }
         verifier_code_postal(format!("autresAdresses.{i}.codePostal"), a)?;
     }
     Ok(())
@@ -213,8 +220,8 @@ pub fn par_defaut<'a>(principale: Option<&'a Adresse>, autres: &'a [Adresse], ty
 }
 
 /// Adresse sur plusieurs lignes, telle qu'elle figure sur un document
-/// (le pays n'est écrit que hors de France).
-pub fn en_texte(a: &Adresse) -> String {
+/// (le pays n'est écrit que hors de France, nommé dans `langue`).
+pub fn en_texte(a: &Adresse, langue: crate::i18n::Langue) -> String {
     let mut lignes: Vec<String> = Vec::new();
     lignes.extend(a.destinataire.clone());
     lignes.extend(a.ligne1.clone());
@@ -228,7 +235,7 @@ pub fn en_texte(a: &Adresse) -> String {
         lignes.push(ville);
     }
     if !est_france(a.pays.as_deref()) {
-        lignes.extend(a.pays.clone());
+        lignes.extend(a.pays.as_deref().map(|p| crate::commun::pays::nom_dans(langue, p)));
     }
     lignes.join("\n")
 }
@@ -356,7 +363,9 @@ mod tests {
         assert!(nettoyer_principale(Some(Adresse { pays: Some("Belgique".into()), ..Default::default() })).is_none());
         let p = nettoyer_principale(Some(Adresse { code_postal: Some("74 500".into()), ..Default::default() })).unwrap();
         assert_eq!(p.code_postal.as_deref(), Some("74500"));
-        assert_eq!(p.pays.as_deref(), Some("France"));
+        assert_eq!(p.pays.as_deref(), Some("FR"), "pays enregistré par son code");
+        let belge = nettoyer_principale(Some(Adresse { ville: Some("Bruxelles".into()), pays: Some("Belgique".into()), ..Default::default() })).unwrap();
+        assert_eq!(belge.pays.as_deref(), Some("BE"));
 
         let mauvais_cp = Adresse { code_postal: Some("7450".into()), pays: Some("France".into()), ..Default::default() };
         let erreur = valider(TypeTiers::Client, Some(&mauvais_cp), &[]).unwrap_err();
@@ -370,5 +379,12 @@ mod tests {
         assert!(valider(TypeTiers::Client, None, &[adresse(TypeAdresse::Enlevement, "Lyon")]).is_err());
         assert!(valider(TypeTiers::Fournisseur, None, &[adresse(TypeAdresse::Enlevement, "Lyon")]).is_ok());
         assert!(valider(TypeTiers::Fournisseur, None, &[adresse(TypeAdresse::Livraison, "Lyon")]).is_err());
+
+        // Pays d'une autre adresse : un code connu ; un nom non reconnu est à choisir dans la liste.
+        let inconnu = nettoyer_autres(vec![Adresse { pays: Some("Atlantide".into()), ..adresse(TypeAdresse::Livraison, "Poséidonia") }]);
+        let erreur = valider(TypeTiers::Client, None, &inconnu).unwrap_err();
+        assert!(matches!(erreur, AppError::Validation { champ, .. } if champ == "autresAdresses.0.pays"));
+        let roumaine = nettoyer_autres(vec![Adresse { pays: Some("ro".into()), code_postal: Some("010011".into()), ..adresse(TypeAdresse::Livraison, "București") }]);
+        assert!(valider(TypeTiers::Client, None, &roumaine).is_ok(), "code postal étranger libre");
     }
 }

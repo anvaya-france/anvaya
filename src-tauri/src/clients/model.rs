@@ -56,10 +56,15 @@ pub struct SaisieClient {
     pub nom: Option<String>,
     pub prenom: Option<String>,
 
+    /// Pays d'établissement (code ISO) ; absent : la France. Il décide des champs d'identité.
+    pub pays: Option<String>,
+
     // Personnes morales
     pub raison_sociale: Option<String>,
     pub forme_juridique: Option<String>,
     pub siret: Option<String>,
+    /// Numéro d'identification de l'entreprise hors de France (CUI, numéro BCE…).
+    pub identifiant_entreprise: Option<String>,
     pub tva_intracom: Option<String>,
     pub rna: Option<String>,
     pub code_service: Option<String>,
@@ -120,6 +125,8 @@ pub struct ClientResume {
     pub email: Option<String>,
     pub telephone: Option<String>,
     pub ville: Option<String>,
+    /// Pays d'établissement (code ISO).
+    pub pays: String,
     pub categorie: Option<String>,
     pub commercial: Option<String>,
     pub encours_max: Option<i64>,
@@ -139,9 +146,12 @@ pub struct ClientDetail {
     pub civilite: Option<Civilite>,
     pub nom: Option<String>,
     pub prenom: Option<String>,
+    /// Pays d'établissement (code ISO ; un nom non reconnu, saisi avant les codes, reste tel quel).
+    pub pays: String,
     pub raison_sociale: Option<String>,
     pub forme_juridique: Option<String>,
     pub siret: Option<String>,
+    pub identifiant_entreprise: Option<String>,
     pub tva_intracom: Option<String>,
     pub rna: Option<String>,
     pub code_service: Option<String>,

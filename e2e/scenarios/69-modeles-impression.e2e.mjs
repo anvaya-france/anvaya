@@ -99,6 +99,23 @@ export default async function (page, { verifier, capture }) {
     JSON.stringify(relu?.reglages),
   );
 
+  // 2c. En-tête face à face : l'entreprise et le client sur la même ligne. Remis ensuite à
+  // droite : les devis des scénarios suivants gardent la mise en page d'origine.
+  const avantFace = await jeton(page);
+  await page.cliquer('[data-onglet="entete"]');
+  await page.choisir('[data-reglage="adresse"]', "entreprise en face");
+  await page.attendre(`(document.querySelector('[data-apercu-modele="cadre"]')?.dataset.jeton ?? '') !== ${JSON.stringify(avantFace ?? "")}`, { delai: 8000 }).then(
+    () => verifier("l'aperçu montre l'en-tête face à face", true),
+    async (e) => verifier("l'aperçu montre l'en-tête face à face", false, (await page.texte('[data-apercu-modele="erreur"]')) ?? e.message),
+  );
+  await pause(1500);
+  await capture("entete-face-a-face");
+  await enregistrer(page, verifier, "en-tête face à face enregistré");
+  const face = (await invoquer(page, "lire_modele_impression", { id: sansCode?.id ?? 0 })).ok;
+  verifier("réglage « face » enregistré", face?.reglages?.adresse === "face", JSON.stringify(face?.reglages?.adresse));
+  await page.choisir('[data-reglage="adresse"]', "À droite");
+  await enregistrer(page, verifier, "fenêtre à droite rétablie");
+
   // 3. Un devis l'utilise : « Modèle utilisé : Devis sans code (défaut des devis) ».
   const devis = ((await invoquer(page, "lister_documents_vente", { typeDocument: "devis" })).ok ?? []).find((d) => d.numero === `D${annee}-0001`);
   await page.aller(`/devis/${devis.id}`);

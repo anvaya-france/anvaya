@@ -352,6 +352,7 @@ export const MENU: readonly MenuGroupe[] = [
           e("aide.formules", $localize`:Entrée du menu:Formules de calcul`, "/aide/formules"),
           e("aide.support", $localize`:Entrée du menu:Support`, "/aide/support"),
           e("aide.a-propos", $localize`:Entrée du menu:Informations`, "/a-propos"),
+          e("aide.conformite", $localize`:Entrée du menu, journal scellé de la loi anti-fraude:Conformité`, "/conformite"),
         ],
       },
     ],

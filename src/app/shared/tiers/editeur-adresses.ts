@@ -6,6 +6,7 @@ import { libelleTypeAdresse, TypeAdresse } from "../../core/tiers/tiers.model";
 import { IconComponent } from "../icon.component";
 import { AutocompletionAdresseDirective } from "../ui/autocompletion-adresse";
 import { ChampComponent } from "../ui/champ";
+import { ChoixPaysComponent } from "../ui/choix-pays";
 import { AdresseForm, creerAdresse } from "./saisie-tiers";
 
 /**
@@ -15,7 +16,7 @@ import { AdresseForm, creerAdresse } from "./saisie-tiers";
 @Component({
   selector: "app-editeur-adresses",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, IconComponent, ChampComponent, AutocompletionAdresseDirective],
+  imports: [ReactiveFormsModule, IconComponent, ChampComponent, AutocompletionAdresseDirective, ChoixPaysComponent],
   template: `
     <div class="space-y-4" [formGroup]="$any(adresses().parent)">
       <div class="space-y-4" formArrayName="autresAdresses">
@@ -77,8 +78,8 @@ import { AdresseForm, creerAdresse } from "./saisie-tiers";
               <app-champ class="sm:col-span-2" libelle="Ville" i18n-libelle requis [controleSupplementaire]="adresse">
                 <input [id]="'ad-ville-' + i" class="input" formControlName="ville" autocomplete="off" />
               </app-champ>
-              <app-champ class="sm:col-span-2" libelle="Pays" i18n-libelle>
-                <input [id]="'ad-pays-' + i" class="input" formControlName="pays" autocomplete="off" />
+              <app-champ class="sm:col-span-2" libelle="Pays" i18n-libelle requis>
+                <app-choix-pays formControlName="pays" [idChamp]="'ad-pays-' + i" />
               </app-champ>
             </div>
           </div>
@@ -95,6 +96,8 @@ export class EditeurAdressesComponent {
   readonly adresses = input.required<FormArray<AdresseForm>>();
   /** Types proposés ; le premier est choisi pour une nouvelle adresse. */
   readonly types = input.required<readonly TypeAdresse[]>();
+  /** Pays d'une nouvelle adresse : celui du tiers (code ISO). */
+  readonly paysParDefaut = input("FR");
 
   private readonly vocabulaire = inject(ParametresService).vocabulaire;
   protected libelle(t: TypeAdresse): string {
@@ -105,7 +108,7 @@ export class EditeurAdressesComponent {
 
   protected ajouter(): void {
     const type = this.types().find((t) => t === "livraison" || t === "enlevement") ?? this.types()[0];
-    this.adresses().push(creerAdresse({ type }));
+    this.adresses().push(creerAdresse({ type, pays: this.paysParDefaut() || "FR" }));
     this.adresses().markAsDirty();
   }
 

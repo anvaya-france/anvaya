@@ -11,6 +11,7 @@ import { LANGUES, Langue, LangueDocument, langueCourante } from "../../core/i18n
 import { selonNombre } from "../../core/i18n/pluriel";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { bicValidator, ibanValidator } from "../../core/validation/identifiants";
+import { CaseHorodatageComponent } from "../../shared/conformite/case-horodatage";
 import { IconComponent } from "../../shared/icon.component";
 import { ChampComponent } from "../../shared/ui/champ";
 import { allerALaPremiereErreur, appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
@@ -44,6 +45,7 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
     SocieteCoordonneesComponent,
     SocieteAssuranceComponent,
     SocieteFiscaliteComponent,
+    CaseHorodatageComponent,
   ],
   host: { class: "block min-h-screen bg-zinc-50" },
   template: `
@@ -146,6 +148,8 @@ const CHAMPS_ETAPE: Record<number, string[]> = {
                 <input id="bic" class="input font-mono uppercase" formControlName="bic" autocomplete="off" />
               </app-champ>
             </div>
+            <div class="my-6 border-t border-zinc-100"></div>
+            <app-case-horodatage [actif]="horodatage()" (actifChange)="horodatage.set($event)" />
           }
           @case (4) {
             <h1 class="mb-1 text-lg font-semibold text-zinc-900" i18n>Catalogues de départ</h1>
@@ -242,6 +246,8 @@ export class AssistantComponent {
   private cleProposition: string | null = null;
   protected readonly etape = signal(1);
   protected readonly envoi = signal(false);
+  /** Horodatage du journal chez un tiers (conformité anti-fraude) : coché par défaut. */
+  protected readonly horodatage = signal(true);
   protected readonly form = creerFormulaireSociete();
   protected readonly exercice = new FormGroup({
     dateDebut: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
@@ -325,6 +331,7 @@ export class AssistantComponent {
         banque: b.nom.trim()
           ? { id: null, nom: b.nom, domiciliation: null, iban: b.iban || null, bic: b.bic || null, compte: null, journal: null, parDefaut: true, actif: true }
           : null,
+        horodatage: this.horodatage(),
       });
       await this.service.chargerEssentiel();
       this.notifications.succes($localize`Votre entreprise est prête. Bienvenue dans ${NOM_APPLICATION}:application: !`);

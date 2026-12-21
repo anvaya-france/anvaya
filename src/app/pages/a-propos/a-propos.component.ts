@@ -4,6 +4,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "@tauri-apps/api/core";
 
 import { NOM_APPLICATION, SLOGAN } from "../../core/application";
+import { ConformiteService } from "../../core/conformite/conformite.service";
+import { selonNombre } from "../../core/i18n/pluriel";
 import { MiseAJourService } from "../../core/mise-a-jour/mise-a-jour.service";
 import { afficherDansLeDossier, ouvrirLien } from "../../core/externe";
 import { InfosBase, SauvegardeService, tailleLisible } from "../../core/sauvegarde.service";
@@ -27,6 +29,7 @@ export const LIEN_OPENCONCERTO = "https://www.openconcerto.org";
 export class AProposComponent {
   private readonly sauvegarde = inject(SauvegardeService);
   private readonly notifications = inject(NotificationService);
+  private readonly conformite = inject(ConformiteService);
   protected readonly miseAJour = inject(MiseAJourService);
   protected readonly round = Math.round;
 
@@ -85,6 +88,25 @@ export class AProposComponent {
       $localize`:Résumé technique:Licence : GNU GPL v3 (GPL-3.0-only)`,
       $localize`:Résumé technique:Plateforme : ${navigator.platform || "Windows"}:plateforme:`,
     ];
+    // Journal scellé : son état (contrôle rapide), pour le support.
+    try {
+      const e = await this.conformite.etat();
+      const n = e.rapport.enregistrements;
+      const build = e.build;
+      lignes.push(
+        e.rapport.ok
+          ? selonNombre(n, {
+              one: $localize`:Résumé technique:Journal scellé : ${n}:nombre: enregistrement, intact (build ${build}:build:)`,
+              other: $localize`:Résumé technique:Journal scellé : ${n}:nombre: enregistrements, intact (build ${build}:build:)`,
+            })
+          : selonNombre(n, {
+              one: $localize`:Résumé technique:Journal scellé : ${n}:nombre: enregistrement, anomalies constatées (build ${build}:build:)`,
+              other: $localize`:Résumé technique:Journal scellé : ${n}:nombre: enregistrements, anomalies constatées (build ${build}:build:)`,
+            }),
+      );
+    } catch {
+      // Hors de l'application de bureau : pas de journal.
+    }
     await this.copierTexte(lignes.join("\n"), $localize`Résumé technique copié dans le presse-papiers.`);
   }
 }

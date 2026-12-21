@@ -88,7 +88,7 @@ describe("AutocompletionAdresseDirective", () => {
       ligne1: "12 Rue des Arts",
       codePostal: "31000",
       ville: "Toulouse",
-      pays: "France",
+      pays: "FR",
     });
     expect(document.querySelector('[data-autocompletion="liste"]')).toBeNull();
   });
@@ -148,7 +148,7 @@ describe("AutocompletionAdresseDirective", () => {
       ligne1: "5 Rue Existante",
       codePostal: "69007",
       ville: "Lyon",
-      pays: "France",
+      pays: "FR",
     });
   });
 });

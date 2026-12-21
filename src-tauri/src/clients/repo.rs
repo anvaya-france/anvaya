@@ -25,7 +25,7 @@ const SELECT_RESUME: &str = "
              ORDER BY ct.principal DESC, ct.id
              LIMIT 1),
            c.archive, c.code, c.bloque, k.nom,
-           trim(coalesce(m.prenom || ' ', '') || m.nom), c.encours_max
+           trim(coalesce(m.prenom || ' ', '') || m.nom), c.encours_max, c.pays
       FROM clients c
       LEFT JOIN adresses a ON a.client_id = c.id AND a.type = 'principale'
       LEFT JOIN categories_comptables k ON k.id = c.categorie_comptable_id
@@ -49,12 +49,14 @@ pub fn creer(conn: &mut Connection, saisie: SaisieClient) -> Resultat<ClientResu
             code, type, civilite, nom, prenom, raison_sociale, forme_juridique, siret, tva_intracom,
             rna, code_service, immatriculation_copro, syndic, email, telephone, mobile, site_web,
             taux_tva_id, condition_paiement_id, categorie_comptable_id, tarif_id, commercial_id,
-            encours_max, compte_collectif, iban, bic, bloque, motif_blocage, alerte, notes, langue
+            encours_max, compte_collectif, iban, bic, bloque, motif_blocage, alerte, notes, langue,
+            pays, identifiant_entreprise
         ) VALUES (
             :code, :type, :civilite, :nom, :prenom, :raison_sociale, :forme_juridique, :siret, :tva_intracom,
             :rna, :code_service, :immatriculation_copro, :syndic, :email, :telephone, :mobile, :site_web,
             :taux_tva_id, :condition_paiement_id, :categorie_comptable_id, :tarif_id, :commercial_id,
-            :encours_max, :compte_collectif, :iban, :bic, :bloque, :motif_blocage, :alerte, :notes, :langue
+            :encours_max, :compte_collectif, :iban, :bic, :bloque, :motif_blocage, :alerte, :notes, :langue,
+            :pays, :identifiant_entreprise
         )",
         named_params! {
             ":code": code,
@@ -88,6 +90,8 @@ pub fn creer(conn: &mut Connection, saisie: SaisieClient) -> Resultat<ClientResu
             ":alerte": c.alerte,
             ":notes": c.notes,
             ":langue": c.langue,
+            ":pays": c.pays,
+            ":identifiant_entreprise": c.identifiant_entreprise,
         },
     )?;
     let id = tx.last_insert_rowid();
@@ -130,7 +134,8 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieClient) -> Resulta
             taux_tva_id = :taux_tva_id, condition_paiement_id = :condition_paiement_id,
             categorie_comptable_id = :categorie_comptable_id, tarif_id = :tarif_id, commercial_id = :commercial_id,
             encours_max = :encours_max, compte_collectif = :compte_collectif, iban = :iban, bic = :bic,
-            bloque = :bloque, motif_blocage = :motif_blocage, alerte = :alerte, notes = :notes, langue = :langue
+            bloque = :bloque, motif_blocage = :motif_blocage, alerte = :alerte, notes = :notes, langue = :langue,
+            pays = :pays, identifiant_entreprise = :identifiant_entreprise
           WHERE id = :id",
         named_params! {
             ":id": id,
@@ -164,6 +169,8 @@ pub fn modifier(conn: &mut Connection, id: i64, saisie: SaisieClient) -> Resulta
             ":alerte": c.alerte,
             ":notes": c.notes,
             ":langue": c.langue,
+            ":pays": c.pays,
+            ":identifiant_entreprise": c.identifiant_entreprise,
         },
     )?;
     adresses::enregistrer(&tx, Proprietaire::Client(id), c.adresse.as_ref(), &c.autres_adresses)?;
@@ -248,7 +255,7 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<ClientDetail> {
                     c.encours_max, c.compte_collectif, c.iban, c.bic, c.bloque, c.motif_blocage, c.alerte, c.notes,
                     c.archive, c.cree_le, c.modifie_le,
                     t.libelle, cp.libelle, k.nom, tf.nom, trim(coalesce(m.prenom || ' ', '') || m.nom), co.libelle,
-                    c.langue
+                    c.langue, c.pays, c.identifiant_entreprise
                FROM clients c
                LEFT JOIN taux_tva t ON t.id = c.taux_tva_id
                LEFT JOIN conditions_paiement cp ON cp.id = c.condition_paiement_id
@@ -285,6 +292,8 @@ fn ligne_detail(r: &Row<'_>) -> rusqlite::Result<ClientDetail> {
         nom,
         prenom,
         raison_sociale,
+        pays: r.get(41)?,
+        identifiant_entreprise: r.get(42)?,
         forme_juridique: r.get(7)?,
         siret: r.get(8)?,
         tva_intracom: r.get(9)?,
@@ -363,6 +372,7 @@ fn ligne_resume(r: &Row<'_>) -> rusqlite::Result<ClientResume> {
         categorie: r.get(14)?,
         commercial: r.get(15)?,
         encours_max: r.get(16)?,
+        pays: r.get(17)?,
     })
 }
 
@@ -426,6 +436,8 @@ mod tests {
             nom: d.nom.clone(),
             prenom: d.prenom.clone(),
             raison_sociale: d.raison_sociale.clone(),
+            pays: Some(d.pays.clone()),
+            identifiant_entreprise: d.identifiant_entreprise.clone(),
             forme_juridique: d.forme_juridique.clone(),
             siret: d.siret.clone(),
             tva_intracom: d.tva_intracom.clone(),

@@ -18,7 +18,7 @@
   code: "Code", designation: "Désignation", marche: "Marché HT", avancement: "Avanc.", cumul: "Cumul HT",
   deja: "Déjà facturé", tva: "TVA", montant: "Montant HT", commande: "Commandé", livre: "Livré",
   quantite: "Qté", unite: "Unité", reste: "Reste", prix: "PU HT", remise: "Rem.", total: "Total HT",
-  deuxPoints: " : ",
+  deuxPoints: " : ", emetteur: "Émetteur", client: "Client",
 )
 #let libelle(s, cle) = s.libelles.at(cle, default: libelles-fr.at(cle))
 
@@ -32,6 +32,7 @@
     nomEmetteur: s.at("nomEmetteur", default: true),
     titreAccent: s.at("titreAccent", default: true),
     adresseGauche: s.at("adresseGauche", default: false),
+    enteteFace: s.at("enteteFace", default: false),
     enteteTableau: s.at("enteteTableau", default: "plein"),
     zebre: s.at("zebre", default: false),
     quadrillage: s.at("quadrillage", default: "lignes"),
@@ -63,8 +64,9 @@
 }
 
 // Page A4, pied de page légal et numéro de page, rappel du document à partir de la page 2,
-// filigrane éventuel (« BROUILLON », « PROJET »). Au-dessus de la ligne légale, toujours
-// imprimée : les labels et le texte libre de la charte.
+// filigrane éventuel (« BROUILLON », « PROJET », « FACTICE » d'une société d'essai). Au-dessus de
+// la ligne légale, toujours imprimée : les labels et le texte libre de la charte. Après elle, sur
+// une facture ou un avoir émis : le repère du journal scellé (conformité anti-fraude).
 #let page-document(d, corps) = {
   let s = style(d)
   set document(title: d.rappel, author: d.emetteur.nom)
@@ -96,7 +98,7 @@
       grid(
         columns: (1fr, auto),
         column-gutter: 8mm,
-        d.ligneLegale,
+        if d.at("repere", default: none) == none { d.ligneLegale } else { d.ligneLegale + " · " + d.repere },
         if d.at("sansPagination", default: false) or not s.pagination { "" } else { libelle(s, "page") + " " + counter(page).display("1 / 1", both: true) },
       )
     },
@@ -130,6 +132,27 @@
   }
 }
 
+// Intitulé d'un bloc de l'en-tête face à face (« Émetteur », « Client »).
+#let intitule(t) = block(below: 1.2mm, text(size: 7pt, fill: gris, tracking: 0.4pt, upper(t)))
+
+// Retrait du texte dans la fenêtre de l'enveloppe.
+#let retrait-fenetre = (x: 4mm, y: 3mm)
+
+// Ce que montre la fenêtre : nom, adresse, « À l'attention de » ; l'intitulé en face à face.
+#let contenu-adresse(d, s, avec-intitule: false) = {
+  set text(size: 9pt)
+  if avec-intitule { intitule(d.destinataire.at("intitule", default: libelle(s, "client"))) }
+  text(weight: "semibold", d.destinataire.nom)
+  if d.destinataire.lignes.len() > 0 {
+    linebreak()
+    multi(d.destinataire.lignes)
+  }
+  if d.destinataire.at("attention", default: none) != none {
+    linebreak()
+    text(size: 8pt, fill: gris, d.destinataire.attention)
+  }
+}
+
 // Adresse du destinataire, dans la fenêtre de l'enveloppe : 45 mm du haut de la feuille, à
 // 110 mm du bord gauche (fenêtre à droite) ou à 20 mm (fenêtre à gauche), quelles que soient
 // les marges.
@@ -137,23 +160,14 @@
   top + left,
   dx: (if s.adresseGauche { 20mm } else { 110mm }) - s.marge,
   dy: 45mm - s.marge,
-  block(width: 85mm, height: 35mm, inset: (x: 4mm, y: 3mm), {
-    set text(size: 9pt)
-    text(weight: "semibold", d.destinataire.nom)
-    if d.destinataire.lignes.len() > 0 {
-      linebreak()
-      multi(d.destinataire.lignes)
-    }
-    if d.destinataire.at("attention", default: none) != none {
-      linebreak()
-      text(size: 8pt, fill: gris, d.destinataire.attention)
-    }
-  }),
+  block(width: 85mm, height: 35mm, inset: retrait-fenetre, contenu-adresse(d, s)),
 )
 
 // En-tête : émetteur (et logo) à gauche, titre et numéro à droite, références sous l'émetteur,
 // adresse du destinataire dans la fenêtre de l'enveloppe. Fenêtre à gauche : le logo seul en
-// haut à gauche, l'émetteur et les références à droite sous le titre.
+// haut à gauche, l'émetteur et les références à droite sous le titre. Face à face : le logo et
+// le titre en haut, puis l'émetteur à gauche et le destinataire dans la fenêtre à droite, sur
+// la même ligne, chacun sous son intitulé ; les références dessous.
 #let en-tete(d) = {
   let s = style(d)
   // Un grand logo au-dessus du nom repousse les références.
@@ -169,23 +183,43 @@
       ..d.references.map(r => (text(fill: gris, r.libelle), r.valeur)).flatten(),
     )
   })
-  block(width: 100%, height: 74mm + surplus, {
+  let titre = block(width: 80mm, align(right, {
+    text(size: if d.titre.len() > 24 { 12pt } else { 15pt }, weight: "bold", fill: if s.titreAccent { s.accent } else { encre }, upper(d.titre))
+    linebreak()
+    if d.numero != none {
+      text(size: 10pt, weight: "semibold", libelle(s, "numero") + " " + d.numero)
+    } else {
+      text(size: 9pt, fill: gris, d.at("sansNumero", default: libelle(s, "numeroEmission")))
+    }
+    linebreak()
+    text(fill: gris, libelle(s, "date") + " " + d.date)
+  }))
+  if s.enteteFace {
+    // Le destinataire tombe dans la fenêtre : 45 mm du haut de la feuille, 110 mm du bord.
+    block(width: 100%, height: 45mm - s.marge, above: 0mm, below: 0mm, {
+      if d.emetteur.logo != none { place(top + left, logo(d, s)) }
+      place(top + right, titre)
+    })
+    grid(
+      columns: (110mm - s.marge, 85mm),
+      block(width: 100mm - s.marge, inset: (top: retrait-fenetre.y), {
+        intitule(libelle(s, "emetteur"))
+        bloc-emetteur(d, s, avec-logo: false)
+      }),
+      block(width: 85mm, inset: retrait-fenetre, contenu-adresse(d, s, avec-intitule: true)),
+    )
+    if s.references {
+      v(4mm)
+      references
+    }
+    v(6mm)
+  } else { block(width: 100%, height: 74mm + surplus, {
     if s.adresseGauche {
       if d.emetteur.logo != none { place(top + left, logo(d, s)) }
     } else {
       place(top + left, block(width: 90mm, bloc-emetteur(d, s)))
     }
-    place(top + right, block(width: 80mm, align(right, {
-      text(size: if d.titre.len() > 24 { 12pt } else { 15pt }, weight: "bold", fill: if s.titreAccent { s.accent } else { encre }, upper(d.titre))
-      linebreak()
-      if d.numero != none {
-        text(size: 10pt, weight: "semibold", libelle(s, "numero") + " " + d.numero)
-      } else {
-        text(size: 9pt, fill: gris, d.at("sansNumero", default: libelle(s, "numeroEmission")))
-      }
-      linebreak()
-      text(fill: gris, libelle(s, "date") + " " + d.date)
-    })))
+    place(top + right, titre)
     if s.adresseGauche {
       place(top + right, dy: 18mm, block(width: 85mm, align(left, bloc-emetteur(d, s, avec-logo: false))))
       if s.references { place(top + right, dy: 46mm, block(width: 85mm, align(left, references))) }
@@ -193,7 +227,7 @@
       place(top + left, dy: 46mm + surplus, references)
     }
     bloc-adresse(d, s)
-  })
+  }) }
 }
 
 // Valeur d'une colonne pour une ligne (champs directs, colonnes de situation ou de livraison).

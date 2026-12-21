@@ -3,9 +3,13 @@ import type { LangueDocument } from "../i18n/langue";
 
 /** Miroir des types Rust (src-tauri/src/fournisseurs/model.rs). */
 export interface SaisieFournisseur {
+  /** Pays d'établissement (code ISO, « FR ») : il décide des champs d'identité (docs/tiers.md). */
+  pays: string;
   raisonSociale: string | null;
   formeJuridique: string | null;
   siret: string | null;
+  /** Numéro d'identification de l'entreprise hors de France (CUI, numéro BCE…). */
+  identifiantEntreprise: string | null;
   tvaIntracom: string | null;
   email: string | null;
   telephone: string | null;
@@ -37,6 +41,8 @@ export interface FournisseurResume {
   email: string | null;
   telephone: string | null;
   ville: string | null;
+  /** Pays d'établissement (code ISO). */
+  pays: string;
   categorie: string | null;
   creeLe: string;
   archive: boolean;

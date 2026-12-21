@@ -27,8 +27,11 @@ pub struct DonneesImpression {
     pub titre: String,
     pub numero: Option<String>,
     pub date: String,
-    /// « BROUILLON » ou « PROJET » en fond de page.
+    /// « BROUILLON » ou « PROJET » en fond de page ; « FACTICE » pour une société d'essai.
     pub filigrane: Option<String>,
+    /// Facture ou avoir émis : repère du journal scellé, en pied de page (conformité anti-fraude).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repere: Option<String>,
     pub references: Vec<Reference>,
     pub emetteur: EmetteurImprime,
     pub destinataire: Destinataire,
@@ -80,6 +83,9 @@ pub struct Destinataire {
     pub nom: String,
     pub lignes: Vec<String>,
     pub attention: Option<String>,
+    /// Intitulé du bloc dans un en-tête face à face (« Fournisseur ») ; absent : « Client ».
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub intitule: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -314,6 +320,7 @@ fn destinataire(langue: Langue, d: &DocumentDetail) -> Destinataire {
         nom: d.client_nom.clone(),
         lignes: l,
         attention: d.contact.as_ref().map(|c| tr!(langue; "À l'attention de {contact}", contact = c)),
+        intitule: None,
     }
 }
 
@@ -739,6 +746,7 @@ pub fn construire(d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments,
         numero: d.numero.clone(),
         date: format::date(langue, &d.date),
         filigrane: filigrane(langue, d),
+        repere: None,
         references: references(langue, d),
         emetteur: emetteur_imprime(langue, e, logo),
         destinataire: destinataire(langue, d),

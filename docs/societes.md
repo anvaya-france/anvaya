@@ -81,13 +81,21 @@ message. À la **fermeture**, la sauvegarde de la société ouverte si elle a ch
   base ; « Ouverte » ou « Introuvable ».
 - **Nouvelle société…** : un nom (100 caractères au plus), « Partir de » : « Une société vide »
   (par défaut) ou « Le catalogue et les réglages de « <société ouverte> » » (voir plus bas),
-  « Ouvrir maintenant » (coché). La société est créée à jour, son nom pré-rempli dans sa fiche ;
+  « Société d'essai » (décochée : voir [conformite.md](conformite.md) « Société d'essai », choix
+  définitif), « Horodater le journal chez un tiers » (cochée, cachée pour une société d'essai :
+  voir [conformite.md](conformite.md) « Horodatage chez un tiers » ; la préférence n'est pas
+  reprise par la copie du catalogue), « Ouvrir maintenant » (coché). Les serveurs FTPS et SFTP
+  ([sauvegarde.md](sauvegarde.md)) sont propres à chaque société et ne sont pas repris non plus. La société est créée à jour, son nom pré-rempli dans sa fiche ;
   ouverte, l'application annonce ce qui a été repris (« 120 articles, 2 produits configurables,
   1 catalogue fournisseur et les réglages repris. »). Aussi depuis le menu de la barre du haut.
 - **Ajouter depuis une sauvegarde…** : un fichier `.sqlite` (ou `anvaya.db`) vérifié comme pour une
   restauration, copié (`VACUUM INTO`) dans un nouveau dossier ; son nom est lu dedans. Il est mis à
   jour à sa première ouverture. C'est ainsi qu'on reprend une société venue d'un autre ordinateur.
-- **Retirer…** : jamais la société ouverte ni la principale. Son dossier va dans
+  L'ajout est scellé dans le journal de la nouvelle base ; si une société de la liste a déjà le même
+  SIREN, un avertissement le dit (deux bases pour une même société : n'enregistrer des ventes et
+  des règlements que dans l'une des deux ; une copie qui a déjà des ventes scellées ne peut plus
+  devenir une société d'essai).
+- **Retirer…** : jamais la société ouverte ni la principale. Le retrait est scellé dans sa base, puis son dossier va dans
   `Societes/Retirees/<id>-<date>` : rien n'est supprimé. Pour la remettre : « Ajouter depuis une
   sauvegarde… » avec le `anvaya.db` de ce dossier. Son dossier de documents reste où il est.
 

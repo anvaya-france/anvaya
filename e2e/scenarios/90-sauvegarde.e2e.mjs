@@ -19,9 +19,9 @@ let automatiquesAvantFermeture = 0;
 
 export default async function (page, { verifier, capture, dossierDonnees }) {
   await page.aller("/sauvegarde");
-  await page.attendre(`document.querySelector('[data-sauvegarde="version"]')?.textContent.trim() === '46'`).then(
-    () => verifier("informations de la base (schéma v45)", true),
-    (e) => verifier("informations de la base (schéma v45)", false, e.message),
+  await page.attendre(`document.querySelector('[data-sauvegarde="version"]')?.textContent.trim() === '53'`).then(
+    () => verifier("informations de la base (schéma v53)", true),
+    (e) => verifier("informations de la base (schéma v53)", false, e.message),
   );
 
   // Sauvegarde manuelle vers un fichier choisi
@@ -58,6 +58,36 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
     (e) => verifier("sauvegarde automatique à la demande", false, e.message),
   );
   await capture("sauvegarde");
+
+  // Destination hors site SFTP fictive : ajoutée sans test de connexion (aucun réseau), sa carte
+  // dit que l'empreinte du serveur reste à confirmer, puis elle est retirée.
+  await page.cliquer('[data-action="ajouter-destination"]');
+  await page.attendre(`document.querySelector('[data-destination="dialogue"]')?.open`).then(
+    () => verifier("dialogue « Ajouter un serveur »", true),
+    (e) => verifier("dialogue « Ajouter un serveur »", false, e.message),
+  );
+  verifier(
+    "sans phrase secrète, les sauvegardes ne partent pas vers un serveur",
+    await page.js(`document.querySelector('[data-destination="sauvegardes"]').disabled`),
+  );
+  await page.saisir('[data-destination="nom"]', "Cabinet fictif");
+  await page.saisir('[data-destination="hote"]', "sftp.exemple.invalid");
+  await page.saisir('[data-destination="utilisateur"]', "atelier");
+  await page.saisir('[data-destination="mot-de-passe"]', "secret-fictif");
+  await page.cliquer('[data-action="enregistrer-destination"]');
+  await page.attendre(`document.querySelector('[data-sauvegarde="destinations"]')?.textContent.includes('Cabinet fictif')`).then(
+    () => verifier("destination SFTP enregistrée", true),
+    (e) => verifier("destination SFTP enregistrée", false, e.message),
+  );
+  verifier("empreinte du serveur à confirmer", !!(await page.js(`document.querySelector('[data-destination="empreinte-a-confirmer"]')`)));
+  await capture("destination-sftp");
+  await page.cliquer('[data-action="supprimer-destination"]');
+  await page.attendre(`document.querySelector('dialog[open] [data-confirmation="confirmer"]')`);
+  await page.cliquer('dialog[open] [data-confirmation="confirmer"]');
+  await page.attendre(`!document.querySelector('[data-sauvegarde="destinations"]')?.textContent.includes('Cabinet fictif')`).then(
+    () => verifier("destination retirée", true),
+    (e) => verifier("destination retirée", false, e.message),
+  );
 
   // Une modification : la fermeture doit déclencher une sauvegarde automatique
   await invoquer(page, "creer_client", { client: { type: "particulier", nom: "Avant fermeture" } });

@@ -16,12 +16,16 @@ import type { LangueDocument } from "../i18n/langue";
 /** Saisie du formulaire client (création ou modification). */
 export interface SaisieClient {
   type: TypeClient;
+  /** Pays d'établissement (code ISO, « FR ») : il décide des champs d'identité (docs/tiers.md). */
+  pays: string;
   civilite: Civilite | null;
   nom: string | null;
   prenom: string | null;
   raisonSociale: string | null;
   formeJuridique: string | null;
   siret: string | null;
+  /** Numéro d'identification de l'entreprise hors de France (CUI, numéro BCE…). */
+  identifiantEntreprise: string | null;
   tvaIntracom: string | null;
   rna: string | null;
   codeService: string | null;
@@ -63,6 +67,8 @@ export interface ClientResume {
   email: string | null;
   telephone: string | null;
   ville: string | null;
+  /** Pays d'établissement (code ISO). */
+  pays: string;
   categorie: string | null;
   commercial: string | null;
   encoursMax: number | null;

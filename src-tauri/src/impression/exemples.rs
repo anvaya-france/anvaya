@@ -171,9 +171,14 @@ pub fn donnees(conn: &Connection, type_document: &str, r: &ReglagesModele) -> Re
         references.push(Reference { libelle: tr!(langue, sens = "référence d'un devis d'exemple"; "Validité"), valeur: "30 jours".into() });
     }
     let destinataire = if achat {
-        Destinataire { nom: "Scierie du Jura".into(), lignes: vec!["4 route des Sapins".into(), "39300 Champagnole".into()], attention: None }
+        Destinataire {
+            nom: "Scierie du Jura".into(),
+            lignes: vec!["4 route des Sapins".into(), "39300 Champagnole".into()],
+            attention: None,
+            intitule: Some(crate::achats::impression::intitule_fournisseur(langue)),
+        }
     } else {
-        Destinataire { nom: "M. et Mme Dupont".into(), lignes: vec!["12 rue des Lilas".into(), "69007 Lyon".into()], attention: None }
+        Destinataire { nom: "M. et Mme Dupont".into(), lignes: vec!["12 rue des Lilas".into(), "69007 Lyon".into()], attention: None, intitule: None }
     };
     let mut mentions = MentionsImprimees::default();
     if matches!(type_document, "facture" | "avoir") {
@@ -201,6 +206,7 @@ pub fn donnees(conn: &Connection, type_document: &str, r: &ReglagesModele) -> Re
         numero: Some(numero.into()),
         date: format::date(langue, &crate::ventes::repo::aujourd_hui()),
         filigrane: Some(tr!(langue, sens = "filigrane d'un document d'exemple"; "EXEMPLE")),
+        repere: None,
         references,
         emetteur: emetteur_imprime(langue, &e, None),
         destinataire,

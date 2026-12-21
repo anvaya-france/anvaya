@@ -32,7 +32,7 @@ use fichiers::Origine;
 use rendu::Rendu;
 
 /// Version des modèles d'impression, conservée avec chaque fichier archivé.
-pub const VERSION_MODELES: &str = "2026.12-3";
+pub const VERSION_MODELES: &str = "2026.12-4";
 
 /// Plus grand côté du dessin d'un produit configuré sur le PDF (mm).
 const DESSIN_COTE_MAX: f64 = 45.0;
@@ -120,12 +120,20 @@ pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &Emette
     let ident = format!("anvaya/{}/{}", d.type_document.as_str(), d.id);
     let date = d.emis_le.clone().unwrap_or_else(|| d.modifie_le.clone());
     let moyen = moyen_paiement(conn, d)?;
+    // Conformité anti-fraude : « FACTICE » pour une société d'essai (sauf brouillon ou projet,
+    // déjà marqués), repère du journal scellé sur une facture ou un avoir émis.
+    let essai = crate::conformite::impression::filigrane_essai(conn, d.langue)?;
+    let repere = crate::conformite::impression::repere(conn, d)?;
     let rendre = |logo: Option<&(&'static str, Vec<u8>)>, dessins: &[DessinLigne], h: &modeles::Habillage| -> Resultat<Rendu> {
         let carte: donnees::Dessins = dessins.iter().map(|(id, chemin, _, largeur)| (*id, (chemin.clone(), *largeur))).collect();
         let mut donnees = donnees::construire(d, e, &parametres, moyen.as_deref(), logo.map(|(chemin, _)| chemin.to_string()), &carte);
         modeles::appliquer_colonnes(&mut donnees.colonnes, &h.reglages, d.type_document.as_str());
         donnees::appliquer_paiement(&mut donnees, d, e, &parametres, moyen.as_deref(), &h.reglages);
         donnees.style = h.style.clone();
+        if donnees.filigrane.is_none() {
+            donnees.filigrane = essai.clone();
+        }
+        donnees.repere = repere.clone();
         let json = serde_json::to_vec(&donnees).map_err(|err| AppError::base(err.to_string()))?;
         let mut fichiers = vec![("/donnees.json", json)];
         if let Some((chemin, octets)) = logo {

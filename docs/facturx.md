@@ -21,7 +21,7 @@ Code : `src-tauri/src/impression/facturx.rs`.
 | BT-23 | B/S/M selon la catégorie de l'opération ; **x4** pour la facture qui déduit des acomptes, x1 sinon |
 | BG-3 | Facture d'origine d'un avoir ; factures d'acompte déduites |
 | Vendeur (BG-4) | Raison sociale, nom commercial, SIREN (schéma 0002), TVA, adresse électronique SIREN (0225), contact |
-| Acheteur (BG-7) | Nom, SIREN tiré du SIRET (0002), obligatoire pour une entreprise ou un organisme public ; TVA, adresse électronique (SIREN 0225, sinon email), adresse détaillée |
+| Acheteur (BG-7) | Nom, SIREN tiré du SIRET (0002), obligatoire pour une entreprise ou un organisme public ; hors de France, le numéro d'identification du pays sans schéma (BT-47-1 facultatif, [tiers.md](tiers.md)) ; TVA, adresse électronique (SIREN 0225, sinon email), adresse détaillée (pays en code ISO) |
 | BT-8 | Option pour la TVA sur les débits : 3 « date de la facture » (CII 5), services ou mixte seulement |
 | BT-72 | Date de livraison, sinon date du document |
 | BG-15 | Adresse du chantier quand elle diffère de l'adresse de facturation ; toujours pour une livraison intracommunautaire |

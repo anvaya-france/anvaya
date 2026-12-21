@@ -871,6 +871,11 @@ export const routes: Routes = [
         title: titre($localize`:Titre de la fenêtre:Informations`),
         loadComponent: () => import("./pages/a-propos/a-propos.component").then((m) => m.AProposComponent),
       },
+      {
+        path: "conformite",
+        title: titre($localize`:Titre de la fenêtre:Conformité`),
+        loadComponent: () => import("./pages/conformite/conformite.component").then((m) => m.ConformiteComponent),
+      },
 
       // En test › Grille de lignes (développement seulement)
       {

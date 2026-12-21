@@ -20,6 +20,8 @@ export interface InfoSociete {
   derniereSauvegarde: string | null;
   /** Logo de sa fiche entreprise (URL `data:`), s'il y en a un. */
   logo: string | null;
+  /** Ajout depuis une sauvegarde : la société de la liste qui a déjà ce SIREN. */
+  memeSirenQue?: string;
 }
 
 export interface SocieteActive {
@@ -94,8 +96,8 @@ export class SocietesService {
   }
 
   /** Crée une société, vide ou (`catalogue`) avec le catalogue et les réglages de la société ouverte. */
-  async creer(nom: string, catalogue: boolean): Promise<SocieteCreee> {
-    const creee = await appeler<SocieteCreee>("creer_societe", { nom, catalogue });
+  async creer(nom: string, catalogue: boolean, essai = false, horodatage = true): Promise<SocieteCreee> {
+    const creee = await appeler<SocieteCreee>("creer_societe", { nom, catalogue, essai, horodatage });
     await this.lister();
     return creee;
   }

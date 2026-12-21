@@ -17,6 +17,7 @@ import {
 import { ErreurApp, MESSAGE_HORS_TAURI, versErreurApp } from "../../core/commande";
 import { FournisseurDetail, SaisieFournisseur } from "../../core/fournisseurs/fournisseur.model";
 import { LANGUES, LangueDocument } from "../../core/i18n/langue";
+import { codePays, estPaysFrance, nomPays } from "../../core/pays/pays";
 import { FournisseursService } from "../../core/fournisseurs/fournisseurs.service";
 import { ParametresService } from "../../core/parametres/parametres.service";
 import { PdpService } from "../../core/pdp/pdp.service";
@@ -26,6 +27,12 @@ import { IconComponent } from "../../shared/icon.component";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { EditeurAdressesComponent } from "../../shared/tiers/editeur-adresses";
 import { EditeurContactsComponent } from "../../shared/tiers/editeur-contacts";
+import {
+  EXEMPLE_FORME_ETRANGERE,
+  aideIdentifiantNational,
+  avertissementTvaAutrePays,
+  exempleIdentifiantNational,
+} from "../../shared/tiers/identite-pays";
 import {
   AdresseForm,
   ContactForm,
@@ -41,6 +48,8 @@ import {
 import { AutocompletionAdresseDirective } from "../../shared/ui/autocompletion-adresse";
 import { ChampComponent } from "../../shared/ui/champ";
 import { ChoixCompteComponent } from "../../shared/ui/choix-compte";
+import { ChoixPaysComponent } from "../../shared/ui/choix-pays";
+import { ConfirmationService } from "../../shared/ui/confirmation";
 import { allerALaPremiereErreur, appliquerErreurServeur, effacerErreursServeur } from "../../shared/ui/erreurs";
 import { AvecModificationsNonEnregistrees } from "../../shared/ui/garde-modifications";
 import { BarreActionsComponent, SectionFormulaireComponent } from "../../shared/ui/mise-en-page";
@@ -56,6 +65,7 @@ import { NotificationService } from "../../shared/ui/notifications";
     IconComponent,
     PageHeaderComponent,
     ChampComponent,
+    ChoixPaysComponent,
     AutocompletionAdresseDirective,
     ChoixCompteComponent,
     SectionFormulaireComponent,
@@ -76,6 +86,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly pdp = inject(PdpService);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly id = Number(this.route.snapshot.paramMap.get("id")) || null;
   /** « Créer le fournisseur » d'une facture reçue par la plateforme (7E) : fiche préremplie. */
@@ -104,9 +115,12 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
   protected readonly attribueALEnregistrement = $localize`:Code du fournisseur pas encore attribué:Attribué à l'enregistrement`;
 
   protected readonly form = this.fb.group({
+    /** Pays d'établissement (code ISO) : hors de France, ni SIRET ni liste française des formes. */
+    pays: this.fb.control("FR", Validators.required),
     raisonSociale: ["", Validators.required],
     formeJuridique: [""],
     siret: ["", siretValidator],
+    identifiantEntreprise: [""],
     tvaIntracom: ["", tvaValidator],
     email: ["", emailValidator],
     telephone: [""],
@@ -137,8 +151,15 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
 
   private readonly siret = toSignal(this.form.controls.siret.valueChanges, { initialValue: "" });
   private readonly tva = toSignal(this.form.controls.tvaIntracom.valueChanges, { initialValue: "" });
+  protected readonly pays = toSignal(this.form.controls.pays.valueChanges, { initialValue: this.form.controls.pays.value });
+  protected readonly france = computed(() => estPaysFrance(this.pays()));
+  protected readonly nomPays = computed(() => nomPays(this.pays()));
+  protected readonly aideIdentifiant = computed(() => aideIdentifiantNational(this.pays()));
+  protected readonly placeholderIdentifiant = computed(() => exempleIdentifiantNational(this.pays()));
+  protected readonly avertissementTva = computed(() => avertissementTvaAutrePays(this.pays(), this.tva()));
+  protected readonly exempleFormeEtrangere = EXEMPLE_FORME_ETRANGERE;
   protected readonly suggestionTva = computed(() => {
-    if (compacter(this.tva())) return null;
+    if (!this.france() || compacter(this.tva())) return null;
     const siret = compacter(this.siret());
     return siretValide(siret) ? tvaFr(siret.slice(0, 9)) : null;
   });
@@ -160,6 +181,12 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
     c.adresse.controls.pays.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => c.adresse.controls.codePostal.updateValueAndValidity({ emitEvent: false }));
+    // Le pays d'établissement est celui de l'adresse principale ; il décide des champs d'identité.
+    this.appliquerPays();
+    c.pays.valueChanges.pipe(takeUntilDestroyed()).subscribe((p) => {
+      c.adresse.controls.pays.setValue(p || "FR");
+      this.appliquerPays();
+    });
     void this.preparer();
   }
 
@@ -185,9 +212,24 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
     }
   }
 
+  /** Hors de France, le SIRET laisse place au numéro du pays ; en France, la forme se choisit dans la liste. */
+  private appliquerPays(): void {
+    const c = this.form.controls;
+    const france = estPaysFrance(c.pays.value);
+    if (france) {
+      c.siret.enable({ emitEvent: false });
+      c.identifiantEntreprise.disable({ emitEvent: false });
+      if (c.formeJuridique.value && !(FORMES_JURIDIQUES as readonly string[]).includes(c.formeJuridique.value)) c.formeJuridique.setValue("");
+    } else {
+      c.siret.disable({ emitEvent: false });
+      c.identifiantEntreprise.enable({ emitEvent: false });
+    }
+  }
+
   private remplir(d: FournisseurDetail): void {
     this.fiche.set(d);
     const c = this.form.controls;
+    c.pays.setValue(d.pays);
     c.contacts.clear({ emitEvent: false });
     for (const ct of d.contacts) c.contacts.push(creerContact(ct), { emitEvent: false });
     if (c.contacts.length === 0) c.contacts.push(creerContact(), { emitEvent: false });
@@ -198,6 +240,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
       raisonSociale: d.raisonSociale,
       formeJuridique: t(d.formeJuridique),
       siret: t(d.siret),
+      identifiantEntreprise: t(d.identifiantEntreprise),
       tvaIntracom: t(d.tvaIntracom),
       email: t(d.email),
       telephone: t(d.telephone),
@@ -208,7 +251,7 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
         ligne2: t(d.adresse?.ligne2 ?? null),
         codePostal: t(d.adresse?.codePostal ?? null),
         ville: t(d.adresse?.ville ?? null),
-        pays: d.adresse?.pays ?? "France", // i18n-ignorer : valeur enregistrée (pays par défaut)
+        pays: d.pays,
       },
       contactPrincipal: indexPrincipal(d.contacts),
       conditionPaiementId: d.conditionPaiementId,
@@ -230,6 +273,8 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
   private async preremplir(factureRecue: number): Promise<void> {
     const p = await this.pdp.fournisseurPropose(factureRecue);
     const t = (v: string | null) => v ?? "";
+    // Le pays d'abord : il active le SIRET ou le numéro d'identification étranger.
+    if (p.adresse.pays) this.form.controls.pays.setValue(codePays(p.adresse.pays) ?? p.adresse.pays);
     this.form.patchValue({
       raisonSociale: p.raisonSociale,
       siret: t(p.siret),
@@ -259,14 +304,31 @@ export class FormulaireFournisseurComponent implements AvecModificationsNonEnreg
       allerALaPremiereErreur(this.host.nativeElement, this.injector);
       return;
     }
+    const fiche = this.fiche();
+    const france = estPaysFrance(this.form.controls.pays.value);
+    const pertes = [
+      fiche?.siret && !france ? "SIRET" : null, // i18n-ignorer : sigle
+      fiche?.identifiantEntreprise && france ? $localize`N° d'identification de l'entreprise` : null,
+    ].filter((x): x is string => !!x);
+    if (pertes.length) {
+      const ok = await this.confirmation.confirmer({
+        titre: $localize`Changer le pays de ce fournisseur ?`,
+        message: $localize`Ces informations ne s'appliquent pas à un fournisseur établi dans ce pays (${this.nomPays()}:pays:) et seront supprimées : ${pertes.join(", ")}:champs:.`,
+        libelleConfirmer: $localize`Changer le pays`,
+        danger: true,
+      });
+      if (!ok) return;
+    }
     const v = this.form.getRawValue();
     const texte = (s: string) => s.trim() || null;
     const contacts = versContacts(v.contacts, v.contactPrincipal);
     const autres = versAutresAdresses(v.autresAdresses);
     const saisie: SaisieFournisseur = {
+      pays: v.pays,
       raisonSociale: texte(v.raisonSociale),
       formeJuridique: texte(v.formeJuridique),
-      siret: texte(v.siret),
+      siret: france ? texte(v.siret) : null,
+      identifiantEntreprise: france ? null : texte(v.identifiantEntreprise),
       tvaIntracom: texte(v.tvaIntracom),
       email: texte(v.email),
       telephone: texte(v.telephone),

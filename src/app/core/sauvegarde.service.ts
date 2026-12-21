@@ -13,6 +13,32 @@ export interface InfosBase {
   derniereSauvegarde: string | null;
 }
 
+/** Une vente ou un règlement de la base actuelle, absent de la sauvegarde à restaurer. */
+export interface PieceEcartee {
+  type: "facture" | "avoir" | "encaissement" | "remboursement";
+  numero: string;
+  date: string;
+  montant: number;
+}
+
+export interface AnalyseRestauration {
+  sirenActuel: string | null;
+  sirenSauvegarde: string | null;
+  memeSociete: boolean;
+  ecartees: PieceEcartee[];
+}
+
+/** Une pièce écartée par une restauration, gardée dans la base (lecture seule). */
+export interface PieceEcarteeRestauration {
+  restaurationLe: string;
+  sauvegarde: string;
+  copieAvant: string;
+  type: PieceEcartee["type"];
+  numero: string;
+  date: string | null;
+  montant: number | null;
+}
+
 export interface InfoSauvegarde {
   nom: string;
   chemin: string;
@@ -56,6 +82,75 @@ export interface SauvegardeDrive {
   chiffree: boolean;
 }
 
+/** Destination hors site FTPS ou SFTP (serveur de l'utilisateur ou de son comptable). */
+export interface Destination {
+  id: string;
+  nom: string;
+  protocole: "ftps" | "sftp";
+  hote: string;
+  port: number;
+  ftpsImplicite: boolean;
+  utilisateur: string;
+  dossier: string;
+  /** Sauvegardes de la base, toujours chiffrées. */
+  sauvegardes: boolean;
+  /** Archives fiscales, en clair (faites pour être remises). */
+  archives: boolean;
+  conserver: number;
+  /** SFTP : fichier de la clé privée OpenSSH. */
+  clePrivee: string | null;
+  /** Empreinte du serveur, confirmée à la première connexion. */
+  empreinteServeur: string | null;
+  actif: boolean;
+  derniereSynchro: string | null;
+  derniereErreur: string | null;
+  enAttente: string[];
+}
+
+export interface EtatDestination extends Destination {
+  motDePasseEnregistre: boolean;
+  phraseCleEnregistree: boolean;
+}
+
+/** Formulaire « Destination » : mot de passe et phrase vides = inchangés. */
+export interface SaisieDestination {
+  id?: string | null;
+  nom: string;
+  protocole: "ftps" | "sftp";
+  hote: string;
+  port?: number | null;
+  ftpsImplicite: boolean;
+  utilisateur: string;
+  dossier: string;
+  sauvegardes: boolean;
+  archives: boolean;
+  conserver?: number | null;
+  clePrivee?: string | null;
+  motDePasse?: string | null;
+  phraseCle?: string | null;
+  empreinteServeur?: string | null;
+  actif?: boolean;
+}
+
+export interface ResultatTestDestination {
+  empreinte: string | null;
+  /** Déjà épinglée, ou certificat reconnu par une autorité. */
+  connue: boolean;
+}
+
+export interface BilanEnvoiDestination {
+  envoyes: number;
+  enAttente: number;
+  erreurs: string[];
+}
+
+export interface SauvegardeDistante {
+  nom: string;
+  taille: number;
+  date: string | null;
+  chiffree: boolean;
+}
+
 @Injectable({ providedIn: "root" })
 export class SauvegardeService {
   infos(): Promise<InfosBase> {
@@ -72,9 +167,22 @@ export class SauvegardeService {
     return appeler("sauvegarder_maintenant");
   }
 
-  /** Remplace la base ; renvoie le chemin de la copie de sécurité faite juste avant. */
-  restaurer(chemin: string): Promise<string> {
-    return appeler("restaurer", { chemin });
+  /**
+   * Remplace la base ; renvoie le chemin de la copie de sécurité faite juste avant. Si des ventes
+   * ou des règlements seraient écartés, un motif est exigé (conformité anti-fraude).
+   */
+  restaurer(chemin: string, motif: string | null = null): Promise<string> {
+    return appeler("restaurer", { chemin, motif });
+  }
+
+  /** Ce que restaurer ce fichier changerait : même société ? ventes et règlements écartés ? */
+  analyserRestauration(chemin: string): Promise<AnalyseRestauration> {
+    return appeler("analyser_restauration", { chemin });
+  }
+
+  /** Ventes et règlements écartés par des restaurations. */
+  piecesEcartees(): Promise<PieceEcarteeRestauration[]> {
+    return appeler("lister_pieces_ecartees");
   }
 
   listerAutomatiques(): Promise<InfoSauvegarde[]> {
@@ -107,8 +215,8 @@ export class SauvegardeService {
     return appeler("gdrive_lister");
   }
 
-  restaurerDepuisGoogleDrive(fileId: string, phraseSecrete?: string): Promise<string> {
-    return appeler("gdrive_restaurer", { fileId, phraseSecrete: phraseSecrete?.trim() || null });
+  restaurerDepuisGoogleDrive(fileId: string, phraseSecrete?: string, motif: string | null = null): Promise<string> {
+    return appeler("gdrive_restaurer", { fileId, phraseSecrete: phraseSecrete?.trim() || null, motif });
   }
 
   supprimerGoogleDrive(fileId: string): Promise<void> {
@@ -117,6 +225,43 @@ export class SauvegardeService {
 
   genererCleChiffrement(): Promise<string> {
     return appeler("gdrive_generer_cle_chiffrement");
+  }
+
+  // --- Destinations hors site (FTPS, SFTP) ---
+
+  listerDestinations(): Promise<EtatDestination[]> {
+    return appeler("destinations_lister");
+  }
+
+  enregistrerDestination(saisie: SaisieDestination): Promise<EtatDestination> {
+    return appeler("destination_enregistrer", { saisie });
+  }
+
+  supprimerDestination(id: string): Promise<void> {
+    return appeler("destination_supprimer", { id });
+  }
+
+  /** Teste la saisie en cours (rien n'est enregistré) ; renvoie l'empreinte du serveur à confirmer. */
+  testerDestination(saisie: SaisieDestination): Promise<ResultatTestDestination> {
+    return appeler("destination_tester", { saisie });
+  }
+
+  /** Envoie ce qui attend, vers toutes les destinations (au démarrage, après une sauvegarde ou une archive). */
+  envoyerDestinationsEnAttente(): Promise<BilanEnvoiDestination> {
+    return appeler("destinations_envoyer_en_attente");
+  }
+
+  /** « Envoyer maintenant » : une sauvegarde du moment, puis ce qui attend pour cette destination. */
+  envoyerDestination(id: string): Promise<BilanEnvoiDestination> {
+    return appeler("destination_envoyer", { id });
+  }
+
+  listerDistantes(id: string): Promise<SauvegardeDistante[]> {
+    return appeler("destination_lister_distantes", { id });
+  }
+
+  restaurerDepuisDestination(id: string, nom: string, phraseSecrete: string | null = null, motif: string | null = null): Promise<string> {
+    return appeler("destination_restaurer", { id, nom, phraseSecrete: phraseSecrete?.trim() || null, motif });
   }
 }
 

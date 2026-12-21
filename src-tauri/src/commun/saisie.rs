@@ -83,9 +83,9 @@ pub fn oui_non(texte: &str) -> Option<bool> {
     }
 }
 
-/// Le pays désigne-t-il la France (vide = France) ?
+/// Le pays désigne-t-il la France (vide = France ; code « FR » ou nom) ?
 pub fn est_france(pays: Option<&str>) -> bool {
-    pays.is_none_or(|p| p.trim().eq_ignore_ascii_case("france"))
+    super::pays::est_france(pays)
 }
 
 /// Code postal français : 5 chiffres.

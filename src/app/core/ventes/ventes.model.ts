@@ -391,6 +391,10 @@ export interface DocumentDetail {
   clientType: TypeClient;
   clientSiret: string | null;
   clientTva: string | null;
+  /** Pays d'établissement du client (code ISO), figé ; absent sur les documents plus anciens. */
+  clientPays: string | null;
+  /** Numéro d'identification d'un client établi hors de France. */
+  clientIdentifiant: string | null;
   adresseFacturationId: number | null;
   adresseFacturation: string | null;
   adresseChantierId: number | null;
@@ -1000,6 +1004,8 @@ export const LIBELLES_CHAMPS_DOCUMENT: Record<string, string> = {
   clientType: $localize`:Champ d'un document, dans l'historique:Type de client`,
   clientSiret: $localize`:Champ d'un document, dans l'historique:SIRET du client`,
   clientTva: $localize`:Champ d'un document, dans l'historique:N° de TVA du client`,
+  clientPays: $localize`:Champ d'un document, dans l'historique:Pays du client`,
+  clientIdentifiant: $localize`:Champ d'un document, dans l'historique:N° d'identification du client`,
   date: $localize`:Champ d'un document, dans l'historique:Date`,
   adresseFacturationId: $localize`:Champ d'un document, dans l'historique:Adresse de facturation`,
   adresseFacturation: $localize`:Champ d'un document, dans l'historique:Adresse de facturation`,

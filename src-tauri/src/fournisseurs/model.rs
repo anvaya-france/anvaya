@@ -9,9 +9,13 @@ use crate::tiers::LibellesTiers;
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaisieFournisseur {
+    /// Pays d'établissement (code ISO) ; absent : la France. Il décide des champs d'identité.
+    pub pays: Option<String>,
     pub raison_sociale: Option<String>,
     pub forme_juridique: Option<String>,
     pub siret: Option<String>,
+    /// Numéro d'identification de l'entreprise hors de France (CUI, numéro BCE…).
+    pub identifiant_entreprise: Option<String>,
     pub tva_intracom: Option<String>,
 
     pub email: Option<String>,
@@ -55,6 +59,8 @@ pub struct FournisseurResume {
     pub email: Option<String>,
     pub telephone: Option<String>,
     pub ville: Option<String>,
+    /// Pays d'établissement (code ISO).
+    pub pays: String,
     pub categorie: Option<String>,
     pub cree_le: String,
     pub archive: bool,
@@ -67,8 +73,11 @@ pub struct FournisseurDetail {
     pub id: i64,
     pub code: String,
     pub raison_sociale: String,
+    /// Pays d'établissement (code ISO ; un nom non reconnu, saisi avant les codes, reste tel quel).
+    pub pays: String,
     pub forme_juridique: Option<String>,
     pub siret: Option<String>,
+    pub identifiant_entreprise: Option<String>,
     pub tva_intracom: Option<String>,
     pub email: Option<String>,
     pub telephone: Option<String>,

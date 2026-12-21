@@ -113,6 +113,9 @@ pub struct Registre {
     /// le français (docs/i18n.md).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub langue: Option<String>,
+    /// Nom de l'opérateur de ce poste (conformité anti-fraude) ; absent : le compte Windows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operateur: Option<String>,
 }
 
 fn entree_principale() -> EntreeSociete {
@@ -129,7 +132,7 @@ fn entree_principale() -> EntreeSociete {
 
 impl Default for Registre {
     fn default() -> Self {
-        Self { version: 1, derniere: PRINCIPALE.into(), societes: vec![entree_principale()], langue: None }
+        Self { version: 1, derniere: PRINCIPALE.into(), societes: vec![entree_principale()], langue: None, operateur: None }
     }
 }
 
@@ -359,6 +362,16 @@ pub fn ouvrir_base(societe: &SocieteOuverte, sauvegarde_demarrage: bool) -> Resu
             eprintln!("Opération sur les prix programmée non appliquée : {e}");
         }
     }
+    // Journal scellé (conformité anti-fraude) : mise en service, changement de version,
+    // protections de la base remises. Un échec n'empêche pas d'ouvrir : sans clé, ventes et
+    // encaissements seront refusés.
+    if let Err(e) = crate::conformite::a_l_ouverture(&mut conn) {
+        eprintln!("Journal scellé : {e}");
+    }
+    // Témoin hors de la base : une base remplacée par une copie plus ancienne est signalée.
+    if let Err(e) = crate::conformite::temoin::controler(&conn, &societe.chemin_base) {
+        eprintln!("Témoin du journal scellé : {e}");
+    }
     // Une base neuve démarre vide : l'assistant propose un catalogue de départ (étape G2).
     if existait
         && sauvegarde_demarrage
@@ -557,6 +570,12 @@ pub fn ajouter_depuis_sauvegarde(emplacements: &Emplacements, registre: &mut Reg
         let _ = fs::remove_dir_all(&dossier);
         return Err(e);
     }
+    // Conformité : l'ajout est noté dans le journal scellé de la nouvelle base, avec la société
+    // du registre qui a déjà ce SIREN (deux bases pour une même société).
+    let meme_siren = siren.as_deref().and_then(|s| registre.societes.iter().find(|e| e.siren.as_deref() == Some(s)).map(|e| e.nom.clone()));
+    if let Err(e) = crate::conformite::restauration::noter_ajout(&dossier.join(BASE), chemin, meme_siren.as_deref()) {
+        eprintln!("Journal scellé de la société ajoutée : {e}");
+    }
     let entree = EntreeSociete {
         base: format!("{DOSSIER_SOCIETES}/{id}/{BASE}"),
         dossier_documents: Some(emplacements.dossier_documents(&nom, &id).to_string_lossy().into_owned()),
@@ -582,6 +601,10 @@ pub fn retirer(emplacements: &Emplacements, registre: &mut Registre, id: &str, o
     }
     let entree = registre.entree(id).cloned().ok_or_else(|| AppError::validation("societe", crate::tr!(sens = "société de l'utilisateur"; "Société inconnue.")))?;
     let chemin_base = emplacements.chemin_base(&entree);
+    // Conformité : le retrait est noté dans le journal scellé de la société, avant le déplacement.
+    if let Err(e) = crate::conformite::restauration::noter_retrait(&chemin_base) {
+        eprintln!("Journal scellé de la société retirée : {e}");
+    }
     let dossier = chemin_base.parent().map(Path::to_path_buf);
     let destination = match dossier.filter(|d| d.is_dir()) {
         Some(dossier) => {

@@ -74,7 +74,7 @@ pub fn lire(conn: &Connection, chemin_base: &Path) -> ContexteBase {
             "SELECT COUNT(*) FROM documents_vente WHERE type = 'facture' AND etat = 'emis'",
         ),
         nb_avoirs: compter(conn, "SELECT COUNT(*) FROM documents_vente WHERE type = 'avoir'"),
-        nb_reglements: compter(conn, "SELECT COUNT(*) FROM reglements_clients WHERE sens = 'encaissement'"),
+        nb_reglements: compter(conn, "SELECT COUNT(*) FROM reglements_clients WHERE sens = 'encaissement' AND nature_rejet IS NOT 'erreur'"),
         // Date convenue avec le client prise en compte, comme partout ailleurs (horloge de test comprise).
         nb_echeances_en_retard: conn
             .query_row(

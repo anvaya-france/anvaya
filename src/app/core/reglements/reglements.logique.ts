@@ -54,7 +54,8 @@ export function libelleRetard(jours: number): string {
 }
 
 /** État d'un chèque reçu, à la date `jour` (AAAA-MM-JJ). */
-export function etatCheque(c: Pick<ReglementResume, "rejete" | "remiseId" | "remiseValidee" | "deposerApresLe">, jour: string): EtatCheque {
+export function etatCheque(c: Pick<ReglementResume, "rejete" | "annule" | "remiseId" | "remiseValidee" | "deposerApresLe">, jour: string): EtatCheque {
+  if (c.annule) return "annule";
   if (c.rejete) return "rejete";
   if (c.remiseValidee) return "remis";
   if (c.remiseId !== null) return "en_preparation";

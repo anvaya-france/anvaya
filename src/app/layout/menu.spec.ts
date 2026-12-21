@@ -77,6 +77,7 @@ describe("menu", () => {
       "Formules de calcul",
       "Support",
       "Informations",
+      "Conformité",
     ]);
   });
 

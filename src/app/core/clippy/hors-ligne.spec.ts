@@ -106,6 +106,13 @@ describe("repondreHorsLigne", () => {
     }
   });
 
+  it("guide vers la correction d'un règlement, pas vers sa saisie", () => {
+    for (const q of ["Comment corriger un règlement saisi avec un mauvais montant ?", "Comment supprimer un règlement ?", "J'ai fait une erreur de saisie sur un règlement"]) {
+      expect(repondreHorsLigne(q, ECRAN_VIDE).plan?.actions[0].route, q).toBe("/encaissements");
+    }
+    expect(repondreHorsLigne("Comment enregistrer un règlement ?", ECRAN_VIDE).plan?.actions[0].route).toBe("/encaissements/nouveau");
+  });
+
   it("répond « où se trouve… ? » avec la place de l'écran dans le menu", () => {
     const r = repondreHorsLigne("Où sont les familles d'articles ?", ECRAN_VIDE);
     expect(r.reponse).toContain("Bibliothèque › Référentiel › Familles d'articles");
@@ -207,6 +214,8 @@ describe("mots-clés des guides par langue", () => {
       situation: "How do I issue a progress invoice?",
       avoir: "How do I void an invoice?",
       reglement: "What should I do when a customer has paid a few cents short?",
+      corriger_reglement: "I entered a payment with the wrong amount, how do I correct it?",
+      conformite: "Is anvaya compliant with the French anti-fraud law?",
       relances: "How do I chase a late-paying customer?",
       releve: "How do I send a statement of account to a customer?",
       remise_cheques: "How do I deposit my cheques at the bank?",
@@ -245,6 +254,8 @@ describe("mots-clés des guides par langue", () => {
       situation: "¿Cómo facturo una certificación de obra?",
       avoir: "¿Cómo hago una factura rectificativa?",
       reglement: "¿Cómo registro el cobro de esta factura?",
+      corriger_reglement: "Registré un cobro con un importe equivocado, ¿cómo lo corrijo?",
+      conformite: "¿Cumple anvaya la ley antifraude francesa?",
       relances: "¿Cómo reclamo el pago a un cliente moroso?",
       releve: "¿Cómo envío un extracto de cuenta a un cliente?",
       remise_cheques: "¿Cómo ingreso mis cheques en el banco?",

@@ -95,9 +95,10 @@ pub mod horloge_de_test {
 }
 
 /// Avance (ou remet à l'heure, `None`) la date du jour du serveur : tests de bout en bout seulement.
+/// Absente d'un build de version (conformité anti-fraude : aucune horloge de test distribuée).
+#[cfg(debug_assertions)]
 #[tauri::command]
 pub async fn definir_date_du_jour_de_test(jour: Option<String>) -> Resultat<String> {
-    #[cfg(debug_assertions)]
     if std::env::var_os("ANVAYA_DATA_DIR").is_some() {
         if let Some(j) = &jour {
             if NaiveDate::parse_from_str(j, "%Y-%m-%d").is_err() {
@@ -163,7 +164,7 @@ pub fn infos_client(conn: &Connection, client_id: i64) -> Resultat<InfosClientDo
         archive: c.archive,
         adresses: toutes_adresses(&c)
             .filter_map(|a| {
-                a.id.map(|id| AdresseDocument { id, type_adresse: a.type_adresse, libelle: a.libelle.clone(), texte: adresses::en_texte(a) })
+                a.id.map(|id| AdresseDocument { id, type_adresse: a.type_adresse, libelle: a.libelle.clone(), texte: adresses::en_texte(a, crate::i18n::langue_interface()) })
             })
             .collect(),
         contact_id: contacts.iter().find(|x| x.principal).or(contacts.first()).map(|x| x.id),
@@ -360,7 +361,7 @@ struct Prepare {
 /// lignes, code postal, ville, pays) pour la facture électronique.
 type AdresseRetenue = (Option<i64>, Option<String>, Option<String>);
 
-fn adresse_choisie(c: &ClientDetail, choisie: Option<i64>, type_adresse: TypeAdresse, champ: &str) -> Resultat<AdresseRetenue> {
+fn adresse_choisie(c: &ClientDetail, choisie: Option<i64>, type_adresse: TypeAdresse, champ: &str, langue: crate::i18n::Langue) -> Resultat<AdresseRetenue> {
     let adresse = match choisie {
         Some(id) => match toutes_adresses(c).find(|a| a.id == Some(id)) {
             Some(a) => Some(a),
@@ -368,7 +369,7 @@ fn adresse_choisie(c: &ClientDetail, choisie: Option<i64>, type_adresse: TypeAdr
         },
         None => adresses::par_defaut(c.adresse.as_ref(), &c.autres_adresses, type_adresse),
     };
-    let texte = adresse.map(adresses::en_texte).filter(|t| !t.is_empty());
+    let texte = adresse.map(|a| adresses::en_texte(a, langue)).filter(|t| !t.is_empty());
     let detail = adresse.filter(|_| texte.is_some()).map(|a| {
         json!({
             "destinataire": a.destinataire, "ligne1": a.ligne1, "ligne2": a.ligne2,
@@ -578,8 +579,8 @@ fn preparer(tx: &Transaction<'_>, type_document: TypeDocument, mut s: SaisieDocu
         None => None,
     };
 
-    let adresse_facturation = adresse_choisie(&client, s.adresse_facturation_id, TypeAdresse::Facturation, "adresseFacturationId")?;
-    let adresse_chantier = adresse_choisie(&client, s.adresse_chantier_id, TypeAdresse::Livraison, "adresseChantierId")?;
+    let adresse_facturation = adresse_choisie(&client, s.adresse_facturation_id, TypeAdresse::Facturation, "adresseFacturationId", s.langue)?;
+    let adresse_chantier = adresse_choisie(&client, s.adresse_chantier_id, TypeAdresse::Livraison, "adresseChantierId", s.langue)?;
     let contact = match s.contact_id {
         Some(id) => match client.contacts.iter().find(|c| c.id == Some(id)) {
             Some(c) => (Some(id), Some(nom_contact(c))),
@@ -750,6 +751,8 @@ fn ecrire_entete(tx: &Transaction<'_>, id: Option<i64>, type_document: TypeDocum
         ":client_type": client_type,
         ":client_siret": p.client.siret,
         ":client_tva": p.client.tva_intracom,
+        ":client_pays": p.client.pays,
+        ":client_identifiant": p.client.identifiant_entreprise,
         ":adresse_facturation_id": p.adresse_facturation.0,
         ":adresse_facturation": p.adresse_facturation.1,
         ":adresse_chantier_id": p.adresse_chantier.0,
@@ -803,7 +806,7 @@ fn ecrire_entete(tx: &Transaction<'_>, id: Option<i64>, type_document: TypeDocum
         ":situation_numero": s.situation_numero,
         ":langue": s.langue,
     };
-    const COLONNES: &str = "client_id, client_code, client_nom, client_type, client_siret, client_tva,
+    const COLONNES: &str = "client_id, client_code, client_nom, client_type, client_siret, client_tva, client_pays, client_identifiant,
         adresse_facturation_id, adresse_facturation, adresse_chantier_id, adresse_chantier, contact_id, contact,
         date, objet, reference_client, commercial_id, tarif_id, categorie_comptable_id, taux_tva_defaut_id,
         condition_paiement_id, condition_paiement, date_validite, date_debut_travaux, duree_travaux, date_livraison,
@@ -1338,6 +1341,8 @@ pub fn lire(conn: &Connection, id: i64) -> Resultat<DocumentDetail> {
                     client_type: serde_json::from_value(Value::String(client_type)).unwrap_or_default(),
                     client_siret: r.get("client_siret")?,
                     client_tva: r.get("client_tva")?,
+                    client_pays: r.get("client_pays")?,
+                    client_identifiant: r.get("client_identifiant")?,
                     adresse_facturation_id: r.get("adresse_facturation_id")?,
                     adresse_facturation: r.get("adresse_facturation")?,
                     adresse_chantier_id: r.get("adresse_chantier_id")?,
@@ -1672,6 +1677,8 @@ fn contexte_facture(conn: &Connection, d: &DocumentDetail) -> Resultat<mentions:
         },
         date_livraison: d.date_livraison.clone(),
         client_siret: d.client_siret.clone(),
+        client_tva: d.client_tva.clone(),
+        client_identifiant: d.client_identifiant.clone(),
         adresse_facturation: d.adresse_facturation.clone(),
         adresse_livraison: d.adresse_chantier.clone(),
         categorie_operation: super::emission::categorie_operation(conn, d)?,
@@ -1745,10 +1752,20 @@ pub(crate) fn mentions_du_document(conn: &Connection, d: &DocumentDetail) -> Res
         if d.adresse_facturation.is_none() {
             calculees.avertissements.push(tr!("Le client n'a pas d'adresse de facturation."));
         }
-        if crate::pdp::circuit::circuit_document(conn, d.id)?.par_plateforme() && crate::pdp::model::extraire_siren(d.client_siret.as_deref()).is_none() {
+        let circuit = crate::pdp::circuit::circuit_document(conn, d.id)?;
+        if circuit.par_plateforme() && crate::pdp::model::extraire_siren(d.client_siret.as_deref()).is_none() {
             calculees.avertissements.push(tr!("SIRET du client non renseigné : le SIREN du client est obligatoire pour émettre cette facture."));
-        } else if d.client_type != crate::clients::model::TypeClient::Particulier && d.client_siret.is_none() {
+        } else if circuit != crate::pdp::circuit::Circuit::International
+            && d.client_type != crate::clients::model::TypeClient::Particulier
+            && d.client_siret.is_none()
+        {
+            // Client français seulement : à l'étranger, le SIRET n'existe pas.
             calculees.avertissements.push(tr!("SIRET du client non renseigné (SIREN obligatoire sur les factures)."));
+        }
+        if d.client_tva.is_none() && matches!(crate::pdp::circuit::categorie_tva_document(conn, d.id)?.as_deref(), Some("K" | "AE")) {
+            calculees.avertissements.push(tr!(
+                "N° de TVA du client non renseigné : il est obligatoire sur une facture en autoliquidation ou pour une livraison intracommunautaire."
+            ));
         }
         if d.type_document == TypeDocument::Facture {
             let encours_max: Option<i64> =
@@ -1807,7 +1824,7 @@ pub fn lister(conn: &Connection, type_document: TypeDocument) -> Resultat<Vec<Do
                 d.situation_numero, d.nature_avoir,
                 d.type = 'facture' AND d.etat = 'emis' AND NOT {non_annulee},
                 d.etat = 'brouillon' AND EXISTS (SELECT 1 FROM echeances_facturation e WHERE e.facture_id = d.id),
-                d.client_type, d.client_tva, d.adresse_facturation_detail, cc.categorie_tva
+                d.client_type, d.client_tva, d.adresse_facturation_detail, cc.categorie_tva, d.client_pays
            FROM documents_vente d
            LEFT JOIN commerciaux m ON m.id = d.commercial_id
            LEFT JOIN categories_comptables cc ON cc.id = d.categorie_comptable_id
@@ -1828,7 +1845,8 @@ pub fn lister(conn: &Connection, type_document: TypeDocument) -> Resultat<Vec<Do
             let circuit = if factures {
                 let adresse: Option<String> = r.get(26)?;
                 let (tva, categorie): (Option<String>, Option<String>) = (r.get(25)?, r.get(27)?);
-                let pays = crate::pdp::circuit::pays_de(adresse.as_deref());
+                let client_pays: Option<String> = r.get(28)?;
+                let pays = crate::pdp::circuit::pays_document(adresse.as_deref(), client_pays.as_deref());
                 Some(crate::pdp::circuit::circuit(r.get(24)?, tva.as_deref(), pays.as_deref(), categorie.as_deref()))
             } else {
                 None
@@ -1899,6 +1917,14 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
             },
         );
     }
+    // Un acompte reçu (même annulé depuis) reste rattaché au devis ou à la commande : les
+    // règlements ne se suppriment pas.
+    let acompte: Option<String> = tx
+        .query_row("SELECT numero FROM reglements_clients WHERE document_lie_id = ?1 ORDER BY id LIMIT 1", [id], |r| r.get(0))
+        .optional()?;
+    if let Some(numero) = acompte {
+        return erreur("id", tr!("Un acompte a été reçu sur ce document (règlement {numero}) : il ne se supprime pas.", numero = numero));
+    }
     let t = d.type_document.as_str();
     tx.execute(
         "DELETE FROM liens_documents WHERE (source_type = ?1 AND source_id = ?2) OR (cible_type = ?1 AND cible_id = ?2)",
@@ -1906,6 +1932,15 @@ pub fn supprimer(conn: &mut Connection, id: i64) -> Resultat<()> {
     )?;
     tx.execute("DELETE FROM documents_vente WHERE id = ?1", [id])?;
     audit::tracer(&tx, t, id, ActionAudit::Suppression, Some(&json!({ "numero": d.numero, "client": d.client_nom })))?;
+    // Une facture ou un avoir en brouillon (sans numéro) supprimé : tracé au journal scellé.
+    if matches!(d.type_document, TypeDocument::Facture | TypeDocument::Avoir) {
+        crate::conformite::scellement::sceller(
+            &tx,
+            "brouillon_supprime",
+            Some(("document_vente", id)),
+            json!({ "type": t, "client": d.client_code, "totalTtc": d.totaux.total_ttc }),
+        )?;
+    }
     if d.type_document == TypeDocument::Facture {
         if let Some(contrat) = d.contrat_id {
             facturation::actualiser_brouillons(&tx, contrat)?;

@@ -5,6 +5,7 @@ import { Router, RouterLink } from "@angular/router";
 import { versErreurApp } from "../../core/commande";
 import { FournisseurResume } from "../../core/fournisseurs/fournisseur.model";
 import { FournisseursService } from "../../core/fournisseurs/fournisseurs.service";
+import { villeEtPays } from "../../core/tiers/tiers.model";
 import { initiales } from "../../core/utils";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
@@ -156,7 +157,8 @@ export class FournisseursComponent {
     { id: "code", libelle: $localize`:Colonne:Code`, valeur: (f) => f.code, largeur: "w-28" },
     { id: "email", libelle: $localize`:Colonne:Email`, valeur: (f) => f.email },
     { id: "telephone", libelle: $localize`:Colonne:Téléphone`, valeur: (f) => f.telephone },
-    { id: "ville", libelle: $localize`:Colonne:Ville`, valeur: (f) => f.ville },
+    // Hors de France, le pays suit la ville (« Hambourg, Allemagne »).
+    { id: "ville", libelle: $localize`:Colonne:Ville`, valeur: (f) => villeEtPays(f.ville, f.pays) },
     { id: "categorie", libelle: $localize`:Colonne:Catégorie comptable`, valeur: (f) => f.categorie, visible: false },
     { id: "creeLe", libelle: $localize`:accord avec « fournisseur »|Colonne, date de création:Ajouté le`, type: "date", valeur: (f) => f.creeLe },
   ];

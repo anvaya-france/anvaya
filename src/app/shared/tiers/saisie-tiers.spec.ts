@@ -32,7 +32,7 @@ describe("saisie des tiers", () => {
     ]);
     const { adresses: envoyees, index } = versAutresAdresses(adresses.getRawValue());
     expect(index).toEqual([1]);
-    expect(envoyees[0]).toMatchObject({ id: 3, type: "facturation", ville: "Lyon", pays: "France", parDefaut: true });
+    expect(envoyees[0]).toMatchObject({ id: 3, type: "facturation", ville: "Lyon", pays: "FR", parDefaut: true });
   });
 
   it("une adresse commencée sans ville est signalée", () => {
@@ -43,11 +43,11 @@ describe("saisie des tiers", () => {
   });
 
   it("adresse principale vide → null", () => {
-    expect(versAdressePrincipale({ ligne1: " ", ligne2: "", codePostal: "", ville: "", pays: "France" })).toBeNull();
+    expect(versAdressePrincipale({ ligne1: " ", ligne2: "", codePostal: "", ville: "", pays: "FR" })).toBeNull();
     expect(versAdressePrincipale({ ligne1: "", ligne2: "", codePostal: "", ville: "Lyon", pays: "" })).toMatchObject({
       type: "principale",
       ville: "Lyon",
-      pays: "France",
+      pays: "FR",
     });
   });
 

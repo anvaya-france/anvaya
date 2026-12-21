@@ -76,6 +76,7 @@ const PAGES = {
   "aide.formules": ["/aide/formules", "Formules de calcul"],
   "aide.support": ["/aide/support", "Support"],
   "aide.a-propos": ["/a-propos", "Informations"],
+  "aide.conformite": ["/conformite", "Conformité"],
 };
 
 /** Ce que propose « + Nouveau », dans l'ordre. */
@@ -164,6 +165,9 @@ export default async function (page, { verifier, capture }) {
     );
   }
 
+  // « Conformité » est la dernière entrée : on revient sur « Informations ».
+  await page.aller("/a-propos");
+  await page.attendre(`document.querySelector('app-a-propos')`);
   const aPropos = await page.texte("app-a-propos");
   verifier("Informations : GPL v3 et crédit OpenConcerto", aPropos.includes("GPL-3.0-only") && aPropos.includes("OpenConcerto"));
 

@@ -319,6 +319,7 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                     <select class="input" data-reglage="adresse" [value]="reglages().adresse" (change)="regler('adresse', valeur($event))">
                       <option value="droite" i18n="Position de la fenêtre d'enveloppe">À droite</option>
                       <option value="gauche" i18n="Position de la fenêtre d'enveloppe">À gauche (logo au-dessus, entreprise à droite)</option>
+                      <option value="face" i18n="Position de la fenêtre d'enveloppe">À droite, entreprise en face (même ligne)</option>
                     </select>
                   </label>
                   <div>

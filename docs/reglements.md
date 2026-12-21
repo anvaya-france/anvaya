@@ -7,7 +7,7 @@ This page explains how anvaya tracks what clients owe and what they pay (phase 6
 
 Reminders (6C, [relances.md](relances.md)) build on the same tables.
 
-Code: [`src-tauri/src/reglements/`](../src-tauri/src/reglements/) (Rust) and [`src/app/core/reglements/`](../src/app/core/reglements/) (TypeScript). Tables: migrations [`0024_reglements.sql`](../src-tauri/migrations/0024_reglements.sql) and [`0025_remises.sql`](../src-tauri/migrations/0025_remises.sql).
+Code: [`src-tauri/src/reglements/`](../src-tauri/src/reglements/) (Rust) and [`src/app/core/reglements/`](../src/app/core/reglements/) (TypeScript). Tables: migrations [`0024_reglements.sql`](../src-tauri/migrations/0024_reglements.sql), [`0025_remises.sql`](../src-tauri/migrations/0025_remises.sql) and [`0047_encaissements_inalterables.sql`](../src-tauri/migrations/0047_encaissements_inalterables.sql) (recorded payments can no longer change, see « Correcting a payment »).
 
 ## Nothing is written on an issued invoice
 
@@ -49,13 +49,15 @@ One row links a **credit** to a **debit** for an amount:
 - Left to pay on a due date = its amount − its matchings.
 - Free credit of a receipt or credit note = its amount − its matchings. It stays with the client.
 - Triggers refuse matching more than a due date, a receipt, a credit note or a refund holds, and matching two different clients.
-- `annulee_le` (step 6B) cancels a matching from a date (rejected cheque) without deleting it.
+- `annulee_le` (step 6B) cancels a matching from a date (rejected cheque) without deleting it; `annulation_enregistree_le` says when the cancellation was recorded.
+- A matching cancelled **at its own date or before** was never in force: it is a corrected allocation (a new allocation, a payment cancelled for error). It counts at no date, in no report, has no accounting entry and no VAT.
+- A matching is never deleted (trigger, migration 0047), nor its VAT split (`affectations_tva`).
 
 **Date of a matching:** the later of the two documents' dates. A deposit received before its invoice is matched at the invoice date.
 
 ## Receipts
 
-- Number: sequence `reglement_client` (`RG{AAAA}-{N:5}`, Préférences › Numérotation). A deleted receipt leaves a gap: receipts are not invoices.
+- Number: sequence `reglement_client` (`RG{AAAA}-{N:5}`, Préférences › Numérotation). A number is never reused: a cancelled receipt keeps its number.
 - Date: not in the future, not in a closed fiscal year (`parametres::exercices::verifier_ouvert`, shared with invoice issue).
 - Method: from `moyens_paiement`, active.
 - Bank: the receiving bank for transfers, cards and direct debits. None for cash (cash box, account 53) and none for a cheque until its deposit slip is validated, which sets it.
@@ -64,7 +66,27 @@ One row links a **credit** to a **debit** for an amount:
 
 **Matching on entry.** The form lists the client's open due dates, oldest first. « Répartir automatiquement » fills them in order, each up to its amount left (`repartirSurEcheances`). What is not matched stays as the client's credit.
 
-**Changing or deleting** is allowed while the receipt is not rejected, not on a validated deposit slip, and its date is not in a closed year. Changing replaces all its matchings in one transaction (refunds made from its credit stay). A deposited cheque keeps its details (triggers of migration 0025): only its matching to invoices can change. A receipt whose credit was partly refunded cannot be deleted or rejected before the refund is deleted. Every create, change, rejection and delete goes to the audit log (`entite = 'reglement'`).
+## Correcting a payment (anti-fraud compliance)
+
+A software that records payments from private customers must keep them unalterable (art. 286-I-3° bis of the CGI, BOI-TVA-DECLA-30-10-30 § 80 to § 120): a recorded payment is never changed nor deleted; a mistake is corrected by an operation in the other direction, with its reason, and the original stays readable. Since migration 0047 this holds for every receipt and refund, whatever the customer.
+
+**What was received never changes**: client, date, method, amount, number, references (cheque number, drawer, issuing bank), the receiving bank (a cheque's bank is set once, by its deposit slip), and the receipt it replaces. Triggers refuse any other change, and any delete, even in SQL.
+
+**What can still change**, with « Enregistrer la répartition » (`repartir_reglement`), while the receipt is not rejected or cancelled and its year is open (also for a deposited cheque):
+- its **allocation** to invoices (matchings, write-offs, overpayment): an unchanged part keeps its matching (and so its e-reporting and lettering); a removed part is cancelled at its own date (never in force), the new part is added;
+- its remark, the quote or order it is a deposit for, the « deposit after » date of a cheque not yet deposited.
+
+**« Corriger… »** (`corriger_reglement`): the receipt is cancelled (error, with the reason) and replaced, in the same transaction, by a new receipt with a new number that cites it (`remplace_id`, at most one replacement). Both stay in the list; each page links to the other. A correction that changes nothing is refused.
+
+**« Annuler… »** (`annuler_reglement`): for a receipt entered by mistake or twice. It needs a reason (500 characters at most). The receipt gets `nature_rejet = 'erreur'`, `date_rejet` = its own date (so it never counted), `motif_rejet` and `rejet_enregistre_le` (when); its matchings are cancelled at their own date; it leaves a draft deposit slip. It counts nowhere: not on statements, situations, aged balance, debtors, reminders, VAT on receipts; its accounting entry disappears (contra-entry if it was validated); an e-reporting already sent gets a negative payment dated the day of the correction.
+
+Refused: correcting or cancelling a **deposited cheque** (it was handed to the bank: reject it if unpaid; its allocation can still change); a receipt whose credit was partly **refunded** (cancel the refund first); a receipt dated in a closed year.
+
+**Rejection** stays for an unpaid receipt (below), now with a reason.
+
+A quote or order that received a deposit (even cancelled since) can no longer be deleted: the receipt keeps its link.
+
+Every create, allocation change, correction, cancellation and rejection goes to the audit log (`entite = 'reglement'`, `details.action` = `repartir`, `corriger`, `annuler`, `rejeter`, with the reason), shown in the page's history.
 
 ## Write-offs (écarts de règlement)
 
@@ -101,14 +123,14 @@ The printed slip: the company, the bank in the envelope window, the account cred
 
 ## Rejected payments (6B)
 
-« Rejeter (impayé) » records a rejection date (not before the receipt, not in the future, open year) and a reason. Its matchings (and write-offs) get `annulee_le` = that date: they are kept, but no longer count, so the invoices it settled are due again. It works after the deposit too (the bank returns the cheque). A rejection is final (trigger); the receipt then changes no more and has no payment receipt. A cheque still on a draft slip leaves it.
+« Rejeter (impayé) » records a rejection date (not before the receipt, not in the future, open year) and a reason (required). The receipt gets `nature_rejet = 'impaye'`. Its matchings (and write-offs) get `annulee_le` = that date: they are kept, but no longer count, so the invoices it settled are due again. It works after the deposit too (the bank returns the cheque). A rejection is final (trigger); the receipt then changes no more and has no payment receipt. A cheque still on a draft slip leaves it.
 
 ## Refunds (6B)
 
 A client's free credit (an issued credit note not used, a receipt not fully matched) can be refunded by cheque, transfer or cash (« Chèques d'avoir à décaisser », or « Rembourser… » on the credit note or in the client's « Compte » tab):
 - the refund is a `reglements_clients` row with `sens = 'remboursement'`, numbered from `remboursement_client` (`RB{AAAA}-{N:4}`);
 - it is matched to the credits it uses (credit = the receipt or credit note, debit = the refund); the amount must equal the credits chosen, each within its free credit;
-- deleting it (open year) makes the credit free again.
+- a refund made by mistake is cancelled (« Annuler… » in the row menu, reason required, open year, `annuler_remboursement`): it stays in the list as « Annulé », counts nowhere, its matchings are cancelled at their own date and the credit is free again. It is never deleted.
 
 « Chèques d'avoir » lists the refunds made.
 
@@ -190,18 +212,19 @@ No entry is generated in phase 6. The data above is enough to generate them late
 | Write-off, overpaid | 411 | 758 |
 | Refund | 411 + client code | 512 (53 for cash) |
 | Rejected payment | 411 + client code | 512 (5112 for a cheque not yet deposited) |
+| Receipt or refund cancelled for error | no entry (a validated entry gets its contra-entry) | |
 
 ## Screens
 
 Menu group « Trésorerie » ([menu.md](menu.md)):
 
 - Trésorerie › « Factures non payées » (`/factures-non-payees`): one row per open due date; tick the rows of one client, then « Encaisser la sélection ».
-- Trésorerie › « Encaissements » (`/encaissements`); « Enregistrer un règlement » (`/encaissements/nouveau`, also « + Nouveau › Règlement reçu »; `?client=&facture=`, `?client=&echeances=`, `?client=&document=` for a deposit).
+- Trésorerie › « Encaissements » (`/encaissements`, state column « Enregistré / Rejeté / Annulé », quick filters « En vigueur » by default, « Rejetés », « Annulés », « Tous »); « Enregistrer un règlement » (`/encaissements/nouveau`, also « + Nouveau › Règlement reçu »; `?client=&facture=`, `?client=&echeances=`, `?client=&document=` for a deposit).
 - Issued invoice: payment badge, « Déjà réglé / Reste à payer » under the totals, « Enregistrer un règlement », tab « Règlements ».
 - Issued credit note: tab « Règlements » (credit, matchings, « Imputer sur des factures… »).
 - Client: « Solde dû » card, tab « Compte » (with « Rembourser… » on each credit).
 - Trésorerie › « Chèques reçus » (`/cheques`), « Remises de chèques » (`/remises-cheques`; a new slip `/remises-cheques/nouvelle` from « Remettre en banque », the list's « Nouvelle remise » or « + Nouveau › Remise de chèques »), « Remboursements » (`/remboursements`, with « À rembourser » `/remboursements/a-faire`), « Banques ».
-- Receipt: « Reçu de paiement », « Rejeter (impayé)… », banners for a cheque on a slip.
+- Receipt: « Reçu de paiement », « Corriger… », « Rejeter (impayé)… », « Annuler… » (reason asked in the confirmation), « Enregistrer la répartition »; banners for a cheque on a slip, a rejected or cancelled receipt (with its reason and its replacement), a receipt that corrects another.
 - Invoice list: columns Paiement, Réglé, Reste à payer, Retard; quick filters « Non payées », « En retard », « Payées ».
 - Trésorerie › « Relevé de compte » (`/releve-client`, `?client=&mode=situation&du=&au=`): client, « Relevé de compte » or « Situation de compte », period, « Aperçu et impression », « Envoyer par email ». Also the « Relevé » button of the client tab « Compte ».
 - Trésorerie › « Débiteurs » (`/debiteurs`): date, row actions statement, « Enregistrer un règlement », « Relancer ».
@@ -209,6 +232,6 @@ Menu group « Trésorerie » ([menu.md](menu.md)):
 
 ## Checks
 
-- `cargo test reglements` and `cargo test db::` (migration of a database issued before phase 6).
+- `cargo test reglements` and `cargo test db::` (migration of a database issued before phase 6); `repartir_sans_toucher_a_ce_qui_a_ete_recu`, `corriger_un_reglement_l_annule_et_le_remplace` (triggers, statements, audit), `pdp::tests::paiement_declare_puis_annule_regularise_le_jour_de_la_correction`.
 - `npm test` (`reglements.logique.spec.ts`).
 - e2e scenarios `76-reglements` (6A and 6B) and `79-releves-balance` (6D).

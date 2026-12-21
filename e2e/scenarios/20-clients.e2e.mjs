@@ -1,4 +1,6 @@
-// Création des 5 types de client, erreurs de saisie, catégorie d'autoliquidation et doublon de SIRET.
+// Création des 5 types de client, erreurs de saisie, catégorie d'autoliquidation et doublon de SIRET ;
+// champs d'identité selon le pays d'établissement (docs/tiers.md), sans enregistrer : les
+// scénarios suivants comptent les clients.
 import { pause } from "../cdp.mjs";
 
 /** Ordre des cartes « Type de client » dans le formulaire. */
@@ -111,4 +113,41 @@ export default async function (page, { verifier, capture }) {
     r.erreurs.join(" | "),
   );
   await capture("doublon");
+
+  // Entreprise roumaine : pays choisi par recherche, CUI à la place du SIRET, forme en texte libre.
+  await ouvrirFormulaire(page);
+  await choisirType(page, "entreprise");
+  verifier("pays d'établissement : la France par défaut", (await page.js(`document.querySelector('#pays').value`)) === "France");
+  await page.saisir("#pays", "roum");
+  await pause(200);
+  const roumaine = await page.js(`(() => {
+    const id = document.querySelector('#identifiantEntreprise');
+    return {
+      pays: document.querySelector('#pays').value,
+      siret: !!document.querySelector('#siret'),
+      identifiant: !!id,
+      aide: id?.closest('app-champ')?.querySelector('.champ-aide')?.textContent.trim() ?? null,
+      forme: document.querySelector('#formeJuridique')?.tagName,
+      adresse: document.querySelector('[data-pays-adresse]')?.textContent.trim(),
+    };
+  })()`);
+  verifier(
+    "Roumanie : CUI à la place du SIRET, forme en texte libre",
+    roumaine.pays === "Roumanie" && !roumaine.siret && roumaine.identifiant && roumaine.aide?.includes("CUI") && roumaine.forme === "INPUT" && roumaine.adresse === "Roumanie",
+    JSON.stringify(roumaine),
+  );
+  await page.saisir("#raisonSociale", "Exemple Tehnic SRL");
+  await page.saisir("#formeJuridique", "SRL");
+  await page.saisir("#identifiantEntreprise", "J40/1234/2020");
+  await page.saisir("#tvaIntracom", "BE0123456749");
+  await pause(200);
+  verifier("TVA d'un autre pays signalée", (await page.texte("#tvaIntracom ~ .champ-aide"))?.includes("(BE)"));
+  await capture("client-roumain");
+  // Retour en France : le SIRET revient, la forme se choisit dans la liste.
+  await page.saisir("#pays", "France");
+  await pause(200);
+  verifier(
+    "France : SIRET et liste des formes",
+    await page.js(`!!document.querySelector('#siret') && !document.querySelector('#identifiantEntreprise') && document.querySelector('#formeJuridique').tagName === 'SELECT'`),
+  );
 }

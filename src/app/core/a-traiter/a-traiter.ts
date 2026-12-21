@@ -30,6 +30,8 @@ export interface SourcesATraiter {
   refusPlateforme: number | null;
   /** Devis en attente dont la validité est dépassée. */
   devisExpires: number | null;
+  /** Exercices terminés, avec des ventes ou des encaissements, sans archive fiscale. */
+  exercicesSansArchive?: number | null;
   /** Libellés des mentions légales absentes de la fiche entreprise. */
   mentionsManquantes: string[];
   /** Version d'anvaya disponible au téléchargement, s'il y en a une. */
@@ -108,6 +110,17 @@ export function elementsATraiter(s: SourcesATraiter): ElementATraiter[] {
     }),
     detail: $localize`Validité dépassée : relancez le client ou classez le devis.`,
     lien: "/devis",
+  }));
+  si(s.exercicesSansArchive ?? null, (n) => ({
+    id: "archives-fiscales",
+    icone: "archive",
+    urgent: false,
+    texte: selonNombre(n, {
+      one: $localize`${n}:nombre: exercice terminé sans archive fiscale`,
+      other: $localize`${n}:nombre: exercices terminés sans archive fiscale`,
+    }),
+    detail: $localize`La loi anti-fraude demande au moins une archive par exercice (Aide › Conformité).`,
+    lien: "/conformite",
   }));
   if (s.miseAJour) {
     elements.push({

@@ -42,6 +42,9 @@ pub struct SaisieAssistant {
     pub date_debut_exercice: String,
     pub date_fin_exercice: String,
     pub banque: Option<Banque>,
+    /// Horodatage du journal chez un tiers (conformité, étape F7) : la case de l'assistant.
+    #[serde(default)]
+    pub horodatage: Option<bool>,
 }
 
 pub fn etat(conn: &Connection) -> Resultat<EtatConfiguration> {
@@ -66,6 +69,7 @@ pub fn etat(conn: &Connection) -> Resultat<EtatConfiguration> {
 /// Enregistre l'entreprise, l'exercice et la banque éventuelle en une seule transaction.
 pub fn terminer(conn: &mut Connection, saisie: SaisieAssistant) -> Resultat<EtatConfiguration> {
     let tx = conn.transaction()?;
+    let horodatage = saisie.horodatage;
     let metier = saisie.societe.metier.as_deref().and_then(metier_de).filter(|_| saisie.societe.travaux());
     societe::enregistrer_dans(&tx, saisie.societe, Some(true))?;
     // Le texte type de gestion des déchets du métier, si les préférences n'en ont pas encore.
@@ -78,6 +82,9 @@ pub fn terminer(conn: &mut Connection, saisie: SaisieAssistant) -> Resultat<Etat
     exercices::modifier_dans(&tx, exercice.id, &saisie.date_debut_exercice, &saisie.date_fin_exercice)?;
     if let Some(banque) = saisie.banque.filter(|b| !b.nom.trim().is_empty()) {
         banques::enregistrer_dans(&tx, Banque { par_defaut: true, ..banque }, true)?;
+    }
+    if let Some(actif) = horodatage {
+        crate::conformite::horodatage::definir(&tx, actif, "assistant", None)?;
     }
     tx.commit()?;
     // Le texte type de gestion des déchets a sa traduction standard, comme à l'ouverture.
@@ -135,6 +142,7 @@ mod tests {
                 actif: true,
                 format_sepa: "pain.001.001.09".into(),
             }),
+            horodatage: None,
         }
     }
 

@@ -103,6 +103,8 @@
           <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 text-sm">
             <dt class="text-zinc-500" i18n="Type de client">Type</dt>
             <dd class="text-zinc-900">{{ info()!.label }}</dd>
+            <dt class="text-zinc-500" i18n>Pays d'établissement</dt>
+            <dd class="text-zinc-900" data-fiche="pays">{{ nomPays(f.pays) }}</dd>
             @if (f.formeJuridique) {
               @if (f.type === "collectivite") {
                 <dt class="text-zinc-500" i18n>Type de collectivité</dt>
@@ -114,6 +116,10 @@
             @if (f.siret) {
               <dt class="text-zinc-500">SIRET</dt>
               <dd class="font-mono text-zinc-900">{{ f.siret }}</dd>
+            }
+            @if (f.identifiantEntreprise) {
+              <dt class="text-zinc-500" i18n>N° d'identification</dt>
+              <dd class="font-mono text-zinc-900" data-fiche="identifiant">{{ f.identifiantEntreprise }}</dd>
             }
             @if (f.tvaIntracom) {
               <dt class="text-zinc-500" i18n>N° de TVA</dt>

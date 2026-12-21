@@ -93,9 +93,9 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
   {
     id: "gdrive_sauvegarde",
     motsCles: {
-      fr: ["google drive", "gdrive", "drive", "sauvegarde", "backup", "restaurer", "restauration", "copie de securite", "cle usb"], // i18n-ignorer
-      "en-GB": ["google drive", "gdrive", "drive", "backup", "back up", "restore", "restoring", "usb stick", "usb key", "usb", "off-site", "offsite", "copy of my data", "in the backup", "the backup", "backup file"],
-      "es-ES": ["google drive", "gdrive", "drive", "copia de seguridad", "copias de seguridad", "respaldo", "backup", "restaurar", "restauracion", "memoria usb", "pendrive", "usb", "copia externa"], // i18n-ignorer
+      fr: ["google drive", "gdrive", "drive", "sauvegarde", "backup", "restaurer", "restauration", "copie de securite", "cle usb", "ftp", "ftps", "sftp", "serveur du comptable", "nas"], // i18n-ignorer
+      "en-GB": ["google drive", "gdrive", "drive", "backup", "back up", "restore", "restoring", "usb stick", "usb key", "usb", "off-site", "offsite", "copy of my data", "in the backup", "the backup", "backup file", "ftp", "ftps", "sftp", "accountant's server", "nas"],
+      "es-ES": ["google drive", "gdrive", "drive", "copia de seguridad", "copias de seguridad", "respaldo", "backup", "restaurar", "restauracion", "memoria usb", "pendrive", "usb", "copia externa", "ftp", "ftps", "sftp", "servidor del asesor", "nas"], // i18n-ignorer
     },
     titre: $localize`Sauvegardes locales & Google Drive`,
     route: "/sauvegarde",
@@ -103,6 +103,7 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
       $localize`Dans **Paramètres › Sauvegarde**, vous maîtrisez 100 % de vos données (\`anvaya.db\`) :`,
       $localize`- **Sauvegardes locales** automatiques (au démarrage, à la fermeture, avant chaque migration ou import) et manuelles vers clé USB / NAS.`,
       $localize`- **Sauvegarde hors site Google Drive** (optionnelle, OAuth 2.0 PKCE) : copie directe dans votre propre dossier \`anvaya - Sauvegardes\` sans serveur intermédiaire.`,
+      $localize`- **Serveurs FTPS et SFTP** (le vôtre, ou celui de votre expert-comptable) : vos sauvegardes y partent toujours chiffrées, et vos archives fiscales telles quelles. Le serveur est reconnu par son empreinte, confirmée à la première connexion.`,
       $localize`- Aucun secret (SMTP, Outlook, Super PDP, Gemini) n'est inclus dans le fichier sauvegardé.`,
     ].join("\n"),
     explicationNavigation: $localize`Voici l'écran Sauvegarde : sauvegardes locales en haut, sauvegarde hors site Google Drive juste en dessous.`,
@@ -188,8 +189,48 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
       $localize`- Indiquez la date, le moyen (virement, chèque, carte, espèces) et le montant reçu : il est **réparti automatiquement** sur les factures les plus anciennes du client ; vous pouvez corriger chaque montant.`,
       $localize`- Quelques centimes de différence ? Cochez **Écart** pour solder la facture (seuil dans **Préférences › Règlements**). Ce qui n'est affecté à aucune facture reste **au crédit du client**.`,
       $localize`- **Trésorerie › Clients › Factures non payées** liste tout ce qui reste dû ; cochez les factures d'un client puis **Encaisser la sélection**.`,
+      $localize`- Une erreur ? Un règlement enregistré ne se modifie plus : ouvrez-le, puis **Corriger…** ou **Annuler…** (voir « Corriger ou annuler un règlement »).`,
     ].join("\n"),
     explicationNavigation: $localize`Ce formulaire enregistre un règlement et le répartit sur les factures du client.`,
+  },
+  {
+    id: "corriger_reglement",
+    motsCles: {
+      fr: ["corriger un reglement", "annuler un reglement", "supprimer un reglement", "modifier un reglement", "erreur de saisie", "reglement en double", "mauvais montant", "mauvais client", "annuler un remboursement", "supprimer un remboursement"], // i18n-ignorer
+      "en-GB": ["correct a payment", "cancel a payment", "delete a payment", "edit a payment", "change a payment", "payment entered twice", "wrong amount", "wrong customer", "entered by mistake", "cancel a refund", "delete a refund"],
+      "es-ES": ["corregir un cobro", "anular un cobro", "borrar un cobro", "eliminar un cobro", "modificar un cobro", "cobro duplicado", "importe equivocado", "cliente equivocado", "error de introduccion", "anular un reembolso", "borrar un reembolso"], // i18n-ignorer
+    },
+    titre: $localize`Corriger ou annuler un règlement`,
+    route: "/encaissements",
+    reponse: [
+      $localize`Un règlement enregistré ne se modifie ni ne se supprime (loi anti-fraude) : une erreur se corrige en l'annulant, avec un motif. Ouvrez le règlement depuis **Trésorerie › Clients › Encaissements** :`,
+      $localize`- **Corriger…** : saisissez le bon montant, la bonne date ou le bon client et le motif ; le règlement est **annulé et remplacé** par un nouveau, avec un nouveau numéro. Les deux restent dans la liste.`,
+      $localize`- **Annuler…** : pour un règlement saisi par erreur ou en double ; il ne compte plus nulle part et les factures qu'il réglait redeviennent dues.`,
+      $localize`- **Rejeter (impayé)…** : pour un chèque sans provision ou un prélèvement refusé ; le règlement compte jusqu'à la date du rejet.`,
+      $localize`- Seule la **répartition sur les factures** se change directement (« Enregistrer la répartition »), même pour un chèque remis en banque.`,
+      $localize`- Un remboursement fait par erreur s'annule de même, depuis **Trésorerie › Banque › Remboursements** (menu de la ligne, **Annuler…**).`,
+    ].join("\n"),
+    explicationNavigation: $localize`Cette liste montre les règlements reçus ; ouvrez-en un pour le corriger ou l'annuler.`,
+  },
+  {
+    id: "conformite",
+    motsCles: {
+      fr: ["conformite", "anti-fraude", "antifraude", "loi anti-fraude", "journal scelle", "inalterabilite", "nf525", "certification", "attestation", "controle fiscal", "article 286", "operateur"], // i18n-ignorer
+      "en-GB": ["compliance", "anti-fraud", "antifraud", "sealed log", "sealed journal", "tamper", "tampering", "nf525", "certification", "attestation", "tax inspection", "tax audit", "article 286", "operator name"],
+      "es-ES": ["conformidad", "antifraude", "ley antifraude", "registro sellado", "diario sellado", "inalterabilidad", "nf525", "certificacion", "certificado", "inspeccion fiscal", "articulo 286", "nombre del operador"], // i18n-ignorer
+    },
+    titre: $localize`Conformité anti-fraude et journal scellé`,
+    route: "/conformite",
+    reponse: [
+      $localize`La loi anti-fraude (article 286 du CGI) demande que les ventes et les encaissements ne puissent être ni modifiés ni supprimés sans trace :`,
+      $localize`- Chaque facture, avoir, règlement, annulation, rejet et chaque réglage qui touche les montants est inscrit dans un **journal scellé** : chaîné, signé, avec l'opérateur et l'ordinateur.`,
+      $localize`- **Aide › Conformité** montre le journal, les totaux depuis le début et l'état de la chaîne ; **Vérifier maintenant** compare aussi chaque pièce à ce qui a été scellé. C'est l'écran à montrer lors d'un contrôle.`,
+      $localize`- Indiquez sur ce même écran le **nom de l'opérateur** de cet ordinateur.`,
+      $localize`- Au moins une fois par exercice, générez l'**archive fiscale** (un fichier ZIP signé) et gardez-la six ans hors de cet ordinateur. Les **totaux d'une période** et le **rapport de vérification** s'impriment au même endroit.`,
+      $localize`- **Horodatage chez un tiers** (facultatif, actif par défaut) : chaque mois et à chaque archive fiscale, l'empreinte du journal (aucune donnée de vente ni de client) part chez FreeTSA et OpenTimestamps, qui en prouvent la date. Il se coupe sur ce même écran.`,
+      $localize`- anvaya n'a pas encore d'attestation de l'éditeur : elle arrivera avec la version 1.0.0.`,
+    ].join("\n"),
+    explicationNavigation: $localize`Cet écran montre le journal scellé des ventes et des encaissements, et sa vérification.`,
   },
   {
     id: "relances",
@@ -261,9 +302,9 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
   {
     id: "client",
     motsCles: {
-      fr: ["client", "creer un client", "nouveau client", "siret", "tva client", "particulier", "professionnel", "entreprise"], // i18n-ignorer
-      "en-GB": ["customer", "new customer", "create a customer", "add a customer", "customer record", "client", "siret", "customer vat", "individual", "business customer", "trade customer", "private customer", "the siret", "siret number"],
-      "es-ES": ["cliente", "nuevo cliente", "crear un cliente", "alta de cliente", "dar de alta un cliente", "ficha de cliente", "siret", "nif del cliente", "cif del cliente", "particular", "empresa", "cliente profesional", "el siret", "numero siret"], // i18n-ignorer
+      fr: ["client", "creer un client", "nouveau client", "siret", "tva client", "particulier", "professionnel", "entreprise", "client etranger", "pays du client", "cui", "srl"], // i18n-ignorer
+      "en-GB": ["customer", "new customer", "create a customer", "add a customer", "customer record", "client", "siret", "customer vat", "individual", "business customer", "trade customer", "private customer", "the siret", "siret number", "foreign customer", "customer country"],
+      "es-ES": ["cliente", "nuevo cliente", "crear un cliente", "alta de cliente", "dar de alta un cliente", "ficha de cliente", "siret", "nif del cliente", "cif del cliente", "particular", "empresa", "cliente profesional", "el siret", "numero siret", "cliente extranjero", "pais del cliente"], // i18n-ignorer
     },
     titre: $localize`Créer un nouveau client`,
     route: "/clients/nouveau",
@@ -271,6 +312,7 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
       $localize`Pour créer un client, ouvrez **+ Nouveau › Client** (en haut du menu) :`,
       $localize`- Choisissez le type (**Particulier**, **Entreprise**, **Collectivité**, **Association**, **Copropriété**).`,
       $localize`- Renseignez le **SIRET** (indispensable pour le routage Factur-X / Super PDP \`0225:SIREN\` en B2B), l'adresse avec autocomplétion BAN et les conditions de paiement.`,
+      $localize`- Client établi hors de France : choisissez son **pays d'établissement** (tapez « roum », « Romania » ou « RO ») ; le SIRET laisse alors place au **numéro d'identification** de son pays (CUI en Roumanie, KBO / BCE en Belgique…) et la forme juridique se saisit en toutes lettres (SRL, GmbH).`,
     ].join("\n"),
     explicationNavigation: $localize`Voici le formulaire Nouveau client : commencez par choisir le type de client puis sa raison sociale ou son nom.`,
   },

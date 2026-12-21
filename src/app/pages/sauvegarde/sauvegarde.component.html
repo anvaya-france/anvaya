@@ -462,7 +462,7 @@
               </div>
               <p class="max-w-2xl text-xs leading-relaxed text-zinc-500" i18n>
                 La copie est chiffrée sur votre PC au format libre <code class="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px] text-zinc-700">age</code>
-                avant l'envoi sur Google Drive : ni Google ni aucun tiers ne peut lire vos clients, devis ou factures.
+                avant l'envoi sur Google Drive et vers vos serveurs FTPS ou SFTP : aucun tiers ne peut lire vos clients, devis ou factures.
                 La phrase secrète est stockée uniquement dans le coffre Windows de ce poste.
               </p>
             </div>
@@ -662,4 +662,113 @@
       }
     </div>
   </app-section-formulaire>
+
+  <hr class="border-zinc-200" />
+
+  <!-- Destinations hors site : serveurs FTPS et SFTP (docs/sauvegarde.md) -->
+  <app-section-formulaire
+    titre="Serveurs FTPS et SFTP"
+    i18n-titre="Titre de la section des destinations hors site FTPS et SFTP"
+    description="Déposez vos sauvegardes (toujours chiffrées, avec la phrase secrète ci-dessus) et vos archives fiscales sur votre propre serveur, ou sur celui de votre expert-comptable. Les mots de passe restent dans le coffre Windows ; le serveur est reconnu par son empreinte."
+    i18n-description="Description de la section des destinations hors site"
+  >
+    <div class="space-y-4" data-sauvegarde="destinations">
+      @for (d of destinations(); track d.id) {
+        <div class="card p-5" [attr.data-destination-id]="d.id">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-zinc-900">
+                {{ d.nom }}
+                <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 uppercase">{{ d.protocole }}</span>
+                @if (!d.actif) {
+                  <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500" i18n="Destination désactivée">Désactivée</span>
+                }
+              </p>
+              <p class="font-mono text-xs break-all text-zinc-500">{{ d.utilisateur }}&#64;{{ d.hote }}:{{ d.port }}{{ d.dossier || "/" }}</p>
+              <p class="text-xs text-zinc-600">
+                @if (d.sauvegardes && d.archives) {
+                  <ng-container i18n="Ce qui part vers une destination">Sauvegardes (chiffrées) et archives fiscales</ng-container>
+                } @else if (d.sauvegardes) {
+                  <ng-container i18n="Ce qui part vers une destination">Sauvegardes (chiffrées)</ng-container>
+                } @else {
+                  <ng-container i18n="Ce qui part vers une destination">Archives fiscales</ng-container>
+                }
+                ·
+                @if (d.derniereSynchro) {
+                  <ng-container i18n="Date du dernier envoi vers une destination">Dernier envoi : {{ d.derniereSynchro | dateApp: "longueJourHeure" // i18n(ph="date") }}</ng-container>
+                } @else {
+                  <ng-container i18n="Aucun envoi vers une destination">Aucun envoi pour le moment</ng-container>
+                }
+                @if (d.enAttente.length) {
+                  · <ng-container i18n="Nombre de fichiers en attente d'envoi">Fichiers en attente d'envoi : {{ d.enAttente.length // i18n(ph="nombre") }}</ng-container>
+                }
+              </p>
+              @if (!d.empreinteServeur && d.protocole === "sftp") {
+                <p class="text-xs text-amber-800" data-destination="empreinte-a-confirmer" i18n="Empreinte du serveur jamais confirmée">Empreinte du serveur à confirmer : ouvrez « Modifier », puis « Tester la connexion ».</p>
+              }
+              @if (d.derniereErreur) {
+                <p class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" data-destination="derniere-erreur">{{ d.derniereErreur }}</p>
+              }
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary text-xs" data-action="envoyer-destination" [disabled]="destinationOccupee()" (click)="envoyerDestination(d)">
+                <app-icon name="cloud-upload" class="size-3.5" />
+                <ng-container i18n="Bouton qui envoie vers une destination hors site">Envoyer maintenant</ng-container>
+              </button>
+              @if (d.sauvegardes) {
+                <button type="button" class="btn btn-secondary text-xs" data-action="lister-destination" [disabled]="destinationOccupee()" (click)="listerDistantes(d)" i18n="Bouton qui liste les sauvegardes d'une destination">Restaurer depuis…</button>
+              }
+              <button type="button" class="btn btn-secondary text-xs" data-action="modifier-destination" (click)="ouvrirDestination(d)" i18n="Bouton qui modifie une destination">Modifier</button>
+              <button type="button" class="btn btn-secondary text-xs text-rose-700 hover:bg-rose-50" data-action="supprimer-destination" (click)="supprimerDestination(d)" i18n="Bouton qui retire une destination">Retirer</button>
+            </div>
+          </div>
+          @if (distantes()?.id === d.id) {
+            <div class="mt-4 overflow-x-auto rounded-lg border border-zinc-200">
+              @if (distantes()!.liste.length === 0) {
+                <p class="px-4 py-6 text-center text-sm text-zinc-500" i18n="Aucune sauvegarde sur la destination">Aucune sauvegarde sur ce serveur pour le moment.</p>
+              } @else {
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th i18n="Colonne">Date</th>
+                      <th i18n="Colonne">Fichier</th>
+                      <th i18n="Colonne">Taille</th>
+                      <th class="text-right" i18n="Colonne">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (f of distantes()!.liste; track f.nom) {
+                      <tr>
+                        <td>{{ f.date ? (f.date | dateApp: "moyenneHeure") : "-" }}</td>
+                        <td class="font-mono text-xs text-zinc-800">{{ f.nom }}</td>
+                        <td>{{ tailleLisible(f.taille) }}</td>
+                        <td class="text-right">
+                          <button type="button" class="btn btn-secondary text-xs" data-action="restaurer-destination" [disabled]="destinationOccupee()" (click)="restaurerDepuisDestination(d, f.nom)" i18n="Bouton qui restaure une sauvegarde">Restaurer</button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="rounded-lg border border-dashed border-zinc-200 bg-zinc-50/70 px-4 py-6 text-center text-sm text-zinc-500" i18n="Aucune destination FTPS ou SFTP">Aucun serveur FTPS ou SFTP pour le moment.</p>
+      }
+      <button type="button" class="btn btn-secondary" data-action="ajouter-destination" (click)="ouvrirDestination(null)">
+        <app-icon name="plus" class="size-4" />
+        <ng-container i18n="Bouton qui ajoute une destination FTPS ou SFTP">Ajouter un serveur…</ng-container>
+      </button>
+    </div>
+  </app-section-formulaire>
 </div>
+
+@if (dialogueDestination(); as dd) {
+  <app-dialogue-destination
+    [existante]="dd.existante"
+    [phrasePresente]="!!gdrive()?.cleChiffrementEnregistree"
+    (fermer)="dialogueDestination.set(null)"
+    (enregistree)="dialogueDestination.set(null); chargerDestinations()"
+  />
+}

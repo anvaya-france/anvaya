@@ -8,7 +8,7 @@ import { RemboursementResume } from "../../core/reglements/reglements.model";
 import { ReglementsService } from "../../core/reglements/reglements.service";
 import { IconComponent } from "../../shared/icon.component";
 import { ListeComponent } from "../../shared/liste/liste.component";
-import { ActionsLigneDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
+import { ActionsLigneDirective, CelluleDirective, ListeVideDirective } from "../../shared/liste/liste.directives";
 import { ColonneListe, FiltreRapide } from "../../shared/liste/liste.types";
 import { PageHeaderComponent } from "../../shared/page-header.component";
 import { ConfirmationService } from "../../shared/ui/confirmation";
@@ -22,7 +22,7 @@ import { NotificationService } from "../../shared/ui/notifications";
 @Component({
   selector: "app-remboursements",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, PageHeaderComponent, ListeComponent, ActionsLigneDirective, ListeVideDirective],
+  imports: [RouterLink, CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, PageHeaderComponent, ListeComponent, ActionsLigneDirective, CelluleDirective, ListeVideDirective],
   template: `
     <app-page-header
       title="Remboursements"
@@ -51,6 +51,14 @@ import { NotificationService } from "../../shared/ui/notifications";
       [filtresRapides]="filtres"
       [chargement]="chargement()"
     >
+      <ng-template appCellule="etat" let-r>
+        @if (r.annule) {
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-zinc-700 ring-1 ring-zinc-500/20 ring-inset" [title]="r.motifAnnulation ?? ''" data-etat-remboursement="annule">
+            <span class="size-1.5 rounded-full bg-zinc-400"></span>
+            <ng-container i18n="accord avec « remboursement »|État d'un remboursement saisi par erreur">Annulé</ng-container>
+          </span>
+        }
+      </ng-template>
       <ng-template appActionsLigne let-r>
         @if (r.modifiable) {
           <button type="button" class="btn-icon" [attr.aria-label]="textes.actionsPour(r.numero)" [cdkMenuTriggerFor]="menu" [cdkMenuTriggerData]="{ $implicit: r }">
@@ -71,8 +79,8 @@ import { NotificationService } from "../../shared/ui/notifications";
 
     <ng-template #menu let-r>
       <div cdkMenu class="menu">
-        <button cdkMenuItem class="menu-item text-rose-700" data-action="supprimer" (cdkMenuItemTriggered)="supprimer(r)">
-          <app-icon name="trash" class="size-4 text-rose-400" /> <ng-container i18n="Entrée du menu d'une ligne">Supprimer</ng-container>
+        <button cdkMenuItem class="menu-item text-rose-700" data-action="annuler-remboursement" (cdkMenuItemTriggered)="annuler(r)">
+          <app-icon name="x" class="size-4 text-rose-400" /> <ng-container i18n="Entrée du menu d'une ligne, annule un remboursement saisi par erreur">Annuler…</ng-container>
         </button>
       </div>
     </ng-template>
@@ -101,12 +109,23 @@ export class RemboursementsComponent {
     { id: "reference", libelle: $localize`:Colonne:Référence`, valeur: (r) => r.reference, largeur: "w-32" },
     { id: "banque", libelle: $localize`:Colonne:Banque`, valeur: (r) => r.banque, visible: false },
     { id: "montant", libelle: $localize`:Colonne:Montant`, type: "montant", valeur: (r) => euros(r.montant), total: true, largeur: "w-32" },
+    {
+      id: "etat",
+      libelle: $localize`:Colonne:État`,
+      type: "statut",
+      valeur: (r) => (r.annule ? "annule" : null),
+      texte: (r) => (r.annule ? this.annule : ""),
+      largeur: "w-28",
+    },
   ];
+  private readonly annule = $localize`:accord avec « remboursement »|État d'un remboursement saisi par erreur:Annulé`;
 
   protected readonly filtres: FiltreRapide<RemboursementResume>[] = [
+    { id: "valables", libelle: $localize`:accord avec « remboursement »|Filtre, remboursements non annulés:En vigueur`, filtre: (r) => !r.annule },
+    { id: "cheques", libelle: $localize`:avoir (document)|Filtre, remboursements par chèque:Chèques d'avoir`, filtre: (r) => r.moyen === "cheque" && !r.annule },
+    { id: "virements", libelle: $localize`:Filtre, remboursements par virement:Virements`, filtre: (r) => r.moyen === "virement" && !r.annule },
+    { id: "annules", libelle: $localize`:accord avec « remboursement »|Filtre, remboursements annulés:Annulés`, filtre: (r) => r.annule },
     { id: "tous", libelle: $localize`:accord avec « remboursement »|Filtre qui montre tous les remboursements:Tous`, filtre: () => true },
-    { id: "cheques", libelle: $localize`:avoir (document)|Filtre, remboursements par chèque:Chèques d'avoir`, filtre: (r) => r.moyen === "cheque" },
-    { id: "virements", libelle: $localize`:Filtre, remboursements par virement:Virements`, filtre: (r) => r.moyen === "virement" },
   ];
 
   constructor() {
@@ -129,17 +148,19 @@ export class RemboursementsComponent {
     }
   }
 
-  protected async supprimer(r: RemboursementResume): Promise<void> {
-    const ok = await this.confirmation.confirmer({
-      titre: $localize`Supprimer le remboursement ${r.numero}:numero: ?`,
-      message: $localize`Le crédit de ${r.clientNom}:client: redevient libre. Son numéro ne sera pas réattribué.`,
-      libelleConfirmer: $localize`:Bouton qui confirme une suppression:Supprimer`,
+  protected async annuler(r: RemboursementResume): Promise<void> {
+    const motif = await this.confirmation.demanderMotif({
+      titre: $localize`Annuler le remboursement ${r.numero}:numero: ?`,
+      message: $localize`Pour un remboursement saisi par erreur : il reste dans la liste, ne compte plus, et le crédit de ${r.clientNom}:client: redevient libre. Son numéro n'est pas réattribué.`,
+      libelleConfirmer: $localize`:Bouton qui confirme l'annulation d'un remboursement:Annuler le remboursement`,
+      libelleAnnuler: $localize`:Bouton qui renonce à une annulation:Garder`,
       danger: true,
+      motif: { libelle: $localize`:Champ, motif de l'annulation:Motif`, placeholder: $localize`:Exemple de motif d'annulation d'un remboursement:ex. Chèque jamais envoyé` },
     });
-    if (!ok) return;
+    if (motif === null) return;
     try {
-      await this.service.supprimerRemboursement(r.id);
-      this.notifications.succes($localize`Remboursement ${r.numero}:numero: supprimé.`);
+      await this.service.annulerRemboursement(r.id, motif);
+      this.notifications.succes($localize`Remboursement ${r.numero}:numero: annulé : le crédit est de nouveau libre.`);
       await this.charger();
     } catch (e) {
       this.notifications.erreur(versErreurApp(e).message);
