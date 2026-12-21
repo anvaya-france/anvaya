@@ -2,7 +2,8 @@
 
 Ce modèle suit le modèle officiel de l'administration, **BOI-LETTRE-000242 en vigueur depuis le
 25/03/2026** (https://bofip.impots.gouv.fr/bofip/10692-PGP.html/identifiant%3DBOI-LETTRE-000242-20260325).
-Il sera complété et signé **à la sortie de la version 1.0.0**. **Ne pas le signer avant.**
+Il est complété pour la **version 1.0.0** (mise sur le marché et signature le 22/12/2026). **Ne
+signer que le PDF imprimé depuis le commit de la version candidate.**
 
 **Le document à signer est celui qu'imprime anvaya** (Aide › Conformité › bouton « Attestation »,
 `conformite::impression::pdf_attestation`, gabarit `src-tauri/modeles/attestation.typ`),
@@ -63,7 +64,7 @@ Je soussigné, **GACHE Andrei**, personne physique, éditeur du logiciel **anvay
 (logiciel libre de gestion commerciale et de facturation, publié sous licence GNU GPL v3, code
 source : https://github.com/anvaya-france/anvaya ; build officiel publié par l'éditeur, empreintes
 SHA-256 des installeurs publiées avec chaque version), atteste que les fonctionnalités de caisse de
-ce logiciel, mis sur le marché à compter du **[DATE]**, dans sa version n° **1.0.0**, satisfont aux
+ce logiciel, mis sur le marché à compter du **22/12/2026**, dans sa version n° **1.0.0**, satisfont aux
 conditions d'inaltérabilité, de sécurisation, de conservation et d'archivage des données en vue du
 contrôle de l'administration fiscale, prévues au 3° bis du I de l'article 286 du code général des
 impôts.
@@ -117,7 +118,7 @@ logiciel s'entendent au sens du III-A § 340 du BOI-TVA-DECLA-30-10-30.
    - les versions de développement ;
    - toute version dont l'installeur ne correspond pas à l'empreinte SHA-256 publiée par l'éditeur.
 
-Fait à **Nantes**, le **[DATE]**,
+Fait à **Nantes**, le **22/12/2026**,
 
 Signature de l'éditeur du logiciel :
 

@@ -228,7 +228,7 @@ export const GUIDES_LOCAUX: readonly GuideLocal[] = [
       $localize`- Indiquez sur ce même écran le **nom de l'opérateur** de cet ordinateur.`,
       $localize`- Au moins une fois par exercice, générez l'**archive fiscale** (un fichier ZIP signé) et gardez-la six ans hors de cet ordinateur. Les **totaux d'une période** et le **rapport de vérification** s'impriment au même endroit.`,
       $localize`- **Horodatage chez un tiers** (facultatif, actif par défaut) : chaque mois et à chaque archive fiscale, l'empreinte du journal (aucune donnée de vente ni de client) part chez FreeTSA et OpenTimestamps, qui en prouvent la date. Il se coupe sur ce même écran.`,
-      $localize`- anvaya n'a pas encore d'attestation de l'éditeur : elle arrivera avec la version 1.0.0.`,
+      $localize`- **Attestation signée** imprime l'attestation de l'éditeur ; complétez et signez son volet 2, ou imprimez le **Volet 2 à signer**, déjà rempli, et joignez-le. Gardez l'ensemble pour un contrôle.`,
     ].join("\n"),
     explicationNavigation: $localize`Cet écran montre le journal scellé des ventes et des encaissements, et sa vérification.`,
   },

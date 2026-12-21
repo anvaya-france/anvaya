@@ -555,7 +555,6 @@
     "346194672897004500": "- On the same screen, enter the **operator name** for this computer.",
     "6509672644700659796": "- At least once per financial year, generate the **tax archive** (a signed ZIP file) and keep it for six years away from this computer. The **period totals** and the **verification report** are printed from the same place.",
     "8924895786809397904": "- **Third-party timestamping** (optional, on by default): every month and with each tax archive, the log's hash (no sales or customer data) goes to FreeTSA and OpenTimestamps, which prove its date. It can be turned off on this same screen.",
-    "6137090232506289487": "- anvaya doesn't have a publisher's certificate of compliance yet: it will come with version 1.0.0.",
     "7352143506507853137": "This screen shows the sealed log of sales and payments received, and its verification.",
     "1868716662827567523": "Chase late-paying customers",
     "6630932325502539141": "anvaya suggests payment reminders based on how late payment is (**Preferences › Payment reminders**):",
@@ -1614,7 +1613,6 @@
     "1903793053273887457": "What's new in v{$VERSION}",
     "922379999406862373": " The check queries GitHub (anvaya-france/anvaya): no data about your business is sent. Every update is signed and verified before installation; your data is backed up before the database is updated. ",
     "5102148748729442077": "Anti-fraud compliance",
-    "6262243299924857381": " Sales and payments received are kept in a sealed log under Article 286 of the French General Tax Code (CGI): a payment cannot be edited or deleted, and every document is chained and signed. anvaya does not yet have a publisher's certificate of compliance: it will come with version 1.0.0. ",
     "6507358201799234149": "View the sealed log",
     "1592078873560020815": "Your local installation",
     "2071015803193762240": " All your data (customers, quotes, invoices, items and archives) stays on this computer. ",
@@ -3243,7 +3241,7 @@
     "7949587253972256994": "Verification report",
     "8233474841728623258": "Verify now",
     "4928320096049480257": " anvaya {$VERSION} is a new major version: the publisher's certificate of compliance for the previous version no longer covers it. Download the new certificate from the anvaya website, then sign its part 2 (“Certificate” button). ",
-    "2752709785679342408": " anvaya does not yet have a publisher's certificate of compliance: it will come with version 1.0.0. The sealed log is already being kept. ",
+    "1648001709560131501": " The publisher's signed certificate of compliance covers this version of anvaya. Print it (“Signed certificate”), then fill in and sign its Part 2; or print your “Part 2 to sign”, already filled in, and attach it. Keep them all together, to show in the event of a tax audit. ",
     "2525738225539915691": "Log intact",
     "6606506545480976503": "Anomalies found",
     "1652473260579923931": "Full verification: chain, signatures, totals, every document and the database safeguards.",
@@ -5643,6 +5641,8 @@
     "3394993470347773174": " {$MONTANTHT} excl. VAT ({$MONTANTTTC} incl. VAT) ",
     "8111293191463629890": "{$TAUX} on {$BASE}",
     "5884596952207486924": "Cost {$COUT} · margin",
-    "1648001709560131501": " The publisher's signed certificate of compliance covers this version of anvaya. Print it (“Signed certificate”), then fill in and sign its Part 2; or print your “Part 2 to sign”, already filled in, and attach it. Keep them all together, to show in the event of a tax audit. "
+    "7671002234902739482": " Sales and receipts are kept in a sealed log (Article 286 of the French General Tax Code): a payment cannot be changed or deleted, and every document is chained and signed. Every official version is covered by the publisher's certificate of compliance, which you can print from the Compliance page. ",
+    "8398536642877849113": " This copy of anvaya does not include the publisher's signed certificate of compliance: it comes with every official version, downloaded from the anvaya website. The sealed log is kept. ",
+    "7553849344305776675": "- **Signed certificate** prints the publisher's certificate of compliance; fill in and sign its Part 2, or print the **Part 2 to sign**, already filled in, and attach it. Keep them all together in case of a tax audit."
   }
 }

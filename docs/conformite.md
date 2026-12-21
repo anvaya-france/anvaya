@@ -5,8 +5,9 @@ satisfaire aux quatre conditions de la loi : **inaltérabilité, sécurisation, 
 archivage** (doctrine BOI-TVA-DECLA-30-10-30, version du 25/03/2026). Elle s'adresse à
 l'éditeur, aux développeurs et, sur demande, à l'administration fiscale.
 
-**État :** chantier en cours (phase F de [plan.md](../plan.md)). anvaya n'a pas encore
-d'attestation de l'éditeur : elle viendra avec la version 1.0.0, une fois les six étapes faites.
+**État :** les sept étapes sont faites (phase F de [plan.md](../plan.md)). La version 1.0.0, mise sur
+le marché le 22/12/2026, est la première couverte par l'attestation de l'éditeur ; les versions
+0.x ne le sont pas.
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -15,7 +16,7 @@ d'attestation de l'éditeur : elle viendra avec la version 1.0.0, une fois les s
 | F3 | Témoin hors de la base, restauration tracée | Fait (migration 0049) |
 | F4 | Totaux de période, clôtures automatiques, archives fiscales | Fait (migration 0050) |
 | F5 | Société d'essai, build officiel, règle de version | Fait (migration 0051) |
-| F6 | Documentation complète, attestation, dossier de preuves | Fait en partie : documentation, modèle d'attestation, scénario e2e `99zzz-conformite` ; reste la signature à la version 1.0.0 |
+| F6 | Documentation complète, attestation, dossier de preuves | Fait : documentation, attestation relue ([attestation-relecture.md](attestation-relecture.md)), scénario e2e `99zzz-conformite` ; l'éditeur signe l'attestation de la version 1.0.0 |
 | F7 | Horodatage du journal chez des tiers (option, active par défaut) | Fait (migration 0052) |
 
 ## Périmètre
@@ -374,7 +375,7 @@ dans un build de développement : elle n'est ni compilée ni enregistrée dans u
   ignore `ANVAYA_DATA_DIR` : lancé tel quel, il ouvrirait les vraies sociétés.)
 - **Logiciel libre** (§ 315) : celui qui modifie les fonctions de conformité devient l'éditeur de
   sa version ; l'attestation de l'éditeur d'anvaya ne la couvre pas.
-- **Versions** : la première version attestée sera la 1.0.0 (décision de l'éditeur du 21/12/2026) ; les 0.x ne sont couvertes par aucune attestation. Le premier chiffre change seulement
+- **Versions** : la première version attestée est la 1.0.0, mise sur le marché le 22/12/2026 (décision de l'éditeur du 21/12/2026) ; les 0.x ne sont couvertes par aucune attestation. Le premier chiffre change seulement
   quand le périmètre de la conformité change d'une façon qui touche les quatre conditions
   (version majeure, nouvelle attestation). Le test `perimetre_de_la_conformite_reconnu` calcule
   l'empreinte des fichiers du périmètre (`src-tauri/src/conformite/`, migrations 0047 à 0053) :
@@ -387,6 +388,7 @@ dans un build de développement : elle n'est ni compilée ni enregistrée dans u
 | (avant 1.0.0) | Horodatage chez un tiers (F7, migration 0052) | sans objet : pas encore d'attestation |
 | (avant 1.0.0) | Pays et identifiant étranger du client dans la pièce scellée (migration 0053, [tiers.md](tiers.md)) | sans objet : pas encore d'attestation |
 | (avant 1.0.0) | Clôtures journalières et, à défaut d'exercice, par année civile ; cumul de l'exercice dans chaque clôture (relecture de l'attestation) | sans objet : pas encore d'attestation |
+| 1.0.0 | Première version attestée : le périmètre ci-dessus, empreinte `4ee5418c…` | majeure, racine 1 : `attestation-signee-v1.pdf` |
 
 ## Attestation (étape F6)
 
@@ -394,8 +396,8 @@ Modèle prêt à compléter : [attestation-modele.md](attestation-modele.md), d'
 officiel BOI-LETTRE-000242 en vigueur depuis le 25/03/2026, avec ses écarts à faire valider
 (éditeur personne physique, pas de numéro de licence). L'éditeur est Andrei GACHE, personne
 physique, à Nantes ; il n'utilise pas anvaya pour une activité commerciale (§ 375 hors de cause).
-L'attestation sera signée à la sortie de la 1.0.0. Une relecture par un expert-comptable ou un
-fiscaliste est conseillée avant.
+Le texte a été relu le 21/12/2026 ([attestation-relecture.md](attestation-relecture.md)) ; l'éditeur
+le signe pour la sortie de la 1.0.0, le 22/12/2026.
 
 - **Une seule source** : le texte est dans `conformite::impression` (`donnees_attestation`,
   listes `COUVERT` et `NON_COUVERT`), imprimé par le gabarit `modeles/attestation.typ`, toujours
@@ -407,12 +409,13 @@ fiscaliste est conseillée avant.
   La page Conformité propose alors « Attestation signée » et « Volet 2 à signer » (volet 2 seul,
   prérempli, qui renvoie au volet 1 signé) au lieu d'« Attestation ». Marche à suivre :
   [attestation-modele.md](attestation-modele.md) « À la sortie de la 1.0.0 ».
-- **Avant la 1.0.0**, ou tant que `MISE_SUR_LE_MARCHE` n'est pas posée : filigrane « MODÈLE »,
-  version 1.0.0 annoncée, dates en blanc.
+- **Version 0.x**, ou sans `MISE_SUR_LE_MARCHE` : filigrane « MODÈLE », version 1.0.0 annoncée,
+  dates en blanc. Depuis la 1.0.0 : la date de mise sur le marché et celle de la signature de
+  l'éditeur (`SIGNEE_LE`) sont imprimées, sans filigrane.
 
 - **Volet 2** (utilisateur) : Aide › Conformité › « Attestation » imprime l'attestation avec le
   volet 2 prérempli (société, SIRET, date de mise en service du journal, version) ; l'utilisateur le signe.
-  Avant la 1.0.0, le PDF porte le filigrane « MODÈLE ». Il est toujours en français, quelle que
+  Dans une version 0.x, le PDF porte le filigrane « MODÈLE ». Il est toujours en français, quelle que
   soit la langue de l'interface : c'est le modèle de l'administration fiscale française.
 - **Nouvelle version majeure** : la page Conformité avertit que l'attestation de la version
   précédente ne couvre plus la version installée (changement du premier chiffre, noté au journal

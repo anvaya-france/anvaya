@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "anvaya"
-version = "0.3.0"
+version = "1.0.0"
 dependencies = [
  "age",
  "base64 0.23.1",

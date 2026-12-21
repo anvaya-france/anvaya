@@ -142,9 +142,12 @@ pub fn pdf_verification(conn: &Connection, r: &Rapport) -> Resultat<PdfPiece> {
 // fiscale française, quelle que soit la langue de l'interface. docs/attestation-modele.md le
 // reproduit (test `attestation_conforme_au_modele_documente`).
 
-/// Date de mise sur le marché de la version attestée : posée à la sortie de la 1.0.0 ; d'ici
-/// là, l'attestation reste un modèle (filigrane « MODÈLE ») avec des blancs.
-pub const MISE_SUR_LE_MARCHE: Option<&str> = None;
+/// Date de mise sur le marché de la version attestée (sortie de la 1.0.0). Sans elle, ou pour
+/// une version 0.x, l'attestation est un modèle (filigrane « MODÈLE »).
+pub const MISE_SUR_LE_MARCHE: Option<&str> = Some("22/12/2026");
+/// Date de signature du volet 1 par l'éditeur, imprimée dans « Fait à …, le … ». Sans elle, un
+/// blanc à remplir à la main.
+pub const SIGNEE_LE: Option<&str> = Some("22/12/2026");
 /// Adresse du code source, citée parmi les références du logiciel.
 pub const CODE_SOURCE: &str = "https://github.com/anvaya-france/anvaya";
 
@@ -279,7 +282,7 @@ pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>, co
         json!({ "type": "liste", "elements": COUVERT }),
         json!({ "type": "intitule", "texte": "Les fonctionnalités suivantes ne sont pas couvertes par cette attestation :" }), // i18n-ignorer : modèle officiel, en français
         json!({ "type": "liste", "elements": NON_COUVERT }),
-        json!({ "type": "signature", "lieu": format!("Fait à {VILLE_EDITEUR}, le {BLANC},"), "libelle": "Signature de l'éditeur du logiciel :" }), // i18n-ignorer : modèle officiel, en français
+        json!({ "type": "signature", "lieu": format!("Fait à {VILLE_EDITEUR}, le {},", SIGNEE_LE.unwrap_or(BLANC)), "libelle": "Signature de l'éditeur du logiciel :" }), // i18n-ignorer : modèle officiel, en français
         json!({ "type": "remarque", "texte": REMARQUE }),
     ];
     // Le document complet sert à tous les utilisateurs : son volet 2 n'est rempli par personne.

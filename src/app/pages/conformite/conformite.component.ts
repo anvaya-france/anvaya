@@ -81,7 +81,7 @@ import { ParametresService } from "../../core/parametres/parametres.service";
       </div>
     } @else {
       <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-conformite="attestation" i18n="Note sur l'attestation de conformité de l'éditeur">
-        anvaya n'a pas encore d'attestation de l'éditeur : elle arrivera avec la version 1.0.0. Le journal scellé est déjà tenu.
+        Cette copie d'anvaya n'intègre pas l'attestation signée de l'éditeur : elle accompagne chaque version officielle, téléchargée sur le site d'anvaya. Le journal scellé est tenu.
       </div>
     }
 

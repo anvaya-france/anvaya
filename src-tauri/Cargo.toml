@@ -1,6 +1,6 @@
 [package]
 name = "anvaya"
-version = "0.3.0"
+version = "1.0.0"
 description = "anvaya : devis et gestion commerciale pour artisans et petites entreprises, inspiré d'OpenConcerto"
 authors = ["anvaya"]
 license = "GPL-3.0-only"

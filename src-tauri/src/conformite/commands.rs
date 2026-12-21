@@ -28,7 +28,7 @@ pub struct EtatConformite {
     /// attestation de l'éditeur est à demander. Rien avant la 1.0.0.
     pub nouvelle_attestation: Option<String>,
     /// Empreinte SHA-256 de l'attestation signée par l'éditeur, intégrée à cette version
-    /// (src-tauri/attestation) ; absente : pas encore d'attestation signée.
+    /// (src-tauri/attestation) ; absente : cette copie n'en intègre pas.
     pub attestation_signee: Option<String>,
     /// Horodatage du journal chez un tiers (option, étape F7).
     pub horodatage: super::horodatage::EtatHorodatage,

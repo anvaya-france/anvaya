@@ -698,7 +698,8 @@ fn attestation_conforme_au_modele_documente() {
         "Je soussigné, GACHE Andrei, personne physique, éditeur du logiciel anvaya",
         "dans sa version n° 1.0.0",
         "racine suivante : 1 et",
-        "mis sur le marché à compter du ____________",
+        "mis sur le marché à compter du 22/12/2026",
+        "Fait à Nantes, le 22/12/2026,",
         "représentant légal de ____________, certifie",
         "depuis le ____________.",
         "Cette attestation n'a de valeur que si son volet 2",
@@ -709,6 +710,9 @@ fn attestation_conforme_au_modele_documente() {
     }
     assert!(!d.contains("Menuiserie Exemple") && !d.contains("02/01/2027"), "volet 2 vierge dans le document à signer");
     assert!(!d.contains("numéro de licence") && !d.contains(" OU ") && !d.contains("sans trou"), "choix du modèle tranchés, rien d'excessif");
+    // Version attestée : ni filigrane ni mention de modèle.
+    let v1 = donnees_attestation("1.0.0", entreprise, None, ContenuAttestation::Complete, None).to_string();
+    assert!(!v1.contains("MODÈLE") && !v1.contains("pas encore attesté") && v1.contains("dans sa version n° 1.0.0"), "{v1}");
 
     // Volet 2 seul, pour l'entreprise : prérempli (raison sociale, SIREN, mise en service), sans
     // le texte de l'éditeur ; il renvoie au volet 1 signé.

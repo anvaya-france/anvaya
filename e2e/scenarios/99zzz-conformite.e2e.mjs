@@ -3,7 +3,7 @@
 // - une facture émise et son règlement entrent dans le journal ; un règlement ne se supprime pas,
 //   il s'annule avec un motif, et l'annulation est scellée ;
 // - « Vérifier maintenant » : journal intact ; totaux de la période ;
-// - archive fiscale générée puis vérifiée ; attestation de l'éditeur imprimée (« MODÈLE ») ;
+// - archive fiscale générée puis vérifiée ; attestation de l'éditeur imprimée ;
 // - restauration d'une sauvegarde plus ancienne : motif exigé, pièces écartées listées, journal
 //   toujours intact (avec l'avertissement de la restauration), numéro de facture jamais réattribué.
 // Il restaure une sauvegarde : il passe en dernier (après 99zz-societes).
@@ -65,9 +65,11 @@ async function verifierMaintenant(page) {
 export default async function (page, { verifier, capture, dossierDonnees }) {
   await page.aller("/conformite");
   await page.attendre(`document.querySelector('[data-conformite="etat"]')`, { delai: 15000 });
+  // Attestation signée intégrée (version officielle) ou note de la copie qui n'en a pas.
+  const noteAttestation = await page.texte('[data-conformite="attestation"]');
   verifier(
-    "pas encore d'attestation avant la 1.0.0",
-    (await page.texte('[data-conformite="attestation"]'))?.includes("pas encore d'attestation"),
+    "note sur l'attestation de l'éditeur",
+    (await page.js(`!!document.querySelector('[data-conformite="empreinte-attestation"]')`)) ? noteAttestation?.includes("attestation signée") : noteAttestation?.includes("n'intègre pas l'attestation signée"),
   );
   verifier("journal déjà tenu par les scénarios précédents", Number(await page.texte('[data-conformite="enregistrements"]')) > 0);
 

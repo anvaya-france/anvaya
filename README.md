@@ -43,9 +43,9 @@ npm run e2e            # end-to-end scenarios in the real app, with a temporary 
 
 ## Anti-fraud compliance (France)
 
-French law requires software that records payments from private customers to keep those records unalterable, secured, kept and archived (article 286-I-3° bis of the Code général des impôts). anvaya is being brought into line step by step (roadmap phase F in [plan.md](plan.md)). Since schema v47, a recorded payment can no longer be modified or deleted: it is corrected or cancelled, with a reason ([docs/reglements.md](docs/reglements.md)). Sales and payments are recorded in a sealed log (hash chain, Ed25519 signatures), with signed tax archives and, optionally (on by default), timestamping of the log by independent third parties: FreeTSA (RFC 3161) and OpenTimestamps (Bitcoin). Details in [docs/conformite.md](docs/conformite.md).
+French law requires software that records payments from private customers to keep those records unalterable, secured, kept and archived (article 286-I-3° bis of the Code général des impôts). anvaya meets these requirements from version 1.0.0 (roadmap phase F in [plan.md](plan.md)). Since schema v47, a recorded payment can no longer be modified or deleted: it is corrected or cancelled, with a reason ([docs/reglements.md](docs/reglements.md)). Sales and payments are recorded in a sealed log (hash chain, Ed25519 signatures), with signed tax archives and, optionally (on by default), timestamping of the log by independent third parties: FreeTSA (RFC 3161) and OpenTimestamps (Bitcoin). Details in [docs/conformite.md](docs/conformite.md).
 
-**anvaya does not have an editor's attestation yet.** It will come with version 1.0.0. Until then, do not present anvaya as compliant to the tax authorities.
+**Version 1.0.0 is the first one covered by the publisher's attestation** (signed by the publisher, built into the official build: Help › Compliance). Versions 0.x are not covered. The attestation does not cover a modified build: whoever changes the compliance functions becomes the publisher of their version.
 
 ## License
 

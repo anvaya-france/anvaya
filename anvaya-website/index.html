@@ -14,7 +14,7 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="anvaya®" />
     <meta property="og:title" content="anvaya® - Logiciel libre de devis, facturation Factur-X et comptabilité" />
-    <meta property="og:description" content="Logiciel de bureau open source (GNU GPL v3), gratuit et 100 % local : devis, factures Factur-X EN 16931, envoi Super PDP, achats, comptabilité et FEC, plusieurs sociétés et sauvegarde Google Drive chiffrée." />
+    <meta property="og:description" content="Logiciel de bureau open source (GNU GPL v3), gratuit et 100 % local : devis, factures Factur-X EN 16931, envoi Super PDP, achats, comptabilité et FEC, plusieurs sociétés, sauvegarde hors site chiffrée et journal scellé (loi anti-fraude)." />
     <meta property="og:url" content="https://anvaya.fr/" />
     <meta property="og:image" content="https://anvaya.fr/og-anvaya.png" />
     <meta property="og:image:width" content="1200" />
@@ -76,12 +76,12 @@
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "Facturation et gestion commerciale",
             "operatingSystem": "Windows 10, Windows 11",
-            "softwareVersion": "0.3.0",
+            "softwareVersion": "1.0.0",
             "inLanguage": "fr-FR",
             "isAccessibleForFree": true,
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "url": "https://anvaya.fr/",
-            "downloadUrl": "https://github.com/anvaya-france/anvaya/releases/download/v0.3.0/anvaya_0.3.0_x64-setup.exe",
+            "downloadUrl": "https://github.com/anvaya-france/anvaya/releases/download/v1.0.0/anvaya_1.0.0_x64-setup.exe",
             "image": "https://anvaya.fr/og-anvaya.png",
             "publisher": {
               "@id": "https://anvaya.fr/#organization"
@@ -105,7 +105,9 @@
               "Gestion clients, fournisseurs et catalogues FAB-DIS / Excel",
               "Opérations sur les prix en masse avec aperçu d'impact, programmation à date d'effet et annulation réversible",
               "Configurateur de produits sur mesure : variantes sur devis, codes lisibles, explications de compatibilité, versions publiées et photo ou dessin à l'échelle",
-              "Sauvegarde locale automatique et Google Drive chiffrée zéro-connaissance",
+              "Sauvegarde locale automatique ; copie hors site chiffrée sur Google Drive ou sur votre serveur FTPS / SFTP",
+              "Loi anti-fraude (article 286 du CGI) : journal scellé, clôtures automatiques, archives fiscales signées, attestation de l'éditeur",
+              "Clients et fournisseurs étrangers : pays, forme juridique et numéro d'identification de leur pays",
               "Assistant intégré Clippy (F1) prêt hors-ligne"
             ]
           },
@@ -142,7 +144,7 @@
                 "name": "anvaya respecte-t-il la loi anti-fraude sur les logiciels d'encaissement ?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "En cours. À partir de la prochaine version, un règlement enregistré ne se modifie ni ne se supprime : il se corrige ou s'annule avec un motif. Chaque vente et chaque encaissement est inscrit dans un journal scellé (chaîné et signé), vérifiable à tout moment, avec des archives fiscales signées et, en option, un horodatage chez des tiers indépendants. L'attestation de l'éditeur (article 286 du Code général des impôts) arrivera avec la version 1.0.0 : d'ici là, anvaya n'est ni certifié ni attesté."
+                  "text": "Oui. Depuis la version 1.0.0, anvaya est couvert par l'attestation individuelle de son éditeur (article 286 du Code général des impôts), que vous imprimez depuis Aide › Conformité. Un règlement enregistré ne se modifie ni ne se supprime : il se corrige ou s'annule avec un motif. Chaque vente et chaque encaissement est inscrit dans un journal scellé (chaîné et signé), clôturé automatiquement chaque jour, chaque mois et chaque exercice, avec des archives fiscales signées que l'administration peut vérifier sans anvaya, avec OpenSSL. Un horodatage chez des tiers indépendants est actif par défaut. anvaya n'est pas certifié par un organisme : la loi admet l'attestation de l'éditeur à la place du certificat."
                 }
               },
               {
@@ -158,7 +160,7 @@
                 "name": "Puis-je gérer plusieurs sociétés ?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Oui, sans limite et sans frais : chaque société a sa base, sa numérotation, sa comptabilité, ses sauvegardes et ses connexions (e-mail, Super PDP, Google Drive). Vous passez de l'une à l'autre en un clic, et une nouvelle société peut reprendre le catalogue et les réglages d'une autre."
+                  "text": "Oui, sans limite et sans frais : chaque société a sa base, sa numérotation, sa comptabilité, ses sauvegardes et ses connexions (e-mail, Super PDP, sauvegardes hors site). Vous passez de l'une à l'autre en un clic, et une nouvelle société peut reprendre le catalogue et les réglages d'une autre."
                 }
               },
               {
@@ -174,7 +176,7 @@
                 "name": "Que se passe-t-il si mon ordinateur tombe en panne ?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Toute votre activité tient dans un fichier local, sauvegardé automatiquement sur votre ordinateur. Vous pouvez y ajouter une sauvegarde hors site sur votre propre Google Drive, chiffrée avant l'envoi avec votre phrase secrète : personne d'autre ne peut la lire, et vous la restaurez facilement sur un nouveau poste, comme une copie sur clé USB, NAS ou disque externe."
+                  "text": "Toute votre activité tient dans un fichier local, sauvegardé automatiquement sur votre ordinateur. Vous pouvez y ajouter une sauvegarde hors site sur votre propre Google Drive ou sur votre serveur FTPS / SFTP, chiffrée avant l'envoi avec votre phrase secrète : personne d'autre ne peut la lire, et vous la restaurez facilement sur un nouveau poste, comme une copie sur clé USB, NAS ou disque externe."
                 }
               },
               {
@@ -241,7 +243,7 @@
           <a class="icon-btn" href="https://github.com/anvaya-france/anvaya" target="_blank" rel="noreferrer" aria-label="Code source sur GitHub" title="Code source sur GitHub">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z" /></svg>
           </a>
-          <a href="https://github.com/anvaya-france/anvaya/releases/download/v0.3.0/anvaya_0.3.0_x64-setup.exe" class="btn primary">Télécharger</a>
+          <a href="https://github.com/anvaya-france/anvaya/releases/download/v1.0.0/anvaya_1.0.0_x64-setup.exe" class="btn primary">Télécharger</a>
           <button type="button" class="icon-btn menu-btn" id="mobile-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="mobile-drawer">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
@@ -268,7 +270,7 @@
       <section class="hero" id="demarrer">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <span class="badge"><span class="dot" aria-hidden="true"></span>Logiciel libre · GPL v3 · Version 0.3.0</span>
+            <span class="badge"><span class="dot" aria-hidden="true"></span>Logiciel libre · GPL v3 · Version 1.0.0</span>
             <h1>Le logiciel de gestion <span class="accent-text">qui&nbsp;ne se loue pas.</span></h1>
             <p class="lead">
               Devis, factures <strong>Factur-X EN 16931</strong>, achats et comptabilité : tout y est, dans un logiciel
@@ -276,11 +278,11 @@
               restent chez vous. Pensé pour les artisans, les micro-entrepreneurs et les petites entreprises.
             </p>
             <div class="hero-actions">
-              <a class="btn primary lg" href="https://github.com/anvaya-france/anvaya/releases/download/v0.3.0/anvaya_0.3.0_x64-setup.exe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>Télécharger pour Windows</a>
+              <a class="btn primary lg" href="https://github.com/anvaya-france/anvaya/releases/download/v1.0.0/anvaya_1.0.0_x64-setup.exe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>Télécharger pour Windows</a>
               <a class="btn lg" href="#fonctionnalites">Voir ce qu'il sait faire</a>
             </div>
             <ul class="hero-meta">
-              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>Windows 10 et 11 (64 bits) · .exe 17,9 Mo · <a href="https://github.com/anvaya-france/anvaya/releases/download/v0.3.0/anvaya_0.3.0_x64_en-US.msi">paquet .msi</a></span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>Windows 10 et 11 (64 bits) · .exe 17,9 Mo · <a href="https://github.com/anvaya-france/anvaya/releases/download/v1.0.0/anvaya_1.0.0_x64_en-US.msi">paquet .msi</a></span></li>
               <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Aucun compte à créer</li>
               <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Gratuit, postes illimités</li>
             </ul>
@@ -290,7 +292,7 @@
             <figure class="app-window" id="apercu">
               <div class="app-window-bar">
                 <span class="app-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="app-window-title">anvaya v0.3.0 · Valmont Services SAS</span>
+                <span class="app-window-title">anvaya v1.0.0 · Valmont Services SAS</span>
               </div>
             <div class="preview-top-tabs">
               <div class="preview-tabs" role="tablist" aria-label="Vues de l'application">
@@ -601,7 +603,7 @@
             <article class="card">
               <span class="icon-tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></svg></span>
               <h3>Du devis à l'encaissement</h3>
-              <p>Un devis accepté devient commande, bon de livraison (avec ses restes à livrer) puis facture, sans rien retaper. Acomptes, avoirs, échéanciers, factures d'avancement et situations du <strong>BTP</strong> ; règlements, remises de chèques et relances d'impayés. La numérotation est continue, et un document émis ne se modifie plus.</p>
+              <p>Un devis accepté devient commande, bon de livraison (avec ses restes à livrer) puis facture, sans rien retaper. Acomptes, avoirs, échéanciers, factures d'avancement et situations du <strong>BTP</strong> ; règlements, remises de chèques et relances d'impayés. La numérotation est continue, un document émis ne se modifie plus, et chaque vente et chaque encaissement est scellé selon la <strong>loi anti-fraude</strong>.</p>
             </article>
             <article class="card">
               <span class="icon-tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg></span>
@@ -626,7 +628,7 @@
             <article class="card">
               <span class="icon-tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></span>
               <h3>Des fiches justes dès la saisie</h3>
-              <p><strong>Autocomplétion officielle des adresses de France</strong>, contrôle du SIRET, de la TVA et du RNA : une erreur se voit à la saisie, pas sur la facture. Adresses multiples, délais de paiement (art. L441-10), comptes auxiliaires et historique complet, pour vos clients comme pour vos fournisseurs.</p>
+              <p><strong>Autocomplétion officielle des adresses de France</strong>, contrôle du SIRET, de la TVA et du RNA : une erreur se voit à la saisie, pas sur la facture. Adresses multiples, délais de paiement (art. L441-10), comptes auxiliaires et historique complet, pour vos clients comme pour vos fournisseurs. Un client ou un fournisseur étranger ? Son pays, sa forme juridique et le <strong>numéro d'identification de son pays</strong> remplacent le SIRET.</p>
             </article>
             <article class="card">
               <span class="icon-tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-10 6L2 7" /></svg></span>
@@ -636,7 +638,7 @@
             <article class="card">
               <span class="icon-tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" /><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" /></svg></span>
               <h3>Sauvegardé chez vous, chiffré ailleurs</h3>
-              <p>Les sauvegardes se font toutes seules sur votre ordinateur. Si vous le souhaitez, une copie hors site part sur <strong>votre propre Google Drive</strong>, <strong>chiffrée sur votre poste avant l'envoi</strong>. Et vos données s'exportent en Excel / CSV quand vous voulez.</p>
+              <p>Les sauvegardes se font toutes seules sur votre ordinateur. Si vous le souhaitez, une copie hors site part sur <strong>votre propre Google Drive</strong> ou sur <strong>votre serveur FTPS / SFTP</strong> (un NAS, celui de votre expert-comptable…), <strong>chiffrée sur votre poste avant l'envoi</strong>. Et vos données s'exportent en Excel / CSV quand vous voulez.</p>
             </article>
             <article class="card">
               <span class="icon-tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" /><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" /><path d="M10 6h4M10 10h4M10 14h4M10 18h4" /></svg></span>
@@ -1411,7 +1413,7 @@
                 </tr>
                 <tr>
                   <th scope="row">Hébergement des données</th>
-                  <td class="col-anvaya" data-label="anvaya®"><div class="cmp"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><span>Sur votre poste ; copie Google Drive chiffrée avant envoi, en option</span></div></td>
+                  <td class="col-anvaya" data-label="anvaya®"><div class="cmp"><span class="cmp-mark is-yes" aria-hidden="true">✓</span><span>Sur votre poste ; copie chiffrée avant envoi sur Google Drive ou votre serveur FTPS / SFTP, en option</span></div></td>
                   <td data-label="Logiciels en ligne sur abonnement"><div class="cmp"><span class="cmp-mark is-no" aria-hidden="true">–</span><span>Sur les serveurs de l'éditeur</span></div></td>
                 </tr>
                 <tr>
@@ -1535,7 +1537,7 @@
             </details>
             <details>
               <summary>anvaya respecte-t-il la loi anti-fraude sur les logiciels d'encaissement ?</summary>
-              <p>En cours. À partir de la prochaine version, un règlement enregistré ne se modifie ni ne se supprime : il se corrige ou s'annule avec un motif. Chaque vente et chaque encaissement est inscrit dans un <strong>journal scellé</strong> (chaîné et signé), vérifiable à tout moment, avec des <strong>archives fiscales signées</strong> et, en option, un <strong>horodatage chez des tiers indépendants</strong>. L'<strong>attestation de l'éditeur</strong> (article 286 du Code général des impôts) arrivera avec la version 1.0.0 : d'ici là, anvaya n'est ni certifié ni attesté.</p>
+              <p>Oui. Depuis la version 1.0.0, <strong>anvaya</strong> est couvert par l'<strong>attestation individuelle de son éditeur</strong> (article 286 du Code général des impôts), que vous imprimez depuis <em>Aide › Conformité</em> ou <a href="https://github.com/anvaya-france/anvaya/blob/v1.0.0/src-tauri/attestation/attestation-signee-v1.pdf" target="_blank" rel="noreferrer">consultez en ligne</a>. Un règlement enregistré ne se modifie ni ne se supprime : il se corrige ou s'annule avec un motif. Chaque vente et chaque encaissement est inscrit dans un <strong>journal scellé</strong> (chaîné et signé), <strong>clôturé automatiquement</strong> chaque jour, chaque mois et chaque exercice, avec des <strong>archives fiscales signées</strong> que l'administration peut vérifier sans anvaya, avec OpenSSL. Un <strong>horodatage chez des tiers indépendants</strong> est actif par défaut. anvaya n'est pas certifié par un organisme : la loi admet l'attestation de l'éditeur à la place du certificat.</p>
             </details>
             <details>
               <summary>Puis-je tenir ma comptabilité et la transmettre à mon expert-comptable ?</summary>
@@ -1543,7 +1545,7 @@
             </details>
             <details>
               <summary>Puis-je gérer plusieurs sociétés ?</summary>
-              <p>Oui, sans limite et sans frais : chaque société a sa base, sa numérotation, sa comptabilité, ses sauvegardes et ses connexions (e-mail, Super PDP, Google Drive). Vous passez de l'une à l'autre en un clic, et une nouvelle société peut reprendre le catalogue et les réglages d'une autre.</p>
+              <p>Oui, sans limite et sans frais : chaque société a sa base, sa numérotation, sa comptabilité, ses sauvegardes et ses connexions (e-mail, Super PDP, sauvegardes hors site). Vous passez de l'une à l'autre en un clic, et une nouvelle société peut reprendre le catalogue et les réglages d'une autre.</p>
             </details>
             <details>
               <summary>Comment fonctionne l'assistant Clippy (F1) ? Mes données clients sont-elles envoyées ?</summary>
@@ -1551,7 +1553,7 @@
             </details>
             <details>
               <summary>Que se passe-t-il si mon ordinateur tombe en panne ?</summary>
-              <p>Toute votre activité tient dans un fichier local, sauvegardé automatiquement sur votre ordinateur. Vous pouvez y ajouter une <strong>sauvegarde hors site sur votre propre Google Drive</strong>, <strong>chiffrée avant l'envoi</strong> avec votre phrase secrète : personne d'autre ne peut la lire, et vous la restaurez facilement sur un nouveau poste, comme une copie sur clé USB, NAS ou disque externe.</p>
+              <p>Toute votre activité tient dans un fichier local, sauvegardé automatiquement sur votre ordinateur. Vous pouvez y ajouter une <strong>sauvegarde hors site sur votre propre Google Drive</strong> ou sur <strong>votre serveur FTPS / SFTP</strong>, <strong>chiffrée avant l'envoi</strong> avec votre phrase secrète : personne d'autre ne peut la lire, et vous la restaurez facilement sur un nouveau poste, comme une copie sur clé USB, NAS ou disque externe.</p>
             </details>
             <details>
               <summary>Puis-je importer mes tarifs fournisseurs Excel ou FAB-DIS ?</summary>
@@ -1608,16 +1610,16 @@
                 besoin.
               </p>
               <div class="actions">
-                <a class="btn primary lg" href="https://github.com/anvaya-france/anvaya/releases/download/v0.3.0/anvaya_0.3.0_x64-setup.exe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>Télécharger (.exe · 17,9 Mo)</a>
-                <a class="btn lg" href="https://github.com/anvaya-france/anvaya/releases/download/v0.3.0/anvaya_0.3.0_x64_en-US.msi">Paquet .msi (25,0 Mo)</a>
+                <a class="btn primary lg" href="https://github.com/anvaya-france/anvaya/releases/download/v1.0.0/anvaya_1.0.0_x64-setup.exe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>Télécharger (.exe · 17,9 Mo)</a>
+                <a class="btn lg" href="https://github.com/anvaya-france/anvaya/releases/download/v1.0.0/anvaya_1.0.0_x64_en-US.msi">Paquet .msi (25,0 Mo)</a>
               </div>
             </div>
             <ul class="requirements">
               <li><strong>Système</strong><span>Windows 10 et 11 (64 bits)</span></li>
               <li><strong>Licence</strong><span><a href="./licence.html">GNU GPL v3</a>, gratuite</span></li>
-              <li><strong>Données</strong><span>Sur votre poste, Google Drive chiffré en option</span></li>
+              <li><strong>Données</strong><span>Sur votre poste ; copie chiffrée sur Google Drive ou FTPS / SFTP en option</span></li>
               <li><strong>Aide</strong><span>Assistant F1 et <a href="./support.html">accompagnement sur demande</a></span></li>
-              <li><strong>Version</strong><span>v0.3.0 · <a href="https://github.com/anvaya-france/anvaya/releases/tag/v0.3.0" target="_blank" rel="noreferrer">notes de version</a></span></li>
+              <li><strong>Version</strong><span>v1.0.0 · <a href="https://github.com/anvaya-france/anvaya/releases/tag/v1.0.0" target="_blank" rel="noreferrer">notes de version</a></span></li>
             </ul>
           </div>
         </div>
@@ -1641,7 +1643,7 @@
               <li><a href="#configurateur">Configurateur</a></li>
               <li><a href="#facturx">Factur-X et Super PDP</a></li>
               <li><a href="#comparaison">Comparatif</a></li>
-              <li><a href="https://github.com/anvaya-france/anvaya/releases/download/v0.3.0/anvaya_0.3.0_x64-setup.exe">Télécharger v0.3.0</a></li>
+              <li><a href="https://github.com/anvaya-france/anvaya/releases/download/v1.0.0/anvaya_1.0.0_x64-setup.exe">Télécharger v1.0.0</a></li>
             </ul>
           </div>
           <div class="footer-col">
@@ -1657,7 +1659,7 @@
             <h2>Projet</h2>
             <ul>
               <li><a href="https://github.com/anvaya-france/anvaya" target="_blank" rel="noreferrer">Code source (GitHub)</a></li>
-              <li><a href="https://github.com/anvaya-france/anvaya/releases/tag/v0.3.0" target="_blank" rel="noreferrer">Notes de version</a></li>
+              <li><a href="https://github.com/anvaya-france/anvaya/releases/tag/v1.0.0" target="_blank" rel="noreferrer">Notes de version</a></li>
               <li><a href="#a-propos">À propos</a></li>
             </ul>
           </div>
