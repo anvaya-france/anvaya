@@ -19,6 +19,8 @@ use crate::ventes::repo::aujourd_hui;
 
 /// Identité de l'éditeur d'anvaya, telle qu'elle figure sur l'attestation (docs/attestation-modele.md).
 pub const EDITEUR: &str = "Andrei GACHE"; // i18n-ignorer : nom propre
+/// « NOM Prénom », l'ordre du modèle officiel pour « Je soussigné ».
+pub const EDITEUR_NOM_PRENOM: &str = "GACHE Andrei"; // i18n-ignorer : nom propre
 pub const VILLE_EDITEUR: &str = "Nantes"; // i18n-ignorer : nom propre
 
 fn euros(centimes: i64) -> String {
@@ -158,10 +160,10 @@ const fn el(gras: &'static str, suite: &'static str, sous: &'static [&'static st
     ElementAttestation { gras, suite, sous }
 }
 
-/// Fonctionnalités couvertes par l'attestation (docs/conformite.md).
+/// Fonctionnalités couvertes par l'attestation (docs/conformite.md, docs/attestation-relecture.md).
 pub const COUVERT: &[ElementAttestation] = &[
-    el("Émission des factures et des avoirs.", " Le numéro, continu et sans trou, est attribué à l'émission. Une pièce émise est figée et ne peut plus être modifiée ni supprimée : elle ne se corrige que par un avoir. Le PDF d'émission est conservé avec son empreinte SHA-256.", &[]), // i18n-ignorer : modèle officiel, en français
-    el("Règlements reçus des clients et remboursements aux clients,", " y compris les acomptes, ainsi que leur répartition sur les factures. Un règlement enregistré ne se modifie ni ne se supprime : il ne se corrige que par une annulation ou un rejet, avec un motif.", &[]), // i18n-ignorer : modèle officiel, en français
+    el("Émission des factures et des avoirs.", " Le numéro est attribué par le logiciel à l'émission, dans l'ordre de la numérotation, et n'est jamais réutilisé. Le logiciel n'offre aucune fonction pour modifier ou supprimer une pièce émise : elle ne se corrige que par un avoir. Le PDF d'émission est conservé avec son empreinte SHA-256.", &[]), // i18n-ignorer : modèle officiel, en français
+    el("Règlements reçus des clients et remboursements aux clients,", " y compris les acomptes, ainsi que leur répartition sur les factures. Ce qui a été reçu ou rendu (numéro, date, client, moyen de paiement, montant, référence) ne se modifie ni ne se supprime : un règlement ne se corrige que par une annulation ou un rejet, avec un motif.", &[]), // i18n-ignorer : modèle officiel, en français
     // i18n-ignorer : modèle officiel, en français
     el("Réglages qui touchent les montants ou la numérotation :", "", &[
         "les taux de TVA ;", // i18n-ignorer : modèle officiel, en français
@@ -176,20 +178,21 @@ pub const COUVERT: &[ElementAttestation] = &[
         "un témoin conservé hors de la base révèle son remplacement par une copie plus ancienne ;", // i18n-ignorer : modèle officiel, en français
         "un recul de l'horloge du système est détecté.", // i18n-ignorer : modèle officiel, en français
     ]),
-    el("Sauvegardes et restaurations.", " Toute restauration est inscrite au journal avec son motif. Les pièces qu'elle écarterait sont conservées, et leurs numéros ne sont jamais réutilisés.", &[]), // i18n-ignorer : modèle officiel, en français
+    el("Restauration d'une sauvegarde.", " Toute restauration faite dans le logiciel est inscrite au journal, avec son motif lorsqu'elle écarte des pièces. Les pièces écartées sont conservées, et leurs numéros ne sont jamais réutilisés.", &[]), // i18n-ignorer : modèle officiel, en français
     // i18n-ignorer : modèle officiel, en français
     el("Conservation :", "", &[
         "les pièces et le journal sont conservés sans aucune purge ;", // i18n-ignorer : modèle officiel, en français
-        "totaux par période et par taux de TVA, et totaux perpétuels ;", // i18n-ignorer : modèle officiel, en français
-        "clôtures mensuelles et annuelles automatiques et définitives.", // i18n-ignorer : modèle officiel, en français
+        "totaux de toute période, par taux de TVA et par moyen de paiement, et totaux perpétuels ;", // i18n-ignorer : modèle officiel, en français
+        "clôtures automatiques et définitives de chaque jour d'activité, de chaque mois et de chaque exercice (à défaut d'exercice, de chaque année civile).", // i18n-ignorer : modèle officiel, en français
     ]),
-    el("Archivage.", " Archives fiscales périodiques signées, en format lisible, vérifiables sans le logiciel grâce à l'outil de vérification et à la notice fournis.", &[]), // i18n-ignorer : modèle officiel, en français
+    el("Archivage.", " Archives fiscales signées, générées à la demande pour la période choisie (le logiciel rappelle chaque exercice clos qui n'en a pas), en formats ouverts, avec une notice en français. Elles se vérifient dans le logiciel, ou sans lui avec des outils standard.", &[]), // i18n-ignorer : modèle officiel, en français
+    el("Société d'essai (fonction « école »).", " Ses opérations sont scellées comme les autres et marquées comme des essais ; ses documents portent le filigrane « FACTICE » ; l'opérateur est noté. Ce choix est définitif.", &[]), // i18n-ignorer : modèle officiel, en français
     el("Horodatage par des tiers (FreeTSA et OpenTimestamps),", " lorsque l'utilisateur garde cette option active.", &[]), // i18n-ignorer : modèle officiel, en français
 ];
 
 /// Fonctionnalités que l'attestation ne couvre pas.
 pub const NON_COUVERT: &[ElementAttestation] = &[
-    el("Les devis, commandes clients et bons de livraison,", " et les outils qui servent à les préparer : catalogue, tarifs, configurateur de produits. Ce sont des documents préparatoires, pas des opérations de caisse : seules leur facturation et leurs acomptes encaissés entrent dans le périmètre.", &[]), // i18n-ignorer : modèle officiel, en français
+    el("Les devis, commandes clients, bons de livraison et factures en brouillon,", " et les outils qui servent à les préparer : catalogue, tarifs, configurateur de produits. Ce sont des documents préparatoires, modifiables tant qu'une facture n'est pas émise : seuls les factures et avoirs émis et les règlements enregistrés, acomptes compris, entrent dans le périmètre.", &[]), // i18n-ignorer : modèle officiel, en français
     // i18n-ignorer : modèle officiel, en français
     el("Les achats :", "", &[
         "demandes de prix, commandes fournisseurs et réceptions ;", // i18n-ignorer : modèle officiel, en français
@@ -205,7 +208,6 @@ pub const NON_COUVERT: &[ElementAttestation] = &[
     el("La transmission des factures à une plateforme agréée et l'e-reporting,", " qui relèvent de la réglementation de la facturation électronique.", &[]), // i18n-ignorer : modèle officiel, en français
     el("Les copies envoyées hors de l'ordinateur", " (Google Drive, serveurs FTPS ou SFTP) : leur conservation dépend du service qui les reçoit. Les archives fiscales qui y sont déposées restent vérifiables par leur signature.", &[]), // i18n-ignorer : modèle officiel, en français
     el("L'assistant Clippy.", "", &[]), // i18n-ignorer : modèle officiel, en français
-    el("Les sociétés d'essai", " (« société d'essai » cochée à la création) : leurs documents portent le filigrane « FACTICE » et ne sont pas des pièces réelles.", &[]), // i18n-ignorer : modèle officiel, en français
     // i18n-ignorer : modèle officiel, en français
     el("Les versions non officielles :", "", &[
         "les versions modifiées ou recompilées par un tiers, signalées « version non officielle » dans le logiciel ;", // i18n-ignorer : modèle officiel, en français
@@ -247,8 +249,10 @@ pub enum ContenuAttestation {
     Volet2,
 }
 
-/// Données du gabarit `attestation.typ`. `raison` et `depuis` préremplissent le volet 2 ;
-/// `volet1_signe` : l'empreinte de l'attestation signée, citée par le volet 2 seul.
+/// Données du gabarit `attestation.typ`. `raison` (raison sociale et SIREN) et `depuis`
+/// préremplissent le volet 2 imprimé seul ; dans le document complet, que l'éditeur signe pour
+/// tous les utilisateurs, le volet 2 reste en blanc. `volet1_signe` : l'empreinte de
+/// l'attestation signée, citée par le volet 2 seul.
 pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>, contenu: ContenuAttestation, volet1_signe: Option<&str>) -> Value {
     let attestee = version_attestee(version);
     let racine = attestee.split('.').next().unwrap_or("1");
@@ -266,7 +270,7 @@ pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>, co
     }
     let volet1 = vec![
         texte(format!(
-            "Je soussigné, {EDITEUR}, éditeur, en tant que personne physique, du logiciel anvaya (logiciel libre de gestion commerciale et de facturation, publié sous licence GNU GPL v3, code source : {CODE_SOURCE} ; build officiel publié par l'éditeur, empreintes SHA-256 des installeurs publiées avec chaque version), atteste que les fonctionnalités de caisse de ce logiciel, mis sur le marché à compter du {marche}, dans sa version n° {attestee}, satisfont aux conditions d'inaltérabilité, de sécurisation, de conservation et d'archivage des données en vue du contrôle de l'administration fiscale, prévues au 3° bis du I de l'article 286 du code général des impôts." // i18n-ignorer : modèle officiel, en français
+            "Je soussigné, {EDITEUR_NOM_PRENOM}, personne physique, éditeur du logiciel anvaya (logiciel libre de gestion commerciale et de facturation, publié sous licence GNU GPL v3, code source : {CODE_SOURCE} ; build officiel publié par l'éditeur, empreintes SHA-256 des installeurs publiées avec chaque version), atteste que les fonctionnalités de caisse de ce logiciel, mis sur le marché à compter du {marche}, dans sa version n° {attestee}, satisfont aux conditions d'inaltérabilité, de sécurisation, de conservation et d'archivage des données en vue du contrôle de l'administration fiscale, prévues au 3° bis du I de l'article 286 du code général des impôts." // i18n-ignorer : modèle officiel, en français
         )),
         texte(format!(
             "J'atteste que la dernière version majeure de ce logiciel est identifiée avec la racine suivante : {racine} et que les versions mineures développées ultérieurement à cette version majeure sont ou seront identifiées par les subdivisions suivantes de cette racine : {racine}.x.y. Je m'engage à ce que ces subdivisions ne soient utilisées par {EDITEUR} que pour l'identification des versions mineures ultérieures, à l'exclusion de toute version majeure. Les versions majeures et mineures du logiciel s'entendent au sens du III-A § 340 du BOI-TVA-DECLA-30-10-30." // i18n-ignorer : modèle officiel, en français
@@ -278,7 +282,11 @@ pub fn donnees_attestation(version: &str, raison: &str, depuis: Option<&str>, co
         json!({ "type": "signature", "lieu": format!("Fait à {VILLE_EDITEUR}, le {BLANC},"), "libelle": "Signature de l'éditeur du logiciel :" }), // i18n-ignorer : modèle officiel, en français
         json!({ "type": "remarque", "texte": REMARQUE }),
     ];
-    let depuis = depuis.filter(|d| !d.is_empty()).unwrap_or(BLANC);
+    // Le document complet sert à tous les utilisateurs : son volet 2 n'est rempli par personne.
+    let (raison, depuis) = match contenu {
+        ContenuAttestation::Complete => (BLANC, BLANC),
+        ContenuAttestation::Volet2 => (raison, depuis.filter(|d| !d.is_empty()).unwrap_or(BLANC)),
+    };
     let volet2 = vec![
         texte(format!("Je soussigné, {BLANC}, représentant légal de {raison}, certifie avoir acquis ou téléchargé le {BLANC}, auprès d'{EDITEUR}, le logiciel mentionné au volet 1 de cette attestation.")), // i18n-ignorer : modèle officiel, en français
         texte(format!("J'atteste utiliser ce logiciel pour enregistrer les règlements de mes clients particuliers, conformément à la réglementation fiscale en vigueur, depuis le {depuis}.")), // i18n-ignorer : modèle officiel, en français
@@ -325,7 +333,10 @@ pub fn pdf_attestation_signee() -> Resultat<PdfPiece> {
 pub fn pdf_attestation(conn: &Connection, contenu: ContenuAttestation) -> Resultat<PdfPiece> {
     let langue = Langue::Fr;
     let version = super::scellement::version();
-    let raison: String = conn.query_row("SELECT raison_sociale FROM societe WHERE id = 1", [], |r| r.get(0))?;
+    let (raison, siret): (String, Option<String>) = conn.query_row("SELECT raison_sociale, siret FROM societe WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    // Identité complète de l'entreprise (§ 390) : sa raison sociale et son SIREN.
+    let siren: String = siret.unwrap_or_default().chars().filter(char::is_ascii_digit).take(9).collect();
+    let raison = if siren.len() == 9 { format!("{raison} (SIREN {siren})") } else { raison };
     let mise_en_service: Option<String> =
         conn.query_row("SELECT date(min(horodatage), 'localtime') FROM journal_scelle", [], |r| r.get(0)).unwrap_or(None);
     let depuis = mise_en_service.map(|d| format::date(langue, &d));

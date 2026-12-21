@@ -302,11 +302,20 @@ scellé dans sa base avant que son dossier soit mis de côté.
   période ; selon la date des pièces ou selon la date d'enregistrement au journal. C'est ce que
   le § 170 demande à un logiciel de facturation de pouvoir fournir sur demande. « Aperçu et
   impression » en fait un PDF.
-- **Clôtures automatiques** : à chaque ouverture d'une base, chaque mois écoulé depuis le premier
-  enregistrement, et chaque exercice terminé, reçoit un enregistrement `cloture` (une seule fois)
-  avec ses totaux calculés sur le journal (date d'enregistrement) : rien ne peut s'y ajouter
-  ensuite. Pas de clôture journalière : le § 170 en dispense les logiciels de facturation ; la
-  fonction `periodes::cloturer` peut l'ajouter si une certification la demandait.
+- **Clôtures automatiques** (§ 170 : journalière, mensuelle et annuelle ou par exercice,
+  « cumulatives et impératives ») : à chaque ouverture d'une base, reçoivent un enregistrement
+  `cloture` (une seule fois), calculé sur le journal (date d'enregistrement, donc rien ne peut s'y
+  ajouter ensuite) :
+  - chaque **jour** écoulé qui a eu une vente, un encaissement ou une correction (`nature: jour`) ;
+  - chaque **mois** écoulé depuis le premier enregistrement (`mois`) ;
+  - chaque **exercice** terminé (`exercice`) ; à défaut d'exercice (l'exercice suivant se crée à
+    la main), chaque année civile écoulée qu'aucun exercice ne recouvre (`annee`).
+
+  Chaque clôture porte les totaux de sa période, le cumul du chiffre d'affaires depuis l'ouverture
+  de l'exercice (`cumulExercice`, le « cumul du grand total de la période » du § 170) et les
+  totaux perpétuels. Les clôtures de mois et d'exercice déclenchent l'horodatage chez des tiers
+  (F7), pas celles de jour. anvaya ne s'appuie donc pas sur la tolérance du § 170 pour les
+  logiciels de facturation (relecture du 21/12/2026 : [attestation-relecture.md](attestation-relecture.md)).
 - Code : `src-tauri/src/conformite/periodes.rs`.
 
 ## Archives fiscales (étape F4, § 220 à § 250)
@@ -377,6 +386,7 @@ dans un build de développement : elle n'est ni compilée ni enregistrée dans u
 | (avant 1.0.0) | Mise en place, étapes F1 à F5 | sans objet : pas encore d'attestation |
 | (avant 1.0.0) | Horodatage chez un tiers (F7, migration 0052) | sans objet : pas encore d'attestation |
 | (avant 1.0.0) | Pays et identifiant étranger du client dans la pièce scellée (migration 0053, [tiers.md](tiers.md)) | sans objet : pas encore d'attestation |
+| (avant 1.0.0) | Clôtures journalières et, à défaut d'exercice, par année civile ; cumul de l'exercice dans chaque clôture (relecture de l'attestation) | sans objet : pas encore d'attestation |
 
 ## Attestation (étape F6)
 
@@ -433,7 +443,7 @@ fiscaliste est conseillée avant.
 | 130, 140 | Sécurisation, opérateur | Scellement dans la transaction, clé du poste, opérateur | `ventes_et_encaissements_scelles_en_chaine`, `une_autre_cle_continue_la_meme_chaine` |
 | 150 | Mode école | Société d'essai | `societe_d_essai_marquee_et_definitive` |
 | 155, 180 | Conservation ligne à ligne, 6 ans | Aucune purge, journal permanent | (pas de fonction de suppression : déclencheurs testés) |
-| 170 | Clôtures, grand total, total perpétuel | Totaux perpétuels par enregistrement, clôtures automatiques, totaux sur demande | `totaux_d_une_periode_et_clotures_automatiques` |
+| 170 | Clôtures journalière, mensuelle et annuelle ; grand total, total perpétuel | Clôtures automatiques par jour d'activité, mois, exercice (ou année civile), avec cumul de l'exercice et totaux perpétuels ; totaux sur demande | `totaux_d_une_periode_et_clotures_automatiques` |
 | 220, 230 | Archive périodique, format ouvert, notice en français | Archive fiscale signée | `archive_fiscale_signee_verifiable_sans_la_base` |
 | 240, 250 | Traçabilité de l'archivage et des restaurations | `archive`, `restauration`, `pieces_ecartees`, témoin | `restauration_tracee_ecarte_trace_et_garde_la_numerotation`, `temoin_revele_une_base_remplacee_par_une_copie_plus_ancienne` |
 | 310 à 380 | Éditeur, logiciel libre, versions | Build officiel, empreinte du périmètre | `perimetre_de_la_conformite_reconnu` |

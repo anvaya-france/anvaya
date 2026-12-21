@@ -20,14 +20,21 @@ son volet 2 à compléter.
 Une fausse attestation, ou l'usage d'une fausse attestation, est un délit (article 441-1 du code
 pénal : trois ans d'emprisonnement et 45 000 € d'amende).
 
-## Écarts avec le modèle officiel, à faire valider
+Le texte a été relu face à la doctrine et au modèle officiels le 21/12/2026 :
+[attestation-relecture.md](attestation-relecture.md) (fondements, corrections faites, risques qui
+restent). Cette relecture n'est pas un avis d'avocat ni d'expert-comptable.
 
-Le modèle officiel est rédigé pour une société. Adaptations faites, à faire valider par un
-expert-comptable ou un fiscaliste avant de signer :
+## Écarts avec le modèle officiel
+
+Le modèle officiel est rédigé pour une société. Adaptations faites, et leur fondement dans la
+doctrine (BOI-TVA-DECLA-30-10-30) :
 
 1. **Signataire** : le modèle dit « représentant légal de la société RAISON SOCIALE, éditeur du
-   logiciel », et « Signature du représentant légal de l'éditeur ». anvaya n'a pas de société :
-   « éditeur, en tant que personne physique », et « Signature de l'éditeur du logiciel ».
+   logiciel », et « Signature du représentant légal de l'éditeur ». L'éditeur d'anvaya est une
+   personne physique : « GACHE Andrei, personne physique, éditeur du logiciel », et « Signature de
+   l'éditeur du logiciel ». Fondement : § 310 (« toute personne physique ou morale ») et § 370
+   (l'attestation est établie « par l'éditeur […] ou par son représentant légal lorsqu'il s'agit
+   d'une société »).
 2. **Licence** : le modèle prévoit « sous le numéro de licence », quand une licence numérotée
    existe. La GPL v3 n'a pas de numéro : la clause est retirée, et la licence figure dans les
    références du logiciel.
@@ -52,7 +59,7 @@ l'administration fiscale en cas de contrôle.
 
 ## I. Volet 1 : partie à remplir par l'éditeur du logiciel
 
-Je soussigné, **Andrei GACHE**, éditeur, en tant que personne physique, du logiciel **anvaya**
+Je soussigné, **GACHE Andrei**, personne physique, éditeur du logiciel **anvaya**
 (logiciel libre de gestion commerciale et de facturation, publié sous licence GNU GPL v3, code
 source : https://github.com/anvaya-france/anvaya ; build officiel publié par l'éditeur, empreintes
 SHA-256 des installeurs publiées avec chaque version), atteste que les fonctionnalités de caisse de
@@ -70,8 +77,8 @@ logiciel s'entendent au sens du III-A § 340 du BOI-TVA-DECLA-30-10-30.
 
 **Le périmètre couvert par cette attestation concerne les fonctionnalités suivantes :**
 
-1. **Émission des factures et des avoirs.** Le numéro, continu et sans trou, est attribué à l'émission. Une pièce émise est figée et ne peut plus être modifiée ni supprimée : elle ne se corrige que par un avoir. Le PDF d'émission est conservé avec son empreinte SHA-256.
-2. **Règlements reçus des clients et remboursements aux clients,** y compris les acomptes, ainsi que leur répartition sur les factures. Un règlement enregistré ne se modifie ni ne se supprime : il ne se corrige que par une annulation ou un rejet, avec un motif.
+1. **Émission des factures et des avoirs.** Le numéro est attribué par le logiciel à l'émission, dans l'ordre de la numérotation, et n'est jamais réutilisé. Le logiciel n'offre aucune fonction pour modifier ou supprimer une pièce émise : elle ne se corrige que par un avoir. Le PDF d'émission est conservé avec son empreinte SHA-256.
+2. **Règlements reçus des clients et remboursements aux clients,** y compris les acomptes, ainsi que leur répartition sur les factures. Ce qui a été reçu ou rendu (numéro, date, client, moyen de paiement, montant, référence) ne se modifie ni ne se supprime : un règlement ne se corrige que par une annulation ou un rejet, avec un motif.
 3. **Réglages qui touchent les montants ou la numérotation :**
    - les taux de TVA ;
    - la numérotation des factures, des avoirs, des règlements et des remboursements ;
@@ -82,17 +89,18 @@ logiciel s'entendent au sens du III-A § 340 du BOI-TVA-DECLA-30-10-30.
    - contrôle de la chaîne, des signatures et du contenu des pièces ;
    - un témoin conservé hors de la base révèle son remplacement par une copie plus ancienne ;
    - un recul de l'horloge du système est détecté.
-6. **Sauvegardes et restaurations.** Toute restauration est inscrite au journal avec son motif. Les pièces qu'elle écarterait sont conservées, et leurs numéros ne sont jamais réutilisés.
+6. **Restauration d'une sauvegarde.** Toute restauration faite dans le logiciel est inscrite au journal, avec son motif lorsqu'elle écarte des pièces. Les pièces écartées sont conservées, et leurs numéros ne sont jamais réutilisés.
 7. **Conservation :**
    - les pièces et le journal sont conservés sans aucune purge ;
-   - totaux par période et par taux de TVA, et totaux perpétuels ;
-   - clôtures mensuelles et annuelles automatiques et définitives.
-8. **Archivage.** Archives fiscales périodiques signées, en format lisible, vérifiables sans le logiciel grâce à l'outil de vérification et à la notice fournis.
-9. **Horodatage par des tiers (FreeTSA et OpenTimestamps),** lorsque l'utilisateur garde cette option active.
+   - totaux de toute période, par taux de TVA et par moyen de paiement, et totaux perpétuels ;
+   - clôtures automatiques et définitives de chaque jour d'activité, de chaque mois et de chaque exercice (à défaut d'exercice, de chaque année civile).
+8. **Archivage.** Archives fiscales signées, générées à la demande pour la période choisie (le logiciel rappelle chaque exercice clos qui n'en a pas), en formats ouverts, avec une notice en français. Elles se vérifient dans le logiciel, ou sans lui avec des outils standard.
+9. **Société d'essai (fonction « école »).** Ses opérations sont scellées comme les autres et marquées comme des essais ; ses documents portent le filigrane « FACTICE » ; l'opérateur est noté. Ce choix est définitif.
+10. **Horodatage par des tiers (FreeTSA et OpenTimestamps),** lorsque l'utilisateur garde cette option active.
 
 **Les fonctionnalités suivantes ne sont pas couvertes par cette attestation :**
 
-1. **Les devis, commandes clients et bons de livraison,** et les outils qui servent à les préparer : catalogue, tarifs, configurateur de produits. Ce sont des documents préparatoires, pas des opérations de caisse : seules leur facturation et leurs acomptes encaissés entrent dans le périmètre.
+1. **Les devis, commandes clients, bons de livraison et factures en brouillon,** et les outils qui servent à les préparer : catalogue, tarifs, configurateur de produits. Ce sont des documents préparatoires, modifiables tant qu'une facture n'est pas émise : seuls les factures et avoirs émis et les règlements enregistrés, acomptes compris, entrent dans le périmètre.
 2. **Les achats :**
    - demandes de prix, commandes fournisseurs et réceptions ;
    - factures et avoirs reçus des fournisseurs ;
@@ -104,8 +112,7 @@ logiciel s'entendent au sens du III-A § 340 du BOI-TVA-DECLA-30-10-30.
 4. **La transmission des factures à une plateforme agréée et l'e-reporting,** qui relèvent de la réglementation de la facturation électronique.
 5. **Les copies envoyées hors de l'ordinateur** (Google Drive, serveurs FTPS ou SFTP) : leur conservation dépend du service qui les reçoit. Les archives fiscales qui y sont déposées restent vérifiables par leur signature.
 6. **L'assistant Clippy.**
-7. **Les sociétés d'essai** (« société d'essai » cochée à la création) : leurs documents portent le filigrane « FACTICE » et ne sont pas des pièces réelles.
-8. **Les versions non officielles :**
+7. **Les versions non officielles :**
    - les versions modifiées ou recompilées par un tiers, signalées « version non officielle » dans le logiciel ;
    - les versions de développement ;
    - toute version dont l'installeur ne correspond pas à l'empreinte SHA-256 publiée par l'éditeur.
@@ -122,10 +129,12 @@ d'une fausse attestation est passible des mêmes peines.*
 
 ## II. Volet 2 : partie à remplir par l'entreprise qui utilise le logiciel
 
-anvaya préremplit la raison sociale de la société ouverte et la date de mise en service de son
-journal scellé.
+Dans le document complet, que l'éditeur signe pour tous les utilisateurs, ce volet reste en blanc :
+l'utilisateur le complète et le signe. Le bouton « Volet 2 à signer » l'imprime aussi à part,
+prérempli avec la raison sociale et le SIREN de la société ouverte et la date de mise en service
+de son journal scellé.
 
-Je soussigné, **[NOM Prénom]**, représentant légal de **[RAISON SOCIALE]**, certifie avoir acquis
+Je soussigné, **[NOM Prénom]**, représentant légal de **[RAISON SOCIALE (SIREN)]**, certifie avoir acquis
 ou téléchargé le **[DATE]**, auprès d'Andrei GACHE, le logiciel mentionné au volet 1 de cette
 attestation.
 
@@ -148,12 +157,13 @@ attestation est passible des mêmes peines.*
 L'attestation est signée **avant** le build officiel, et intégrée à la 1.0.0 elle-même : chaque
 utilisateur l'a dans Aide › Conformité, sans rien télécharger.
 
-1. Faire relire ce texte (et les écarts ci-dessus) par un expert-comptable ou un fiscaliste ; le
-   texte devient définitif.
+1. Le texte est définitif (relecture du 21/12/2026 : [attestation-relecture.md](attestation-relecture.md)).
 2. Passer la version à 1.0.0 et poser la date de mise sur le marché dans
    `conformite::impression::MISE_SUR_LE_MARCHE` : le filigrane « MODÈLE » disparaît. Commit : la
-   version candidate.
-3. Depuis ce commit exact, imprimer l'attestation complète (Aide › Conformité › « Attestation »).
+   version candidate. **Rejouer sur ce commit la suite Rust complète et le parcours e2e** : on ne
+   signe que ce qui a été vérifié.
+3. Depuis ce commit exact, imprimer l'attestation complète (Aide › Conformité › « Attestation ») :
+   son volet 2 est en blanc.
 4. L'éditeur la date et signe son volet 1 (à la main puis scannée, ou par signature
    électronique). Le volet 2 reste vierge.
 5. Déposer le PDF signé dans `src-tauri/attestation/attestation-signee-v1.pdf` et le commiter :
@@ -167,6 +177,7 @@ utilisateur l'a dans Aide › Conformité, sans rien télécharger.
    `attestation-signee-v2.pdf`.
 
 **Dans anvaya**, une fois le PDF signé intégré : « Attestation signée » ouvre le PDF de
-l'éditeur ; « Volet 2 à signer » imprime le volet 2 seul, prérempli pour la société ouverte, qui
-renvoie au volet 1 signé et cite son empreinte. Sans PDF signé, « Attestation » imprime le
-document complet (à faire signer par l'éditeur).
+l'éditeur, que l'utilisateur imprime pour compléter et signer son volet 2 (un seul document, comme
+le prévoit le § 390) ; « Volet 2 à signer » imprime le volet 2 seul, prérempli pour la société
+ouverte, qui renvoie au volet 1 signé et cite son empreinte, à joindre à l'attestation signée.
+Sans PDF signé, « Attestation » imprime le document complet (à faire signer par l'éditeur).

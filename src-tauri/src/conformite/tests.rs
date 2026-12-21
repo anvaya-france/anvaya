@@ -443,15 +443,54 @@ fn totaux_d_une_periode_et_clotures_automatiques() {
     }
     assert!(periodes::par_date_de_piece(&conn, &jour, "2000-01-01").is_err());
 
-    // Deux mois plus tard : le mois en cours et le suivant sont clôturés, une seule fois.
+    // Le jour même : rien à clôturer (le jour n'est pas écoulé).
+    assert_eq!(periodes::cloturer(&conn, &jour).unwrap(), 0);
+
+    // Deux mois plus tard : le jour d'activité, le mois en cours et le suivant sont clôturés, une
+    // seule fois (§ 170 : clôtures journalière, mensuelle et annuelle).
     let plus_tard = crate::relances::propositions::plus_jours(&jour, 70);
     let faites = periodes::cloturer(&conn, &plus_tard).unwrap();
-    assert!(faites >= 2, "{faites}");
+    assert!(faites >= 3, "{faites}");
     assert_eq!(periodes::cloturer(&conn, &plus_tard).unwrap(), 0);
-    let cloture: String = conn.query_row("SELECT contenu FROM journal_scelle WHERE type = 'cloture' ORDER BY numero LIMIT 1", [], |r| r.get(0)).unwrap();
-    let c: serde_json::Value = serde_json::from_str(&cloture).unwrap();
-    assert_eq!((c["nature"].as_str(), c["periode"].as_str()), (Some("mois"), Some(&jour[..7])));
-    assert_eq!(c["totaux"]["ventesTtc"], 1_200_00);
+    let cloture = |nature: &str| -> serde_json::Value {
+        let contenu: String = conn
+            .query_row("SELECT contenu FROM journal_scelle WHERE type = 'cloture' AND json_extract(contenu, '$.nature') = ?1 ORDER BY numero LIMIT 1", [nature], |r| r.get(0))
+            .unwrap_or_else(|e| panic!("clôture « {nature} » absente : {e}"));
+        serde_json::from_str(&contenu).unwrap()
+    };
+    // Journalière : un seul jour d'activité, donc une seule clôture de jour, avant celle du mois.
+    let j = cloture("jour");
+    assert_eq!((j["periode"].as_str(), j["du"].as_str(), j["au"].as_str()), (Some(jour.as_str()), Some(jour.as_str()), Some(jour.as_str())));
+    assert_eq!((j["totaux"]["ventesTtc"].as_i64(), j["totaux"]["encaissementsNets"].as_i64()), (Some(1_200_00), Some(1_200_00)));
+    assert_eq!(j["cumulExercice"]["ventesTtc"], 1_200_00, "cumul du grand total de la période");
+    assert_eq!(j["totaux"]["totalPerpetuel"]["ventes"], 1_200_00, "total perpétuel");
+    let jours: i64 = conn.query_row("SELECT count(*) FROM journal_scelle WHERE type = 'cloture' AND json_extract(contenu, '$.nature') = 'jour'", [], |r| r.get(0)).unwrap();
+    assert_eq!(jours, 1, "les jours sans activité ne sont pas clôturés");
+    let premiere: String = conn.query_row("SELECT json_extract(contenu, '$.nature') FROM journal_scelle WHERE type = 'cloture' ORDER BY numero LIMIT 1", [], |r| r.get(0)).unwrap();
+    assert_eq!(premiere, "jour");
+    // Mensuelle.
+    let m = cloture("mois");
+    assert_eq!(m["periode"].as_str(), Some(&jour[..7]));
+    assert_eq!(m["totaux"]["ventesTtc"], 1_200_00);
+    assert_eq!(m["cumulExercice"]["ventesTtc"], 1_200_00);
+    assert!(verification::verifier(&conn, true).unwrap().ok);
+
+    // Annuelle : l'exercice créé avec la base, puis, sans exercice suivant, l'année civile.
+    let annee: i32 = jour[..4].parse().unwrap();
+    let dans_trois_ans = format!("{}-02-01", annee + 3);
+    assert!(periodes::cloturer(&conn, &dans_trois_ans).unwrap() > 0);
+    let e = cloture("exercice");
+    assert_eq!(e["periode"].as_str(), Some(format!("exercice:{annee}-01-01/{annee}-12-31").as_str()));
+    assert_eq!(e["totaux"]["ventesTtc"], 1_200_00);
+    let annees: Vec<String> = conn
+        .prepare("SELECT json_extract(contenu, '$.periode') FROM journal_scelle WHERE type = 'cloture' AND json_extract(contenu, '$.nature') = 'annee' ORDER BY numero")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(annees, [format!("annee:{}", annee + 1), format!("annee:{}", annee + 2)], "années sans exercice : clôturées quand même");
+    assert_eq!(periodes::cloturer(&conn, &dans_trois_ans).unwrap(), 0);
     assert!(verification::verifier(&conn, true).unwrap().ok);
 }
 
@@ -650,25 +689,33 @@ fn attestation_conforme_au_modele_documente() {
             assert!(doc.contains(&format!("- {s}")), "« {s} » absent du modèle documenté");
         }
     }
-    // Version 0.x : modèle de la 1.0.0, blancs, filigrane ; volet 2 prérempli.
-    let d = donnees_attestation("0.3.0", "Menuiserie Exemple", Some("02/01/2027"), ContenuAttestation::Complete, None).to_string();
+    // Version 0.x : modèle de la 1.0.0, blancs, filigrane. Le document complet est celui que
+    // l'éditeur signe pour tous les utilisateurs : son volet 2 reste en blanc.
+    let entreprise = "Menuiserie Exemple (SIREN 732829320)";
+    let d = donnees_attestation("0.3.0", entreprise, Some("02/01/2027"), ContenuAttestation::Complete, None).to_string();
     for attendu in [
         "MODÈLE",
+        "Je soussigné, GACHE Andrei, personne physique, éditeur du logiciel anvaya",
         "dans sa version n° 1.0.0",
         "racine suivante : 1 et",
         "mis sur le marché à compter du ____________",
-        "représentant légal de Menuiserie Exemple",
-        "depuis le 02/01/2027.",
+        "représentant légal de ____________, certifie",
+        "depuis le ____________.",
         "Cette attestation n'a de valeur que si son volet 2",
+        "Société d'essai (fonction « école »).",
+        "de chaque jour d'activité, de chaque mois et de chaque exercice",
     ] {
         assert!(d.contains(attendu), "« {attendu} » absent de l'attestation");
     }
-    assert!(!d.contains("numéro de licence") && !d.contains(" OU "), "choix du modèle tranchés");
+    assert!(!d.contains("Menuiserie Exemple") && !d.contains("02/01/2027"), "volet 2 vierge dans le document à signer");
+    assert!(!d.contains("numéro de licence") && !d.contains(" OU ") && !d.contains("sans trou"), "choix du modèle tranchés, rien d'excessif");
 
-    // Volet 2 seul, pour l'entreprise : sans le texte de l'éditeur, il renvoie au volet 1 signé.
-    let v2 = donnees_attestation("1.0.0", "Menuiserie Exemple", Some("02/01/2027"), ContenuAttestation::Volet2, Some("ab12")).to_string();
-    assert!(v2.contains("représentant légal de Menuiserie Exemple") && v2.contains("Volet 1 : l'attestation signée par l'éditeur"), "{v2}");
-    assert!(v2.contains("empreinte SHA-256 : ab12") && !v2.contains("Je soussigné, Andrei GACHE") && !v2.contains("I. Volet 1"), "{v2}");
+    // Volet 2 seul, pour l'entreprise : prérempli (raison sociale, SIREN, mise en service), sans
+    // le texte de l'éditeur ; il renvoie au volet 1 signé.
+    let v2 = donnees_attestation("1.0.0", entreprise, Some("02/01/2027"), ContenuAttestation::Volet2, Some("ab12")).to_string();
+    assert!(v2.contains("représentant légal de Menuiserie Exemple (SIREN 732829320), certifie") && v2.contains("depuis le 02/01/2027."), "{v2}");
+    assert!(v2.contains("Volet 1 : l'attestation signée par l'éditeur") && v2.contains("empreinte SHA-256 : ab12"), "{v2}");
+    assert!(!v2.contains("Je soussigné, GACHE Andrei") && !v2.contains("I. Volet 1"), "{v2}");
 
     // Sans fichier signé dans src-tauri/attestation, rien n'est intégré.
     assert!(super::impression::ATTESTATION_SIGNEE.is_none() && super::impression::pdf_attestation_signee().is_err());

@@ -74,7 +74,7 @@ import { ParametresService } from "../../core/parametres/parametres.service";
     @if (etat()?.attestationSignee; as empreinte) {
       <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="note" data-conformite="attestation">
         <p i18n="Note sur l'attestation de conformité signée par l'éditeur">
-          L'attestation signée de l'éditeur couvre cette version d'anvaya (« Attestation signée »). Imprimez votre « Volet 2 à signer », complétez-le et signez-le : gardez les deux ensemble, à présenter en cas de contrôle.
+          L'attestation signée de l'éditeur couvre cette version d'anvaya. Imprimez-la (« Attestation signée »), puis complétez et signez son volet 2 ; ou imprimez votre « Volet 2 à signer », déjà rempli, et joignez-le. Gardez l'ensemble, à présenter en cas de contrôle.
         </p>
         <!-- i18n-ignorer : sigle et empreinte -->
         <p class="mt-1 font-mono text-xs break-all text-sky-800" data-conformite="empreinte-attestation">SHA-256 {{ empreinte }}</p>

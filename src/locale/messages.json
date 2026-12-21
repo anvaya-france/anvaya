@@ -3243,7 +3243,7 @@
     "7949587253972256994": "Rapport de vérification",
     "8233474841728623258": "Vérifier maintenant",
     "4928320096049480257": " anvaya {$VERSION} est une nouvelle version majeure : l'attestation de l'éditeur de la version précédente ne la couvre plus. Téléchargez la nouvelle attestation sur le site d'anvaya, puis signez son volet 2 (bouton « Attestation »). ",
-    "1584941890881960716": " L'attestation signée de l'éditeur couvre cette version d'anvaya (« Attestation signée »). Imprimez votre « Volet 2 à signer », complétez-le et signez-le : gardez les deux ensemble, à présenter en cas de contrôle. ",
+    "1648001709560131501": " L'attestation signée de l'éditeur couvre cette version d'anvaya. Imprimez-la (« Attestation signée »), puis complétez et signez son volet 2 ; ou imprimez votre « Volet 2 à signer », déjà rempli, et joignez-le. Gardez l'ensemble, à présenter en cas de contrôle. ",
     "2752709785679342408": " anvaya n'a pas encore d'attestation de l'éditeur : elle arrivera avec la version 1.0.0. Le journal scellé est déjà tenu. ",
     "2525738225539915691": "Journal intact",
     "6606506545480976503": "Anomalies constatées",

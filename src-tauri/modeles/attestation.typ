@@ -18,7 +18,8 @@
   } else if b.type == "intitule" {
     par(strong(b.texte))
   } else if b.type == "liste" {
-    list(spacing: 2mm, ..b.elements.map(element))
+    // Un point de la liste ne se coupe pas entre deux pages.
+    list(spacing: 2mm, ..b.elements.map(e => block(breakable: false, element(e))))
   } else if b.type == "signature" {
     v(2mm)
     grid(

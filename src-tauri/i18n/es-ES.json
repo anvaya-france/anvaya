@@ -401,6 +401,7 @@
   "Cette unité n'existe pas.": "Esta unidad no existe.",
   "Cette variable a déjà des valeurs ou des formules : son type ne change plus.": "Esta variable ya tiene valores o fórmulas: su tipo ya no puede cambiar.",
   "Cette variable se règle dans les champs du dessin.": "Esta variable se define en los campos del dibujo.",
+  "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur.": "Esta versión de anvaya no incluye el certificado del editor firmado.",
   "Cette version est déjà en vigueur : republiez une autre version pour revenir en arrière.": "Esta versión ya está vigente: vuelva a publicar otra versión para volver atrás.",
   "Cette version n'existe pas.": "Esta versión no existe.",
   "Cette échéance est déjà réglée ou n'existe pas.": "Este plazo ya está pagado o no existe.",
@@ -2894,6 +2895,5 @@
   "écart de prix d'une variante, en moins\u0004− {montant} HT": "− {montant} sin IVA",
   "écart de prix d'une variante, en plus\u0004+ {montant} HT": "+ {montant} sin IVA",
   "échéance (date)\u0004Échéance": "Vencimiento",
-  "écriture comptable\u0004Écritures": "Asientos",
-  "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur.": "Esta versión de anvaya no incluye el certificado del editor firmado."
+  "écriture comptable\u0004Écritures": "Asientos"
 }

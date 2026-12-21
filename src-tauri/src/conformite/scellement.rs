@@ -380,7 +380,7 @@ pub fn a_l_ouverture(conn: &mut Connection) -> Resultat<()> {
     }
     // Horodatage chez un tiers choisi à la création de la société : la décision est scellée.
     super::horodatage::sceller_decision(&tx)?;
-    // Clôtures automatiques des mois et des exercices écoulés (étape F4).
+    // Clôtures automatiques des jours d'activité, des mois et des exercices écoulés (étape F4).
     super::periodes::cloturer(&tx, &crate::ventes::repo::aujourd_hui())?;
     tx.commit()?;
     Ok(())

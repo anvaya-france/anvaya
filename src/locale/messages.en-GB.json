@@ -3237,6 +3237,8 @@
     "4613096913334103725": "It was due to come into force on {$date}. Its number will not be reused.",
     "8913361659485823007": "Version {$numero} cancelled.",
     "8817562967435642669": "Sealed log of sales and payments received, as required by the anti-fraud law, Article 286 of the French General Tax Code (CGI).",
+    "6143823324250582708": "Signed certificate",
+    "508022689860679356": "Part 2 to sign",
     "4009088558739680278": "Certificate",
     "7949587253972256994": "Verification report",
     "8233474841728623258": "Verify now",
@@ -5641,8 +5643,6 @@
     "3394993470347773174": " {$MONTANTHT} excl. VAT ({$MONTANTTTC} incl. VAT) ",
     "8111293191463629890": "{$TAUX} on {$BASE}",
     "5884596952207486924": "Cost {$COUT} · margin",
-    "6143823324250582708": "Signed certificate",
-    "508022689860679356": "Part 2 to sign",
-    "1584941890881960716": " The publisher's signed certificate of compliance covers this version of anvaya (“Signed certificate”). Print your “Part 2 to sign”, fill it in and sign it: keep both together, to show in the event of a tax audit. "
+    "1648001709560131501": " The publisher's signed certificate of compliance covers this version of anvaya. Print it (“Signed certificate”), then fill in and sign its Part 2; or print your “Part 2 to sign”, already filled in, and attach it. Keep them all together, to show in the event of a tax audit. "
   }
 }

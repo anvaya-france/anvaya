@@ -4,10 +4,14 @@
 //!   TVA, encaissements par moyen de paiement, remboursements, rejets, total perpétuel. Deux
 //!   bases : la date des pièces (ce que dit la comptabilité), ou la date d'enregistrement dans le
 //!   journal scellé (ce qui ne bouge plus après coup).
-//! - **Clôtures** : à l'ouverture d'une base, chaque mois et chaque exercice écoulés reçoivent un
-//!   enregistrement `cloture` avec leurs totaux, calculés sur le journal (date d'enregistrement) :
-//!   rien ne peut s'y ajouter ensuite. Le texte admet qu'un logiciel de facturation ne fasse pas
-//!   de clôture s'il fournit le chiffre d'affaires d'une période sur demande ; anvaya fait les deux.
+//! - **Clôtures** : à l'ouverture d'une base, chaque jour d'activité, chaque mois et chaque
+//!   exercice écoulés (à défaut d'exercice : chaque année civile) reçoivent un enregistrement
+//!   `cloture` avec leurs totaux, calculés sur le journal (date d'enregistrement) : rien ne peut
+//!   s'y ajouter ensuite. Les trois échéances du § 170 (journalière, mensuelle, annuelle ou par
+//!   exercice) sont donc tenues, sans dépendre de la tolérance accordée aux logiciels de
+//!   facturation (totaux d'une période sur demande, que anvaya fournit aussi). Chaque clôture
+//!   porte les totaux de sa période, le cumul depuis l'ouverture de l'exercice (« cumul du grand
+//!   total de la période ») et les totaux perpétuels.
 
 use std::collections::BTreeMap;
 
@@ -230,8 +234,43 @@ fn fin_du_mois(jour: NaiveDate) -> NaiveDate {
     NaiveDate::from_ymd_opt(a, m, 1).and_then(|d| d.pred_opt()).unwrap_or(jour)
 }
 
-/// Clôtures automatiques des mois et des exercices écoulés depuis le premier enregistrement du
-/// journal, et pas encore clôturés. `aujourd_hui` : date locale du jour.
+/// Types d'enregistrement qui font l'activité d'un jour : une vente, un encaissement, une correction.
+const ACTIVITE: &str = "'facture', 'avoir', 'encaissement', 'remboursement', 'rejet', 'annulation'";
+
+/// « Cumul du grand total de la période » (§ 170) : chiffre d'affaires enregistré depuis
+/// l'ouverture de l'exercice qui contient `au` (à défaut : depuis le 1er janvier), jusqu'à `au`.
+fn cumul_exercice(conn: &Connection, au: &str) -> Resultat<Value> {
+    let debut: String = conn
+        .query_row("SELECT date_debut FROM exercices WHERE date_debut <= ?1 AND date_fin >= ?1 ORDER BY date_debut DESC LIMIT 1", [au], |r| r.get(0))
+        .optional()?
+        .unwrap_or_else(|| format!("{}-01-01", au.get(..4).unwrap_or("0000")));
+    let (ht, tva, ttc): (i64, i64, i64) = conn.query_row(
+        "SELECT coalesce(sum(CASE type WHEN 'avoir' THEN -1 ELSE 1 END * json_extract(contenu, '$.totalHt')), 0),
+                coalesce(sum(CASE type WHEN 'avoir' THEN -1 ELSE 1 END * json_extract(contenu, '$.totalTva')), 0),
+                coalesce(sum(CASE type WHEN 'avoir' THEN -1 ELSE 1 END * json_extract(contenu, '$.totalTtc')), 0)
+           FROM journal_scelle
+          WHERE type IN ('facture', 'avoir') AND date(horodatage, 'localtime') BETWEEN ?1 AND ?2",
+        params![debut, au],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
+    Ok(json!({ "du": debut, "au": au, "ventesHt": ht, "ventesTva": tva, "ventesTtc": ttc }))
+}
+
+/// Scelle la clôture d'une période : ses totaux, le cumul de l'exercice et les totaux perpétuels.
+fn sceller_cloture(conn: &Connection, nature: &str, periode: &str, du: &str, au: &str) -> Resultat<()> {
+    let totaux = par_date_d_enregistrement(conn, du, au)?;
+    scellement::sceller(
+        conn,
+        "cloture",
+        None,
+        json!({ "nature": nature, "periode": periode, "du": du, "au": au, "totaux": totaux, "cumulExercice": cumul_exercice(conn, au)? }),
+    )?;
+    Ok(())
+}
+
+/// Clôtures automatiques des jours d'activité, des mois et des exercices (à défaut, des années
+/// civiles) écoulés depuis le premier enregistrement du journal, et pas encore clôturés.
+/// `aujourd_hui` : date locale du jour. Renvoie le nombre de clôtures faites.
 pub fn cloturer(conn: &Connection, aujourd_hui: &str) -> Resultat<usize> {
     let Some(premier): Option<String> =
         conn.query_row("SELECT date(min(horodatage), 'localtime') FROM journal_scelle", [], |r| r.get(0)).optional()?.flatten()
@@ -246,15 +285,30 @@ pub fn cloturer(conn: &Connection, aujourd_hui: &str) -> Resultat<usize> {
         .query_map([], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
     let mut faites = 0;
+    // Jours écoulés qui ont eu une vente, un encaissement ou une correction.
+    let jours: Vec<String> = conn
+        .prepare(&format!(
+            "SELECT DISTINCT date(horodatage, 'localtime') AS jour FROM journal_scelle
+              WHERE type IN ({ACTIVITE}) AND date(horodatage, 'localtime') < ?1 ORDER BY jour"
+        ))?
+        .query_map([aujourd_hui], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for j in jours {
+        if !deja.contains(&j) {
+            sceller_cloture(conn, "jour", &j, &j, &j)?;
+            faites += 1;
+        }
+    }
+    // Mois et exercices : leur clôture est aussi horodatée chez des tiers (étape F7).
+    let mut periodiques = 0;
     // Mois écoulés.
     let mut debut = NaiveDate::from_ymd_opt(premier.year(), premier.month(), 1).unwrap_or(premier);
     while fin_du_mois(debut) < jour {
         let fin = fin_du_mois(debut);
         let periode = debut.format("%Y-%m").to_string();
         if !deja.contains(&periode) {
-            let totaux = par_date_d_enregistrement(conn, &debut.to_string(), &fin.to_string())?;
-            scellement::sceller(conn, "cloture", None, json!({ "nature": "mois", "periode": periode, "du": debut.to_string(), "au": fin.to_string(), "totaux": totaux }))?;
-            faites += 1;
+            sceller_cloture(conn, "mois", &periode, &debut.to_string(), &fin.to_string())?;
+            periodiques += 1;
         }
         debut = fin.succ_opt().unwrap_or(fin);
     }
@@ -266,14 +320,24 @@ pub fn cloturer(conn: &Connection, aujourd_hui: &str) -> Resultat<usize> {
     for (du, au) in exercices {
         let periode = format!("exercice:{du}/{au}");
         if !deja.contains(&periode) {
-            let totaux = par_date_d_enregistrement(conn, &du, &au)?;
-            scellement::sceller(conn, "cloture", None, json!({ "nature": "exercice", "periode": periode, "du": du, "au": au, "totaux": totaux }))?;
-            faites += 1;
+            sceller_cloture(conn, "exercice", &periode, &du, &au)?;
+            periodiques += 1;
         }
     }
-    // Option : la tête du journal, qui couvre ces clôtures, horodatée chez des tiers (étape F7).
-    if faites > 0 {
+    // À défaut d'exercice (l'exercice suivant se crée à la main) : chaque année civile écoulée
+    // qu'aucun exercice ne recouvre, pour que la clôture annuelle ne dépende pas de l'utilisateur.
+    for annee in premier.year()..jour.year() {
+        let (du, au) = (format!("{annee}-01-01"), format!("{annee}-12-31"));
+        let periode = format!("annee:{annee}");
+        let couverte: bool =
+            conn.query_row("SELECT EXISTS (SELECT 1 FROM exercices WHERE date_debut <= ?2 AND date_fin >= ?1)", params![du, au], |r| r.get(0))?;
+        if !couverte && !deja.contains(&periode) {
+            sceller_cloture(conn, "annee", &periode, &du, &au)?;
+            periodiques += 1;
+        }
+    }
+    if periodiques > 0 {
         super::horodatage::planifier_tete(conn)?;
     }
-    Ok(faites)
+    Ok(faites + periodiques)
 }

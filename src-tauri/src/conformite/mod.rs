@@ -25,4 +25,4 @@ pub use scellement::{a_l_ouverture, sceller_annulation, sceller_reglage, sceller
 /// code change, le test échoue tant que le changement n'a pas été reconnu comme majeur
 /// (nouvelle attestation de l'éditeur) ou mineur, puis cette valeur reportée.
 #[cfg_attr(not(test), allow(dead_code))]
-pub const EMPREINTE_PERIMETRE: &str = "5b4a5c617947f0095176f8996fdaa5b2093ac328a840a21911aa13b9f2ceb3a4";
+pub const EMPREINTE_PERIMETRE: &str = "4ee5418c9422a5ead5e46946c4d038071e89e2c51a2f2183f328a49a473491c5";

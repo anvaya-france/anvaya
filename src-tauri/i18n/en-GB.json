@@ -401,6 +401,7 @@
   "Cette unité n'existe pas.": "This unit does not exist.",
   "Cette variable a déjà des valeurs ou des formules : son type ne change plus.": "This variable already has values or formulas: its type can no longer change.",
   "Cette variable se règle dans les champs du dessin.": "This variable is set in the drawing fields.",
+  "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur.": "This version of anvaya does not include the publisher's signed certificate of compliance.",
   "Cette version est déjà en vigueur : republiez une autre version pour revenir en arrière.": "This version is already in force: republish another version to go back.",
   "Cette version n'existe pas.": "This version does not exist.",
   "Cette échéance est déjà réglée ou n'existe pas.": "This instalment has already been paid or does not exist.",
@@ -2894,6 +2895,5 @@
   "écart de prix d'une variante, en moins\u0004− {montant} HT": "− {montant} excl. VAT",
   "écart de prix d'une variante, en plus\u0004+ {montant} HT": "+ {montant} excl. VAT",
   "échéance (date)\u0004Échéance": "Due date",
-  "écriture comptable\u0004Écritures": "Entries",
-  "Cette version d'anvaya ne contient pas l'attestation signée de l'éditeur.": "This version of anvaya does not include the publisher's signed certificate of compliance."
+  "écriture comptable\u0004Écritures": "Entries"
 }
