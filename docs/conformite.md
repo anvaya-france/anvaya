@@ -360,7 +360,7 @@ dans un build de développement : elle n'est ni compilée ni enregistrée dans u
   l'empreinte publiée des installeurs.
 - **Logiciel libre** (§ 315) : celui qui modifie les fonctions de conformité devient l'éditeur de
   sa version ; l'attestation de l'éditeur d'anvaya ne la couvre pas.
-- **Versions** : la première version attestée sera la 1.0.0. Le premier chiffre change seulement
+- **Versions** : la première version attestée sera la 1.0.0 (décision de l'éditeur du 21/12/2026) ; les 0.x ne sont couvertes par aucune attestation. Le premier chiffre change seulement
   quand le périmètre de la conformité change d'une façon qui touche les quatre conditions
   (version majeure, nouvelle attestation). Le test `perimetre_de_la_conformite_reconnu` calcule
   l'empreinte des fichiers du périmètre (`src-tauri/src/conformite/`, migrations 0047 à 0053) :
