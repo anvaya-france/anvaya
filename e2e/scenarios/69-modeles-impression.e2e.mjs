@@ -33,6 +33,9 @@ async function confirmer(page) {
 }
 
 async function enregistrer(page, verifier, libelle) {
+  // La notification d'un enregistrement précédent ne doit pas passer pour celle-ci.
+  await page.js(`document.querySelectorAll('app-notifications button[aria-label="Fermer"]').forEach((b) => b.click())`);
+  await pause(200);
   await page.cliquer('[data-modele="enregistrer"]');
   await page.attendre(`document.querySelector('app-notifications')?.textContent.includes("Modèle d'impression enregistré")`, { delai: 8000 }).then(
     () => verifier(libelle, true),

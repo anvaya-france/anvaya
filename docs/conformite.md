@@ -15,7 +15,7 @@ d'attestation de l'éditeur : elle viendra avec la version 1.0.0, une fois les s
 | F3 | Témoin hors de la base, restauration tracée | Fait (migration 0049) |
 | F4 | Totaux de période, clôtures automatiques, archives fiscales | Fait (migration 0050) |
 | F5 | Société d'essai, build officiel, règle de version | Fait (migration 0051) |
-| F6 | Documentation complète, attestation, dossier de preuves | Fait en partie : documentation, modèle d'attestation ; reste la signature à la version 1.0.0 et le scénario e2e |
+| F6 | Documentation complète, attestation, dossier de preuves | Fait en partie : documentation, modèle d'attestation, scénario e2e `99zzz-conformite` ; reste la signature à la version 1.0.0 |
 | F7 | Horodatage du journal chez des tiers (option, active par défaut) | Fait (migration 0052) |
 
 ## Périmètre
@@ -452,3 +452,15 @@ fiscaliste est conseillée avant.
   bloc (réseau simulé), refus d'un bloc qui ne correspond pas, journal réécrit et jeton remplacé
   révélés, demande trop ancienne, archive avec ses jetons et vérificateur Node d'accord. Essai à
   la main sur le vrai réseau : `cargo test --lib reseau_reel -- --ignored --nocapture`.
+- e2e `99zzz-conformite` (dernier scénario, il restaure une sauvegarde), dans l'application :
+  - opérateur du poste, affiché dans la barre du haut et noté dans chaque enregistrement ;
+  - facture émise et encaissement scellés ; règlement impossible à supprimer, annulé avec un
+    motif, annulation scellée ;
+  - « Vérifier maintenant » : journal intact ; totaux de la période ;
+  - archive fiscale générée puis vérifiée ; attestation imprimée ;
+  - restauration d'une sauvegarde plus ancienne : motif exigé, vente écartée citée puis listée,
+    restauration scellée, journal intact avec l'avertissement « restauration », numéro de la
+    vente écartée jamais réattribué.
+
+  Le reste du parcours touche aussi la conformité : `76-reglements` (correction et annulation
+  d'un règlement), `99zz-societes` (horodatage coché par défaut, caché pour une société d'essai).

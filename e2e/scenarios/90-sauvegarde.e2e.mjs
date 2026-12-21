@@ -1,5 +1,5 @@
 // Sauvegarde manuelle, restauration (avec copie de sécurité) et sauvegarde automatique à la fermeture.
-// Ce scénario remplace la base : il doit rester le dernier.
+// Ce scénario remplace la base par une sauvegarde faite juste avant : rien n'est perdu pour la suite.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -97,5 +97,6 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
 
 export async function apresArret({ verifier, dossierDonnees }) {
   const apres = automatiques(dossierDonnees).length;
-  verifier("sauvegarde automatique à la fermeture", apres === automatiquesAvantFermeture + 1, `${automatiquesAvantFermeture} → ${apres}`);
+  // Au moins une : les scénarios suivants (changement de société, conformité) peuvent en ajouter.
+  verifier("sauvegarde automatique à la fermeture", apres > automatiquesAvantFermeture, `${automatiquesAvantFermeture} → ${apres}`);
 }
