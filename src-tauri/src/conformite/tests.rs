@@ -314,6 +314,12 @@ fn fabriquer_base_de_demonstration() {
     encaisser(&mut conn, &f3, 96_00);
     let r = verification::verifier(&conn, true).unwrap();
     assert!(r.ok, "{:?}", r.anomalies);
+    // Archive fiscale de l'année, pour la vérifier hors d'anvaya (OpenSSL, verifier-archive.mjs).
+    if let Ok(dossier) = std::env::var("ANVAYA_ARCHIVE_DOSSIER") {
+        let jour = aujourd_hui();
+        let a = super::archives::generer(&conn, &format!("{}-01-01", &jour[..4]), &jour, std::path::Path::new(&dossier)).unwrap();
+        println!("ARCHIVE {} sha256 {}", a.chemin, a.sha256);
+    }
     conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;").unwrap();
     println!("BASE {} : {} enregistrements, factures {}, {}, {}", chemin.display(), r.enregistrements, f1.numero.unwrap(), f2.numero.unwrap(), f3.numero.unwrap());
 }

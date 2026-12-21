@@ -457,6 +457,23 @@ test `temoin_revele_une_base_remplacee_par_une_copie_plus_ancienne`), par l'horo
 tiers si l'enregistrement retiré avait été horodaté, par les archives déposées chez un tiers, par
 le trou dans la numérotation des règlements (sauf si le fraudeur remet aussi le compteur en arrière).
 
+## Archive vérifiée hors d'anvaya (21/12/2026)
+
+Archive fiscale de la base de démonstration (`ANVAYA_ARCHIVE_DOSSIER=… cargo test --lib
+fabriquer_base_de_demonstration -- --ignored`), vérifiée sans anvaya en suivant sa notice :
+`bash scripts/verifier-archive-openssl.sh archive.zip`. Toute la cryptographie passe par OpenSSL
+3 (SHA-256 et Ed25519, clé publique convertie avec le préfixe donné par la notice) ; Python ne
+fait que lire le JSON et écrire le texte canonique d'un enregistrement.
+
+| Archive | Résultat (OpenSSL) | `verifier-archive.mjs` |
+|---|---|---|
+| Intacte | signature du manifeste, 9 fichiers, 9 enregistrements (empreinte, signature, chaînage) : intacte | intacte |
+| Un montant changé dans `ventes.csv` | empreinte de `ventes.csv` différente | anomalie |
+| Un montant changé dans `journal.jsonl` | empreinte du fichier, empreinte de l'enregistrement 4 | anomalie |
+| `ventes.csv` changé et son empreinte mise à jour dans le manifeste | signature du manifeste invalide | signature invalide |
+
+La notice suffit donc à un contrôleur pour tout vérifier avec des outils standard.
+
 ## Limites connues
 
 - Aucun logiciel local ne peut empêcher le propriétaire de l'ordinateur de tout réécrire, clé
