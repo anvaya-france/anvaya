@@ -721,8 +721,16 @@ fn attestation_conforme_au_modele_documente() {
     assert!(v2.contains("Volet 1 : l'attestation signée par l'éditeur") && v2.contains("empreinte SHA-256 : ab12"), "{v2}");
     assert!(!v2.contains("Je soussigné, GACHE Andrei") && !v2.contains("I. Volet 1"), "{v2}");
 
-    // Sans fichier signé dans src-tauri/attestation, rien n'est intégré.
-    assert!(super::impression::ATTESTATION_SIGNEE.is_none() && super::impression::pdf_attestation_signee().is_err());
+    // Le fichier signé de la version majeure compilée (src-tauri/attestation) est intégré tel quel ;
+    // sans lui, rien n'est intégré.
+    match super::impression::ATTESTATION_SIGNEE {
+        Some(octets) => {
+            assert!(octets.starts_with(b"%PDF-"));
+            assert_eq!(super::impression::pdf_attestation_signee().unwrap().octets, octets);
+            assert_eq!(super::impression::empreinte_attestation_signee().unwrap().len(), 64);
+        }
+        None => assert!(super::impression::pdf_attestation_signee().is_err()),
+    }
 
     let (conn, _) = base();
     for (contenu, nom) in [(ContenuAttestation::Complete, "attestation.pdf"), (ContenuAttestation::Volet2, "attestation-volet2.pdf")] {

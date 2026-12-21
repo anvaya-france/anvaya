@@ -145,13 +145,17 @@ export default async function (page, { verifier, capture, dossierDonnees }) {
   // --- Attestation de l'éditeur ---------------------------------------------------------------
   const attestation = await invoquer(page, "apercu_attestation");
   verifier("attestation imprimée", !!attestation.ok?.jeton, JSON.stringify(attestation.erreur ?? ""));
-  await page.cliquer('[data-action="apercu-attestation"]');
-  await page.attendre(`document.querySelector('[data-apercu="nom"]')?.textContent.includes('Attestation')`, { delai: 10000 }).then(
-    () => verifier("aperçu de l'attestation", true),
-    (e) => verifier("aperçu de l'attestation", false, e.message),
-  );
-  await capture("attestation");
-  await page.cliquer('[data-apercu="fermer"]');
+  // Attestation signée intégrée : « Attestation signée » et « Volet 2 à signer » ; sinon « Attestation ».
+  const signee = await page.js(`!!document.querySelector('[data-action="apercu-attestation-signee"]')`);
+  for (const bouton of signee ? ["apercu-attestation-signee", "apercu-volet2"] : ["apercu-attestation"]) {
+    await page.cliquer(`[data-action="${bouton}"]`);
+    await page.attendre(`document.querySelector('[data-apercu="nom"]')?.textContent.includes('Attestation')`, { delai: 10000 }).then(
+      () => verifier(`aperçu de l'attestation (${bouton})`, true),
+      (e) => verifier(`aperçu de l'attestation (${bouton})`, false, e.message),
+    );
+    await capture(bouton);
+    await page.cliquer('[data-apercu="fermer"]');
+  }
 
   // --- Restauration d'une sauvegarde plus ancienne -------------------------------------------
   await page.aller("/sauvegarde");
