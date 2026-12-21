@@ -77,6 +77,28 @@ export default async function (page, { verifier, capture }) {
   const lu = (await invoquer(page, "lire_modele_impression", { id: sansCode?.id ?? 0 })).ok;
   verifier("réglages enregistrés", lu?.reglages?.colonnes?.code === false && lu?.reglages?.enteteTableau === "clair" && /^#[0-9a-f]{6}$/.test(lu?.reglages?.couleur ?? ""), JSON.stringify(lu?.reglages));
 
+  // 2b. Bloc paiement des factures : encadré et QR code ; l'aperçu passe sur une facture. Le
+  // modèle n'est le modèle par défaut que des devis : les factures des scénarios suivants ne
+  // changent pas.
+  const avantPaiement = await jeton(page);
+  await page.cliquer('[data-onglet="page"]');
+  await page.choisir('[data-reglage="paiement"]', "Encadré « Paiement »");
+  await page.cliquer('[data-reglage="paiementQr"]');
+  verifier("l'aperçu passe sur une facture", (await page.js(`document.querySelector('[data-apercu-modele="type"]').value`)) === "facture");
+  await page.attendre(`(document.querySelector('[data-apercu-modele="cadre"]')?.dataset.jeton ?? '') !== ${JSON.stringify(avantPaiement ?? "")}`, { delai: 8000 }).then(
+    () => verifier("l'aperçu montre le bloc paiement", true),
+    async (e) => verifier("l'aperçu montre le bloc paiement", false, (await page.texte('[data-apercu-modele="erreur"]')) ?? e.message),
+  );
+  await pause(1500);
+  await capture("bloc-paiement");
+  await enregistrer(page, verifier, "bloc paiement enregistré");
+  const relu = (await invoquer(page, "lire_modele_impression", { id: sansCode?.id ?? 0 })).ok;
+  verifier(
+    "réglages du bloc paiement enregistrés",
+    relu?.reglages?.paiement === "encadre" && relu?.reglages?.paiementQr === true && relu?.reglages?.paiementMentions === false,
+    JSON.stringify(relu?.reglages),
+  );
+
   // 3. Un devis l'utilise : « Modèle utilisé : Devis sans code (défaut des devis) ».
   const devis = ((await invoquer(page, "lister_documents_vente", { typeDocument: "devis" })).ok ?? []).find((d) => d.numero === `D${annee}-0001`);
   await page.aller(`/devis/${devis.id}`);

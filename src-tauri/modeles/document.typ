@@ -18,7 +18,7 @@
   if d.introduction != none { par(multi(d.introduction)) }
   tableau-lignes(d)
   bloc-totaux(d)
-  bloc-reglement(d.reglement, s: s)
+  bloc-paiement(d, s)
   if s.signature { bloc-signature(d.signature) }
   if d.pied != none {
     v(3mm)

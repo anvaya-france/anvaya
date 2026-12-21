@@ -41,6 +41,7 @@
     references: s.at("references", default: true),
     signature: s.at("signature", default: true),
     pagination: s.at("pagination", default: true),
+    paiement: s.at("paiement", default: "filet"),
     titres: s.at("titres", default: (:)),
     textePied: s.at("textePied", default: none),
     labels: s.at("labels", default: ()),
@@ -374,6 +375,65 @@
     set text(size: 8pt)
     r.join(linebreak())
   })
+}
+
+// QR code de paiement SEPA (SVG préparé par anvaya) et sa légende.
+#let qr-paiement(p) = {
+  set align(center)
+  image(bytes(p.qr), format: "svg", width: 24mm, alt: p.legendeQr)
+  v(1mm)
+  text(size: 6.5pt, fill: gris, p.legendeQr)
+}
+
+// Bloc de paiement des factures, selon le modèle : les lignes de règlement d'origine à filet de
+// couleur (`d.reglement`), ou un encadré titré (`d.paiement` : libellés et valeurs, consigne).
+// Dans les deux cas, le QR code SEPA à droite et les mentions de paiement dessous, si le modèle
+// les demande.
+#let bloc-paiement(d, s) = {
+  let p = d.at("paiement", default: none)
+  let qr = if p != none { p.at("qr", default: none) } else { none }
+  let mentions = if p != none { p.at("mentions", default: ()) } else { () }
+  if s.paiement == "encadre" and p != none {
+    let details = {
+      text(size: 11pt, weight: "semibold", fill: s.accent, p.titre)
+      v(2.5mm)
+      grid(
+        columns: (auto, 1fr),
+        column-gutter: 5mm,
+        row-gutter: 1.8mm,
+        ..p.lignes.map(l => (text(weight: "semibold", l.libelle), l.valeur)).flatten(),
+      )
+      if p.consigne != none {
+        v(2.5mm)
+        text(size: 7.5pt, fill: gris, p.consigne)
+      }
+    }
+    block(
+      breakable: false,
+      above: 6mm,
+      width: if qr != none { 135mm } else { 105mm },
+      fill: luma(245),
+      radius: 1.5mm,
+      inset: 4mm,
+      if qr != none { grid(columns: (1fr, 28mm), column-gutter: 5mm, details, qr-paiement(p)) } else { details },
+    )
+  } else if qr != none and d.reglement.len() > 0 {
+    block(breakable: false, above: 5mm, grid(
+      columns: (auto, 28mm),
+      column-gutter: 8mm,
+      block(stroke: (left: 1.5pt + s.accent), inset: (left: 3mm, y: 1mm), {
+        set text(size: 8pt)
+        d.reglement.join(linebreak())
+      }),
+      qr-paiement(p),
+    ))
+  } else {
+    bloc-reglement(d.reglement, s: s)
+  }
+  if mentions.len() > 0 {
+    v(2mm)
+    petits(mentions)
+  }
 }
 
 #let page-cgv(cgv, s: style((:))) = if cgv != none {

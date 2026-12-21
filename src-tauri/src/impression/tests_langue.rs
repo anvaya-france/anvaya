@@ -192,6 +192,34 @@ fn facture_emise_en_pseudo_langue_pdf_et_facturx() {
 }
 
 #[test]
+fn bloc_paiement_en_pseudo_langue() {
+    use super::modeles::{creer, enregistrer, ReglagesModele, SaisieModele, StylePaiement};
+    let mut conn = ouvrir_en_memoire();
+    societe_complete(&conn);
+    sans_textes_configurables(&conn);
+    conn.execute("INSERT INTO banques (nom, iban, bic, par_defaut, actif) VALUES ('Crédit Agricole', 'FR7630006000011234567890189', 'AGRIFRPP', 1, 1)", [])
+        .unwrap();
+    // Encadré, QR code et mentions de paiement sous le bloc : le modèle par défaut des factures.
+    let reglages = ReglagesModele { paiement: StylePaiement::Encadre, paiement_qr: true, paiement_mentions: true, ..Default::default() };
+    let modele = creer(&conn, "Encadré", None).unwrap().id;
+    enregistrer(&mut conn, modele, SaisieModele { nom: "Encadré".into(), reglages, defauts: vec!["facture".into()] }).unwrap();
+    let t20 = taux(&conn, 2000);
+    let client = client_pro(&mut conn);
+    let f = repo::creer(&mut conn, facture(client, vec![SaisieLigne::libre("Table en chêne", 1_000, 9_000_000, t20)])).unwrap();
+    let mut d = en_pseudo(&conn, f.id);
+    d.numero = Some("F2026-00042".into());
+    d.etat = Etat::Emis;
+    d.mentions = repo::mentions_du_document(&conn, &d).unwrap().mentions;
+    let rendu = rendre_document(&conn, &d, &emetteur::actuel(&conn).unwrap()).unwrap();
+    let t = texte_pdf(&rendu.document);
+    verifier(
+        &t,
+        &["Paiement", "Moyen de paiement", "Virement", "Titulaire du compte", "Banque", "Référence", "Merci d'indiquer le numéro F2026-00042", "Scannez avec", "Indemnité forfaitaire"],
+    );
+    assert!(t.contains("IBAN FR76 3000") && t.contains("BIC AGRIFRPP"), "sigles et coordonnées tels quels : {t}");
+}
+
+#[test]
 fn bon_de_livraison_en_pseudo_langue() {
     let mut conn = ouvrir_en_memoire();
     societe_complete(&conn);

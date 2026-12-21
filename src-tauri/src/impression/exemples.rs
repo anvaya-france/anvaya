@@ -6,14 +6,16 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::donnees::{
-    emetteur_imprime, ligne_legale, Colonnes, Destinataire, DonneesImpression, LigneImprimee, MentionsImprimees, Reference, Signature, Total,
+    bloc_paiement, emetteur_imprime, legende_qr, ligne_legale, lignes_reglement, Colonnes, Destinataire, DonneesImpression, LigneImprimee, MentionsImprimees,
+    PaiementImprime, Reference, Signature, Total,
 };
 use super::libelles::{langue_typst, libelles};
 use super::modeles::{self, Habillage, ReglagesModele, SaisieCharte};
 use super::{emetteur, rendre_document_habille};
 use crate::commun::format;
 use crate::error::{AppError, Resultat};
-use crate::i18n::langue_interface;
+use crate::i18n::{langue_interface, Langue};
+use crate::parametres::banques::Banque;
 use crate::tr;
 
 /// Ce sur quoi l'aperçu s'affiche : un document enregistré, ou l'exemple d'un type de document.
@@ -37,13 +39,60 @@ const LIGNES: [Exemple; 4] = [
     Exemple("", "Évacuation des déchets de chantier", None, 1_000, "forfait", 8_000, 0, 2_000),
 ];
 
+/// Banque de la facture d'exemple quand l'entreprise n'en a pas encore avec un IBAN (IBAN
+/// français au format valide).
+fn banque_exemple() -> Banque {
+    Banque {
+        id: None,
+        nom: "Banque exemple".into(), // i18n-ignorer : donnée d'exemple
+        domiciliation: None,
+        iban: Some("FR7630006000011234567890189".into()),
+        bic: Some("AGRIFRPP".into()),
+        compte: None,
+        journal: None,
+        par_defaut: true,
+        actif: true,
+        format_sepa: "pain.001.001.09".into(),
+    }
+}
+
+/// La banque de l'entreprise si elle a un IBAN, sinon celle de l'exemple.
+fn banque_facture_exemple(e: &super::emetteur::EmetteurFige) -> Banque {
+    e.banque.clone().filter(|b| b.iban.is_some()).unwrap_or_else(banque_exemple)
+}
+
+/// Bloc de paiement de la facture d'exemple, avec ce que le modèle y ajoute : toutes les
+/// mentions du pied (celles de l'exemple parlent du paiement) et le QR code d'un virement de
+/// `net` centimes.
+fn paiement_exemple(
+    langue: Langue,
+    e: &super::emetteur::EmetteurFige,
+    numero: &str,
+    net: i64,
+    mentions: &mut MentionsImprimees,
+    r: &ReglagesModele,
+) -> Option<PaiementImprime> {
+    let banque = banque_facture_exemple(e);
+    // i18n-ignorer : donnée d'exemple
+    let mut p = bloc_paiement(langue, Some("virement"), Some("30 jours fin de mois".into()), &e.nom_legal, Some(&banque), Some(numero))?;
+    if r.paiement_mentions {
+        p.mentions = std::mem::take(&mut mentions.pied);
+    }
+    if r.paiement_qr {
+        p.qr = super::qr_paiement::virement(banque.bic.as_deref(), &e.nom_legal, banque.iban.as_deref().unwrap_or_default(), net, numero);
+        p.legende_qr = p.qr.as_ref().map(|_| legende_qr(langue));
+    }
+    Some(p)
+}
+
 fn titre(texte: &str) -> LigneImprimee {
     LigneImprimee { type_ligne: "titre", designation: vec![texte.into()], ..Default::default() }
 }
 
-/// Données d'un document d'exemple du type donné, au nom de l'entreprise. C'est un aperçu à
-/// l'écran : ses libellés sont dans la langue de l'interface (les données d'exemple restent).
-pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpression> {
+/// Données d'un document d'exemple du type donné, au nom de l'entreprise, avec le bloc de
+/// paiement que demandent les réglages `r`. C'est un aperçu à l'écran : ses libellés sont dans la
+/// langue de l'interface (les données d'exemple restent).
+pub fn donnees(conn: &Connection, type_document: &str, r: &ReglagesModele) -> Resultat<DonneesImpression> {
     let langue = langue_interface();
     let euros = |centimes: i64| format::euros_imprime(langue, centimes);
     let pourcent = |centiemes: i64| format::pourcent(langue, centiemes);
@@ -86,6 +135,7 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
     }
     let total_ht: i64 = bases.iter().map(|(_, b)| b).sum();
     let mut totaux = Vec::new();
+    let mut total_ttc = 0;
     if avec_prix {
         totaux.push(Total { libelle: tr!(langue; "Total HT"), montant: euros(total_ht), fort: false });
         let mut tva_totale = 0;
@@ -94,7 +144,8 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
             tva_totale += tva;
             totaux.push(Total { libelle: tr!(langue; "TVA {taux} sur {base}", taux = pourcent(*taux), base = euros(*base)), montant: euros(tva), fort: false });
         }
-        totaux.push(Total { libelle: tr!(langue; "Total TTC"), montant: euros(total_ht + tva_totale), fort: true });
+        total_ttc = total_ht + tva_totale;
+        totaux.push(Total { libelle: tr!(langue; "Total TTC"), montant: euros(total_ttc), fort: true });
     }
     let (titre_doc, numero) = match type_document {
         "devis" => (tr!(langue, sens = "titre d'un document imprimé"; "Devis"), "D2026-0042"),
@@ -136,11 +187,14 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
         "bon_livraison" => Some(Signature { textes: Vec::new(), cadre: Some(tr!(langue; "Reçu par le client : date, nom et signature")) }),
         _ => None,
     };
-    let reglement = if matches!(type_document, "facture" | "commande_fournisseur") {
-        vec!["Conditions de paiement : 30 jours fin de mois".into()]
-    } else {
-        Vec::new()
+    // Les lignes de règlement d'une facture (coordonnées bancaires), les conditions de paiement
+    // d'une commande fournisseur.
+    let reglement = match type_document {
+        "facture" => lignes_reglement(langue, &banque_facture_exemple(&e), Some(numero)),
+        "commande_fournisseur" => vec!["Conditions de paiement : 30 jours fin de mois".into()],
+        _ => Vec::new(),
     };
+    let paiement = if type_document == "facture" { paiement_exemple(langue, &e, numero, total_ttc, &mut mentions, r) } else { None };
     let colonnes = Colonnes { code: true, prix: avec_prix, pu: true, unite: true, remise: avec_prix, tva: avec_prix, situation: false, livraison: false };
     Ok(DonneesImpression {
         modele,
@@ -161,6 +215,7 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
         mentions,
         signature,
         reglement,
+        paiement,
         cgv: None,
         ligne_legale: ligne_legale(langue, &e),
         rappel: format!("{titre_doc} {numero}"),
@@ -174,7 +229,7 @@ pub fn donnees(conn: &Connection, type_document: &str) -> Resultat<DonneesImpres
 /// Rend un document d'exemple avec l'habillage donné ; sans les labels, puis sans le logo, s'ils
 /// sont illisibles.
 fn rendre_exemple(conn: &Connection, type_document: &str, habillage: &Habillage) -> Resultat<(Vec<u8>, Vec<String>)> {
-    let mut d = donnees(conn, type_document)?;
+    let mut d = donnees(conn, type_document, &habillage.reglages)?;
     modeles::appliquer_colonnes(&mut d.colonnes, &habillage.reglages, type_document);
     d.style = habillage.style.clone();
     let json: Value = serde_json::to_value(&d).map_err(|e| AppError::base(e.to_string()))?;

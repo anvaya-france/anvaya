@@ -431,6 +431,32 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
                     <input type="checkbox" class="size-4 accent-brand-600" data-reglage="pagination" [checked]="reglages().pagination" (change)="regler('pagination', coche($event))" />
                     <ng-container i18n>Numéros de page</ng-container>
                   </label>
+
+                  <!-- Bloc de paiement des factures -->
+                  <div class="space-y-3 border-t border-zinc-100 pt-4" data-modele="paiement">
+                    <h2 class="text-sm font-semibold text-zinc-900" i18n="Section des modèles d'impression">Bloc paiement des factures</h2>
+                    <label class="block">
+                      <span class="label" i18n="mise en forme d'un bloc imprimé|Choix entre les lignes d'origine et l'encadré">Présentation</span>
+                      <select class="input" data-reglage="paiement" [value]="reglages().paiement" (change)="reglerPaiement('paiement', valeur($event))">
+                        <option value="filet" i18n="Présentation du bloc de paiement">Lignes avec un filet de couleur (d'origine)</option>
+                        <option value="encadre" i18n="Présentation du bloc de paiement">Encadré « Paiement » : moyen, IBAN, référence</option>
+                      </select>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm text-zinc-700">
+                      <input type="checkbox" class="mt-0.5 size-4 accent-brand-600" data-reglage="paiementQr" [checked]="reglages().paiementQr" (change)="reglerPaiement('paiementQr', coche($event))" />
+                      <span>
+                        <ng-container i18n>QR code de paiement SEPA (virement)</ng-container>
+                        <span class="block text-xs text-zinc-500" i18n>Le client le scanne avec l'application de sa banque : IBAN, montant et référence sont préremplis.</span>
+                      </span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm text-zinc-700">
+                      <input type="checkbox" class="mt-0.5 size-4 accent-brand-600" data-reglage="paiementMentions" [checked]="reglages().paiementMentions" (change)="reglerPaiement('paiementMentions', coche($event))" />
+                      <ng-container i18n>Échéance, pénalités, indemnité et escompte sous le bloc</ng-container>
+                    </label>
+                    <p class="text-xs text-zinc-500" i18n>
+                      Les coordonnées bancaires de la banque par défaut s'impriment si la case est cochée dans Paramètres › Préférences › Documents commerciaux.
+                    </p>
+                  </div>
                 </div>
               }
             </div>
@@ -732,6 +758,12 @@ export class ModelesImpressionComponent implements AvecModificationsNonEnregistr
 
   protected regler<K extends keyof ReglagesModele>(cle: K, valeur: ReglagesModele[K] | string): void {
     this.reglages.update((r) => ({ ...r, [cle]: valeur }));
+  }
+
+  /** Un réglage du bloc de paiement : l'aperçu passe sur une facture pour le montrer. */
+  protected reglerPaiement<K extends "paiement" | "paiementQr" | "paiementMentions">(cle: K, valeur: ReglagesModele[K] | string): void {
+    this.regler(cle, valeur);
+    if (this.typeApercu() !== "facture") this.changerTypeApercu("facture");
   }
 
   protected reglerColonne(cle: keyof ReglagesModele["colonnes"], valeur: boolean): void {

@@ -3014,6 +3014,9 @@
   "Le PDF n'a pas été copié dans le dossier des documents : {erreur}": {
     "texte": "Le PDF n'a pas été copié dans le dossier des documents : {erreur}"
   },
+  "Le QR code de paiement n'a pas pu être imprimé.": {
+    "texte": "Le QR code de paiement n'a pas pu être imprimé."
+  },
   "Le SIREN Super PDP ({siren_pdp}) diffère du SIREN de votre société ({local}). C'est normal en bac à sable avec une entreprise fictive, mais vérifiez avant toute mise en production.": {
     "texte": "Le SIREN Super PDP ({siren_pdp}) diffère du SIREN de votre société ({local}). C'est normal en bac à sable avec une entreprise fictive, mais vérifiez avant toute mise en production."
   },
@@ -3965,8 +3968,14 @@
   "Menuiseries déposées (bois, PVC, aluminium) et vitrages triés et confiés à une filière de recyclage ; coût d'enlèvement compris dans le devis.": {
     "texte": "Menuiseries déposées (bois, PVC, aluminium) et vitrages triés et confiés à une filière de recyclage ; coût d'enlèvement compris dans le devis."
   },
+  "Merci d'indiquer le numéro de la facture au dos du chèque.": {
+    "texte": "Merci d'indiquer le numéro de la facture au dos du chèque."
+  },
   "Merci d'indiquer le numéro de la facture dans le libellé du virement.": {
     "texte": "Merci d'indiquer le numéro de la facture dans le libellé du virement."
+  },
+  "Merci d'indiquer le numéro {numero} au dos du chèque.": {
+    "texte": "Merci d'indiquer le numéro {numero} au dos du chèque."
   },
   "Merci d'indiquer le numéro {numero} dans le libellé du virement.": {
     "texte": "Merci d'indiquer le numéro {numero} dans le libellé du virement."
@@ -4885,6 +4894,9 @@
   },
   "Sauvegarde impossible avant la validation : {erreur}": {
     "texte": "Sauvegarde impossible avant la validation : {erreur}"
+  },
+  "Scannez avec l'application de votre banque pour payer.": {
+    "texte": "Scannez avec l'application de votre banque pour payer."
   },
   "Serrurerie, métallerie": {
     "texte": "Serrurerie, métallerie"
@@ -6071,6 +6083,30 @@
   "balance comptable\u0004Balance générale": {
     "texte": "Balance générale",
     "sens": "balance comptable"
+  },
+  "bloc de paiement d'une facture imprimée\u0004Conditions": {
+    "texte": "Conditions",
+    "sens": "bloc de paiement d'une facture imprimée"
+  },
+  "bloc de paiement d'une facture imprimée\u0004Moyen de paiement": {
+    "texte": "Moyen de paiement",
+    "sens": "bloc de paiement d'une facture imprimée"
+  },
+  "bloc de paiement d'une facture imprimée\u0004Titulaire du compte": {
+    "texte": "Titulaire du compte",
+    "sens": "bloc de paiement d'une facture imprimée"
+  },
+  "bloc de paiement d'une facture imprimée, bénéficiaire d'un chèque\u0004À l'ordre de": {
+    "texte": "À l'ordre de",
+    "sens": "bloc de paiement d'une facture imprimée, bénéficiaire d'un chèque"
+  },
+  "bloc de paiement d'une facture imprimée, nom de la banque\u0004Banque": {
+    "texte": "Banque",
+    "sens": "bloc de paiement d'une facture imprimée, nom de la banque"
+  },
+  "bloc de paiement d'une facture imprimée, numéro à rappeler en payant\u0004Référence": {
+    "texte": "Référence",
+    "sens": "bloc de paiement d'une facture imprimée, numéro à rappeler en payant"
   },
   "bon de réception": {
     "texte": "bon de réception"
@@ -7758,6 +7794,10 @@
   "titre d'un document imprimé\u0004Facture de solde": {
     "texte": "Facture de solde",
     "sens": "titre d'un document imprimé"
+  },
+  "titre du bloc de paiement d'une facture imprimée\u0004Paiement": {
+    "texte": "Paiement",
+    "sens": "titre du bloc de paiement d'une facture imprimée"
   },
   "total d'un reçu de paiement\u0004Total réglé": {
     "texte": "Total réglé",

@@ -6,10 +6,11 @@ use serde::Serialize;
 
 use super::emetteur::EmetteurFige;
 use super::libelles::{langue_typst, libelles, LangueTypst, Libelles};
-use super::modeles::StyleImprime;
+use super::modeles::{ReglagesModele, StyleImprime};
 use crate::commun::calcul::TypeLigne;
 use crate::commun::format;
 use crate::i18n::Langue;
+use crate::parametres::banques::Banque;
 use crate::parametres::documents::ParametresDocuments;
 use crate::tr;
 use crate::ventes::facturation::situation_de_ligne;
@@ -43,7 +44,10 @@ pub struct DonneesImpression {
     pub totaux: Vec<Total>,
     pub mentions: MentionsImprimees,
     pub signature: Option<Signature>,
+    /// Règlement en quelques lignes (le bloc de paiement d'origine, à filet de couleur).
     pub reglement: Vec<String>,
+    /// Facture : bloc de paiement détaillé (encadré du modèle d'impression, QR code, mentions).
+    pub paiement: Option<PaiementImprime>,
     pub cgv: Option<Vec<String>>,
     pub ligne_legale: String,
     /// Rappel en tête des pages suivantes : « Facture FA2026-0001 ».
@@ -161,6 +165,24 @@ pub struct Signature {
     pub textes: Vec<String>,
     /// Cadre à signer : « Bon pour accord » (devis), « Reçu par le client » (bon de livraison).
     pub cadre: Option<String>,
+}
+
+/// Bloc de paiement d'une facture, dans la langue du document : comment payer (moyen,
+/// conditions, coordonnées bancaires, référence), la consigne, et ce que le modèle d'impression
+/// y ajoute (QR code SEPA, mentions de paiement : `appliquer_paiement`).
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaiementImprime {
+    /// « Paiement ».
+    pub titre: String,
+    pub lignes: Vec<Reference>,
+    /// « Merci d'indiquer le numéro … dans le libellé du virement. »
+    pub consigne: Option<String>,
+    /// QR code de paiement SEPA, en SVG (Typst le lit avec `image(bytes(…))`).
+    pub qr: Option<String>,
+    pub legende_qr: Option<String>,
+    /// Échéance, pénalités, indemnité et escompte, sortis des mentions du pied.
+    pub mentions: Vec<String>,
 }
 
 /// Capital social (centimes) sans les centimes s'ils sont nuls : « 10 000 € », « €10,000 ».
@@ -513,9 +535,144 @@ pub(crate) fn iban_lisible(iban: &str) -> String {
     compact.as_bytes().chunks(4).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join(" ")
 }
 
+/// Nom d'un moyen de paiement (code de `moyens_paiement`) dans `langue`.
+pub(crate) fn libelle_moyen(langue: Langue, code: &str) -> Option<String> {
+    Some(match code {
+        "virement" => tr!(langue, sens = "nom d'un moyen de paiement"; "Virement"),
+        "cheque" => tr!(langue, sens = "nom d'un moyen de paiement"; "Chèque"),
+        "carte" => tr!(langue, sens = "nom d'un moyen de paiement"; "Carte bancaire"),
+        "especes" => tr!(langue, sens = "nom d'un moyen de paiement"; "Espèces"),
+        "prelevement" => tr!(langue, sens = "nom d'un moyen de paiement"; "Prélèvement SEPA"),
+        "traite" => tr!(langue, sens = "nom d'un moyen de paiement"; "Traite / LCR"),
+        _ => return None,
+    })
+}
+
+/// La banque dont les coordonnées s'impriment sur une facture : la banque de l'émetteur, si les
+/// Préférences le demandent et qu'elle a un IBAN.
+fn banque_imprimee<'a>(d: &DocumentDetail, e: &'a EmetteurFige, p: &ParametresDocuments) -> Option<&'a Banque> {
+    if d.type_document != TypeDocument::Facture || !p.rib_sur_factures {
+        return None;
+    }
+    e.banque.as_ref().filter(|b| b.iban.is_some())
+}
+
+/// Moyen de paiement d'une facture : celui de sa condition de paiement ; sans lui, des
+/// coordonnées bancaires imprimées valent virement (comme le texte d'origine).
+fn moyen_retenu<'a>(moyen: Option<&'a str>, banque: Option<&Banque>) -> Option<&'a str> {
+    moyen.or(banque.map(|_| "virement"))
+}
+
+/// Consigne de règlement : le numéro à reporter sur le virement, ou au dos du chèque.
+fn consigne(langue: Langue, numero: Option<&str>, moyen: Option<&str>, banque: bool) -> Option<String> {
+    match (moyen, numero) {
+        (Some("cheque"), Some(n)) => Some(tr!(langue; "Merci d'indiquer le numéro {numero} au dos du chèque.", numero = n)),
+        (Some("cheque"), None) => Some(tr!(langue; "Merci d'indiquer le numéro de la facture au dos du chèque.")),
+        (Some("virement"), Some(n)) if banque => Some(tr!(langue; "Merci d'indiquer le numéro {numero} dans le libellé du virement.", numero = n)),
+        (Some("virement"), None) if banque => Some(tr!(langue; "Merci d'indiquer le numéro de la facture dans le libellé du virement.")),
+        _ => None,
+    }
+}
+
+/// Lignes de règlement d'origine (bloc à filet de couleur) : virement à la banque `b`.
+pub(crate) fn lignes_reglement(langue: Langue, b: &Banque, numero: Option<&str>) -> Vec<String> {
+    let mut lignes = vec![
+        tr!(langue; "Règlement par virement : {banque}", banque = b.nom),
+        format!("IBAN {}", iban_lisible(b.iban.as_deref().unwrap_or_default())), // i18n-ignorer : sigle conservé
+    ];
+    lignes.extend(b.bic.as_ref().map(|bic| format!("BIC {bic}"))); // i18n-ignorer : sigle conservé
+    lignes.extend(consigne(langue, numero, Some("virement"), true));
+    lignes
+}
+
+/// Bloc de paiement d'une facture (rien sur les autres documents, ni sans rien à y dire).
+/// `moyen` : code du moyen de paiement de sa condition de paiement.
+fn paiement(langue: Langue, d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments, moyen: Option<&str>) -> Option<PaiementImprime> {
+    if d.type_document != TypeDocument::Facture {
+        return None;
+    }
+    let banque = banque_imprimee(d, e, p);
+    bloc_paiement(langue, moyen_retenu(moyen, banque), d.condition_paiement.clone(), &e.nom_legal, banque, d.numero.as_deref())
+}
+
+/// Bloc de paiement, ses valeurs choisies : moyen de paiement (code), conditions, bénéficiaire
+/// (raison sociale), banque dont les coordonnées s'impriment, numéro de la facture.
+pub(crate) fn bloc_paiement(
+    langue: Langue,
+    moyen: Option<&str>,
+    conditions: Option<String>,
+    beneficiaire: &str,
+    banque: Option<&Banque>,
+    numero: Option<&str>,
+) -> Option<PaiementImprime> {
+    let mut lignes: Vec<Reference> = Vec::new();
+    let mut ajouter = |libelle: String, valeur: Option<String>| {
+        if let Some(v) = valeur.filter(|v| !v.trim().is_empty()) {
+            lignes.push(Reference { libelle, valeur: v });
+        }
+    };
+    ajouter(tr!(langue, sens = "bloc de paiement d'une facture imprimée"; "Moyen de paiement"), moyen.and_then(|m| libelle_moyen(langue, m)));
+    ajouter(tr!(langue, sens = "bloc de paiement d'une facture imprimée"; "Conditions"), conditions);
+    if moyen == Some("cheque") {
+        ajouter(tr!(langue, sens = "bloc de paiement d'une facture imprimée, bénéficiaire d'un chèque"; "À l'ordre de"), Some(beneficiaire.to_string()));
+    }
+    if let Some(b) = banque {
+        ajouter(tr!(langue, sens = "bloc de paiement d'une facture imprimée"; "Titulaire du compte"), Some(beneficiaire.to_string()));
+        ajouter(tr!(langue, sens = "bloc de paiement d'une facture imprimée, nom de la banque"; "Banque"), Some(b.nom.clone()));
+        ajouter("IBAN".into(), b.iban.as_deref().map(iban_lisible)); // i18n-ignorer : sigle conservé
+        ajouter("BIC".into(), b.bic.clone()); // i18n-ignorer : sigle conservé
+    }
+    ajouter(tr!(langue, sens = "bloc de paiement d'une facture imprimée, numéro à rappeler en payant"; "Référence"), numero.map(String::from));
+    if lignes.is_empty() {
+        return None;
+    }
+    Some(PaiementImprime {
+        titre: tr!(langue, sens = "titre du bloc de paiement d'une facture imprimée"; "Paiement"),
+        lignes,
+        consigne: consigne(langue, numero, moyen, banque.is_some()),
+        ..Default::default()
+    })
+}
+
+/// Codes des mentions qu'un modèle d'impression peut regrouper sous le bloc de paiement.
+const MENTIONS_PAIEMENT: [&str; 4] = ["echeance", "penalites", "indemnite", "escompte"];
+
+/// Légende du QR code de paiement, dans `langue`.
+pub(crate) fn legende_qr(langue: Langue) -> String {
+    tr!(langue; "Scannez avec l'application de votre banque pour payer.")
+}
+
+/// Ce que le modèle d'impression ajoute au bloc de paiement d'une facture : ses mentions de
+/// paiement (sorties du pied, mêmes textes, même ordre) et le QR code SEPA d'un virement
+/// (facture numérotée, IBAN imprimé, net à payer positif). Sans bloc, rien ne change.
+pub fn appliquer_paiement(donnees: &mut DonneesImpression, d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments, moyen: Option<&str>, r: &ReglagesModele) {
+    let Some(bloc) = donnees.paiement.as_mut() else { return };
+    if r.paiement_mentions {
+        for m in d.mentions.iter().filter(|m| m.zone == Zone::Pied && MENTIONS_PAIEMENT.contains(&m.code.as_str())) {
+            if let Some(i) = donnees.mentions.pied.iter().position(|t| *t == m.texte) {
+                bloc.mentions.push(donnees.mentions.pied.remove(i));
+            }
+        }
+    }
+    if r.paiement_qr {
+        let banque = banque_imprimee(d, e, p);
+        let qr = match (banque, d.numero.as_deref(), moyen_retenu(moyen, banque)) {
+            (Some(b), Some(numero), Some("virement")) => {
+                super::qr_paiement::virement(b.bic.as_deref(), &e.nom_legal, b.iban.as_deref().unwrap_or_default(), d.totaux.net_a_payer, numero)
+            }
+            _ => None,
+        };
+        if qr.is_some() {
+            bloc.qr = qr;
+            bloc.legende_qr = Some(legende_qr(d.langue));
+        }
+    }
+}
+
 /// Construit les données d'impression d'un document, dans sa langue (`d.langue`).
-/// `logo` : chemin virtuel du logo s'il est fourni au rendu ; `dessins` : SVG fournis au rendu.
-pub fn construire(d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments, logo: Option<String>, dessins: &Dessins) -> DonneesImpression {
+/// `moyen` : code du moyen de paiement de sa condition de paiement ; `logo` : chemin virtuel du
+/// logo s'il est fourni au rendu ; `dessins` : SVG fournis au rendu.
+pub fn construire(d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments, moyen: Option<&str>, logo: Option<String>, dessins: &Dessins) -> DonneesImpression {
     let langue = d.langue;
     let mut mentions = MentionsImprimees::default();
     let mut signature_textes: Vec<String> = Vec::new();
@@ -533,18 +690,7 @@ pub fn construire(d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments,
         _ if !signature_textes.is_empty() => Some(Signature { textes: signature_textes, cadre: None }),
         _ => None,
     };
-    let mut reglement: Vec<String> = Vec::new();
-    if d.type_document == TypeDocument::Facture && p.rib_sur_factures {
-        if let Some(b) = e.banque.as_ref().filter(|b| b.iban.is_some()) {
-            reglement.push(tr!(langue; "Règlement par virement : {banque}", banque = b.nom));
-            reglement.push(format!("IBAN {}", iban_lisible(b.iban.as_deref().unwrap_or_default()))); // i18n-ignorer : sigle conservé
-            reglement.extend(b.bic.as_ref().map(|bic| format!("BIC {bic}"))); // i18n-ignorer : sigle conservé
-            reglement.push(match &d.numero {
-                Some(n) => tr!(langue; "Merci d'indiquer le numéro {numero} dans le libellé du virement.", numero = n),
-                None => tr!(langue; "Merci d'indiquer le numéro de la facture dans le libellé du virement."),
-            });
-        }
-    }
+    let reglement = banque_imprimee(d, e, p).map(|b| lignes_reglement(langue, b, d.numero.as_deref())).unwrap_or_default();
     // Conditions générales : texte des Préférences, déjà dans la langue du document (`lire_dans`).
     let cgv = match d.type_document {
         TypeDocument::Devis if p.cgv_devis => Some(&p.conditions_generales),
@@ -607,6 +753,7 @@ pub fn construire(d: &DocumentDetail, e: &EmetteurFige, p: &ParametresDocuments,
         mentions,
         signature,
         reglement,
+        paiement: paiement(langue, d, e, p, moyen),
         cgv,
         ligne_legale: ligne_legale(langue, e),
         rappel,

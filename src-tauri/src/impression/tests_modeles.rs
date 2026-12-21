@@ -10,7 +10,8 @@ use super::tests::{texte, textes_page};
 use super::{emetteur, pdf_du_document, rendre_document, rendre_document_habille};
 use crate::configurateur::tests_photo::PNG;
 use crate::db::ouvrir_en_memoire;
-use crate::ventes::model::{DocumentDetail, SaisieLigne};
+use crate::i18n::Langue;
+use crate::ventes::model::{DocumentDetail, SaisieDocument, SaisieLigne};
 use crate::ventes::repo;
 use crate::ventes::tests::{devis, emettre, facture, particulier, societe_complete, taux};
 
@@ -52,7 +53,7 @@ fn standard_rend_comme_sans_style() {
     // « Standard », donc de la mise en page d'origine.
     let e = emetteur::du_document(&conn, d.id).unwrap();
     let p = crate::parametres::documents::lire(&conn).unwrap();
-    let mut donnees = serde_json::to_value(super::donnees::construire(&d, &e, &p, None, &Default::default())).unwrap();
+    let mut donnees = serde_json::to_value(super::donnees::construire(&d, &e, &p, None, None, &Default::default())).unwrap();
     donnees.as_object_mut().unwrap().remove("style");
     let sans = super::rendu::rendre(super::PRINCIPAL, vec![("/donnees.json", serde_json::to_vec(&donnees).unwrap())], &format!("anvaya/devis/{}", d.id), &d.modifie_le)
         .unwrap()
@@ -297,11 +298,14 @@ fn apercu_sur_un_exemple_et_sur_un_document() {
     let (mut conn, client) = base();
     let r = ReglagesModele { entete_tableau: EnteteTableau::Filet, colonnes: ColonnesModele { code: false, ..Default::default() }, ..Default::default() };
     let charte = SaisieCharte { couleur: "#1d4e89".into(), texte_pied: Some("Aperçu".into()) };
+    let encadre = ReglagesModele { paiement: StylePaiement::Encadre, paiement_qr: true, paiement_mentions: true, ..r.clone() };
     for t in TYPES {
         let exemple = ExempleApercu { type_document: t.into(), document_id: None };
-        let (pdf, nom, avertissements) = exemples::apercu(&conn, r.clone(), &charte, &exemple).unwrap();
-        assert!(pdf.starts_with(b"%PDF-") && avertissements.is_empty(), "{t} : {avertissements:?}");
-        assert!(nom.contains(t));
+        for reglages in [&r, &encadre] {
+            let (pdf, nom, avertissements) = exemples::apercu(&conn, reglages.clone(), &charte, &exemple).unwrap();
+            assert!(pdf.starts_with(b"%PDF-") && avertissements.is_empty(), "{t} : {avertissements:?}");
+            assert!(nom.contains(t));
+        }
     }
     let l = lignes(&conn);
     let d = repo::creer(&mut conn, devis(client, l)).unwrap();
@@ -318,6 +322,124 @@ fn apercu_sur_un_exemple_et_sur_un_document() {
     assert!(exemples::apercu(&conn, mauvais, &charte, &exemple).is_err());
     let mauvaise_charte = SaisieCharte { couleur: "rouge".into(), texte_pied: None };
     assert!(exemples::apercu(&conn, Default::default(), &mauvaise_charte, &exemple).is_err());
+}
+
+/// Une banque par défaut avec IBAN et BIC ; renvoie une condition de paiement par chèque.
+fn banque_et_cheque(conn: &Connection) -> i64 {
+    conn.execute_batch(
+        "INSERT INTO banques (nom, iban, bic, par_defaut, actif) VALUES ('Crédit Agricole', 'FR7630006000011234567890189', 'AGRIFRPP', 1, 1);
+         INSERT INTO conditions_paiement (libelle, jours, moyen, ordre) VALUES ('Chèque à réception', 0, 'cheque', 9);",
+    )
+    .unwrap();
+    conn.last_insert_rowid()
+}
+
+/// Une facture émise avec cette condition de paiement.
+fn facture_emise(conn: &mut Connection, client: i64, condition: i64) -> DocumentDetail {
+    let l = lignes(conn);
+    let f = repo::creer(conn, SaisieDocument { condition_paiement_id: Some(condition), ..facture(client, l) }).unwrap();
+    emettre(conn, f.id).unwrap()
+}
+
+fn paiement(style: StylePaiement, qr: bool, mentions: bool) -> ReglagesModele {
+    ReglagesModele { paiement: style, paiement_qr: qr, paiement_mentions: mentions, ..Default::default() }
+}
+
+fn rendu_avec(conn: &Connection, d: &DocumentDetail, r: &ReglagesModele) -> Rendu {
+    let e = emetteur::du_document(conn, d.id).unwrap();
+    let rendu = rendre_document_habille(conn, d, &e, &habillage(conn, r, None, Langue::Fr).unwrap()).unwrap();
+    assert!(rendu.avertissements.is_empty(), "{:?}", rendu.avertissements);
+    rendu
+}
+
+/// Images posées sur les pages (logo, labels, QR code…).
+fn images(rendu: &Rendu) -> usize {
+    use typst::layout::{Frame, FrameItem};
+    fn dans(frame: &Frame) -> usize {
+        frame
+            .items()
+            .map(|(_, item)| match item {
+                FrameItem::Group(g) => dans(&g.frame),
+                FrameItem::Image(..) => 1,
+                _ => 0,
+            })
+            .sum()
+    }
+    rendu.document.pages().iter().map(|p| dans(&p.frame)).sum()
+}
+
+#[test]
+fn bloc_paiement_encadre_sur_les_factures() {
+    let (mut conn, client) = base();
+    let cheque = banque_et_cheque(&conn);
+    let f = facture_emise(&mut conn, client, 1);
+    let numero = f.numero.clone().unwrap();
+    let t = texte(&rendu_avec(&conn, &f, &paiement(StylePaiement::Encadre, false, false)).document);
+    for attendu in [
+        "Moyen de paiement Virement",
+        "Conditions À réception",
+        "Titulaire du compte Atelier du Chêne",
+        "Banque Crédit Agricole",
+        "IBAN FR76 3000 6000 0112 3456 7890 189",
+        "BIC AGRIFRPP",
+        &format!("Référence {numero}"),
+        &format!("Merci d'indiquer le numéro {numero} dans le libellé du virement."),
+    ] {
+        assert!(t.contains(attendu), "« {attendu} » absent :\n{t}");
+    }
+    assert!(!t.contains("Règlement par virement"), "pas les lignes d'origine en plus :\n{t}");
+
+    // « Standard » : les lignes de règlement d'origine, sans encadré.
+    let t = texte(&rendu_avec(&conn, &f, &ReglagesModele::default()).document);
+    assert!(t.contains("Règlement par virement : Crédit Agricole") && !t.contains("Moyen de paiement"), "{t}");
+
+    // Un devis n'a pas de bloc de paiement.
+    let l = lignes(&conn);
+    let d = repo::creer(&mut conn, devis(client, l)).unwrap();
+    let t = texte(&rendu_avec(&conn, &d, &paiement(StylePaiement::Encadre, true, true)).document);
+    assert!(!t.contains("Moyen de paiement") && !t.contains("IBAN"), "{t}");
+
+    // Par chèque : à l'ordre de l'entreprise, le numéro au dos du chèque, pas de QR code.
+    let fc = facture_emise(&mut conn, client, cheque);
+    let n = fc.numero.clone().unwrap();
+    let rendu = rendu_avec(&conn, &fc, &paiement(StylePaiement::Encadre, true, false));
+    let t = texte(&rendu.document);
+    for attendu in ["Moyen de paiement Chèque", "À l'ordre de Atelier du Chêne", &format!("Merci d'indiquer le numéro {n} au dos du chèque.")] {
+        assert!(t.contains(attendu), "« {attendu} » absent :\n{t}");
+    }
+    assert!(!t.contains("dans le libellé du virement") && !t.contains("Scannez"), "{t}");
+    assert_eq!(images(&rendu), 0, "pas de QR code pour un chèque");
+
+    // Sans coordonnées bancaires imprimées : le moyen, les conditions et la référence seulement.
+    conn.execute("UPDATE parametres_documents SET rib_sur_factures = 0", []).unwrap();
+    let t = texte(&rendu_avec(&conn, &f, &paiement(StylePaiement::Encadre, true, false)).document);
+    assert!(t.contains("Moyen de paiement Virement") && t.contains(&format!("Référence {numero}")) && !t.contains("IBAN"), "{t}");
+}
+
+#[test]
+fn qr_code_de_paiement_et_mentions_sous_le_bloc() {
+    let (mut conn, client) = base();
+    banque_et_cheque(&conn);
+    let f = facture_emise(&mut conn, client, 1);
+    let penalites = f.mentions.iter().find(|m| m.code == "penalites").expect("mention des pénalités").texte.clone();
+    let debut: String = penalites.split_whitespace().take(4).collect::<Vec<_>>().join(" ");
+    for style in [StylePaiement::Encadre, StylePaiement::Filet] {
+        let rendu = rendu_avec(&conn, &f, &paiement(style, true, true));
+        assert_eq!(images(&rendu), 1, "{style:?} : le QR code");
+        let t = texte(&rendu.document);
+        assert!(t.contains("Scannez avec l'application de votre banque pour payer."), "{style:?} : légende\n{t}");
+        // Les mentions de paiement : une seule fois, juste après le bloc (après l'IBAN).
+        assert_eq!(t.matches(&debut).count(), 1, "{style:?} : « {debut} » une fois\n{t}");
+        assert!(t.find(&debut) > t.find("IBAN FR76"), "{style:?} : mentions après le bloc\n{t}");
+        assert!(t.contains("Paiement à réception de la facture."), "{style:?} : l'échéance reste imprimée\n{t}");
+    }
+    // Sans l'option, ni QR code ni mentions déplacées.
+    let rendu = rendu_avec(&conn, &f, &paiement(StylePaiement::Encadre, false, false));
+    assert_eq!(images(&rendu), 0);
+    // Un brouillon (sans numéro) n'a pas de QR code.
+    let l = lignes(&conn);
+    let brouillon = repo::creer(&mut conn, SaisieDocument { condition_paiement_id: Some(1), ..facture(client, l) }).unwrap();
+    assert_eq!(images(&rendu_avec(&conn, &brouillon, &paiement(StylePaiement::Encadre, true, false))), 0);
 }
 
 #[test]
@@ -356,6 +478,8 @@ fn echantillons_modeles() {
         ("fenetre-gauche", ReglagesModele { adresse: CoteAdresse::Gauche, ..Default::default() }),
         ("entete-clair-zebre", ReglagesModele { entete_tableau: EnteteTableau::Clair, zebre: true, ..Default::default() }),
         ("entete-filet-complet", ReglagesModele { entete_tableau: EnteteTableau::Filet, quadrillage: Quadrillage::Complet, titre_couleur: false, ..Default::default() }),
+        ("paiement-encadre-qr", paiement(StylePaiement::Encadre, true, true)),
+        ("paiement-filet-qr", paiement(StylePaiement::Filet, true, true)),
         ("sobre", ReglagesModele {
             quadrillage: Quadrillage::Aucun,
             colonnes: ColonnesModele { code: false, unite: false, ..Default::default() },

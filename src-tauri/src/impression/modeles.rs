@@ -154,6 +154,17 @@ impl Marges {
     }
 }
 
+/// Présentation du bloc de paiement des factures.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StylePaiement {
+    /// Quelques lignes avec un filet de la couleur à gauche (la mise en page d'origine).
+    #[default]
+    Filet,
+    /// Un encadré titré « Paiement » : libellés et valeurs, consigne, QR code éventuel.
+    Encadre,
+}
+
 /// Colonnes facultatives du tableau des lignes (Désignation, Qté et Total HT sont toujours là).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -213,6 +224,12 @@ pub struct ReglagesModele {
     /// Cadre à signer des devis et des bons de livraison.
     pub signature: bool,
     pub pagination: bool,
+    /// Bloc de paiement des factures : filet d'origine ou encadré.
+    pub paiement: StylePaiement,
+    /// QR code de paiement SEPA (virement) dans le bloc de paiement.
+    pub paiement_qr: bool,
+    /// Échéance, pénalités, indemnité et escompte imprimés sous le bloc de paiement.
+    pub paiement_mentions: bool,
 }
 
 impl Default for ReglagesModele {
@@ -234,6 +251,9 @@ impl Default for ReglagesModele {
             references: true,
             signature: true,
             pagination: true,
+            paiement: StylePaiement::default(),
+            paiement_qr: false,
+            paiement_mentions: false,
         }
     }
 }
@@ -441,6 +461,8 @@ pub struct StyleImprime {
     pub references: bool,
     pub signature: bool,
     pub pagination: bool,
+    /// Bloc de paiement des factures.
+    pub paiement: StylePaiement,
     pub titres: TitresImprimes,
     pub texte_pied: Option<String>,
     /// Chemins virtuels des labels.
@@ -491,6 +513,7 @@ pub fn style(r: &ReglagesModele, charte: &SaisieCharte, labels: Vec<String>) -> 
         references: r.references,
         signature: r.signature,
         pagination: r.pagination,
+        paiement: r.paiement,
         titres: TitresImprimes {
             code: t.code.clone(),
             designation: t.designation.clone(),
@@ -514,14 +537,16 @@ pub struct Habillage {
 }
 
 impl Habillage {
-    /// Le même habillage sans les labels (une image illisible ne bloque jamais l'impression).
+    /// Le même habillage sans les labels ni le QR code de paiement (une image illisible ne
+    /// bloque jamais l'impression).
     pub fn sans_labels(&self) -> Self {
         let mut style = self.style.clone();
         if !style.labels.is_empty() {
             style.labels.clear();
             style.marge_bas -= MARGE_LABELS;
         }
-        Self { style, reglages: self.reglages.clone(), fichiers: Vec::new() }
+        let reglages = ReglagesModele { paiement_qr: false, ..self.reglages.clone() };
+        Self { style, reglages, fichiers: Vec::new() }
     }
 }
 

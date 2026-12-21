@@ -54,6 +54,8 @@ age = "0.11"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# QR code de paiement SEPA (EPC069-12) des factures, rendu en SVG pour Typst.
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 
 
 [dev-dependencies]

@@ -11,6 +11,8 @@ export type EnteteTableau = "plein" | "clair" | "filet";
 export type Quadrillage = "lignes" | "complet" | "aucun";
 export type TailleTexte = "petite" | "normale" | "grande";
 export type Marges = "etroites" | "normales" | "larges";
+/** Bloc de paiement des factures : filet d'origine ou encadré « Paiement ». */
+export type StylePaiement = "filet" | "encadre";
 
 export interface ColonnesModele {
   code: boolean;
@@ -43,6 +45,11 @@ export interface ReglagesModele {
   references: boolean;
   signature: boolean;
   pagination: boolean;
+  paiement: StylePaiement;
+  /** QR code de paiement SEPA (virement) dans le bloc de paiement. */
+  paiementQr: boolean;
+  /** Échéance, pénalités, indemnité et escompte sous le bloc de paiement. */
+  paiementMentions: boolean;
 }
 
 /** Les réglages du modèle « Standard » (la mise en page d'origine). */
@@ -63,6 +70,9 @@ export const REGLAGES_STANDARD: ReglagesModele = {
   references: true,
   signature: true,
   pagination: true,
+  paiement: "filet",
+  paiementQr: false,
+  paiementMentions: false,
 };
 
 export const COULEUR_DEFAUT = "#d97706";

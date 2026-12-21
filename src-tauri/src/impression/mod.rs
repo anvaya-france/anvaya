@@ -10,6 +10,7 @@ pub mod libelles;
 pub mod modeles;
 pub mod monde;
 pub mod pieces;
+pub mod qr_paiement;
 pub mod rendu;
 
 #[cfg(test)]
@@ -118,10 +119,12 @@ pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &Emette
     let dessins = dessins(conn, d, &parametres);
     let ident = format!("anvaya/{}/{}", d.type_document.as_str(), d.id);
     let date = d.emis_le.clone().unwrap_or_else(|| d.modifie_le.clone());
+    let moyen = moyen_paiement(conn, d)?;
     let rendre = |logo: Option<&(&'static str, Vec<u8>)>, dessins: &[DessinLigne], h: &modeles::Habillage| -> Resultat<Rendu> {
         let carte: donnees::Dessins = dessins.iter().map(|(id, chemin, _, largeur)| (*id, (chemin.clone(), *largeur))).collect();
-        let mut donnees = donnees::construire(d, e, &parametres, logo.map(|(chemin, _)| chemin.to_string()), &carte);
+        let mut donnees = donnees::construire(d, e, &parametres, moyen.as_deref(), logo.map(|(chemin, _)| chemin.to_string()), &carte);
         modeles::appliquer_colonnes(&mut donnees.colonnes, &h.reglages, d.type_document.as_str());
+        donnees::appliquer_paiement(&mut donnees, d, e, &parametres, moyen.as_deref(), &h.reglages);
         donnees.style = h.style.clone();
         let json = serde_json::to_vec(&donnees).map_err(|err| AppError::base(err.to_string()))?;
         let mut fichiers = vec![("/donnees.json", json)];
@@ -132,8 +135,9 @@ pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &Emette
         fichiers.extend(h.fichiers.iter().map(|(chemin, octets)| (chemin.as_str(), octets.clone())));
         rendu::rendre(PRINCIPAL, fichiers, &ident, &date)
     };
-    // Un dessin, un label ou un logo illisible ne doit jamais empêcher d'imprimer (ni de
-    // finaliser ou d'émettre) : rendu sans les dessins ni les labels, puis sans le logo.
+    // Un dessin, un label, un QR code ou un logo illisible ne doit jamais empêcher d'imprimer
+    // (ni de finaliser ou d'émettre) : rendu sans les dessins, les labels ni le QR code, puis
+    // sans le logo.
     let erreur = match rendre(logo.as_ref(), &dessins, habillage) {
         Ok(r) => return Ok(r),
         Err(e) => e,
@@ -145,6 +149,9 @@ pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &Emette
     }
     if !habillage.fichiers.is_empty() {
         retires.push(modeles::avertissement_labels());
+    }
+    if habillage.reglages.paiement_qr && d.type_document == TypeDocument::Facture {
+        retires.push(tr!("Le QR code de paiement n'a pas pu être imprimé."));
     }
     if !retires.is_empty() {
         match rendre(logo.as_ref(), &[], &sans_labels) {
@@ -163,6 +170,12 @@ pub fn rendre_document_habille(conn: &Connection, d: &DocumentDetail, e: &Emette
         return Ok(r);
     }
     Err(erreur)
+}
+
+/// Code du moyen de paiement prévu par la condition de paiement d'un document.
+fn moyen_paiement(conn: &Connection, d: &DocumentDetail) -> Resultat<Option<String>> {
+    let Some(id) = d.condition_paiement_id else { return Ok(None) };
+    Ok(conn.query_row("SELECT moyen FROM conditions_paiement WHERE id = ?1", [id], |r| r.get(0)).optional()?.flatten())
 }
 
 /// Le PDF d'un document, prêt à afficher ou à enregistrer.

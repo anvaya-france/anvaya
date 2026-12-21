@@ -148,6 +148,7 @@ pub fn donnees(conn: &Connection, d: &DocumentAchat) -> Resultat<DonneesImpressi
         mentions: MentionsImprimees::default(),
         signature: None,
         reglement,
+        paiement: None,
         cgv: None,
         ligne_legale: ligne_legale(langue, &e),
         style: crate::impression::modeles::StyleImprime::default(),

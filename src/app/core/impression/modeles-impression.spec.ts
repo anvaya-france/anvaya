@@ -24,6 +24,8 @@ describe("modèles d'impression", () => {
     expect(REGLAGES_STANDARD.couleur).toBeNull();
     expect(Object.values(REGLAGES_STANDARD.colonnes).every(Boolean)).toBe(true);
     expect(REGLAGES_STANDARD.titres).toEqual({});
+    // Bloc de paiement d'origine : les lignes à filet, sans QR code ni mentions déplacées.
+    expect([REGLAGES_STANDARD.paiement, REGLAGES_STANDARD.paiementQr, REGLAGES_STANDARD.paiementMentions]).toEqual(["filet", false, false]);
     expect(TITRES_ORIGINE.prix).toBe("PU HT");
     expect(TYPES_MODELE.map((t) => t.type)).toHaveLength(8);
   });
